@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {fitPhotoClock} from '../www/webm.js'
+import {fitPhotoClock,photoTrack} from '../www/webm.js'
 
 // Minimal live Matroska container. The fake frame payloads are intentionally
 // opaque. The timing pass must never decode them or modify their contents.
@@ -28,4 +28,40 @@ test('leave complete, unfamiliar, multi-track and truncated containers alone',as
   const samples=[make(),make(chunk,'1654ae6b8a'+track+track),make(chunk+'a38581'),
     make(chunk+'e78107'),make(cluster+'e78100'+frame),new Blob(['x'],{type:'video/mp4'})]
   for(const [i,b] of samples.entries())assert.equal(await fitPhotoClock(b,i?4:1,30),b)
+})
+
+const packet=(i,fps=30)=>({
+  type:i%(2*fps)?'delta':'key',byteLength:3,
+  timestamp:Math.round(i*1e6/fps),
+  copyTo:data=>data.set([0xfe,i>>8,i])
+})
+test('silent exports include every requested frame and a second cluster on time',async()=>{
+  for(const fps of [24,30,60]){
+    const track=photoTrack(480,854,4,fps)
+    assert.equal(track.count,4*fps)
+    for(let i=0;i<track.count;i++)track.add(packet(i,fps))
+    const video=track.finish()
+    assert.equal(video.type,'video/webm')
+    const b=Buffer.from(await video.arrayBuffer())
+    assert.equal(b.readUInt32BE(0),0x1a45dfa3)
+    assert.equal(b.readDoubleBE(b.indexOf(Buffer.from('448910000008','hex'))+6),4000)
+    let pos=0
+    for(let i=0;i<track.count;i++){
+      const time=Math.round(i*1000/fps)%2000
+      const block=Buffer.from([0xa3,16,0,0,7,0x81,time>>8,time,time?0:128,0xfe,i>>8,i])
+      pos=b.indexOf(block,pos)
+      assert.ok(pos>=0,'missing frame '+i)
+      pos+=block.length
+    }
+  }
+})
+test('partial final frames survive, but incomplete or reordered exports fail',()=>{
+  assert.equal(photoTrack(480,854,4.001,30).count,121)
+  assert.equal(photoTrack(480,854,4.0000000001,30).count,120)
+  const track=photoTrack(480,854,4,30)
+  assert.throws(()=>track.add({...packet(0),type:'delta'}),/skipped/)
+  track.add(packet(0))
+  assert.throws(()=>track.add(packet(2)),/skipped/)
+  assert.throws(()=>track.finish(),/incomplete/)
+  assert.throws(()=>track.add({...packet(1),byteLength:96*1024*1024}),/shorter project/)
 })

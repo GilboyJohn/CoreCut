@@ -1,5 +1,11 @@
 # CoreCut changes
 
+## [CoreCut Touch 0.1.1 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.1)
+
+- On compatible devices, WebM export renders silent photo projects frame by frame. This keeps the intended frame count when drawing takes longer than a frame interval.
+- Android can recover from a WebView renderer interruption. A native WebView crash can still require reopening the app. Keep a copy of original media.
+- Video and audio projects still use real-time recording. See the [Touch guide](mobile/README.md) for export and device limits.
+
 ## [0.2.15 for Windows x64](https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.15) · 27 December 2026
 
 - New desktop profiles select preview quality and proxy size from the CPU

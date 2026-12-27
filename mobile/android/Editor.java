@@ -2,6 +2,7 @@
 package io.github.gilboyjohn.corecut.touch;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.ContentValues;
 import android.provider.MediaStore;
@@ -25,6 +26,7 @@ public final class Editor extends Activity {
     private WebView view;
     private ValueCallback<Uri[]> chooser;
     private WebMessagePort port;
+    private AlertDialog recovery;
     private final ExecutorService io=Executors.newSingleThreadExecutor();
     private OutputStream stream;
     private Uri item;
@@ -56,6 +58,23 @@ public final class Editor extends Activity {
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setMediaPlaybackRequiresUserGesture(false);
         view.setWebViewClient(new WebViewClient(){
+            @Override public boolean onRenderProcessGone(WebView v,RenderProcessGoneDetail detail){
+                if(v!=view)return true;
+                // A dead WebView cannot be reused. Drop stale callbacks and
+                // discard any unpublished file before the user starts again.
+                chooser=null;
+                releaseView();
+                if(!isFinishing()&&!isDestroyed()){
+                    recovery=new AlertDialog.Builder(Editor.this)
+                        .setTitle("Editor interrupted")
+                        .setMessage("Open your last saved draft to continue. Any unfinished export needs to be restarted.")
+                        .setPositiveButton("Open projects",(d,i)->recreate())
+                        .setNegativeButton("Close",(d,i)->finish())
+                        .setOnCancelListener(d->finish())
+                        .show();
+                }
+                return true;
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req){return true;}
             @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest req){
                 String url=req.getUrl().toString();
@@ -72,18 +91,20 @@ public final class Editor extends Activity {
                 return new WebResourceResponse("text/plain","utf-8",403,"Blocked",null,null);
             }
             @Override public void onPageFinished(WebView v,String url){
-                if(!HOME.equals(url)||port!=null)return;
+                if(v!=view||!HOME.equals(url)||port!=null)return;
                 WebMessagePort[] ports=v.createWebMessageChannel();
                 port=ports[0];
                 port.setWebMessageCallback(new WebMessagePort.WebMessageCallback(){
-                    @Override public void onMessage(WebMessagePort p,WebMessage m){receive(m.getData());}
+                    @Override public void onMessage(WebMessagePort p,WebMessage m){
+                        if(p==port&&view==v)receive(m.getData());
+                    }
                 });
                 v.postWebMessage(new WebMessage("corecut-save",new WebMessagePort[]{ports[1]}),Uri.parse(ORIGIN));
             }
         });
         view.setWebChromeClient(new WebChromeClient(){
             @Override public boolean onShowFileChooser(WebView v,ValueCallback<Uri[]> cb,FileChooserParams args){
-                if(!HOME.equals(v.getUrl())||chooser!=null)return false;
+                if(v!=view||!HOME.equals(v.getUrl())||chooser!=null)return false;
                 chooser=cb;
                 Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
                 String allowed=String.join(",",args.getAcceptTypes());
@@ -182,11 +203,19 @@ public final class Editor extends Activity {
             cb.onReceiveValue(files.isEmpty()?null:files.toArray(new Uri[0]));
         }
     }
-    @Override protected void onDestroy(){
-        if(chooser!=null)chooser.onReceiveValue(null);
+    private void releaseView(){
+        if(view==null)return;
         if(port!=null){port.close();port=null;}
         io.execute(()->end("Closed"));io.shutdown();
+        android.view.ViewParent parent=view.getParent();
+        if(parent instanceof FrameLayout)((FrameLayout)parent).removeView(view);
         view.destroy();
+        view=null;
+    }
+    @Override protected void onDestroy(){
+        if(recovery!=null)recovery.dismiss();
+        if(chooser!=null){chooser.onReceiveValue(null);chooser=null;}
+        releaseView();
         super.onDestroy();
     }
 }

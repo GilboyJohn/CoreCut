@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import {fitPhotoClock} from './webm.js'
+import {fitPhotoClock,renderPhotos} from './webm.js'
 import {frame,at,total,preview,size,clamp} from './timeline.js'
 
 export const uid=()=>crypto.randomUUID()
 export const assets=new Map()
 const canvas=document.querySelector('#screen')
 export const ctx=canvas.getContext('2d',{alpha:false})
-let audio,output,monitor
+let audio,output,monitor,render
 let playing=false,active=null,handle=0,recording=null,cancelled=false
 export const running=()=>playing
 export const tier=()=>preview(localStorage.getItem('corecut-quality')||'Auto',
@@ -91,6 +91,7 @@ function wire(a,gain){
 }
 export function stop(abort=false){
   playing=false
+  render?.abort();render=null
   cancelAnimationFrame(handle)
   active=null
   for(const {el} of assets.values()){el.pause?.();el.onseeked=null}
@@ -99,7 +100,13 @@ export function stop(abort=false){
     if(recording.state!=='inactive')recording.stop()
   }
 }
-export function format(){
+const stills=model=>!model.sound&&model.clips.every(c=>assets.get(c.key).kind==='img')
+export function photoExport(model,mime){
+  return mime?.startsWith('video/webm')&&stills(model)&&typeof globalThis.VideoEncoder?.isConfigSupported==='function'&&
+    typeof VideoFrame==='function'&&typeof AbortSignal.prototype.throwIfAborted==='function'
+}
+export function format(model){
+  if(location.hostname==='appassets.androidplatform.net'&&photoExport(model,'video/webm'))return 'video/webm'
   if(!window.MediaRecorder||!canvas.captureStream)return null
   return ['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))
 }
@@ -114,6 +121,20 @@ export async function play(model,from,events,config){
     if(!playing)return
     if(config){
       resize(model.ratio,config.height)
+      if(photoExport(model,config.mime)){
+        const job=render=new AbortController()
+        try{
+          const blob=await renderPhotos(canvas,duration,fps,t=>paint(model,t),events.tick,job.signal)
+          if(job.signal.aborted)return
+          if(blob){
+            render=null;stop();events.end();events.file(blob)
+            return
+          }
+        }catch(e){
+          if(job.signal.aborted)return
+          throw e
+        }finally{if(render===job)render=null}
+      }
       const first=at(model.clips,0),a=assets.get(first.c.key)
       if(a.kind==='video'&&(a.el.seeking||Math.abs(a.el.currentTime-first.time)>.005)){
         await wait(a.el,'seeked',()=>{a.el.currentTime=first.time})
@@ -127,7 +148,7 @@ export async function play(model,from,events,config){
       cancelled=false
       rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
       rec.onerror=()=>{stop(true);events.error(Error('Recording failed. Reduce the output resolution.'))}
-      const photosOnly=!hasSound&&model.clips.every(c=>assets.get(c.key).kind==='img')
+      const photosOnly=stills(model)
       rec.onstop=async()=>{
         stream.getTracks().forEach(t=>t.stop())
         if(recording!==rec)return

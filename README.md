@@ -31,7 +31,7 @@
 
 ## CoreCut Touch preview
 
-[Open the editor](https://gilboyjohn.github.io/CoreCut/) on iPhone, iPad, Android, macOS, Linux or Windows. Choose **Try a sample**, pause the portrait preview, then use **Edit → Split** and **Export**. The web app installs from your browser. A [signed Android APK](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.0) works offline. See [installation, features and device limits](mobile/README.md).
+[Open the editor](https://gilboyjohn.github.io/CoreCut/) on iPhone, iPad, Android, macOS, Linux or Windows. Choose **Try a sample**, pause the portrait preview, then use **Edit → Split** and **Export**. The web app installs from your browser. A [signed Android APK](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.1) works offline. See [installation, features and device limits](mobile/README.md).
 
 <p align="center">
   <a href="assets/touch-home.png"><img src="assets/touch-home.png" width="285" alt="The Touch home screen shows a saved four-second Golden hour draft." /></a>
@@ -39,7 +39,9 @@
   <sub>Choose the sample to open a local portrait project with an editable title and a slow zoom.</sub>
 </p>
 
-Touch is a preview. Android WebView can drop frames or close under memory pressure. Keep original media and check the duration and smoothness of each export. Touch uses local browser drafts and real-time recording. It has a separate project format from the desktop engine. The hosted app caches updates for the next launch after all editor tabs close. [Desktop update and performance settings](studio/UPDATES.md) are separate.
+Touch 0.1.1 can render silent photo projects one frame at a time on devices with a compatible WebM encoder. The four-second sample produced 120 frames at 30 fps in an Android 15 emulator. Projects with video or audio still record in real time. Android WebView can close under memory pressure, so keep original media and check the duration and smoothness of each export.
+
+Touch is a preview. It saves drafts locally and uses a different project format from the desktop editor. Close all editor tabs and reopen the hosted app online to pick up an update. Install a newer Android APK over the old version to keep drafts. [Desktop update and performance settings](studio/UPDATES.md) are separate.
 
 ## Get started on Windows
 

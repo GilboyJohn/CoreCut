@@ -26,6 +26,32 @@ async function test(){
     await checkLayout()
     await click('Try a sample')
     await expect('#clips button')
+    // Exercise a WebM-only device even on hosts that prefer MP4. Keep the
+    // actual canvas, VP8 encoder, file download and playback decoder.
+    const vp8=await page.evaluate(async()=>{
+      if(!globalThis.VideoEncoder||!MediaRecorder.isTypeSupported('video/webm'))return false
+      const probe=await VideoEncoder.isConfigSupported({codec:'vp8',width:480,height:854,framerate:30})
+      if(!probe.supported)return false
+      const supports=MediaRecorder.isTypeSupported.bind(MediaRecorder)
+      MediaRecorder.isTypeSupported=mime=>mime.includes('webm')&&supports(mime)
+      return true
+    })
+    if(vp8){
+      await click('Export');await click('480');await click('Export WebM')
+      await expect('progress');await click('Cancel')
+      await click('Export');await click('480')
+      await checkLayout();await shot('export')
+      await click('Export WebM')
+      const download=page.waitForEvent('download',{timeout:120000})
+      await page.getByRole('button',{name:'Save to device'}).click({timeout:110000})
+      const output=await download
+      await output.saveAs(path.join(dir,'slideshow.webm'))
+      await click('Back to editor')
+      await page.reload({waitUntil:'domcontentloaded'})
+      await page.locator('#drafts article button').first().click()
+      await expect('#clips button')
+      console.log('PASS cancelled and exported silent sample')
+    }else console.log('SKIP offline VP8 encoder unavailable')
     await click('Play');await page.waitForTimeout(600);await click('Pause')
     await shot('editor');await checkLayout()
     await click('Split')

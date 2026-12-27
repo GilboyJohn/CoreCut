@@ -3,7 +3,7 @@
 <h1 align="center">CoreCut Touch</h1>
 
 <p align="center"><strong>Cut a short video on your phone and keep the draft on your device.</strong></p>
-<p align="center"><a href="https://gilboyjohn.github.io/CoreCut/">Open the editor</a> · <a href="https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.0">Android and offline downloads</a> · <a href="#run-locally">Run locally</a> · <a href="../CONTRIBUTING.md">Contribute</a></p>
+<p align="center"><a href="https://gilboyjohn.github.io/CoreCut/">Open the editor</a> · <a href="https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.1">Android and offline downloads</a> · <a href="#run-locally">Run locally</a> · <a href="../CONTRIBUTING.md">Contribute</a></p>
 
 <p align="center">
   <a href="../assets/touch-home.png"><img src="../assets/touch-home.png" width="300" alt="CoreCut home with New project, quick tools and a saved Golden hour draft." /></a>
@@ -18,14 +18,14 @@
 | iPhone and iPad | Open [CoreCut Touch](https://gilboyjohn.github.io/CoreCut/) in Safari, tap Share and choose **Add to Home Screen**. Enable **Open as Web App** if offered. |
 | Mac | Open the same link. In a supported Safari version use **File → Add to Dock**, or install from Chrome. |
 | Linux | Open the same link in a current browser. Chrome and Chromium can install it through their app menu on supported distributions. |
-| Android | Install from Chrome, or get the [signed Android preview](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.0/CoreCut-Touch-0.1.0-Android.apk) for Android 10 or later. Use an up-to-date Android System WebView. |
+| Android | Install from Chrome, or get the [signed Android preview](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.1/CoreCut-Touch-0.1.1-Android.apk) for Android 10 or later. Use an up-to-date Android System WebView. |
 | Windows | Open the web editor or build the [Rust desktop editor](../README.md#build-on-windows). |
 
 Install before importing important footage. Browsers, installed web apps and the Android package can use separate storage. The Android app uses the system file picker and has no Internet permission. Use **Save to device** to write a completed file into **Downloads → CoreCut**. No app store account is needed.
 
 The hosted app caches the editor after a successful online load. Updates download in the background and activate after all windows of the old version close. Reopen online to pick up a release. A downloaded web ZIP updates only when you replace the served files. For the offline Android package, install a newer APK signed with the same certificate over the current copy.
 
-**Android preview caveat.** A low-memory Android 15 emulator with 16 KB pages intermittently closed the editor inside System WebView, including while idle. On slower hardware real-time recording may drop frames. Touch corrects the duration of supported silent WebM slideshows when the encoder falls behind. This keeps the recorded frames and cannot recover missing frames. Check the exported video before relying on it. On affected devices try the browser edition instead.
+**Recovering after an interruption.** If Android stops the separate renderer, choose **Open projects**, reopen the most recent saved draft and start the export again. Unsaved work can be lost. On a resource-constrained Android 15 emulator with 16 KB pages and System WebView 124, a native WebView crash also closed the whole app during startup. Relaunching restored access to the saved drafts. If this keeps happening, update Android System WebView or try the browser edition with a copy of your original media.
 
 ## Try a four-second edit
 
@@ -39,13 +39,33 @@ The hosted app caches the editor after a successful online load. Updates downloa
   <sub>Turn the phone sideways after splitting a clip to see the two segments next to the preview.</sub>
 </p>
 
+### Export a silent slideshow
+
+Open **Try a sample** without adding sound. On Android with a supported VP8 encoder, choose **Export → 480 → 30 → Export WebM**. Keep the app visible. CoreCut renders every frame on the project timeline, even when the device needs more time than playback. Choose **Save to device** when the file is ready.
+
+<p align="center">
+  <a href="assets/export.png"><img src="assets/export.png" alt="Export settings showing 480 resolution and 30 frames per second for a WebM slideshow." width="300" /></a><br />
+  <sub>Select 30 fps to render 120 frames for the four-second sample.</sub>
+</p>
+
+To check the saved file with FFmpeg, rename it to <code>slideshow.webm</code> and run the command below. The four-second sample on the Android 15 emulator decoded as 120 distinct frames at 480 × 854.
+
+~~~sh
+ffprobe -v error -select_streams v:0 -count_frames -show_entries stream=nb_read_frames:format=duration -of default=nw=1 slideshow.webm
+~~~
+
+~~~text
+nb_read_frames=120
+duration=4.000000
+~~~
+
 ## Editing and performance
 
 - **New project** accepts a selection of supported videos or pictures. Use the plus button to append more, up to 32 clips. Select a clip to trim, reorder, duplicate or remove it. Still images start at three seconds.
 - Use **Transform** to fit or fill, mirror, rotate, scale and position. Set a different end position or scale with **Keyframe**. The editor interpolates between the two values.
 - Add text, emoji stickers, a timed image overlay, and one audio bed with a loop switch. Clip and audio bed levels are independent. The editor accepts SRT subtitles up to 1 MB and 1,000 cues.
 - **Settings → Preview quality** offers Auto, Economy, Balanced and Sharp. Auto uses processor count, memory and data-saver hints when available. Economy targets 360p at 15 fps for editing. Export resolution is separate.
-- Recording runs in real time. Codec support varies by browser and hardware. MP4 is preferred, with WebM on supported browsers. If video recording is unavailable, save a PNG frame. Browser support for blur varies. Test a short export before editing a long recording.
+- Silent WebM photo projects use frame-by-frame export on supported VP8 devices, with a 96 MB encoded video limit. Choose a lower resolution or shorten the edit if you hit the limit. Browser exports prefer MP4 when available. Video clips, soundtracks, MP4 and devices without a compatible encoder use real-time recording, which can drop frames. Check your video before sharing. If video recording is unavailable, save a PNG frame. Browser support for blur varies.
 
 ## Scope and privacy
 
