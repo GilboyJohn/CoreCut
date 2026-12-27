@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Bump the revision with mobile/version.py whenever the shell changes.
-const revision='6ca4f7b94a7a75f90d43'
+const revision='8e29b10d1820ec4ad67c'
 const base=new URL('./',self.location.href)
 const prefix='corecut-touch:'+base.pathname+':'
 const cache=prefix+revision
 const files=['index.html','manifest.webmanifest','studio.css','studio.js','controls.js','updates.js','media.js','webm.js','timeline.js','save.js','sample.jpg','small.png','icon.png']
-const integrity={"controls.js":"sha256-VntlWR4BvbiIXylg4PwzOqVFtTapP2Tp0vr9/4QE66c=","icon.png":"sha256-qjcIZfCM4ahx0RAhI+FVosp1SXIm1fFq5GXqeOp4O9c=","index.html":"sha256-XmLxmT7I7ox9IU2xTIxkQCYqV5CHdi1+Twfgd4QF+Dc=","manifest.webmanifest":"sha256-LsCp6sURL32RvmX80OFG07x9lL5JRUmbLKwvy/NrjQg=","media.js":"sha256-sHzSy1Zf4TYiior8+O2aryE2PI80FQyGmncpdGJmclY=","sample.jpg":"sha256-FStr3wJtc/yUbUvsf6gPoatUzAXxOXUDdRvM0SG49Zw=","save.js":"sha256-BKHTJysLC3RcdFu9lMknXJhWdB4fyjteKClC9T3MAlM=","small.png":"sha256-p6T1qZ5YyteQCX4rI3EJketjbFG/wzxa+dcGfPnBnV8=","studio.css":"sha256-4g/IilZS1OpTvU+fLeILDujGaL5c5PCPRkIVp0mT7dg=","studio.js":"sha256-CVuR6e1h3lsO8Uw0e4xq3ultr7GWCQU6xsGmUgBRmsY=","timeline.js":"sha256-KstzjT++mmErE/+I1OU4cBR/8/75akXFl5afMK57baw=","updates.js":"sha256-/yPRqKaWAiromo8R9AJi6B38Ekv8Pop1ZFjNsz8wIM0=","webm.js":"sha256-I2mxSX/T36p4OXhGZ7+g0gJWa8PSoa32YWomIVswCMU="}
+const integrity={"controls.js":"sha256-VntlWR4BvbiIXylg4PwzOqVFtTapP2Tp0vr9/4QE66c=","icon.png":"sha256-qjcIZfCM4ahx0RAhI+FVosp1SXIm1fFq5GXqeOp4O9c=","index.html":"sha256-XmLxmT7I7ox9IU2xTIxkQCYqV5CHdi1+Twfgd4QF+Dc=","manifest.webmanifest":"sha256-LsCp6sURL32RvmX80OFG07x9lL5JRUmbLKwvy/NrjQg=","media.js":"sha256-sHzSy1Zf4TYiior8+O2aryE2PI80FQyGmncpdGJmclY=","sample.jpg":"sha256-FStr3wJtc/yUbUvsf6gPoatUzAXxOXUDdRvM0SG49Zw=","save.js":"sha256-BKHTJysLC3RcdFu9lMknXJhWdB4fyjteKClC9T3MAlM=","small.png":"sha256-p6T1qZ5YyteQCX4rI3EJketjbFG/wzxa+dcGfPnBnV8=","studio.css":"sha256-4g/IilZS1OpTvU+fLeILDujGaL5c5PCPRkIVp0mT7dg=","studio.js":"sha256-CVuR6e1h3lsO8Uw0e4xq3ultr7GWCQU6xsGmUgBRmsY=","timeline.js":"sha256-KstzjT++mmErE/+I1OU4cBR/8/75akXFl5afMK57baw=","updates.js":"sha256-sF3XCRBaoCOEzK+wI0ySt/UAKgnQ+sDwGZIsBUAbjCI=","webm.js":"sha256-I2mxSX/T36p4OXhGZ7+g0gJWa8PSoa32YWomIVswCMU="}
 const urls=new Map(files.map(name=>[new URL(name,base).href,name]))
 const request=url=>new Request(url,{cache:'reload',redirect:'error',integrity:integrity[urls.get(url)]})
 self.addEventListener('install',event=>event.waitUntil((async()=>{

@@ -15,7 +15,7 @@ export function watchUpdates({canReload,beforeReload}){
       retry=setTimeout(offer,1000)
       return
     }
-    if(reg.waiting!==worker||dialog.open||document.hidden)return
+    if(reg.waiting!==worker||worker===dismissed||dialog.open||document.hidden)return
     offered=worker
     message.textContent='CoreCut will reload. Your saved projects stay on this device.'
     dialog.showModal()
@@ -56,13 +56,17 @@ export function watchUpdates({canReload,beforeReload}){
   window.addEventListener('focus',()=>check())
   window.addEventListener('online',()=>check())
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()})
-  later.onclick=()=>dialog.close()
-  dialog.addEventListener('cancel',event=>{if(applying)event.preventDefault()})
-  dialog.addEventListener('close',()=>{
+  // Closing restores focus before the queued close event. Suppress this
+  // worker synchronously so an immediate focus check cannot reopen it.
+  later.onclick=()=>{
     dismissed=offered
-    offered=null
-    offer()
+    dialog.close()
+  }
+  dialog.addEventListener('cancel',event=>{
+    if(applying)event.preventDefault()
+    else dismissed=offered
   })
+  dialog.addEventListener('close',offer)
 
   function failed(text){
     clearTimeout(timeout)
