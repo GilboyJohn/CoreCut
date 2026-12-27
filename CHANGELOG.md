@@ -1,5 +1,12 @@
 # CoreCut changes
 
+## Windows 0.2.16 release candidate
+
+- Preserve the final audio samples when video packets arrive out of playback order.
+- Adjust H.264 average bitrate on Windows and limit the initial bitrate burst for short HEVC exports on NVIDIA GPUs. Prefer the Kvazaar software encoder for 8-bit HEVC when hardware encoding is off.
+- Check the publisher and timestamp of the editor and installer during release verification. Keep private development builds separate. See [Windows signing](studio/windows/SIGNING.md).
+- The repository [update launcher](studio/UPDATES.md) checks the editor's signature before launching. The optional `--publisher` flag checks an exact certificate subject. Download-only mode remains available for older builds.
+
 ## [CoreCut Touch 0.1.1 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.1)
 
 - On compatible devices, WebM export renders silent photo projects frame by frame. This keeps the intended frame count when drawing takes longer than a frame interval.

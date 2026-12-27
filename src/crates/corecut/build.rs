@@ -86,7 +86,9 @@ fn main() {
         winresource::WindowsResource::new()
             .set_icon(icon)
             .set("ProductName", "CoreCut")
-            .set("FileDescription", "CoreCut")
+            .set("FileDescription", "CoreCut video editor")
+            .set("OriginalFilename", "CoreCut.exe")
+            .set("InternalName", "CoreCut")
             .set(
                 "LegalCopyright",
                 "Copyright 2026 Jareer Abdullah, AGPL-3.0-or-later",

@@ -150,16 +150,46 @@ def update(root):
     return target
 
 
+def launch(installed, publisher=None):
+    """Run the editor only after Windows verifies a timestamped signature."""
+    exe = installed / "CoreCut.exe"
+    shell = Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
+    script = """
+$ErrorActionPreference = 'Stop'
+$env:PSModulePath = "$PSHOME/Modules"
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+$s = Get-AuthenticodeSignature -LiteralPath $env:CORECUT_VERIFY_FILE
+if ($s.Status -ne 'Valid' -or $s.SignatureType -ne 'Authenticode' -or
+    !$s.TimeStamperCertificate -or !$s.SignerCertificate.Subject -or
+    $s.SignerCertificate.Subject -eq $s.SignerCertificate.Issuer) { exit 1 }
+[Console]::Write($s.SignerCertificate.Subject)
+"""
+    try:
+        result = subprocess.run([str(shell), "-NoProfile", "-NonInteractive", "-Command", script],
+                                env={**os.environ, "CORECUT_VERIFY_FILE": str(exe.absolute())},
+                                stdout=subprocess.PIPE, encoding="utf-8", timeout=90, check=True)
+    except subprocess.SubprocessError as error:
+        raise ValueError("Windows could not confirm a trusted, timestamped publisher. "
+                         "The downloaded editor was left closed.") from error
+    if not result.stdout.strip() or (publisher is not None and result.stdout != publisher):
+        raise ValueError("Unexpected publisher. The downloaded editor was left closed.")
+    print(f"Verified publisher: {result.stdout}")
+    subprocess.Popen([str(exe)], cwd=installed)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--launch", action="store_true", help="Also run the updated editor, including unsigned builds")
+    parser.add_argument("--launch", action="store_true", help="Run only after Windows verifies the editor signature")
+    parser.add_argument("--publisher", help="With --launch, require this exact certificate subject")
     args = parser.parse_args()
     if os.name != "nt" or not os.environ.get("LOCALAPPDATA"):
         parser.error("This updater requires Windows x64.")
+    if args.publisher is not None and (not args.launch or not args.publisher.strip()):
+        parser.error("--publisher requires --launch and a nonempty certificate subject.")
     try:
         installed = update(Path(os.environ["LOCALAPPDATA"]) / "CoreCutUpdates")
+        print(installed)
+        if args.launch:
+            launch(installed, args.publisher)
     except (OSError, ValueError, KeyError, zipfile.BadZipFile) as error:
         parser.exit(1, f"CoreCut update stopped. {error}\n")
-    print(installed)
-    if args.launch:
-        subprocess.Popen([str(installed / "CoreCut.exe")], cwd=installed)

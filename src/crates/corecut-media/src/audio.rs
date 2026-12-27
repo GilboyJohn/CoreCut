@@ -1550,8 +1550,22 @@ struct Feed<'a> {
     path: &'a Path,
     next: Option<ffmpeg::Packet>,
     done: bool,
-    /// When the packet last written stops showing, in seconds.
+    /// Furthest presentation end of the packets written, in seconds.
     end: Rational,
+}
+
+/// B-frames can arrive after the picture that shows last. Their earlier
+/// presentation times must not move the other stream's cutoff backwards.
+fn presentation_end(
+    previous: Rational,
+    packet: &ffmpeg::Packet,
+    time_base: ffmpeg::Rational,
+) -> Rational {
+    let Some(ticks) = packet.pts().or(packet.dts()) else {
+        return previous;
+    };
+    ffi::seconds(ticks.saturating_add(packet.duration()), time_base)
+        .map_or(previous, |end| previous.max(end))
 }
 
 impl<'a> Feed<'a> {
@@ -1616,11 +1630,7 @@ impl<'a> Feed<'a> {
         let Some(mut packet) = self.next.take() else {
             return Ok(());
         };
-        if let Some(ticks) = packet.pts().or(packet.dts())
-            && let Some(end) = ffi::seconds(ticks + packet.duration(), self.from)
-        {
-            self.end = end;
-        }
+        self.end = presentation_end(self.end, &packet, self.from);
         packet.set_stream(self.stream);
         packet.rescale_ts(self.from, self.to);
         packet.set_position(-1);
@@ -1917,6 +1927,22 @@ mod tests {
         counts
     }
 
+    /// The final packets of a two-second, 30 fps export in decode order.
+    /// Treating the last packet as the end cut off two frames of audio.
+    #[test]
+    fn the_mux_keeps_the_audio_tail_when_video_ends_in_b_frames() {
+        let mut end = Rational::ZERO;
+        let time_base = ffmpeg::Rational::new(1, 30);
+        for (dts, pts) in [(54, 59), (55, 58), (56, 57)] {
+            let mut packet = ffmpeg::Packet::empty();
+            packet.set_dts(Some(dts));
+            packet.set_pts(Some(pts));
+            packet.set_duration(1);
+            end = presentation_end(end, &packet, time_base);
+        }
+        assert_eq!(end, Rational::from_int(2));
+    }
+
     /// Issue #112: a 60 fps export froze at three-quarters of its length.
     /// The picture's packets come denser than the sound's, and copying one
     /// from each in turn had the sound reach its end first, which ended the
@@ -1946,6 +1972,7 @@ mod tests {
         }
         encoder.finish().expect("finishes");
         silent_aac(&audio, 4.0);
+        let sound_packets = packets_of(&audio)[0];
 
         let result = mux(&video, &audio, &output);
         let counts = packets_of(&output);
@@ -1955,11 +1982,7 @@ mod tests {
         result.expect("muxes");
 
         assert_eq!(counts[0], frames, "every picture packet is in the file");
-        assert!(
-            counts[1] > 150,
-            "the sound is there too, not {} packets",
-            counts[1]
-        );
+        assert_eq!(counts[1], sound_packets, "the whole audio track is kept");
     }
 
     /// The export's mix keeps a file's sound with its picture whichever

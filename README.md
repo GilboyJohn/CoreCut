@@ -55,7 +55,7 @@ Choose one download from [CoreCut 0.2.15 for Windows x64](https://github.com/Gil
   Open the `CoreCut` folder and double-click `CoreCut.exe`. Keep the DLLs,
   `portable` and `licenses` beside the editor.
 
-The Windows executables are unsigned. In PowerShell, run `Get-FileHash` on
+The 0.2.15 Windows executables are unsigned. In PowerShell, run `Get-FileHash` on
 the file you downloaded and compare the SHA-256 result with
 [SHA256SUMS.txt](https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.15/SHA256SUMS.txt).
 If Windows reports a missing Visual C++ runtime, use
@@ -76,9 +76,22 @@ python -I -B studio/update_windows.py
 ```
 
 The command prints the installed version folder under `%LOCALAPPDATA%\CoreCutUpdates`.
-For example, the 0.2.14 download installed `v0.2.14\CoreCut.exe` there. A repeat
-run checks the executable and runtime DLLs before reusing that folder.
+The 0.2.15 download installs `v0.2.15\CoreCut.exe` there. A repeat run checks
+the executable and runtime DLLs before reusing that folder.
 Optional speech and vision models download separately.
+
+### Windows 0.2.16 release candidate
+
+This candidate keeps the end of the audio track and brings short H.264
+and HEVC exports closer to the selected bitrate. To check the audio, export a video
+with sound through the last frame and play the final second. The audio
+should continue through the end even when the encoder reorders frames.
+
+The download links above still point to 0.2.15. The repository launcher
+now checks the publisher before opening a download. Running
+`python -I -B studio/update_windows.py --launch` against unsigned 0.2.15
+leaves the editor closed. See the [update guide](studio/UPDATES.md) and
+[Windows signing procedure](studio/windows/SIGNING.md).
 
 ## Highlights
 

@@ -37,7 +37,8 @@ VIAddVersionKey /LANG=1033 "ProductVersion" "${VERSION}"
 !insertmacro MUI_PAGE_INSTFILES
 !define MUI_FINISHPAGE_TITLE "CoreCut is ready"
 !define MUI_FINISHPAGE_TEXT "Open CoreCut.exe to start editing. Keep the runtime files and portable folder together.$\r$\n$\r$\nInstalled in $INSTDIR"
-!define MUI_FINISHPAGE_RUN "$INSTDIR\CoreCut.exe"
+!define MUI_FINISHPAGE_RUN
+!define MUI_FINISHPAGE_RUN_FUNCTION LaunchCoreCut
 !define MUI_FINISHPAGE_RUN_TEXT "Launch CoreCut"
 !define MUI_FINISHPAGE_RUN_NOTCHECKED
 !define MUI_FINISHPAGE_SHOWREADME
@@ -120,13 +121,35 @@ Section "CoreCut"
   done:
 SectionEnd
 
-Function StartMenuLink
-  ; Only the interactive finish page can reach this function.
+Function LaunchCoreCut
   IfSilent done
-  IfFileExists "$SMPROGRAMS\${EDITION}.lnk" occupied
+  IfFileExists "$INSTDIR\CoreCut.exe" 0 failed
   ClearErrors
-  CreateShortcut "$SMPROGRAMS\${EDITION}.lnk" "$INSTDIR\CoreCut.exe"
-  IfErrors occupied done
+  SetOutPath "$INSTDIR"
+  IfErrors failed
+  Exec '"$INSTDIR\CoreCut.exe"'
+  IfErrors failed done
+  failed:
+    MessageBox MB_OK|MB_ICONEXCLAMATION "Windows could not launch CoreCut. Check the installation folder and try opening $INSTDIR\CoreCut.exe directly."
+  done:
+FunctionEnd
+
+Function StartMenuLink
+  IfSilent done
+  IfFileExists "$INSTDIR\CoreCut.exe" 0 occupied
+  ; Create the link privately, then copy it only if the final name is free.
+  ; CopyFileW with bFailIfExists protects an existing link even on a race.
+  ClearErrors
+  InitPluginsDir
+  SetOutPath "$INSTDIR"
+  CreateDirectory "$SMPROGRAMS"
+  IfErrors occupied
+  CreateShortcut "$PLUGINSDIR\CoreCut.lnk" "$INSTDIR\CoreCut.exe"
+  IfErrors occupied
+  StrCpy $0 "$PLUGINSDIR\CoreCut.lnk"
+  StrCpy $1 "$SMPROGRAMS\${EDITION}.lnk"
+  System::Call 'kernel32::CopyFileW(w r0, w r1, i 1)i.r2'
+  StrCmp $2 0 occupied done
   occupied:
     MessageBox MB_OK|MB_ICONINFORMATION "The shortcut could not be created or already exists. You can open $INSTDIR\CoreCut.exe directly."
   done:

@@ -499,6 +499,8 @@ fn a_directory_where_the_manifest_goes_fails_and_is_left_alone() {
     let before = names(&root);
 
     let error = projects::save(&text(&root), &page("blocked", 1)).expect_err("cannot land");
+    #[cfg(windows)]
+    assert!(error.contains("found a directory"), "{error}");
     assert!(
         error.contains("corecut.json"),
         "the error names the file it failed on: {error}"

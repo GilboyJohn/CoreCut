@@ -607,6 +607,15 @@ static TEMPORARIES: AtomicU64 = AtomicU64::new(0);
 /// manifest and the small files kept beside a project or in the
 /// configuration folder; the document has its own, in `corecut_doc::save`.
 fn replace_whole(target: &Path, bytes: &[u8]) -> Result<(), String> {
+    // A folder in the manifest's place is a permanent conflict. On Windows
+    // the replace call can block for a long time on this invalid target.
+    // Keep the atomic rename below for files, including concurrent changes.
+    if cfg!(windows) && target.is_dir() {
+        return Err(format!(
+            "could not replace {}: expected a file, found a directory",
+            target.display()
+        ));
+    }
     let mut temporary = Temporary::create(target)?;
     temporary.fill(bytes)?;
     temporary.put_in_place(target)

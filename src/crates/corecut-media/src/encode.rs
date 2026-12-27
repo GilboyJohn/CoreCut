@@ -250,9 +250,19 @@ impl VideoCodec {
     /// the environment has switched off (see [`switched_on`]).
     fn linked(self, hardware: bool, ten_bit: bool) -> impl Iterator<Item = &'static str> {
         ffi::init();
+        // A Windows HEVC transform can open and reject its first frame,
+        // too late to try another encoder. Prefer Kvazaar on the CPU.
+        // Keep the GPU order when requested and all ten-bit choices.
+        let software: &[&str] = if cfg!(target_os = "windows") && self == Self::Hevc && !ten_bit {
+            &["libkvazaar", "hevc_mf"]
+        } else {
+            &[]
+        };
         self.encoders(hardware)
             .iter()
             .copied()
+            .filter(move |name| software.is_empty() || (hardware && Family::of(name).hardware()))
+            .chain(software.iter().copied())
             .filter(move |name| !ten_bit || takes_ten_bits(name))
             .filter(|name| switched_on(name, crate::hardware::codec_env))
             .filter(|name| encoder::find_by_name(name).is_some())
@@ -1210,7 +1220,13 @@ fn open_video(
     // well under b:v on calm content and never emit the padding that
     // makes a CBR a CBR; `bufsize == bitrate` is where it starts
     // holding the target.
-    let bufsize = format!("{}k", options.bitrate_kbps);
+    // Windows' HEVC NVENC can spend the full second on its first pictures,
+    // overshooting short constant-rate exports. Limit that burst to 500 ms.
+    let bufsize = if cfg!(target_os = "windows") && encoder_name == "hevc_nvenc" && cbr {
+        format!("{}k", (options.bitrate_kbps / 2).max(1))
+    } else {
+        format!("{}k", options.bitrate_kbps)
+    };
     let settings = match encoder_name {
         // Kvazaar, steered by the bitrate on the context (above). Its own
         // preset names match x264's, and "medium" is its default; the
@@ -1317,14 +1333,15 @@ fn open_video(
                 "codec_name" => component,
             },
         },
-        // Microsoft's software encoder, through Media Foundation. An
-        // average is held as a peak-constrained VBR: the target, the
-        // ceiling and the buffer on the context (above) are what it keeps
-        // to. Unconstrained VBR, the mode it had, ignores the ceiling and
-        // the buffer by definition, and holds to the target only loosely.
+        // On H.264, Media Foundation's peak-constrained mode can spend
+        // less than half the requested average even on busy footage. Its
+        // low-delay VBR holds closer to the target and still lets a quiet
+        // picture cost very little. Keep peak-constrained VBR for HEVC.
         _ if family == Family::MediaFoundation => ffmpeg::dict! {
             "rate_control" => if cbr {
                 "cbr"
+            } else if average && encoder_name == "h264_mf" {
+                "ld_vbr"
             } else if average {
                 "pc_vbr"
             } else {
@@ -2596,18 +2613,26 @@ mod tests {
         std::fs::create_dir_all(&dir).expect("scratch dir");
         const KBPS: u32 = 1_000;
         const FRAMES: u32 = 60;
-        for codec in [VideoCodec::H264, VideoCodec::Hevc] {
+        // Keep exercising the short NVENC burst as well as the CPU path.
+        let nvenc = cfg!(target_os = "windows")
+            && VideoCodec::Hevc
+                .linked(true, false)
+                .any(|name| name == "hevc_nvenc" && opens_here(VideoCodec::Hevc, name));
+        for (codec, hardware) in [(VideoCodec::H264, false), (VideoCodec::Hevc, false)]
+            .into_iter()
+            .chain(nvenc.then_some((VideoCodec::Hevc, true)))
+        {
             if !codec.encodable() {
                 eprintln!("no {} encoder here; skipped", codec.label());
                 continue;
             }
-            let path = dir.join(format!("{}.mp4", codec.name()));
+            let path = dir.join(format!("{}-{hardware}.mp4", codec.name()));
             let options = EncodeOptions {
                 codec,
                 preset: "ultrafast".to_owned(),
                 rate_mode: RateMode::Cbr,
                 bitrate_kbps: KBPS,
-                hardware: false,
+                hardware,
                 ..EncodeOptions::default()
             };
             // 176 rows, not 180: HEVC on the CPU is Kvazaar, which takes
@@ -2615,6 +2640,11 @@ mod tests {
             let mut encoder = Encoder::create(&path, 320, 176, FrameRate::THIRTY, &options)
                 .unwrap_or_else(|error| panic!("{codec:?} CBR opens: {error}"));
             let name = encoder.encoder_name().to_owned();
+            if hardware {
+                assert_eq!(name, "hevc_nvenc");
+            } else if cfg!(target_os = "windows") {
+                assert!(!encoder.on_hardware(), "a CPU export chose {name}");
+            }
             let mut frame = Frame::black(320, 176);
             let mut grain = 0x2545_F491_4F6C_DD1D_u64;
             for index in 0..FRAMES {
@@ -2625,6 +2655,7 @@ mod tests {
             let kbps = std::fs::metadata(&path).expect("written").len() as f64 * 8.0
                 / 1000.0
                 / (f64::from(FRAMES) / 30.0);
+            eprintln!("{name} CBR at {KBPS} kb/s: {kbps:.0} kb/s");
             assert!(
                 (f64::from(KBPS) * 0.7..=f64::from(KBPS) * 1.3).contains(&kbps),
                 "{codec:?} CBR at {KBPS} kb/s came out at {kbps:.0} kb/s on {name}"

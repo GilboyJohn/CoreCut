@@ -2175,16 +2175,19 @@ pub(crate) mod tests {
     /// channel encodes the frame index (x2 to survive compression
     /// rounding).
     pub(crate) fn counting_video(name: &str, size: u32, frames: u32) -> PathBuf {
+        counting_video_with_options(name, size, frames, &EncodeOptions::default())
+    }
+
+    fn counting_video_with_options(
+        name: &str,
+        size: u32,
+        frames: u32,
+        options: &EncodeOptions,
+    ) -> PathBuf {
         let path =
             std::env::temp_dir().join(format!("corecut-pool-{name}-{}.mp4", std::process::id()));
-        let mut encoder = Encoder::create(
-            &path,
-            size,
-            size,
-            FrameRate::THIRTY,
-            &EncodeOptions::default(),
-        )
-        .expect("the linked FFmpeg encodes h264");
+        let mut encoder = Encoder::create(&path, size, size, FrameRate::THIRTY, options)
+            .expect("the linked FFmpeg encodes h264");
         for index in 0..frames {
             let mut frame = Frame::black(size, size);
             frame.fill([(index * 2).min(255) as u8, 40, 40, 255]);
@@ -2390,8 +2393,18 @@ pub(crate) mod tests {
         assert!(prepare(100));
         assert!(prepare(200), "each cut has a reader of its own");
         pool.frame(&request(10)).expect("decodes");
+        // Set the reader ages after decoding. A slow first decode can
+        // itself outlast the retirement interval on a busy machine.
+        let age_playing_reader = |age: std::time::Duration| {
+            let mut readers = pool.readers.lock().expect("lock");
+            let now = std::time::Instant::now();
+            for warm in &mut readers.warm {
+                warm.touched = if warm.kept { now } else { now - age };
+            }
+        };
+        age_playing_reader(std::time::Duration::ZERO);
         assert!(!prepare(280), "one plays and two are kept");
-        std::thread::sleep(RETIRED + std::time::Duration::from_millis(50));
+        age_playing_reader(RETIRED + std::time::Duration::from_millis(1));
         assert!(prepare(280), "the one that played is free");
         let aims: Vec<i64> = {
             let readers = pool.readers.lock().expect("lock");
@@ -2581,7 +2594,17 @@ pub(crate) mod tests {
     /// the first.
     #[test]
     fn a_scrub_is_shown_the_nearest_keyframe_and_never_caches_it_as_the_frame() {
-        let path = counting_video("nearest", 64, 120);
+        // Some GPU encoders put only one keyframe in this entire clip.
+        // The scrub test needs successive keyframes to check both paths.
+        let path = counting_video_with_options(
+            "nearest",
+            64,
+            120,
+            &EncodeOptions {
+                hardware: false,
+                ..EncodeOptions::default()
+            },
+        );
         let pool = ReaderPool::new(64 * 1024 * 1024, 8);
         let facts = pool.facts_for(&path, false).expect("probes");
         let keys: Vec<i64> = facts

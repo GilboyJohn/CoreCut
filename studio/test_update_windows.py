@@ -13,6 +13,29 @@ import update_windows as updater
 
 
 class UpdateTests(unittest.TestCase):
+    @patch.dict(updater.os.environ, {"SystemRoot": "Windows"})
+    @patch.object(updater.subprocess, "Popen")
+    @patch.object(updater.subprocess, "run")
+    def test_launch_requires_windows_trust_and_expected_publisher(self, run, start):
+        installed = Path("installed")
+        for error in [updater.subprocess.CalledProcessError(1, "verify"),
+                      updater.subprocess.TimeoutExpired("verify", 90)]:
+            run.side_effect = error
+            with self.assertRaisesRegex(ValueError, "left closed"):
+                updater.launch(installed)
+        run.side_effect = None
+        run.return_value.stdout = ""
+        with self.assertRaisesRegex(ValueError, "publisher"):
+            updater.launch(installed)
+        run.return_value.stdout = "CN=Example Studio"
+        with self.assertRaisesRegex(ValueError, "publisher"):
+            updater.launch(installed, "CN=Another Studio")
+        start.assert_not_called()
+        updater.launch(installed, "CN=Example Studio")
+        self.assertTrue(run.call_args.kwargs["check"])
+        self.assertNotIn(str(installed / "CoreCut.exe"), run.call_args.args[0][-1])
+        start.assert_called_once_with([str(installed / "CoreCut.exe")], cwd=installed)
+
     def test_stable_asset_only(self):
         name = 'CoreCut-1.2.3-Windows-x64-Portable.zip'
         url = f'https://github.com/GilboyJohn/CoreCut/releases/download/v1.2.3/{name}'

@@ -104,7 +104,79 @@ def require_fresh(path: Path, payload: Path):
         raise ValueError('Choose a new absolute path outside the checkout and the input folder')
 
 
-def build(payload: Path, nsis: Path, output: Path):
+def authenticode(path: Path) -> dict:
+    """Read Windows trust and signer metadata without interpolating shell input."""
+    if not stat.S_ISREG(check_entry(path).st_mode):
+        raise ValueError(f'Expected an ordinary executable file: {path.name}')
+    shell = Path(os.environ['SystemRoot']) / 'System32/WindowsPowerShell/v1.0/powershell.exe'
+    script = """
+$ErrorActionPreference = 'Stop'
+$env:PSModulePath = "$PSHOME/Modules"
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+$s = Get-AuthenticodeSignature -LiteralPath $env:CORECUT_VERIFY_FILE
+@{
+    status = [string]$s.Status
+    kind = [string]$s.SignatureType
+    subject = $s.SignerCertificate.Subject
+    issuer = $s.SignerCertificate.Issuer
+    timestamped = $null -ne $s.TimeStamperCertificate
+} | ConvertTo-Json -Compress
+"""
+    result = subprocess.run(
+        [str(shell), '-NoProfile', '-NonInteractive', '-Command', script],
+        env={**os.environ, 'CORECUT_VERIFY_FILE': str(path.absolute())},
+        stdout=subprocess.PIPE, encoding='utf-8', check=True, timeout=120,
+    )
+    return json.loads(result.stdout)
+
+
+def signer(path: Path) -> str:
+    signature = authenticode(path)
+    if (signature['status'] != 'Valid' or signature['kind'] != 'Authenticode'
+            or not signature['subject'] or not signature['issuer']
+            or signature['subject'] == signature['issuer']
+            or not signature['timestamped']):
+        raise ValueError(f'{path.name} requires a trusted, timestamped Authenticode signature')
+    return signature['subject']
+
+
+def windows_signtool(tool: Path | None) -> Path:
+    if tool is None:
+        sdk = Path(os.environ['ProgramFiles(x86)']) / 'Windows Kits/10/bin'
+        tools = [p for p in sdk.glob('10.*/x64/signtool.exe')
+                 if re.fullmatch(r'10\.\d+\.\d+\.\d+', p.parents[1].name)]
+        if not tools:
+            raise ValueError('Install the Windows SDK or supply --signtool')
+        tool = max(tools, key=lambda p: tuple(map(int, p.parents[1].name.split('.'))))
+    if (not tool.is_absolute() or tool.name.lower() != 'signtool.exe'
+            or not signer(tool).startswith('CN=Microsoft Corporation, ')):
+        raise ValueError('Expected an absolute path to Microsoft Windows SDK signtool.exe')
+    return tool
+
+
+def check_signatures(files: dict[Path, str], *, publisher: str | None = None,
+                     development: bool = False, signtool: Path | None = None):
+    if development:
+        if publisher is not None or signtool is not None:
+            raise ValueError('Development builds cannot specify a publisher or SignTool')
+        print('Private development build only. Signature checks disabled.')
+        return
+    if not publisher or not publisher.strip():
+        raise ValueError('Provide the approved publisher certificate subject or use --development')
+    tool = windows_signtool(signtool)
+    for path in files:
+        if signer(path) != publisher:
+            raise ValueError(f'Unexpected publisher for {path.name}')
+        # /tw warns on missing timestamps. Warnings (exit 2) also block release.
+        subprocess.run([str(tool), 'verify', '/pa', '/all', '/tw', str(path.absolute())],
+                       check=True, timeout=120)
+    for path, digest in files.items():
+        if sha256(path) != digest:
+            raise ValueError(f'File changed during signature verification: {path.name}')
+
+
+def build(payload: Path, nsis: Path, output: Path, *, publisher: str | None = None,
+          development: bool = False, signtool: Path | None = None):
     require_fresh(output, payload)
     with (ROOT / 'src/Cargo.toml').open('rb') as source:
         version = tomllib.load(source)['workspace']['package']['version']
@@ -114,6 +186,8 @@ def build(payload: Path, nsis: Path, output: Path):
     if output.name != name:
         raise ValueError(f'Expected output filename {name}')
     expected = manifest(payload)
+    check_signatures({payload / 'CoreCut.exe': expected['CoreCut.exe']},
+                     publisher=publisher, development=development, signtool=signtool)
     with TemporaryDirectory(prefix='corecut-build-') as scratch:
         tmp = Path(scratch)
         compiler = tmp / 'nsis.zip'
@@ -140,25 +214,40 @@ def build(payload: Path, nsis: Path, output: Path):
         if sha256(tmp / name) != sha256(output):
             raise ValueError('Output copy did not match compiler output')
     print(f'Packed {len(expected)} files. SHA-256 {sha256(output)}  {name}')
+    if not development:
+        print('Sign and timestamp the setup file, then run verify before release.')
 
 
-def verify(payload: Path, installer: Path, destination: Path):
-    require_fresh(destination, payload)
+def verify(payload: Path, installer: Path, destination: Path | None = None, *,
+           publisher: str | None = None, development: bool = False, signtool: Path | None = None):
     if (not installer.is_absolute() or not stat.S_ISREG(check_entry(installer).st_mode)
-            or len(str(destination)) > MAX_DIR or '..' in destination.parts):
-        raise ValueError('Expected a local installer and a short absolute destination')
+            or installer.resolve().is_relative_to(payload.resolve())
+            or installer.samefile(payload / 'CoreCut.exe')):
+        raise ValueError('Expected a separate installer outside the portable folder')
+    if destination is None and development:
+        raise ValueError('Signature verification cannot be skipped without a smoke test')
+    if destination is not None:
+        require_fresh(destination, payload)
+        if len(str(destination)) > MAX_DIR or '..' in destination.parts or '"' in str(destination):
+            raise ValueError('Expected a short absolute destination')
     expected = manifest(payload)
+    digest = sha256(installer)
+    check_signatures({payload / 'CoreCut.exe': expected['CoreCut.exe'], installer: digest},
+                     publisher=publisher, development=development, signtool=signtool)
+    if destination is None:
+        print(f'Verified editor and setup publisher and timestamps. Setup SHA-256 {digest}')
+        return
     # /S skips the entire completion page, including both optional actions.
     # NSIS GetOptions needs /DEST="a path with spaces", without quoting
     # the option name itself. Pass the command line directly, without a shell.
-    if '"' in str(destination):
-        raise ValueError('Invalid destination')
     command = subprocess.list2cmdline([str(installer), '/S']) + f' /DEST="{destination}"'
     subprocess.run(command, check=True, timeout=300)
     if manifest(destination) != expected:
         raise ValueError('The installed files differ from the approved portable folder')
+    if sha256(installer) != digest:
+        raise ValueError('Installer changed during installation')
     retry = subprocess.run(command, timeout=300)
-    if retry.returncode != 5 or manifest(destination) != expected:
+    if retry.returncode != 5 or manifest(destination) != expected or sha256(installer) != digest:
         raise ValueError('Setup did not safely refuse the existing folder')
     print(f'Verified all {len(expected)} SHA-256 hashes and existing-folder refusal.')
 
@@ -170,17 +259,27 @@ def main():
     pack.add_argument('--nsis', type=Path, required=True)
     pack.add_argument('--output', type=Path, required=True)
     test = commands.add_parser('verify')
-    test.add_argument('--installer', type=Path, required=True)
     test.add_argument('--destination', type=Path, required=True)
+    signatures = commands.add_parser('verify-signatures')
+    signatures.add_argument('--publisher', required=True)
+    for command in (test, signatures):
+        command.add_argument('--installer', type=Path, required=True)
     for command in (pack, test):
+        mode = command.add_mutually_exclusive_group(required=True)
+        mode.add_argument('--publisher', help='Approved full certificate subject as shown by Windows')
+        mode.add_argument('--development', action='store_true', help='Private unsigned tests only')
+    for command in (pack, test, signatures):
         command.add_argument('--payload', type=Path, required=True)
+        command.add_argument('--signtool', type=Path, help='Absolute path to SDK signtool.exe')
     args = parser.parse_args()
     if sys.platform != 'win32':
         parser.error('The setup compiler and smoke test require Windows')
+    options = dict(publisher=args.publisher, signtool=args.signtool,
+                   development=getattr(args, 'development', False))
     if args.command == 'build':
-        build(args.payload, args.nsis, args.output)
+        build(args.payload, args.nsis, args.output, **options)
     else:
-        verify(args.payload, args.installer, args.destination)
+        verify(args.payload, args.installer, getattr(args, 'destination', None), **options)
 
 
 if __name__ == '__main__':
