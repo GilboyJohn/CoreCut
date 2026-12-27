@@ -134,7 +134,7 @@ static void whisper_log_callback_default(ggml_log_level level, const char * text
 #define WHISPER_ASSERT(x) \
     do { \
         if (!(x)) { \
-            WHISPER_LOG_ERROR("WHISPER_ASSERT: %s:%d: %s\n", __FILE__, __LINE__, #x); \
+            WHISPER_LOG_ERROR("WHISPER_ASSERT: whisper.cpp:%d: %s\n", __LINE__, #x); \
             abort(); \
         } \
     } while (0)

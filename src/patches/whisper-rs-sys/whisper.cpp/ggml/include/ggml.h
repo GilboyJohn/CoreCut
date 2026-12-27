@@ -284,7 +284,12 @@ __host__ __device__ constexpr inline void ggml_unused_vars_impl(Args&&...) noexc
 #   define GGML_NORETURN _Noreturn
 #endif
 
-#define GGML_ABORT(...) ggml_abort(__FILE__, __LINE__, __VA_ARGS__)
+// CoreCut: MSVC uses absolute source paths here, including the build account.
+#if defined(_MSC_VER)
+#   define GGML_ABORT(...) ggml_abort(__FUNCTION__, __LINE__, __VA_ARGS__)
+#else
+#   define GGML_ABORT(...) ggml_abort(__FILE__, __LINE__, __VA_ARGS__)
+#endif
 #define GGML_ASSERT(x) if (!(x)) GGML_ABORT("GGML_ASSERT(%s) failed", #x)
 
 // used to copy the number of elements and stride in bytes of tensors into local variables.

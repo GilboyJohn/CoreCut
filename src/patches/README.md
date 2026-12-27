@@ -74,6 +74,12 @@ SYCL, Vulkan, WebGPU, zDNN, ZenDNN) are left out of
 when that backend is turned on. `Cargo.lock` and the crate's registry
 metadata files are left out too.
 
+For Windows releases, ggml assertion messages use the MSVC function name
+and line number. Whisper assertions identify `whisper.cpp` by its basename
+and line. This keeps absolute build paths and local account names out of
+the compiled diagnostics. The Rust build script refreshes the
+CMake source copy when the bundled files change.
+
 The bundled whisper.cpp 1.8.3 also carries the upstream timestamp fix
 [c33c5618b72bb345df029b730b36bc0e369845a3](https://github.com/ggml-org/whisper.cpp/commit/c33c5618b72bb345df029b730b36bc0e369845a3)
 (whisper.cpp #2279, MIT licence), backported without changes to
