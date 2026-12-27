@@ -57,6 +57,8 @@ windows-sys = { version = "0.61", features = [
 ] }
 
 [dependencies]
+corecut-sync.workspace = true
+arboard = { version = "3.6", default-features = false }
 # Where the desktop really is: Windows' known folder, which OneDrive may
 # have moved, and the XDG user dirs, which name it in the desktop's own
 # language. New projects default to a folder on it.

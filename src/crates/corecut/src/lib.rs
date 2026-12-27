@@ -55,6 +55,7 @@ pub use start_watch::{window_drew, window_touched};
 mod close_gate_tests;
 mod panes;
 mod prefs;
+mod sharing;
 use corecut_host::text_presets as presets;
 mod smoke_export;
 mod source;
@@ -402,6 +403,9 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     let gpu = platform::select_backend(
         |paths| {
             Shell::with(|shell, app| {
+                if app.global::<Sharing>().get_visible() {
+                    return;
+                }
                 {
                     let mut studio = shell.studio.borrow_mut();
                     // Sound files dropped while the library shows its
@@ -2367,6 +2371,10 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
         let chord = keymap::chord(text.as_str(), shift, alt, control, meta);
         let mut handled = false;
         Shell::with(|shell, app| {
+            if app.global::<Sharing>().get_visible() {
+                handled = true;
+                return;
+            }
             // ── the capture field ──
             if shell.studio.borrow().settings.capturing.is_some() {
                 // Every key while a row listens goes to the row. A
@@ -3499,7 +3507,9 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
 
     #[cfg(windows)]
     slint::Timer::single_shot(std::time::Duration::from_millis(100), move || drop(splash));
+    let transfers = sharing::install(&app);
     let result = app.run();
+    transfers.shutdown();
     drop(reader_sweep);
     if result.is_ok() {
         log::debug!("close: event loop exited (ok={})", result.is_ok());

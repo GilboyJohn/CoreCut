@@ -4,6 +4,15 @@ See [source and attribution](NOTICE.md) for the editor itself. These notes
 cover the source tree and its dependencies. The repository distributes source.
 Runtime components and optional downloads depend on the build you use.
 
+## Project sharing
+
+The direct sharing library uses [Snow](https://crates.io/crates/snow)
+for Noise sessions and [arboard](https://crates.io/crates/arboard) for
+copying an invite in the editor. Both offer MIT and Apache-2.0 license
+options. [if-addrs](https://crates.io/crates/if-addrs) lists network
+interfaces under MIT or BSD-3-Clause. The [lockfile](src/Cargo.lock)
+records the exact dependency versions.
+
 ## FFmpeg
 
 CoreCut links FFmpeg's libraries - libavformat, libavcodec, libavfilter,

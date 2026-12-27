@@ -34,4 +34,4 @@ jobs:
         working-directory: src
         run: |
           cargo fmt --all -- --check
-          cargo test --locked -p corecut-core -p corecut-doc --lib
+          cargo test --locked -p corecut-core -p corecut-doc -p corecut-sync --lib

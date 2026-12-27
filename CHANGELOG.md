@@ -1,5 +1,12 @@
 # CoreCut changes
 
+## Unreleased
+
+- Share an editable project directly with multiple computers on a private
+  IPv4 network. A temporary invite lets each recipient download a copy or
+  follow saved revisions. Each revision keeps its own edits and reuses
+  unchanged media in the same receiving session.
+
 ## First public source edition · 27 December 2026
 
 The desktop engine reports version 0.2.14. Use the Git commit to identify the

@@ -9,6 +9,7 @@ The video engine behind CoreCut. Rust, no GC, no hidden control flow.
 | `corecut-core` | Time, arena, frames, timeline model. The vocabulary every other crate speaks. | **none** (std only) |
 | `corecut-media` | Getting pixels and samples in and out of files. Links FFmpeg (libav*), and is the only crate that knows it exists. | `corecut-core`, ffmpeg-the-third |
 | `corecut-doc` | The edit itself: the document model, every edit as a command checked before it is kept, undo, and the project file. | serde, serde_json |
+| [`corecut-sync`](crates/corecut-sync) | Invitation-only project transfers, local media relinking and one-way sync of saved revisions. | `corecut-doc`, snow, if-addrs, sha2, tempfile |
 | `corecut-render` | Turning a timeline plus a timestamp into one finished frame. | `corecut-core`, wgpu (optional) |
 | `corecut-effects` | Effect packages: manifests, WGSL shaders for pictures and FFmpeg chain templates for sound, the catalogue. Each built-in effect is a folder under `packages/`. | `corecut-doc`, serde, toml |
 | `corecut-export` | Timeline to file: flatten, the frame-by-frame render loop, the paused monitor's true frame. | `corecut-core`, `corecut-media`, `corecut-render`, `corecut-doc`, `corecut-effects` |

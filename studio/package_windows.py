@@ -25,6 +25,15 @@ to edit it. Click empty space to see Details, then Modify to change the
 project dimensions. In Export, choose a resolution to render a copy at
 another size while keeping the aspect ratio.
 
+To continue on another computer, use Share > Send > Start sharing,
+then Copy invite. Anyone on the network with this invite can download
+all saved edits and linked media, including future saves. Send it privately.
+On the same private network, use Share > Receive on the other computer.
+Paste the invite, choose a local folder and select Get project. Keep in
+sync follows new saves as separate revisions. Open latest opens a copy.
+Edits stay local. Keep each group's Media folder with its revisions.
+Stop ends the session. The invite expires after one hour.
+
 Right-click a file in Media and check Template slot to make it replaceable.
 Choose Menu > File > Save as template. On the home screen, choose Templates
 and select Use template. All clips from one source share its replacement.

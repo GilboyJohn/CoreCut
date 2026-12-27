@@ -1,0 +1,340 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { I18n } from "../i18n.slint";
+import { Theme } from "../theme/theme.slint";
+import { Glyph } from "../icons.slint";
+import { Switch } from "../inspector/controls.slint";
+import { Field, Progress } from "../primitives/modal.slint";
+import { FocusRing } from "../primitives/focus-ring.slint";
+import { SegmentedControl } from "../primitives/segmented-control.slint";
+import { PaneScroll } from "../workspace/pane.slint";
+import { StudioAction, StudioDialog, StudioRow } from "studio-dialog.slint";
+
+// Only a pasted invite crosses this boundary. The sender's key stays
+// with the running session, including when the clipboard is requested.
+export global Sharing {
+    in-out property <bool> visible;
+    in-out property <bool> receiving;
+    in-out property <bool> follow;
+    in-out property <bool> active;
+    in-out property <bool> ready;
+    in-out property <bool> failed;
+    in-out property <bool> has-latest;
+    in-out property <bool> multiple;
+    in-out property <string> project;
+    in-out property <string> address;
+    in-out property <string> invite;
+    in-out property <string> destination;
+    in-out property <string> status;
+    in-out property <float> progress: -1;
+
+    callback show-panel();
+    callback cycle-address();
+    callback start-share();
+    callback copy-invite();
+    callback browse();
+    callback receive();
+    callback stop();
+    callback open-latest();
+
+    public function dismiss() {
+        invite = "";
+        visible = false;
+    }
+
+    public function choose(inbound: bool) {
+        if (!active && receiving != inbound) {
+            invite = "";
+            failed = false;
+            status = "";
+            progress = -1;
+            receiving = inbound;
+        }
+    }
+}
+
+component FollowSwitch inherits Rectangle {
+    height: Theme.h;
+    accessible-role: checkbox;
+    accessible-label: I18n.t("sharing.follow");
+    accessible-description: I18n.t("sharing.followNote");
+    accessible-checked: Sharing.follow;
+    accessible-enabled: !Sharing.active;
+    accessible-action-default => {
+        if (!Sharing.active) { Sharing.follow = !Sharing.follow; }
+    }
+
+    toggle := Switch {
+        x: 0;
+        y: (parent.height - self.height) / 2;
+        checked: Sharing.follow;
+        enabled: !Sharing.active;
+        border-width: 1px;
+        border-color: Sharing.follow ? Theme.accent : Theme.fg-muted;
+        toggled(on) => { Sharing.follow = on; }
+        FocusRing { active: keys.has-focus; radius: Theme.r-sm; }
+    }
+    keys := FocusScope {
+        width: 0px;
+        height: 0px;
+        enabled: !Sharing.active;
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) {
+                Sharing.follow = !Sharing.follow;
+                return accept;
+            }
+            return reject;
+        }
+    }
+    TouchArea {
+        x: toggle.width;
+        width: parent.width - self.x;
+        enabled: !Sharing.active;
+        mouse-cursor: pointer;
+        clicked => { Sharing.follow = !Sharing.follow; }
+    }
+    Text {
+        x: toggle.width + 10px;
+        width: parent.width - self.x;
+        height: parent.height;
+        text: I18n.t("sharing.follow");
+        color: Theme.fg;
+        vertical-alignment: center;
+    }
+}
+
+component SendForm inherits VerticalLayout {
+    spacing: Theme.pad;
+
+    StudioRow {
+        label: I18n.t("project.project");
+        Text {
+            text: Sharing.project == "" ? I18n.t("sharing.openProject") : Sharing.project;
+            color: Theme.fg;
+            font-weight: Theme.weight-title;
+            font-size: Theme.fs-lg;
+            wrap: word-wrap;
+            vertical-alignment: center;
+        }
+    }
+    StudioRow {
+        label: I18n.t("sharing.address");
+        Text {
+            text: Sharing.address == "" ? I18n.t("sharing.noAddress") : Sharing.address;
+            color: Theme.fg;
+            wrap: word-wrap;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+        if Sharing.multiple && !Sharing.active: StudioAction {
+            label: I18n.t("sharing.nextAddress");
+            clicked => { Sharing.cycle-address(); }
+        }
+    }
+    Rectangle { height: 1px; background: Theme.line; }
+    Text {
+        text: I18n.t("sharing.sendNote");
+        color: Theme.fg;
+        font-size: Theme.fs-prose;
+        wrap: word-wrap;
+    }
+    Text {
+        text: I18n.t("sharing.sendDirection");
+        color: Theme.fg-muted;
+        wrap: word-wrap;
+    }
+}
+
+component ReceiveForm inherits VerticalLayout {
+    spacing: Theme.pad;
+
+    if !Sharing.active: Text {
+        text: I18n.t("sharing.receiveNote");
+        color: Theme.fg;
+        font-size: Theme.fs-prose;
+        wrap: word-wrap;
+    }
+    // Destroy the input and its undo history on close and on receipt.
+    if !Sharing.active: StudioRow {
+        label: I18n.t("sharing.invite");
+        secret := Field {
+            secret: true;
+            field-label: I18n.t("sharing.invite");
+            idle-border: Theme.fg-muted;
+            value: Sharing.invite;
+            edited(text) => { Sharing.invite = text; }
+            init => { self.focus(); }
+        }
+        StudioAction {
+            label: I18n.t("studio.paste");
+            clicked => { secret.paste-over(); }
+        }
+    }
+    StudioRow {
+        label: I18n.t("sharing.destination");
+        Text {
+            text: Sharing.destination == "" ? I18n.t("start.chooseAFolder") : Sharing.destination;
+            color: Sharing.destination == "" ? Theme.fg-muted : Theme.fg;
+            vertical-alignment: center;
+            wrap: word-wrap;
+            horizontal-stretch: 1;
+        }
+        if !Sharing.active: StudioAction {
+            label: I18n.t("export.browse");
+            glyph: Glyph.folder;
+            clicked => { Sharing.browse(); }
+        }
+    }
+    VerticalLayout {
+        spacing: 2px;
+        FollowSwitch { }
+        Text {
+            text: I18n.t("sharing.followNote");
+            color: Theme.fg-muted;
+            wrap: word-wrap;
+        }
+    }
+}
+
+export component SharingDialog inherits FocusScope {
+    in property <length> inset-top;
+    in property <length> inset-bottom;
+    in property <length> inset-left;
+    in property <length> inset-right;
+    visible: Sharing.visible;
+    enabled: Sharing.visible;
+    focus-on-tab-navigation: false;
+    property <bool> busy: Sharing.active;
+    changed busy => {
+        if (Sharing.visible && root.busy) { root.focus(); }
+    }
+    key-pressed(event) => {
+        if (event.text == Key.Escape || event.text == Key.Back) {
+            Sharing.dismiss();
+            return accept;
+        }
+        // Wrap at the actual first and last enabled actions. Slint walks
+        // the regular tab order for everything between them.
+        if (event.text == Key.Backtab || (event.text == Key.Tab && event.modifiers.shift)) {
+            if (sheet.close-focused || root.has-focus) {
+                if (primary.enabled) { primary.focus(); }
+                else { secondary.focus(); }
+                return accept;
+            }
+        } else if (event.text == Key.Tab
+                && (primary.has-focus || (!primary.enabled && secondary.has-focus))) {
+            sheet.focus();
+            return accept;
+        }
+        return reject;
+    }
+
+    sheet := StudioDialog {
+        open: Sharing.visible;
+        title: I18n.t("sharing.title");
+        inset-top: root.inset-top;
+        inset-bottom: root.inset-bottom;
+        inset-left: root.inset-left;
+        inset-right: root.inset-right;
+        surface-width: 510px;
+        surface-height: 40px + 2px + form.preferred-height + 1px + 58px;
+        close-on-backdrop: true;
+        closed => { Sharing.dismiss(); }
+
+        PaneScroll {
+            page: Sharing.receiving ? 1 : 0;
+            vertical-stretch: 1;
+            form := VerticalLayout {
+                padding: 20px;
+                padding-top: Theme.gap;
+                spacing: 14px;
+
+                if Sharing.visible: SegmentedControl {
+                    accessible-role: tab-list;
+                    accessible-label: I18n.t("sharing.title");
+                    accessible-value: Sharing.receiving ? I18n.t("sharing.receive") : I18n.t("sharing.send");
+                    tabs: true;
+                    options: [I18n.t("sharing.send"), I18n.t("sharing.receive")];
+                    disabled: [Sharing.active && Sharing.receiving, Sharing.active && !Sharing.receiving];
+                    current: Sharing.receiving ? 1 : 0;
+                    changed(index) => { Sharing.choose(index == 1); }
+                }
+
+                if Sharing.visible && !Sharing.receiving: SendForm { }
+                if Sharing.visible && Sharing.receiving: ReceiveForm { }
+
+                if Sharing.status != "" || Sharing.progress >= 0: VerticalLayout {
+                    spacing: Theme.gap;
+                    HorizontalLayout {
+                        spacing: Theme.pad;
+                        Text {
+                            text: Sharing.status;
+                            color: !Sharing.failed ? Theme.fg
+                                : Theme.dark ? Theme.danger.brighter(8%) : Theme.danger;
+                            wrap: word-wrap;
+                            horizontal-stretch: 1;
+                        }
+                        if Sharing.progress >= 0: Text {
+                            text: "\{Math.round(Sharing.progress * 100)}%";
+                            color: Theme.fg;
+                            font-weight: Theme.weight-title;
+                        }
+                    }
+                    if Sharing.progress >= 0: Progress {
+                        value: Sharing.progress;
+                        live: Sharing.active && Sharing.visible;
+                        done: Sharing.progress >= 1 && !Sharing.failed;
+                        accessible-role: progress-indicator;
+                        accessible-label: Sharing.status;
+                        accessible-value: "\{Math.round(Sharing.progress * 100)}%";
+                    }
+                }
+                if Sharing.active: Text {
+                    text: I18n.t("sharing.continues");
+                    color: Theme.fg-muted;
+                    wrap: word-wrap;
+                }
+            }
+        }
+
+        Rectangle { height: 1px; background: Theme.line; }
+        HorizontalLayout {
+            height: 58px;
+            padding: 15px;
+            spacing: 10px;
+            alignment: end;
+
+            secondary := StudioAction {
+                preferred-width: 88px;
+                label: Sharing.active ? I18n.t("voiceover.stop") : I18n.t("voiceover.close");
+                danger: Sharing.active;
+                clicked => {
+                    if (Sharing.active) { Sharing.stop(); }
+                    else { Sharing.dismiss(); }
+                }
+            }
+            primary := StudioAction {
+                property <bool> latest: Sharing.receiving && Sharing.has-latest
+                    && (Sharing.active || Sharing.invite == "");
+                property <bool> hide-only: Sharing.receiving && Sharing.active && !self.latest;
+                primary: !self.hide-only;
+                label: self.hide-only ? I18n.t("voiceover.close")
+                    : self.latest ? I18n.t("sharing.openLatest")
+                    : Sharing.receiving ? I18n.t("sharing.get")
+                    : Sharing.active ? I18n.t("sharing.copy") : I18n.t("sharing.start");
+                glyph: self.hide-only ? Glyph.none : self.latest ? Glyph.folder : Sharing.receiving ? Glyph.import
+                    : Sharing.active ? Glyph.copy : Glyph.link;
+                enabled: self.hide-only || self.latest || (Sharing.receiving
+                    ? !Sharing.active && Sharing.invite != "" && Sharing.destination != ""
+                    : Sharing.active ? Sharing.ready : Sharing.project != "" && Sharing.address != "");
+                clicked => {
+                    if (self.hide-only) { Sharing.dismiss(); }
+                    else if (self.latest) { Sharing.open-latest(); }
+                    else if (Sharing.receiving) { Sharing.receive(); }
+                    else if (Sharing.active) { Sharing.copy-invite(); }
+                    else { Sharing.start-share(); }
+                }
+            }
+        }
+    }
+}
