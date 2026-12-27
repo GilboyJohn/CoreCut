@@ -1,0 +1,80 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Build the offline Android client with the Android SDK and JDK 21."""
+from pathlib import Path
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import zipfile
+
+HERE = Path(__file__).resolve().parent
+MOBILE = HERE.parent
+args = argparse.ArgumentParser(description=__doc__)
+args.add_argument("--sdk", required=True, type=Path)
+args.add_argument("--out", required=True, type=Path)
+args.add_argument("--key", type=Path, help="Private PKCS12 keystore with the touch alias")
+args.add_argument("--jdk", required=True, type=Path)
+cfg = args.parse_args()
+dest = cfg.out.resolve()
+if dest.exists() or dest.is_relative_to(MOBILE.parent):
+    raise SystemExit("Choose a new file outside the source tree.")
+tools = cfg.sdk.resolve() / "build-tools" / "36.0.0"
+android = cfg.sdk.resolve() / "platforms" / "android-37.0" / "android.jar"
+jdk = cfg.jdk.resolve() / "bin"
+exe = ".exe" if os.name == "nt" else ""
+
+
+def run(*cmd, signing=False):
+    env = dict(os.environ)
+    if not signing:
+        env.pop("CORECUT_STORE_PASS", None)
+    subprocess.run([str(c) for c in cmd], env=env, check=True)
+
+
+def java(tool, *params, signing=False):
+    run(jdk / ("java" + exe), "-Xmx384m", "-XX:ActiveProcessorCount=2",
+        "-cp", tools / "lib" / (tool + ".jar"),
+        "com.android.tools.r8.D8" if tool == "d8" else "com.android.apksigner.ApkSignerTool",
+        *params, signing=signing)
+
+
+run(sys.executable, "-I", "-B", MOBILE / "version.py", "--check")
+with tempfile.TemporaryDirectory(prefix="touch-") as work:
+    tmp = Path(work)
+    res = tmp / "res" / "drawable"
+    res.mkdir(parents=True)
+    shutil.copyfile(MOBILE / "www" / "small.png", res / "icon.png")
+    apk = tmp / "unsigned.apk"
+    aapt = tools / ("aapt2" + exe)
+    run(aapt, "compile", "--dir", res.parent, "-o", tmp / "res.zip")
+    run(aapt, "link", "-I", android, "--manifest", HERE / "AndroidManifest.xml",
+        "-A", MOBILE / "www", "-o", apk, tmp / "res.zip")
+    classes = tmp / "classes"
+    classes.mkdir()
+    run(jdk / ("javac" + exe), "-J-Xmx256m", "-J-XX:ActiveProcessorCount=2",
+        "-encoding", "UTF-8", "-g:none", "--release", "8", "-classpath",
+        android, "-d", classes, HERE / "Editor.java")
+    java("d8", "--release", "--lib", android, "--min-api", "29", "--output", tmp,
+         *sorted(classes.rglob("*.class")))
+    with zipfile.ZipFile(apk, "a") as z:
+        z.write(tmp / "classes.dex", "classes.dex")
+    aligned = tmp / "aligned.apk"
+    run(tools / ("zipalign" + exe), "-f", "4", apk, aligned)
+    if cfg.key:
+        signed = tmp / "signed.apk"
+        java("apksigner", "sign", "--ks", cfg.key.resolve(), "--ks-key-alias", "touch",
+             "--ks-pass", "env:CORECUT_STORE_PASS", "--out", signed, aligned, signing=True)
+        java("apksigner", "verify", "--verbose", signed)
+        aligned = signed
+    with zipfile.ZipFile(aligned) as check:
+        expected = {"assets/" + p.name for p in (MOBILE / "www").iterdir()}
+        if expected != {n for n in check.namelist() if n.startswith("assets/")}:
+            raise SystemExit("Invalid asset list.")
+        for name in expected:
+            if check.read(name) != (MOBILE / "www" / Path(name).name).read_bytes():
+                raise SystemExit("Asset mismatch.")
+    with aligned.open("rb") as src, dest.open("xb") as out:
+        shutil.copyfileobj(src, out)
+    print(f"Verified {len(expected)} application assets in {dest.name}")

@@ -1,5 +1,12 @@
 # CoreCut changes
 
+## CoreCut Touch 0.1.0 preview
+
+- Install the [web editor](https://gilboyjohn.github.io/CoreCut/) on phones, tablets or computers, or use the offline Android APK.
+- Trim and split clips, add timed titles, import SRT, mix audio and export locally.
+- The hosted app updates between sessions. New desktop profiles check GitHub on startup and choose preview settings for the available CPU and RAM.
+- An optional [Windows update launcher](studio/UPDATES.md) verifies and installs stable portable packages side by side.
+
 ## First public source edition · 27 December 2026
 
 The desktop engine reports version 0.2.14. Use the Git commit to identify the

@@ -15,6 +15,13 @@ export sizing, an offline effects and sound library, model download sources,
 removal of upstream service dependencies, Windows packaging, tests and
 contribution documentation. Original file notices remain in place.
 
+## Touch preview changes dated 27 December 2026
+
+This branch adds a separate mobile web editor, an offline Android shell,
+a Windows update launcher and desktop performance defaults. The sample
+image and app icon come from the desktop project. See the
+[Touch credits](mobile/README.md#help-attribution-and-licensing).
+
 ## Copying and source
 
 The editor is free software under the [GNU Affero General Public License,

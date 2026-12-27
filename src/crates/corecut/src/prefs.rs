@@ -973,7 +973,16 @@ impl Preferences {
             match read(&path) {
                 Ok(bytes) => break bytes,
                 Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-                    return Self::default().seen_as(false);
+                    let mut prefs = Self::default();
+                    // Only a fresh profile gets machine-specific defaults. A saved
+                    // opt-out or a temporarily unreadable file must not be overridden.
+                    let threads = std::thread::available_parallelism().map_or(4, |n| n.get());
+                    let ram = corecut_host::memory::total();
+                    let (quality, height) = crate::device_profile::preview_defaults(threads, ram);
+                    prefs.editor.preview_quality = quality;
+                    prefs.editor.proxy_height = height;
+                    prefs.editor.update_check = true;
+                    return prefs.seen_as(false);
                 }
                 Err(error) => match waits.next() {
                     Some(wait) => {
@@ -1811,12 +1820,20 @@ mod tests {
     fn no_file_is_the_defaults_and_a_save_makes_one() {
         let dirs = scratch("settings-none");
         let mut prefs = Preferences::load(&dirs);
+        assert!(prefs.editor.update_check);
+        prefs.editor.update_check = false;
+        prefs.editor.preview_quality = 0;
+        prefs.editor.proxy_height = 0;
         assert!(!prefs.disk.seen().unread);
         assert_eq!(prefs.dark, None);
         prefs.set_magnetic(true);
         prefs.save(&dirs);
         assert_eq!(on_disk(&dirs)["magnetic"], true);
-        assert!(Preferences::load(&dirs).magnetic);
+        let saved = Preferences::load(&dirs);
+        assert!(saved.magnetic);
+        assert!(!saved.editor.update_check);
+        assert_eq!(saved.editor.preview_quality, 0);
+        assert_eq!(saved.editor.proxy_height, 0);
         let _ = std::fs::remove_dir_all(dirs.config.parent().expect("a root"));
     }
 

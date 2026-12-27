@@ -26,9 +26,21 @@
   <sub>The sound track starts with Feather drift and switches to Gale in the trees while the portrait stays on screen.</sub>
 </p>
 
+## CoreCut Touch preview
+
+[Open the editor](https://gilboyjohn.github.io/CoreCut/) on iPhone, iPad, Android, macOS, Linux or Windows. Choose **Try a sample**, pause the portrait preview, then use **Edit → Split** and **Export**. The web app installs from your browser. A [signed Android APK](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.0) works offline. See [installation, features and device limits](mobile/README.md).
+
+<p align="center">
+  <a href="assets/touch-home.png"><img src="assets/touch-home.png" width="285" alt="The Touch home screen shows a saved four-second Golden hour draft." /></a>
+  <a href="assets/touch-editor.png"><img src="assets/touch-editor.png" width="285" alt="The portrait editor shows the sample, its title, playhead, track controls and export button." /></a><br />
+  <sub>Choose the sample to open a local portrait project with an editable title and a slow zoom.</sub>
+</p>
+
+Touch uses local browser drafts and real-time recording. It has a separate project format from the desktop engine. The hosted app caches updates for the next launch after all editor tabs close. [Desktop update and performance settings](studio/UPDATES.md) are separate.
+
 ## Get started
 
-This is the first **source release** for Windows x64. [Build the desktop editor](#build-on-windows)
+For the Rust desktop editor on Windows x64, [build from source](#build-on-windows)
 to try a [three-second edit](#first-edit). To work on the [studio library](studio/README.md)
 without compiling the editor, use [Python and NumPy](#contributing).
 
