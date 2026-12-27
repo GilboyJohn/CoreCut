@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import {fitPhotoClock} from './webm.js'
 import {frame,at,total,preview,size,clamp} from './timeline.js'
 
 export const uid=()=>crypto.randomUUID()
@@ -126,9 +127,18 @@ export async function play(model,from,events,config){
       cancelled=false
       rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
       rec.onerror=()=>{stop(true);events.error(Error('Recording failed. Reduce the output resolution.'))}
-      rec.onstop=()=>{
-        stream.getTracks().forEach(t=>t.stop());recording=null
-        if(!cancelled&&chunks.length)events.file(new Blob(chunks,{type:config.mime.split(';')[0]}))
+      const photosOnly=!hasSound&&model.clips.every(c=>assets.get(c.key).kind==='img')
+      rec.onstop=async()=>{
+        stream.getTracks().forEach(t=>t.stop())
+        if(recording!==rec)return
+        let blob=new Blob(chunks,{type:config.mime.split(';')[0]})
+        if(!cancelled&&photosOnly&&blob.size){
+          // Keep the original recording if the device cannot read it back.
+          try{blob=await fitPhotoClock(blob,duration,fps)}catch{}
+        }
+        if(recording!==rec)return
+        recording=null
+        if(!cancelled&&blob.size)events.file(blob)
         else if(!cancelled)events.error(Error('The recorder returned no data.'))
       }
       rec.start(500);recording=rec

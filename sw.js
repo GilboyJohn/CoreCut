@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Bump the revision with mobile/version.py whenever the shell changes.
-const revision='2f9c01d559f9d7dda0ed'
+const revision='06b042f00f7a1b773d0c'
 const base=new URL('./',self.location.href)
 const prefix='corecut-touch:'+base.pathname+':'
 const cache=prefix+revision
-const files=['index.html','manifest.webmanifest','studio.css','studio.js','controls.js','media.js','timeline.js','save.js','sample.jpg','small.png','icon.png']
+const files=['index.html','manifest.webmanifest','studio.css','studio.js','controls.js','media.js','webm.js','timeline.js','save.js','sample.jpg','small.png','icon.png']
 const urls=new Set(files.map(name=>new URL(name,base).href))
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const next=await caches.open(cache)
