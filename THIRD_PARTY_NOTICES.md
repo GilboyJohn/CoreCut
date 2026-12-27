@@ -1,8 +1,9 @@
 # Third-party notices
 
 See [source and attribution](NOTICE.md) for the editor itself. These notes
-cover the source tree and its dependencies. The [Windows 0.2.14 release](https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.14)
-includes the corresponding editor and dependency sources. The installer and
+cover the source tree and its dependencies. The [Windows 0.2.15 release](https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.15)
+links the corresponding editor and dependency sources. The external libraries
+are unchanged from 0.2.14. The installer and
 portable ZIP carry license texts in `licenses/`, including the notices for
 Microsoft ONNX Runtime 1.28.0. The [setup program](studio/windows) uses
 [NSIS 3.13](https://nsis.sourceforge.io/License).
@@ -23,7 +24,7 @@ libavutil, libswscale and libswresample - through the `ffmpeg-the-third`
 crate, as shared libraries that ship beside it and can be replaced. The
 Slint app spawns no `ffmpeg` or `ffprobe` process.
 
-The 0.2.14 Windows packages use [FFmpeg](https://ffmpeg.org/) under the GNU
+The 0.2.15 Windows packages use [FFmpeg](https://ffmpeg.org/) under the GNU
 Lesser General Public License, version 3 or later, from BtbN's shared
 `n8.1.3-9-g29e619e767` build. The distributed `avformat-62.dll` includes
 [FFTW](https://www.fftw.org/doc/License-and-Copyright.html) through
@@ -65,7 +66,7 @@ FFmpeg source code: https://ffmpeg.org/download.html
 ## whisper.cpp
 
 Transcription compiles whisper.cpp (https://github.com/ggml-org/whisper.cpp,
-MIT) and ggml into the app through the `whisper-rs` crate. The Windows 0.2.14 package uses a static CPU build targeting AVX2.
+MIT) and ggml into the app through the `whisper-rs` crate. The Windows 0.2.15 package uses a static CPU build targeting AVX2.
 In builds with Vulkan, its
 GPU module (`ggml-vulkan.dll`) is compiled against the Khronos Group's
 Vulkan headers (https://github.com/KhronosGroup/Vulkan-Headers, Apache-2.0

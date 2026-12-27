@@ -1,0 +1,83 @@
+<p align="center"><img src="www/icon.png" alt="CoreCut" width="84" /></p>
+
+<h1 align="center">CoreCut Touch</h1>
+
+<p align="center"><strong>Cut a short video on your phone and keep the draft on your device.</strong></p>
+<p align="center"><a href="https://gilboyjohn.github.io/CoreCut/">Open the editor</a> · <a href="https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.0">Android and offline downloads</a> · <a href="#run-locally">Run locally</a> · <a href="../CONTRIBUTING.md">Contribute</a></p>
+
+<p align="center">
+  <a href="../assets/touch-home.png"><img src="../assets/touch-home.png" width="300" alt="CoreCut home with New project, quick tools and a saved Golden hour draft." /></a>
+  <a href="../assets/touch-editor.png"><img src="../assets/touch-editor.png" width="300" alt="Golden hour portrait with a playhead, editable text layer and horizontal editing toolbar." /></a><br />
+  <sub>Open the built-in sample and press Play. The title stays on the portrait as the camera moves closer.</sub>
+</p>
+
+## Install the preview
+
+| Device | How to start |
+| --- | --- |
+| iPhone and iPad | Open [CoreCut Touch](https://gilboyjohn.github.io/CoreCut/) in Safari, tap Share and choose **Add to Home Screen**. Enable **Open as Web App** if offered. |
+| Mac | Open the same link. In a supported Safari version use **File → Add to Dock**, or install from Chrome. |
+| Linux | Open the same link in a current browser. Chrome and Chromium can install it through their app menu on supported distributions. |
+| Android | Install from Chrome, or get the [signed Android preview](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.0/CoreCut-Touch-0.1.0-Android.apk) for Android 10 or later. Use an up-to-date Android System WebView. |
+| Windows | Open the web editor or build the [Rust desktop editor](../README.md#build-on-windows). |
+
+Install before importing important footage. Browsers, installed web apps and the Android package can use separate storage. The Android app uses the system file picker and has no Internet permission. Use **Save to device** to write a completed file into **Downloads → CoreCut**. No app store account is needed.
+
+The hosted app caches the editor after a successful online load. Updates download in the background and activate after all windows of the old version close. Reopen online to pick up a release. A downloaded web ZIP updates only when you replace the served files. For the offline Android package, install a newer APK signed with the same certificate over the current copy.
+
+**Android preview caveat.** A low-memory Android 15 emulator with 16 KB pages intermittently closed the editor inside System WebView, including while idle. On slower hardware real-time recording may drop frames. Touch corrects the duration of supported silent WebM slideshows when the encoder falls behind. This keeps the recorded frames and cannot recover missing frames. Check the exported video before relying on it. On affected devices try the browser edition instead.
+
+## Try a four-second edit
+
+1. Choose **Try a sample**, then press Play and pause near the middle.
+2. Choose **Edit → Split**. The original four-second clip becomes two clips. Move the playhead onto the second clip and choose **Filters → Vivid**.
+3. Choose **Transitions → Wipe → Apply**. Use **Text** to change the title, or import a timed SRT file from **Captions**. Swipe the bottom toolbar to reveal more tools.
+4. Choose **Export**. Select a resolution and frame rate, then start the export. Leave the app visible until the file is ready. **Save to device** writes a new file. Closing the export cancels the recording.
+
+<p align="center">
+  <a href="../assets/touch-landscape.png"><img src="../assets/touch-landscape.png" alt="The landscape editor shows the portrait preview beside a timeline split into two clips." width="800" /></a><br />
+  <sub>Turn the phone sideways after splitting a clip to see the two segments next to the preview.</sub>
+</p>
+
+## Editing and performance
+
+- **New project** accepts a selection of supported videos or pictures. Use the plus button to append more, up to 32 clips. Select a clip to trim, reorder, duplicate or remove it. Still images start at three seconds.
+- Use **Transform** to fit or fill, mirror, rotate, scale and position. Set a different end position or scale with **Keyframe**. The editor interpolates between the two values.
+- Add text, emoji stickers, a timed image overlay, and one audio bed with a loop switch. Clip and audio bed levels are independent. The editor accepts SRT subtitles up to 1 MB and 1,000 cues.
+- **Settings → Preview quality** offers Auto, Economy, Balanced and Sharp. Auto uses processor count, memory and data-saver hints when available. Economy targets 360p at 15 fps for editing. Export resolution is separate.
+- Recording runs in real time. Codec support varies by browser and hardware. MP4 is preferred, with WebM on supported browsers. If video recording is unavailable, save a PNG frame. Browser support for blur varies. Test a short export before editing a long recording.
+
+## Scope and privacy
+
+See the [privacy policy](PRIVACY.md) before importing sensitive footage.
+
+This is a separate web and Android editor. Drafts use IndexedDB and contain copies of your selected files. Project drafts do not interchange with the Rust desktop editor. There is no cloud account, automatic speech recognition, AI generation, motion tracking, background removal, shared stock catalog or team sync in this preview. Storage quotas, private browsing and device pressure can prevent saving. Some WebKit stores require a fallback limited to 96 MB of newly imported media per save. If saving fails, export before leaving.
+
+Use the menu beside a project to remove it. Clearing app or site data can erase every draft. Keep your originals. The web app requests its files from GitHub Pages and processes media on the device. Your browser or OS handles file sharing only when you choose a destination. Avoid putting personal footage in bug reports.
+
+## Run locally
+
+Use Python 3.11 or later, from the repository root.
+
+```sh
+python -I -B mobile/version.py --check
+python -I -B -m http.server 49627 --directory mobile/www --bind 127.0.0.1
+```
+
+Open [the local editor](http://127.0.0.1:49627/) in a current browser. Use HTTPS for any non-loopback host. For the offline ZIP, extract it and serve the enclosed `www` directory in the same way.
+
+### Tests and Android builds
+
+Run `node --test mobile/tests/model.test.mjs mobile/tests/webm.test.mjs` on Node 24. The [browser test](tests/browser.cjs) uses Playwright Core with `CHROME` set to your Chrome executable. Start the local editor above. Pass an empty private test directory containing a two-second H.264/AAC `clip.mp4` and a three-second `tone.wav` to `node mobile/tests/browser.cjs <directory>`. The test writes screenshots and a render there. Use synthetic media. Run `python mobile/version.py` after changing the web app to update the offline revision.
+
+Build an unsigned Android package from a JDK 21 and an Android SDK with platform `android-37.0` and build tools `36.0.0`. The script verifies every asset in the package. Keep output files and signing materials outside this checkout.
+
+```sh
+python -I -B mobile/android/build.py --sdk /path/to/sdk --jdk /path/to/jdk --out /path/to/new/Touch.apk
+```
+
+For a signed build, provide `--key /private/path/keystore.p12` with a `touch` alias and supply `CORECUT_STORE_PASS` through a private environment. You need your own application ID and signing identity to distribute a fork. Do not commit credentials.
+
+## Help, attribution and licensing
+
+Use [issues](https://github.com/GilboyJohn/CoreCut/issues/new/choose) for repeatable bugs and [private security reporting](../SECURITY.md) for vulnerabilities. Follow the [contributing guide](../CONTRIBUTING.md). The editor is [AGPL-3.0-or-later](../LICENSE). The sample uses the desktop editor’s [photograph by Sou Jest](https://unsplash.com/photos/2v921tlqdXE) under the Unsplash License. See the [project credits](../NOTICE.md) and [component notices](../THIRD_PARTY_NOTICES.md).

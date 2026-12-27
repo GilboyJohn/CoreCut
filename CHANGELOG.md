@@ -1,5 +1,20 @@
 # CoreCut changes
 
+## [0.2.15 for Windows x64](https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.15) · 27 December 2026
+
+- New desktop profiles select preview quality and proxy size from the CPU
+  and available RAM. The editor respects saved hardware decoding preferences.
+- New profiles check GitHub for stable versions on startup. Existing choices
+  are preserved. The check never replaces the editor automatically.
+- Use the optional [Windows launcher](studio/UPDATES.md) to verify and install
+  a portable version side by side.
+
+## CoreCut Touch 0.1.0 preview
+
+- Install the [web editor](https://gilboyjohn.github.io/CoreCut/) on phones, tablets or computers, or use the offline Android APK.
+- Trim and split clips, add timed titles, import SRT, mix audio and export locally.
+- The hosted app updates between sessions.
+
 ## [0.2.14 for Windows x64](https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.14) · 27 December 2026
 
 - Install CoreCut in a new per-user folder with the setup EXE, or extract

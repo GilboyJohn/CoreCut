@@ -1,5 +1,9 @@
 # Contributing to CoreCut
 
+For web or Android editor changes follow the [Touch build and tests](mobile/README.md#tests-and-android-builds).
+Keep drafts local, use synthetic footage, update the cache revision, and include
+the tested browser, OS, codec and a screenshot of each changed screen.
+
 A useful report can be as small as “The preview is in sync, but the exported
 audio starts two frames late.” If you can reproduce it on a short test clip,
 someone else can check a fix without needing your footage.

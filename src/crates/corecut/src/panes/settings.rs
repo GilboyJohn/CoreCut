@@ -577,7 +577,7 @@ impl SettingsPane {
                 if studio.prefs.editor.update_check && !self.checked {
                     self.check_updates();
                 }
-                corecut_media::set_hardware_decode(true);
+                corecut_media::set_hardware_decode(!studio.prefs.editor.disable_hardware_decode);
                 self.download_source = Self::download_source(studio).0;
                 self.download_base = studio.prefs.download_base.clone().unwrap_or_default();
                 Self::apply_download_source(studio);

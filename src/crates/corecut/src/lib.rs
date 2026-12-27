@@ -33,6 +33,7 @@ mod ui {
 
 mod batch_volume;
 mod chips;
+mod device_profile;
 mod doc_view;
 mod dock;
 mod fonts;

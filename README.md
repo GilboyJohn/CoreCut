@@ -14,8 +14,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.14/CoreCut-0.2.14-Windows-x64-Setup.exe"><strong>Download for Windows x64</strong></a> ·
-  <a href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.14/CoreCut-0.2.14-Windows-x64-Portable.zip">Portable ZIP</a> ·
+  <a href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.15/CoreCut-0.2.15-Windows-x64-Setup.exe"><strong>Download for Windows x64</strong></a> ·
+  <a href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.15/CoreCut-0.2.15-Windows-x64-Portable.zip">Portable ZIP</a> ·
+  <a href="#corecut-touch-preview">Try Touch</a> ·
   <a href="#build-on-windows">Build from source</a> ·
   <a href="#first-edit">Try a first edit</a> ·
   <a href="CONTRIBUTING.md">Contribute</a> ·
@@ -28,10 +29,22 @@
   <sub>The sound track switches from Feather drift to Gale in the trees. This earlier editor view predates the Share button beside Export.</sub>
 </p>
 
-## Get started
+## CoreCut Touch preview
+
+[Open the editor](https://gilboyjohn.github.io/CoreCut/) on iPhone, iPad, Android, macOS, Linux or Windows. Choose **Try a sample**, pause the portrait preview, then use **Edit → Split** and **Export**. The web app installs from your browser. A [signed Android APK](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.0) works offline. See [installation, features and device limits](mobile/README.md).
+
+<p align="center">
+  <a href="assets/touch-home.png"><img src="assets/touch-home.png" width="285" alt="The Touch home screen shows a saved four-second Golden hour draft." /></a>
+  <a href="assets/touch-editor.png"><img src="assets/touch-editor.png" width="285" alt="The portrait editor shows the sample, its title, playhead, track controls and export button." /></a><br />
+  <sub>Choose the sample to open a local portrait project with an editable title and a slow zoom.</sub>
+</p>
+
+Touch is a preview. Android WebView can drop frames or close under memory pressure. Keep original media and check the duration and smoothness of each export. Touch uses local browser drafts and real-time recording. It has a separate project format from the desktop engine. The hosted app caches updates for the next launch after all editor tabs close. [Desktop update and performance settings](studio/UPDATES.md) are separate.
+
+## Get started on Windows
 
 Use a 64-bit Windows PC with an **AVX2-capable processor** for this build.
-Choose one download from [CoreCut 0.2.14 for Windows x64](https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.14).
+Choose one download from [CoreCut 0.2.15 for Windows x64](https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.15).
 
 - **Setup EXE** — Run the installer, choose a new writable folder and optionally
   add CoreCut to the Start menu. Open the editor from the last setup page or
@@ -42,13 +55,27 @@ Choose one download from [CoreCut 0.2.14 for Windows x64](https://github.com/Gil
 
 The Windows executables are unsigned. In PowerShell, run `Get-FileHash` on
 the file you downloaded and compare the SHA-256 result with
-[SHA256SUMS.txt](https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.14/SHA256SUMS.txt).
+[SHA256SUMS.txt](https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.15/SHA256SUMS.txt).
 If Windows reports a missing Visual C++ runtime, use
 [Microsoft’s x64 redistributable](https://aka.ms/vc14/vc_redist.x64.exe).
 
 On Home, create a project and try a [three-second edit](#first-edit).
 Keep projects outside the app folder. Back up your projects, media and
 portable settings before replacing a build. See [setup and removal](studio/windows/README.md).
+On first launch, CoreCut uses the available CPU and RAM to select a preview
+quality and proxy size. Change them in **Settings**. The preview does not
+change export dimensions. A fresh profile checks GitHub for stable releases
+on startup. You can disable this in Settings. The optional
+[Windows update launcher](studio/UPDATES.md) downloads a separate portable
+copy. From the source folder with Python 3.11 or later, run
+
+```powershell
+python -I -B studio/update_windows.py
+```
+
+The command prints the installed version folder under `%LOCALAPPDATA%\CoreCutUpdates`.
+For example, the 0.2.14 download installed `v0.2.14\CoreCut.exe` there. A repeat
+run checks the executable and runtime DLLs before reusing that folder.
 Optional speech and vision models download separately.
 
 ## Highlights
@@ -68,7 +95,7 @@ effects and 153 stereo sounds**. They run locally and need no catalog account.
 
 ## Continue editing on another computer
 
-Open CoreCut 0.2.14 on both computers and connect them to the same trusted
+Open CoreCut 0.2.15 on both computers and connect them to the same trusted
 private network. No account or cloud storage is required.
 
 <p align="center">
@@ -152,7 +179,7 @@ Keep the `portable` directory beside the executable. It can contain personal
 settings and recent projects after launch. Keep that folder out of pull requests.
 
 For the optimized Windows build, run `cargo build --locked --profile app -p corecut --bin corecut`
-in `src` and use `$target/app/corecut.exe` in the packaging command. The 0.2.14
+in `src` and use `$target/app/corecut.exe` in the packaging command. The 0.2.15
 build sets `CARGO_PROFILE_APP_LTO=off` and uses Rust’s `--remap-path-prefix`
 to keep local paths out of the executable. The static speech library targets
 AVX2 on the release machine. Supply `--licenses` with a directory
