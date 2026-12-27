@@ -23,6 +23,13 @@ use std::collections::{HashMap, HashSet};
 
 use crate::projects::{self, ProjectInfo};
 
+mod animation;
+mod expand;
+mod links;
+#[cfg(test)]
+mod regression;
+mod treatments;
+
 /// The files a CapCut draft keeps its edit in, newest name first.
 pub const DRAFT_FILES: &[&str] = &["draft_content.json", "draft_info.json"];
 
@@ -241,6 +248,10 @@ fn import_draft(draft: &Draft) -> Result<Imported, String> {
         Ok(applied)
     };
 
+    let mut files = HashMap::<(String, MediaKind), MediaId>::new();
+    let mut resolved = HashMap::<String, String>::new();
+    let mut budget = expand::Budget::default();
+    let mut links = links::Resolver::new(Path::new(&draft.folder));
     for timeline in &draft.timelines {
         let applied = made(&mut document, Command::AddSingleLaneTimeline)?;
         let sequence: SequenceId = applied
@@ -263,184 +274,164 @@ fn import_draft(draft: &Draft) -> Result<Imported, String> {
                 },
             )?;
         }
-        let mut files = HashMap::<String, MediaId>::new();
-        let edit = &timeline.edit;
-        // The files, by the draft's own ids.
-        let materials = edit.get("materials");
-        let list = |kind: &str| -> Vec<&Value> {
-            materials
-                .and_then(|materials| materials.get(kind))
-                .and_then(Value::as_array)
-                .map(|list| list.iter().collect())
-                .unwrap_or_default()
-        };
-        if !list("masks").is_empty() || !list("common_mask").is_empty() {
-            note("masks");
-        }
-        if !list("material_animations").is_empty() {
-            note("material animations");
-        }
-        for (kind, material) in list("videos")
-            .into_iter()
-            .map(|m| ("videos", m))
-            .chain(list("audios").into_iter().map(|m| ("audios", m)))
-            .chain(list("stickers").into_iter().map(|m| ("stickers", m)))
-        {
-            let Some(id) = material.get("id").and_then(Value::as_str) else {
-                continue;
-            };
-            let path = material.get("path").and_then(Value::as_str).unwrap_or("");
-            let Some(path) = file_path(path, &draft.folder) else {
-                note("cloud or missing media");
-                continue;
-            };
-            if kind == "stickers"
-                && !matches!(
-                    Path::new(&path)
-                        .extension()
-                        .and_then(|v| v.to_str())
-                        .unwrap_or("")
-                        .to_ascii_lowercase()
-                        .as_str(),
-                    "png" | "jpg" | "jpeg" | "webp"
-                )
-            {
-                note("animated or packaged stickers");
-                continue;
-            }
-            let photo = material.get("type").and_then(Value::as_str) == Some("photo");
-            let media_kind = match (kind, photo) {
-                ("audios", _) => MediaKind::Audio,
-                ("stickers", _) => MediaKind::Image,
-                (_, true) => MediaKind::Image,
-                _ => MediaKind::Video,
-            };
-            let size = corecut_doc::model::Size::new(
-                number(material, &["width"]).unwrap_or(0.0) as u32,
-                number(material, &["height"]).unwrap_or(0.0) as u32,
-            );
-            let media = Media {
-                name: Path::new(&path)
-                    .file_name()
-                    .map(|name| name.to_string_lossy().into_owned())
-                    .unwrap_or_else(|| path.clone()),
-                path,
-                length: match media_kind {
-                    MediaKind::Image => None,
-                    _ => micros(material.get("duration")).and_then(|t| TickLen::try_from(t).ok()),
-                },
-                has_sound: media_kind != MediaKind::Image,
-                size: if media_kind == MediaKind::Audio {
-                    None
-                } else {
-                    size
-                },
-                kind: media_kind,
-                placeholder: material["is_replaceable"].as_bool() == Some(true)
-                    || material["is_placeholder"].as_bool() == Some(true),
-                ..Media::default()
-            };
-            let applied = made(&mut document, Command::AddMedia { media })?;
-            if let Some(media) = applied.created.and_then(|id| id.typed()) {
-                files.insert(id.to_owned(), media);
-            }
-        }
-        let texts: HashMap<&str, Title> = list("texts")
-            .into_iter()
-            .chain(list("captions"))
-            .filter_map(|m| Some((m["id"].as_str()?, text(m))))
-            .collect();
-        let captions: HashSet<&str> = list("texts")
-            .into_iter()
-            .filter(|m| matches!(m["type"].as_str(), Some("subtitle" | "caption")))
-            .chain(list("captions"))
-            .filter_map(|m| m["id"].as_str())
-            .collect();
-        let mut treatments = HashMap::new();
-        for (group, kind) in [
-            ("effects", Kind::Filter),
-            ("video_effects", Kind::Effect),
-            ("filters", Kind::Filter),
-            ("adjustments", Kind::Effect),
-            ("transitions", Kind::Transition),
-            ("audio_effects", Kind::Audio),
-        ] {
-            for material in list(group) {
-                if let Some(id) = material["id"].as_str() {
-                    treatments.insert(id, (kind, material));
-                }
-            }
-        }
-        let fades: HashMap<_, _> = list("audio_fades")
-            .into_iter()
-            .filter_map(|m| Some((m["id"].as_str()?, m)))
-            .collect();
-        let mut tracks: Vec<_> = edit["tracks"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter(|t| t["segments"].as_array().is_some_and(|s| !s.is_empty()))
-            .collect();
-        // The document stack is bottom first. Keep the order within groups.
-        tracks.sort_by_key(|t| t["type"].as_str() != Some("audio"));
-        let mut used = HashSet::new();
-        for (place, track) in tracks.into_iter().enumerate() {
-            let lanes: Vec<LaneId> = document
+        let tracks = expand::tracks(&timeline.edit, frame.rate, &mut budget, &mut note)?;
+        for (place, clips) in tracks.into_iter().enumerate() {
+            let existing = document
                 .lanes
                 .index()
                 .of(sequence)
-                .map(|(id, _)| id)
-                .collect();
-            let lane = match lanes.get(place) {
-                Some(lane) => *lane,
-                None => {
-                    made(&mut document, Command::AddTrack { bottom: false })?;
-                    let Some((lane, _)) = document.lanes.index().of(sequence).last() else {
-                        continue;
-                    };
-                    lane
-                }
+                .nth(place)
+                .map(|(lane, _)| lane);
+            let lane: LaneId = if let Some(lane) = existing {
+                lane
+            } else {
+                made(&mut document, Command::AddTrack { bottom: false })?;
+                document
+                    .lanes
+                    .index()
+                    .of(sequence)
+                    .last()
+                    .ok_or("no track was made")?
+                    .0
             };
             let mut pending: Option<(Tick, &str, TickLen)> = None;
-            let mut segments: Vec<_> = track["segments"].as_array().into_iter().flatten().collect();
-            segments.sort_by_key(|s| micros(s.pointer("/target_timerange/start")));
-            for segment in segments {
-                let material = segment
-                    .get("material_id")
-                    .and_then(Value::as_str)
-                    .unwrap_or("");
-                let (Some(start), Some(len)) = (
-                    micros(segment.pointer("/target_timerange/start")),
-                    micros(segment.pointer("/target_timerange/duration"))
-                        .and_then(|t| TickLen::try_from(t).ok()),
-                ) else {
+            for clip in clips {
+                let Some(len) = TickLen::new(clip.end - clip.start) else {
                     note("invalid clip timing");
                     continue;
                 };
-                if start.checked_add(len.get()).is_none() {
-                    note("invalid clip timing");
-                    continue;
-                }
+                let leaf = clip.leaf();
+                let material = clip.material.raw;
+                let group = clip.material.group;
+                let media = match group {
+                    "videos" | "audios" | "stickers" => {
+                        let Some(path) = material["path"]
+                            .as_str()
+                            .and_then(|path| file_path(path, &draft.folder))
+                        else {
+                            note("cloud or missing media");
+                            continue;
+                        };
+                        // Repeated placements reuse an already checked link. No
+                        // decoder or file handle is opened from this path here.
+                        let path = if let Some(previous) = resolved.get(&path) {
+                            previous.clone()
+                        } else {
+                            if !direct_path(Path::new(&path), false) {
+                                note("linked, inaccessible or non-file media paths were skipped");
+                                continue;
+                            }
+                            let result = links.resolve(path.clone(), &mut note);
+                            resolved.insert(path, result.clone());
+                            result
+                        };
+                        if group == "stickers"
+                            && !matches!(
+                                Path::new(&path)
+                                    .extension()
+                                    .and_then(|v| v.to_str())
+                                    .unwrap_or_default()
+                                    .to_ascii_lowercase()
+                                    .as_str(),
+                                "png" | "jpg" | "jpeg" | "webp"
+                            )
+                        {
+                            note("animated or packaged stickers");
+                            continue;
+                        }
+                        let kind = match group {
+                            "audios" => MediaKind::Audio,
+                            "stickers" => MediaKind::Image,
+                            _ if material["type"] == "photo" => MediaKind::Image,
+                            _ => MediaKind::Video,
+                        };
+                        let key = (path.clone(), kind.clone());
+                        let id = if let Some(&id) = files.get(&key) {
+                            id
+                        } else {
+                            if !local(Path::new(&path)).is_some_and(|m| m.is_file()) {
+                                note(
+                                    "missing or unavailable local media retained for manual relinking",
+                                );
+                            }
+                            let size = corecut_doc::model::Size::new(
+                                number(material, &["width"]).unwrap_or(0.) as u32,
+                                number(material, &["height"]).unwrap_or(0.) as u32,
+                            );
+                            let media = Media {
+                                name: Path::new(&path)
+                                    .file_name()
+                                    .map(|n| n.to_string_lossy().into_owned())
+                                    .unwrap_or_else(|| path.clone()),
+                                path,
+                                length: if kind == MediaKind::Image {
+                                    None
+                                } else {
+                                    material["duration"]
+                                        .as_i64()
+                                        .and_then(|d| expand::ticks(d, leaf.rate))
+                                        .and_then(TickLen::new)
+                                },
+                                has_sound: kind == MediaKind::Audio
+                                    || (kind == MediaKind::Video
+                                        && material["has_audio"].as_bool().unwrap_or(true)),
+                                size: if kind == MediaKind::Audio { None } else { size },
+                                kind: kind.clone(),
+                                placeholder: material["is_replaceable"] == true
+                                    || material["is_placeholder"] == true,
+                                ..Media::default()
+                            };
+                            let id = made(&mut document, Command::AddMedia { media })?
+                                .created
+                                .and_then(|id| id.typed())
+                                .ok_or("no media entry was made")?;
+                            files.insert(key, id);
+                            id
+                        };
+                        Some((id, kind))
+                    }
+                    _ => None,
+                };
                 let mut draft_doc = document.begin("Import", corecut_doc::Origin(0));
-                let content = if let Some(media) = files.get(material) {
-                    let source = micros(segment.pointer("/source_timerange/start")).unwrap_or(0);
-                    let speed = segment
-                        .get("speed")
-                        .and_then(Value::as_f64)
-                        .and_then(commands::speed_from_decimal)
-                        .unwrap_or(corecut_doc::model::Speed::NORMAL);
-                    let mut cut = MediaCut::whole(*media);
-                    cut.time = TimeMap::Linear {
-                        src_in: Tick::new(source),
-                        speed,
-                    };
+                let content = if let Some((id, kind)) = media {
+                    let mut cut = MediaCut::whole(id);
+                    if kind != MediaKind::Image {
+                        let Some((source, required)) = leaf
+                            .source_at(clip.start)
+                            .zip(leaf.required(clip.start, len.get()))
+                        else {
+                            note("out-of-range source timing");
+                            continue;
+                        };
+                        cut.time = TimeMap::Linear {
+                            src_in: Tick::new(source),
+                            speed: leaf.pace,
+                        };
+                        // A duration in a cache row can be shorter than the
+                        // recorded cut. Keep its media reference and the full
+                        // source window including the last fractional sample.
+                        let bound = required.max(leaf.source_end.unwrap_or(0));
+                        if let Some(length) = draft_doc.media.get(id).and_then(|m| m.length)
+                            && length.get() < bound
+                        {
+                            if bound - length.get() > corecut_doc::TICKS_PER_SECOND / 1_000 {
+                                note(
+                                    "media duration metadata shorter than the edit; verify the source ending",
+                                );
+                            }
+                            draft_doc
+                                .media
+                                .update(id, |m| m.length = TickLen::new(bound))
+                                .map_err(|e| e.to_string())?;
+                        }
+                    }
                     Content::Media(cut)
-                } else if let Some(title) = texts.get(material) {
-                    Content::Title(title.clone())
-                } else if let Some((kind, treatment)) = treatments.get(material) {
-                    used.insert(material);
-                    if *kind == Kind::Transition {
-                        let Some(package) = match_package(treatment, *kind) else {
+                } else if matches!(group, "texts" | "captions") {
+                    note("text styling and font layout may differ");
+                    Content::Title(treatments::title(material, &frame))
+                } else if let Some(kind) = clip.material.kind() {
+                    if kind == Kind::Transition {
+                        let Some(package) = match_package(material, kind) else {
                             note("unmatched transitions");
                             continue;
                         };
@@ -448,7 +439,7 @@ fn import_draft(draft: &Draft) -> Result<Imported, String> {
                             draft_doc.mint::<EffectId>().map_err(|e| e.to_string())?,
                             package,
                         ))
-                    } else if *kind == Kind::Audio {
+                    } else if kind == Kind::Audio {
                         Content::SoundLayer
                     } else {
                         Content::Layer
@@ -457,8 +448,7 @@ fn import_draft(draft: &Draft) -> Result<Imported, String> {
                     note("unsupported clips or missing media");
                     continue;
                 };
-                let mut item = Item::new(lane, Tick::new(start), len, content);
-                let mut adjusted = None;
+                let mut item = Item::new(lane, Tick::new(clip.start), len, content);
                 if let Some((edge, package, duration)) = pending.take() {
                     if edge == item.start {
                         item.cut_in = Some(CutIn {
@@ -472,122 +462,17 @@ fn import_draft(draft: &Draft) -> Result<Imported, String> {
                         note("transitions across gaps");
                     }
                 }
-                let refs = segment["extra_material_refs"]
-                    .as_array()
-                    .into_iter()
-                    .flatten()
-                    .filter_map(Value::as_str);
-                let mut mapped = false;
-                for reference in refs.chain(std::iter::once(material)) {
-                    if let Some(fade) = fades.get(reference) {
-                        let duration = |k: &str| {
-                            TickDur::new(micros(fade.get(k)).unwrap_or(0).clamp(0, len.get()))
-                        };
-                        item.sound.fade_in = duration("fade_in_duration");
-                        item.sound.fade_out = duration("fade_out_duration");
-                    }
-                    let Some(&(kind, setting)) = treatments.get(reference) else {
-                        continue;
-                    };
-                    used.insert(reference);
-                    if kind == Kind::Transition && reference == material {
-                        continue;
-                    }
-                    if let Some((key, value)) = adjustment(setting) {
-                        if adjusted.is_none() {
-                            adjusted = Some(Effect::new(
-                                draft_doc.mint::<EffectId>().map_err(|e| e.to_string())?,
-                                "corecut.adjust",
-                            ));
-                        }
-                        if let Some(effect) = adjusted.as_mut() {
-                            effect
-                                .params
-                                .insert(key.to_owned(), Animated::fixed(Some(value)));
-                        }
-                        mapped = true;
-                        continue;
-                    }
-                    let Some(package) = match_package(setting, kind) else {
-                        note(match kind {
-                            Kind::Transition => "unmatched transitions",
-                            Kind::Audio => "unmatched audio effects",
-                            Kind::Filter => "unmatched filters",
-                            _ => "unmatched effects or adjustments",
-                        });
-                        continue;
-                    };
-                    if kind == Kind::Transition {
-                        if let Some(duration) =
-                            micros(setting.get("duration")).and_then(TickLen::new)
-                        {
-                            pending = Some((item.start + len, package, duration.min(len)));
-                        } else {
-                            note("missing transition duration");
-                        }
-                    } else {
-                        let effect = Effect::new(
-                            draft_doc.mint::<EffectId>().map_err(|e| e.to_string())?,
-                            package,
-                        );
-                        if kind == Kind::Audio {
-                            item.filters.push(Entry::Known(effect));
-                        } else {
-                            item.effects.push(Entry::Known(effect));
-                        }
-                    }
-                    mapped = true;
-                }
-                if let Some(effect) = adjusted {
-                    item.effects.push(Entry::Known(effect));
-                }
-                if matches!(item.content, Content::Layer | Content::SoundLayer) && !mapped {
+                animation::apply(&mut item, &clip, &frame, &mut note);
+                let next = treatments::apply(&mut draft_doc, &mut item, &clip, &frame, &mut note)?;
+                if matches!(item.content, Content::Layer | Content::SoundLayer)
+                    && item.effects.is_empty()
+                    && item.filters.is_empty()
+                {
+                    note("unsupported effect-only clip");
                     continue;
                 }
-                if mapped || matches!(item.content, Content::Transition(_)) {
-                    note("local preset substitutions (review appearance and timing)");
-                }
-                item.sound.muted = segment["is_muted"].as_bool().unwrap_or(false);
-                if let Some(volume) = segment.get("volume").and_then(Value::as_f64) {
-                    item.sound.volume = Animated::fixed(volume.max(0.0));
-                }
-                if let Some(clip) = segment.get("clip") {
-                    let p = &mut item.picture;
-                    p.flip_h = clip
-                        .pointer("/flip/horizontal")
-                        .and_then(Value::as_bool)
-                        .unwrap_or(false);
-                    p.flip_v = clip
-                        .pointer("/flip/vertical")
-                        .and_then(Value::as_bool)
-                        .unwrap_or(false);
-                    if let Some(scale) = number(clip, &["scale", "x"]).filter(|s| *s > 0.0) {
-                        p.scale = Animated::fixed(scale);
-                    }
-                    // CapCut places a picture by its centre from the
-                    // frame's, a whole frame to a side being 2, up being
-                    // positive.
-                    if let Some(x) = number(clip, &["transform", "x"]) {
-                        p.offset_x = Animated::fixed(x / 2.0);
-                    }
-                    if let Some(y) = number(clip, &["transform", "y"]) {
-                        p.offset_y = Animated::fixed(-y / 2.0);
-                    }
-                    if let Some(turn) = number(clip, &["rotation"]) {
-                        p.rotation = Animated::fixed(turn);
-                    }
-                    if let Some(alpha) = number(clip, &["alpha"]) {
-                        p.opacity = Animated::fixed(alpha.clamp(0.0, 1.0));
-                    }
-                }
-                if segment
-                    .get("common_keyframes")
-                    .and_then(Value::as_array)
-                    .is_some_and(|keys| !keys.is_empty())
-                {
-                    note("keyframes");
-                }
-                if captions.contains(material)
+                if (group == "captions"
+                    || matches!(material["type"].as_str(), Some("subtitle" | "caption")))
                     && let Content::Title(title) = &item.content
                 {
                     let look = CaptionLook::of(title, item.picture.offset_y.value);
@@ -598,23 +483,22 @@ fn import_draft(draft: &Draft) -> Result<Imported, String> {
                         })
                         .map_err(|e| e.to_string())?;
                 }
-                let Ok(id) = draft_doc.mint::<ItemId>() else {
-                    continue;
-                };
-                if draft_doc.items.insert(id, item).is_err() {
-                    continue;
-                }
+                let id = draft_doc.mint::<ItemId>().map_err(|e| e.to_string())?;
+                draft_doc
+                    .items
+                    .insert(id, item)
+                    .map_err(|e| e.to_string())?;
                 match draft_doc.commit() {
-                    Ok(commit) => document = commit.into_document(),
+                    Ok(commit) => {
+                        document = commit.into_document();
+                        pending = next;
+                    }
                     Err(_) => note("clips that do not fit where CapCut had them"),
                 }
             }
             if pending.is_some() {
                 note("transitions without an incoming clip");
             }
-        }
-        if treatments.keys().any(|id| !used.contains(id)) {
-            note("unreferenced treatment metadata");
         }
     }
     if let Some(sequence) = document.view.tabs.first().copied() {
@@ -667,7 +551,10 @@ fn local(path: &Path) -> Option<std::fs::Metadata> {
     {
         return None;
     }
-    let meta = path.symlink_metadata().ok()?;
+    regular_entry(path.symlink_metadata().ok()?)
+}
+
+fn regular_entry(meta: std::fs::Metadata) -> Option<std::fs::Metadata> {
     #[cfg(windows)]
     {
         use std::os::windows::fs::MetadataExt;
@@ -676,6 +563,78 @@ fn local(path: &Path) -> Option<std::fs::Metadata> {
         }
     }
     (!meta.is_symlink()).then_some(meta)
+}
+
+/// Check from the root down, before even probing a media or archive file.
+/// A missing tail is safe to retain as an offline media reference. A link
+/// or reparse point anywhere on the existing prefix is never followed.
+fn direct_path(path: &Path, directory: bool) -> bool {
+    use std::path::Component;
+    if path.as_os_str().is_empty() || path.components().any(|c| matches!(c, Component::ParentDir)) {
+        return false;
+    }
+    let Ok(path) = std::path::absolute(path) else {
+        return false;
+    };
+    #[cfg(windows)]
+    if !matches!(path.components().next(),Some(Component::Prefix(p)) if matches!(p.kind(),std::path::Prefix::Disk(_)|std::path::Prefix::VerbatimDisk(_)))
+    {
+        return false;
+    }
+    let mut current = PathBuf::new();
+    let mut missing = false;
+    for part in path.components() {
+        current.push(part.as_os_str());
+        let Component::Normal(name) = part else {
+            continue;
+        };
+        #[cfg(windows)]
+        {
+            let name = name.to_string_lossy();
+            let device = name
+                .split('.')
+                .next()
+                .unwrap_or_default()
+                .trim_end()
+                .to_ascii_uppercase();
+            if name.ends_with(['.', ' '])
+                || name.contains(':')
+                || matches!(
+                    device.as_str(),
+                    "CON" | "PRN" | "AUX" | "NUL" | "CONIN$" | "CONOUT$"
+                )
+                || (device.starts_with("COM") || device.starts_with("LPT"))
+                    && device[3..].chars().count() == 1
+                    && device.ends_with([
+                        '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '\u{00b9}', '\u{00b2}',
+                        '\u{00b3}',
+                    ])
+            {
+                return false;
+            }
+        }
+        #[cfg(not(windows))]
+        let _ = name;
+        if missing {
+            continue;
+        }
+        match current.symlink_metadata() {
+            Ok(m) => {
+                let Some(meta) = regular_entry(m) else {
+                    return false;
+                };
+                if current == path && !directory {
+                    return meta.is_file();
+                }
+                if !meta.is_dir() {
+                    return false;
+                }
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound && !directory => missing = true,
+            Err(_) => return false,
+        }
+    }
+    directory || missing
 }
 
 /// Find the newest direct, local draft by the saved edit's timestamp.
@@ -711,7 +670,7 @@ pub fn is_draft(folder: &Path) -> bool {
 }
 
 /// A JSON file of the draft's, or `None` when it is missing.
-fn json(path: &Path) -> Option<Result<Value, String>> {
+fn json(path: &Path, remaining: &mut u64) -> Option<Result<Value, String>> {
     use std::io::Read;
     // Metadata and timelines are text. Never open devices, pipes, links
     // or a file that grows without bound while the draft is being saved.
@@ -723,14 +682,22 @@ fn json(path: &Path) -> Option<Result<Value, String>> {
     if info.len() > MAX_JSON {
         return Some(Err("Draft JSON is larger than 128 MiB.".to_owned()));
     }
+    if info.len() > *remaining {
+        *remaining = 0;
+        return Some(Err("Combined draft JSON exceeds the import limit.".into()));
+    }
     let mut bytes = Vec::new();
     std::fs::File::open(path)
         .ok()?
-        .take(MAX_JSON + 1)
+        .take(MAX_JSON.min(*remaining) + 1)
         .read_to_end(&mut bytes)
         .ok()?;
     if bytes.len() as u64 > MAX_JSON {
         return Some(Err("Draft JSON is larger than 128 MiB.".to_owned()));
+    }
+    *remaining = remaining.saturating_sub(bytes.len() as u64);
+    if *remaining == 0 {
+        return Some(Err("Combined draft JSON exceeds the import limit.".into()));
     }
     Some(serde_json::from_slice(&bytes).map_err(|_| {
         "This file is not readable draft JSON. It may be encrypted, damaged or incomplete. Choose another draft folder or export your own media from CapCut.".to_owned()
@@ -738,20 +705,26 @@ fn json(path: &Path) -> Option<Result<Value, String>> {
 }
 
 /// The edit in `folder`: its first draft file there.
-fn edit_in(folder: &Path) -> Option<Result<Value, String>> {
+fn edit_in(folder: &Path, remaining: &mut u64) -> Option<Result<Value, String>> {
     local(folder)?.is_dir().then_some(())?;
-    DRAFT_FILES.iter().find_map(|file| json(&folder.join(file)))
+    DRAFT_FILES
+        .iter()
+        .find_map(|file| json(&folder.join(file), remaining))
 }
 
 /// Reads the draft in `folder`: its name and every timeline it has, the
 /// one CapCut opens first first.
 pub fn read(folder: &Path) -> Result<Draft, String> {
-    let main =
-        edit_in(folder).ok_or_else(|| format!("{} is not a CapCut draft", folder.display()))??;
+    if !direct_path(folder, true) {
+        return Err("Choose a direct local draft folder without linked directories.".into());
+    }
+    let mut remaining = 256 * 1024 * 1024 + 1;
+    let main = edit_in(folder, &mut remaining)
+        .ok_or_else(|| format!("{} is not a CapCut draft", folder.display()))??;
     if !main.get("tracks").is_some_and(Value::is_array) {
         return Err("This file does not contain an editable draft timeline.".to_owned());
     }
-    let meta = json(&folder.join("draft_meta_info.json")).and_then(Result::ok);
+    let meta = json(&folder.join("draft_meta_info.json"), &mut remaining).and_then(Result::ok);
     let name = meta
         .as_ref()
         .and_then(|meta| meta.get("draft_name"))
@@ -776,7 +749,7 @@ pub fn read(folder: &Path) -> Result<Draft, String> {
     let index = folder.join("Timelines");
     let listed = local(&index)
         .filter(|m| m.is_dir())
-        .and_then(|_| json(&index.join("project.json")))
+        .and_then(|_| json(&index.join("project.json"), &mut remaining))
         .and_then(Result::ok);
     if let Some(listed) = listed {
         let main_id = listed
@@ -790,7 +763,10 @@ pub fn read(folder: &Path) -> Result<Draft, String> {
             .into_iter()
             .flatten()
             .filter(|entry| entry.get("is_marked_delete").and_then(Value::as_bool) != Some(true));
-        for entry in entries {
+        for (position, entry) in entries.enumerate() {
+            if position >= 4096 || timelines.len() >= 256 {
+                return Err("Too many timeline entries in this draft.".into());
+            }
             let id = entry.get("id").and_then(Value::as_str).unwrap_or("");
             if id.is_empty() || !seen.insert(id) {
                 continue;
@@ -803,12 +779,15 @@ pub fn read(folder: &Path) -> Result<Draft, String> {
             if id == main_id {
                 timelines[0].name = name;
             } else if projects::folder_name(id) == id
-                && let Some(Ok(edit)) = edit_in(&index.join(id))
+                && let Some(Ok(edit)) = edit_in(&index.join(id), &mut remaining)
                 && edit.get("tracks").is_some_and(Value::is_array)
             {
                 timelines.push(DraftTimeline { name, edit });
             }
         }
+    }
+    if remaining == 0 {
+        return Err("Combined draft JSON exceeds the import limit.".into());
     }
     Ok(Draft {
         name,

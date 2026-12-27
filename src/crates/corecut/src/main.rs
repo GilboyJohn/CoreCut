@@ -11,6 +11,20 @@ mod launch;
 
 use launch::Launch;
 
+fn install_local_effects() {
+    if let Ok(dirs) = corecut_host::AppDirs::locate() {
+        let refused = corecut_effects::Catalogue::install(&corecut_effects::Sources {
+            own: &dirs.effects(),
+            library: &corecut_host::packs::effects(&dirs),
+            carried: None,
+            recalled: &corecut_host::packs::recalled(&dirs),
+        });
+        for error in refused.all() {
+            log::warn!("effects: a package was not loaded: {error}");
+        }
+    }
+}
+
 fn main() -> Result<(), slint::PlatformError> {
     // First of all, so that even `--version` says where it crashed if it
     // does: v0.2.7-rc.4's Windows on ARM build died there with nothing
@@ -25,6 +39,14 @@ fn main() -> Result<(), slint::PlatformError> {
     if launch == Ok(Launch::Version) {
         use std::io::Write;
         let _ = writeln!(std::io::stdout(), "corecut {}", env!("CARGO_PKG_VERSION"));
+        return Ok(());
+    }
+    if let Ok(Launch::SmokeImport(ref draft, ref location)) = launch {
+        use std::io::Write;
+        install_local_effects();
+        let imported =
+            corecut_host::capcut::import(draft, location).map_err(slint::PlatformError::Other)?;
+        let _ = writeln!(std::io::stdout(), "{}", imported.project.path);
         return Ok(());
     }
     // The API's contract, for a client generator or the docs: no log, no
@@ -96,17 +118,7 @@ fn main() -> Result<(), slint::PlatformError> {
         // agent's export of an edit that uses one drew it without.
         // Without the window's shader trial, which needs its device; a
         // package that hangs here hangs this server, not an editor.
-        if let Ok(dirs) = corecut_host::AppDirs::locate() {
-            let refused = corecut_effects::Catalogue::install(&corecut_effects::Sources {
-                own: &dirs.effects(),
-                library: &corecut_host::packs::effects(&dirs),
-                carried: None,
-                recalled: &corecut_host::packs::recalled(&dirs),
-            });
-            for error in refused.all() {
-                log::warn!("effects: a package was not loaded: {error}");
-            }
-        }
+        install_local_effects();
         let served = corecut_mcp::run(mode).map_err(|error| {
             log::error!("api: the MCP server for an agent stopped: {error}; CoreCut exits");
             slint::PlatformError::Other(error)
@@ -142,6 +154,7 @@ fn main() -> Result<(), slint::PlatformError> {
         }),
         // Answered above, before the log was opened.
         Launch::Version
+        | Launch::SmokeImport(_, _)
         | Launch::Schema
         | Launch::WhisperCpu
         | Launch::Mcp(_)

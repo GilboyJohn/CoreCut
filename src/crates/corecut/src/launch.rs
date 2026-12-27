@@ -6,7 +6,7 @@
 use std::ffi::OsString;
 use std::path::PathBuf;
 
-const USAGE: &str = "usage: corecut [--project <PROJECT_DIRECTORY> | --software | --mcp [auto|window|headless] | --schema | --version | --smoke | --smoke-export <CLIP> | --whisper-cpu]";
+const USAGE: &str = "usage: corecut [--project <PROJECT_DIRECTORY> | --software | --mcp [auto|window|headless] | --schema | --version | --smoke | --smoke-export <CLIP> | --smoke-import <DRAFT> <DESTINATION> | --whisper-cpu]";
 
 /// The flag the window starts its encoder helper with.
 pub const PROBE_ENCODERS: &str = corecut_media::encode::apart::FLAG;
@@ -49,6 +49,8 @@ pub enum Launch {
     /// file is written: 0, or 1 with the reason in the log. For CI, where a
     /// launch alone never reaches an export.
     SmokeExport(PathBuf),
+    /// Import into a fresh project without displaying a window or changing recents.
+    SmokeImport(PathBuf, String),
     /// Load whisper's CPU kernels the way the first transcription does,
     /// print the CPU they run on and exit, before logging, the GPU or a
     /// window. For CI on an emulated older CPU: where the kernels are one
@@ -106,6 +108,19 @@ pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Launch, String>
                     .ok_or_else(|| format!("--mcp takes auto, window or headless\n{USAGE}"))?,
             )),
         }
+    } else if option == "--smoke-import" {
+        let mut folder = || {
+            args.next()
+                .filter(|path| !path.is_empty() && !path.to_string_lossy().starts_with("--"))
+                .ok_or_else(|| {
+                    "--smoke-import requires a draft folder and a destination".to_string()
+                })
+        };
+        let source = PathBuf::from(folder()?);
+        let output = folder()?
+            .into_string()
+            .map_err(|_| "Invalid destination".to_string())?;
+        Launch::SmokeImport(source, output)
     } else if option == "--smoke-export" {
         let clip = args
             .next()
@@ -146,6 +161,23 @@ mod tests {
             parse_strs(&["--project", "podcasts/Café com amigos"]).unwrap(),
             Launch::Normal(Some(PathBuf::from("podcasts/Café com amigos")))
         );
+    }
+
+    #[test]
+    fn import_requires_two_paths_and_no_extra_options() {
+        assert_eq!(
+            parse_strs(&["--smoke-import", "Draft A", "My projects"]).unwrap(),
+            Launch::SmokeImport("Draft A".into(), "My projects".into())
+        );
+        for input in [
+            &["--smoke-import"][..],
+            &["--smoke-import", "A"],
+            &["--smoke-import", "--project", "B"],
+            &["--smoke-import", "A", ""],
+            &["--smoke-import", "A", "B", "C"],
+        ] {
+            assert!(parse_strs(input).is_err());
+        }
     }
 
     #[test]

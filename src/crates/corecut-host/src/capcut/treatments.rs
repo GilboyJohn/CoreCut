@@ -1,0 +1,260 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+use super::expand::{Clip, Layer, Material};
+use super::*;
+use corecut_doc::model::{Blend, Crop, Mask, MaskId, MaskShape, MaskSource, Move};
+
+fn color(input: &Value) -> Option<u32> {
+    let raw = input.as_str()?.trim_start_matches('#');
+    if raw.len() != 6 && raw.len() != 8 {
+        return None;
+    }
+    u32::from_str_radix(raw.get(..6)?, 16).ok()
+}
+
+pub(super) fn title(material: &Value, frame: &Frame) -> Title {
+    let mut title = text(material);
+    if let Some(size) = material["text_size"].as_f64().filter(|v| *v > 0.) {
+        title.font_size = size / frame.height.get() as f64;
+    }
+    if let Some(width) = material["border_width"].as_f64() {
+        title.stroke_width = width.max(0.) * title.font_size;
+    }
+    if let Some(rgb) = color(&material["border_color"]) {
+        title.stroke_color = Color::rgb((rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8);
+    }
+    title
+}
+
+fn crop(raw: &Value) -> Option<Crop> {
+    let c = &raw["crop"];
+    let left = c["upper_left_x"].as_f64()?;
+    let top = c["upper_left_y"].as_f64()?;
+    let right = 1. - c["upper_right_x"].as_f64()?;
+    let bottom = 1. - c["lower_right_y"].as_f64()?;
+    ([left, top, right, bottom]
+        .iter()
+        .all(|x| (0.0..1.0).contains(x))
+        && left + right < 1.
+        && top + bottom < 1.
+        && left + top + right + bottom > 0.)
+        .then_some(Crop {
+            left,
+            top,
+            right,
+            bottom,
+        })
+}
+
+fn mask(
+    id: MaskId,
+    raw: &Value,
+    layer: &Layer<'_>,
+    clip: &Clip<'_>,
+    frame: &Frame,
+    note: &mut impl FnMut(&str),
+) -> Option<Mask> {
+    let shape = match raw["resource_type"]
+        .as_str()
+        .or_else(|| raw["type"].as_str())?
+    {
+        "circle" | "ellipse" => MaskShape::Circle,
+        "rectangle" | "rect" => MaskShape::Rectangle,
+        "linear" => MaskShape::Linear,
+        "mirror" => MaskShape::Mirror,
+        "heart" => MaskShape::Heart,
+        "star" => MaskShape::Star,
+        _ => return None,
+    };
+    let c = &raw["config"];
+    let aspect = frame.width.get() as f64 / frame.height.get() as f64;
+    let mut mask = Mask::circle(id);
+    mask.source = MaskSource::Shape {
+        shape,
+        width: Animated::fixed(c["width"].as_f64()?.max(0.) * aspect.max(1.)),
+        height: Animated::fixed(c["height"].as_f64()?.max(0.) / aspect.min(1.)),
+        roundness: Animated::fixed(c["roundCorner"].as_f64().unwrap_or_default().clamp(0., 1.)),
+    };
+    mask.x.value = c["centerX"].as_f64().unwrap_or_default();
+    mask.y.value = -c["centerY"].as_f64().unwrap_or_default();
+    mask.rotation.value = c["rotation"].as_f64().unwrap_or_default();
+    mask.invert = c["invert"].as_bool().unwrap_or(false);
+    mask.feather.value = c["feather"].as_f64().unwrap_or_default().clamp(0., 1.);
+    for k in layer.segment["common_keyframes"]
+        .as_array()
+        .into_iter()
+        .flatten()
+    {
+        if let Some(key) = k["material_id"].as_str().filter(|s| !s.is_empty())
+            && raw["constant_material_id"] != key
+            && raw["id"] != key
+        {
+            continue;
+        }
+        match k["property_type"].as_str() {
+            Some("KFTypeCommonMaskPositionX") => {
+                animation::keys(&mut mask.x, k, layer, clip, |v| v, note)
+            }
+            Some("KFTypeCommonMaskPositionY") => {
+                animation::keys(&mut mask.y, k, layer, clip, |v| -v, note)
+            }
+            _ => {}
+        }
+    }
+    Some(mask)
+}
+
+type Pending = (Tick, &'static str, TickLen);
+
+pub(super) fn apply(
+    doc: &mut corecut_doc::Draft<Model>,
+    item: &mut Item,
+    clip: &Clip<'_>,
+    frame: &Frame,
+    note: &mut impl FnMut(&str),
+) -> Result<Option<Pending>, String> {
+    item.picture.crop = crop(clip.material.raw);
+    let mut pending = None;
+    let mut adjusted = None;
+    for (depth, l) in clip.layers.iter().rev().enumerate() {
+        let main = (depth == 0).then_some(clip.material);
+        for Material { group, raw } in l.refs.iter().copied().chain(main) {
+            if group == "common_mask" || group == "masks" || raw["enable_mask"] == true {
+                let configs = if group == "common_mask" || group == "masks" {
+                    std::slice::from_ref(raw)
+                } else {
+                    raw["effect_mask"].as_array().map_or(&[][..], Vec::as_slice)
+                };
+                if configs.is_empty() {
+                    note("missing effect mask configuration");
+                }
+                for c in configs {
+                    let id = doc.mint::<MaskId>().map_err(|e| e.to_string())?;
+                    if let Some(mask) = mask(id, c, l, clip, frame, note) {
+                        item.masks.push(Entry::Known(mask));
+                        note("editable mask geometry and feathering may differ");
+                    } else {
+                        note("unsupported mask shape or configuration");
+                    }
+                }
+            }
+            if group == "material_animations" {
+                for a in raw["animations"].as_array().into_iter().flatten() {
+                    let Some(len) = micros(a.get("duration")).and_then(TickLen::new) else {
+                        note("missing animation duration");
+                        continue;
+                    };
+                    let (slot, name) = match a["name"].as_str() {
+                        Some("Bounce Left" | "Slide Left") => {
+                            (&mut item.picture.motion.enter, "slide-left")
+                        }
+                        Some("Fade Out") => (&mut item.picture.motion.exit, "fade"),
+                        Some("Fade In") => (&mut item.picture.motion.enter, "fade"),
+                        _ => {
+                            note("unsupported material animation");
+                            continue;
+                        }
+                    };
+                    *slot = Some(Move {
+                        name: name.into(),
+                        len: len.min(item.len),
+                    });
+                    note("material animation approximated by local motion");
+                }
+                continue;
+            }
+            if group == "effects" && raw["name"] == "Screen" {
+                item.picture.blend = Blend::Screen;
+                continue;
+            }
+            if group == "chromas" {
+                let Some(color) = color(&raw["color"]) else {
+                    note("invalid chroma key color");
+                    continue;
+                };
+                let mut fx = Effect::new(
+                    doc.mint::<EffectId>().map_err(|e| e.to_string())?,
+                    "corecut.chroma-key",
+                );
+                let amount = |key: &str| raw[key].as_f64().unwrap_or_default().clamp(0., 1.);
+                for (name, v) in [
+                    ("color", color as f64),
+                    ("strength", 100. + 50. * amount("intensity_value")),
+                    ("feather", 8. * amount("edge_smooth_value")),
+                    ("spill", 100. * amount("spill_value")),
+                ] {
+                    fx.params.insert(name.into(), Animated::fixed(Some(v)));
+                }
+                item.effects.push(Entry::Known(fx));
+                note("chroma key approximated by local controls");
+                continue;
+            }
+            let Some(kind) = (Material { group, raw }).kind() else {
+                continue;
+            };
+            if kind == Kind::Transition && std::ptr::eq(raw, clip.material.raw) {
+                continue;
+            }
+            if let Some((key, value)) = adjustment(raw) {
+                if adjusted.is_none() {
+                    adjusted = Some(Effect::new(
+                        doc.mint::<EffectId>().map_err(|e| e.to_string())?,
+                        "corecut.adjust",
+                    ));
+                }
+                if let Some(effect) = adjusted.as_mut() {
+                    effect
+                        .params
+                        .insert(key.into(), Animated::fixed(Some(value)));
+                }
+                continue;
+            }
+            let Some(package) = match_package(raw, kind) else {
+                note(match kind {
+                    Kind::Transition => "unmatched transitions",
+                    Kind::Audio => "unmatched audio effects",
+                    Kind::Filter => "unmatched filters",
+                    _ => "unmatched effects or adjustments",
+                });
+                continue;
+            };
+            if kind == Kind::Transition {
+                if l.end != clip.end || clip.material.group == "audios" {
+                    continue;
+                }
+                if let Some(len) = micros(raw.get("duration")).and_then(TickLen::new) {
+                    pending = Some((Tick::new(clip.end), package, len.min(item.len)));
+                } else {
+                    note("missing transition duration");
+                }
+            } else {
+                let mut fx =
+                    Effect::new(doc.mint::<EffectId>().map_err(|e| e.to_string())?, package);
+                if package == "corecut.gaussian-blur"
+                    && let Some(v) = raw["adjust_params"][0]["value"].as_f64()
+                {
+                    fx.params.insert(
+                        "radius".into(),
+                        Animated::fixed(Some((v.clamp(0., 1.) * 50.).round())),
+                    );
+                }
+                if kind == Kind::Audio {
+                    item.filters.push(Entry::Known(fx));
+                } else {
+                    item.effects.push(Entry::Known(fx));
+                }
+            }
+        }
+    }
+    if let Some(fx) = adjusted {
+        item.effects.push(Entry::Known(fx));
+    }
+    if pending.is_some()
+        || !item.effects.is_empty()
+        || !item.filters.is_empty()
+        || matches!(item.content, Content::Transition(_))
+    {
+        note("local preset substitutions (review appearance and timing)");
+    }
+    Ok(pending)
+}
