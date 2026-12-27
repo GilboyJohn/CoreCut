@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Bump the revision with mobile/version.py whenever the shell changes.
-const revision='06b042f00f7a1b773d0c'
+const revision='22fe178c192a4aadc7bf'
 const base=new URL('./',self.location.href)
 const prefix='corecut-touch:'+base.pathname+':'
 const cache=prefix+revision

@@ -1,4 +1,101 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// A silent VP8 track can be rendered on the project clock. Pack small clusters
+// as Blobs so JS never needs an array containing the entire movie.
+const text=new TextEncoder()
+function uint(value){
+  const bytes=[value&255]
+  while(value>=256){value=Math.floor(value/256);bytes.unshift(value&255)}
+  return Uint8Array.from(bytes)
+}
+function element(id,...payload){
+  const body=new Blob(payload.map(v=>typeof v==='number'?uint(v):typeof v==='string'?text.encode(v):v))
+  if(body.size>=0x0fffffff)throw Error('Choose a shorter project or a lower resolution.')
+  const size=new DataView(new ArrayBuffer(4))
+  size.setUint32(0,0x10000000+body.size)
+  return new Blob([uint(id),size,body])
+}
+export function photoTrack(width,height,seconds,fps){
+  const count=Math.ceil(seconds*fps-1e-7)
+  if(!Number.isSafeInteger(count)||count<1||![24,30,60].includes(fps))throw Error('Invalid slideshow duration or rate.')
+  const duration=new DataView(new ArrayBuffer(8))
+  duration.setFloat64(0,seconds*1000)
+  const ebml=element(0x1a45dfa3,element(0x4282,'webm'),element(0x4287,2),element(0x4285,2))
+  const info=element(0x1549a966,element(0x2ad7b1,1000000),element(0x4489,duration),
+    element(0x4d80,'CoreCut Touch'),element(0x5741,'CoreCut Touch'))
+  const tracks=element(0x1654ae6b,element(0xae,element(0xd7,1),element(0x73c5,1),element(0x83,1),
+    element(0x86,'V_VP8'),element(0x23e383,Math.round(1e9/fps)),
+    element(0xe0,element(0xb0,width),element(0xba,height))))
+  const clusters=[]
+  let index=0,start=0,blocks=[],bytes=0
+  function flush(){
+    if(blocks.length)clusters.push(element(0x1f43b675,element(0xe7,start),...blocks))
+    blocks=[]
+  }
+  return {
+    count,
+    add(chunk){
+      const key=chunk.type==='key'
+      if(index>=count||(!index&&!key)||chunk.timestamp!==Math.round(index*1e6/fps))
+        throw Error('The encoder skipped a frame. Try a lower resolution.')
+      bytes+=chunk.byteLength
+      if(bytes>96*1024*1024)throw Error('Choose a shorter project or a lower resolution.')
+      const time=Math.round(index*1000/fps)
+      if(time-start>=2000){flush();start=time}
+      const data=new Uint8Array(4+chunk.byteLength)
+      data.set([0x81,(time-start)>>8,time-start,key?0x80:0])
+      chunk.copyTo(data.subarray(4))
+      blocks.push(element(0xa3,data))
+      index++
+    },
+    finish(){
+      if(index!==count)throw Error('The encoder returned an incomplete video. Try a lower resolution.')
+      flush()
+      return new Blob([ebml,element(0x18538067,info,tracks,...clusters)],{type:'video/webm'})
+    }
+  }
+}
+
+// Prefer offline encoding to wall-clock capture. Keep only a few uncompressed
+// frames in flight, even if the device encodes much slower than playback.
+export async function renderPhotos(canvas,seconds,fps,draw,progress,signal){
+  const {width,height}=canvas
+  const config={codec:'vp8',width,height,framerate:fps,bitrate:Math.round(width*height*fps*.18)}
+  if(!(await VideoEncoder.isConfigSupported(config)).supported)return null
+  signal.throwIfAborted()
+  const track=photoTrack(width,height,seconds,fps)
+  let failure
+  const encoder=new VideoEncoder({
+    output(chunk){
+      if(!failure)try{track.add(chunk)}catch(e){failure=e}
+    },
+    error(e){failure=e}
+  })
+  const close=()=>{if(encoder.state!=='closed')encoder.close()}
+  signal.addEventListener('abort',close,{once:true})
+  try{
+    encoder.configure(config)
+    for(let i=0;i<track.count;i++){
+      signal.throwIfAborted()
+      if(failure)throw failure
+      draw(i/fps)
+      const frame=new VideoFrame(canvas,{timestamp:Math.round(i*1e6/fps)})
+      try{encoder.encode(frame,{keyFrame:i%(2*fps)===0})}finally{frame.close()}
+      if((i+1)%4===0||i+1===track.count){
+        await encoder.flush()
+        signal.throwIfAborted()
+        if(failure)throw failure
+        progress(Math.min(seconds,(i+1)/fps))
+        if(globalThis.scheduler?.yield)await scheduler.yield()
+        else await new Promise(resolve=>setTimeout(resolve,0))
+      }
+    }
+    return track.finish()
+  }finally{
+    signal.removeEventListener('abort',close)
+    close()
+  }
+}
+
 // Some WebViews drop the first and last canvas frames under load. Match the
 // clock of a silent photo sequence to its timeline without re-encoding it.
 // Only accept the live, single-track WebM layout emitted by Chromium. Preserve

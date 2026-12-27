@@ -106,7 +106,7 @@ $('settings').onclick=()=>{
     el('strong','Privacy and storage'),note('Media and drafts stay on this device. Use the menu beside a project to remove its local copy. Clearing app data removes all drafts.'),
     note('CoreCut Touch is free software under AGPL-3.0-or-later. Sample photograph by Sou Jest on Unsplash.'),
     sourceLink(),
-    note(location.hostname==='appassets.androidplatform.net'?'Android preview 0.1.0 • Install newer APKs from CoreCut releases.':'Touch 0.1.0 • Hosted updates apply after you close all editor windows.'),
+    note(location.hostname==='appassets.androidplatform.net'?'Android preview 0.1.1 • Install newer APKs from CoreCut releases.':'Touch 0.1.1 • Hosted updates apply after you close all editor windows.'),
     primary('Save',()=>{localStorage.setItem('corecut-quality',settings.tier);close()}))
 }
 function enter(m){
@@ -347,7 +347,7 @@ document.addEventListener('visibilitychange',()=>{
 })
 $('export').onclick=()=>{
   halt()
-  const mime=media.format()
+  const mime=media.format(model)
   const config={mime,height:media.tier()[0]===360?480:720,fps:30}
   const photo=()=>media.ctx.canvas.toBlob(blob=>{
     if(blob)deliver(blob,'frame.png')
@@ -355,9 +355,12 @@ $('export').onclick=()=>{
   },'image/png')
   if(!mime){open('Save frame',note('Video recording is unavailable on this device. Open this app in a browser with MediaRecorder for video export.'),primary('Save PNG',photo));return}
   open('Export',el('strong','Resolution'),choices(config,'height',[480,720,1080]),el('strong','Frames per second'),
-    choices(config,'fps',[24,30,60]),note('Export runs in real time. Keep this window visible. Actual frame rate depends on the device.'),
+    choices(config,'fps',[24,30,60]),note(media.photoExport(model,mime)?
+      'Keep this window visible. Rendering each frame can take longer than playback.':
+      'Keep this window visible. Real-time recording can drop frames on busy devices.'),
     primary('Export '+(mime.includes('mp4')?'MP4':'WebM'),()=>{
       const bar=el('progress');bar.value=0;bar.max=duration()
+      bar.setAttribute('aria-label','Export progress')
       const status=note('Preparing…')
       record=true
       open('Exporting',bar,status,btn('Cancel',cancelRender))
