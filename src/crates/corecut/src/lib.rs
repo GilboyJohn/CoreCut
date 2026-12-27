@@ -657,7 +657,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     // worker: on a machine with a few thousand faces it is a moment, and
     // the window should not open a moment late for a list nobody is
     // looking at yet.
-    host::spawn(
+    host::spawn_long(
         || corecut_text::Fonts::new().families(),
         |studio, _, _, families| studio.system_fonts_known(families),
     );

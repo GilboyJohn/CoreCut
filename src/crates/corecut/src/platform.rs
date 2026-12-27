@@ -211,6 +211,8 @@ struct DropHandler {
     /// Whether the window has been held to its screen yet: once, at its
     /// first event.
     fitted: bool,
+    #[cfg(windows)]
+    cards_queued: bool,
     /// Where the pointer last was, in logical pixels of the window: winit
     /// says where it moved, and a press says only that it happened.
     cursor: Option<(f32, f32)>,
@@ -282,6 +284,8 @@ impl DropHandler {
             wayland: None,
             wayland_tried: false,
             fitted: false,
+            #[cfg(windows)]
+            cards_queued: false,
             cursor: None,
             on_pressed_away: Box::new(on_pressed_away),
             on_focus_gained: Box::new(on_focus_gained),
@@ -421,7 +425,16 @@ impl CustomApplicationHandler for DropHandler {
         // draws the frame as it handles this redraw, and a person presses
         // only what they can see. Before the match, whose arms may return.
         match event {
-            WindowEvent::RedrawRequested => crate::window_drew(),
+            WindowEvent::RedrawRequested => {
+                crate::window_drew();
+                // Queue work after this redraw, once the initial window sizing
+                // and Direct3D surface setup have had a chance to finish.
+                #[cfg(windows)]
+                if !self.cards_queued {
+                    self.cards_queued = true;
+                    crate::host::on_ui(|studio, _, _| studio.start_window_cards());
+                }
+            }
             WindowEvent::MouseInput {
                 state: ElementState::Pressed,
                 ..

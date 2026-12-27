@@ -1345,6 +1345,8 @@ pub struct Studio {
     /// while they were, which makes for another round when this one ends.
     cards_busy: bool,
     cards_again: bool,
+    /// Delay effect thumbnail jobs until the Windows surface is configured.
+    cards_ready: bool,
     /// The watch on the user's effects folder: a poll every couple of
     /// seconds of what is in it, cheaper than a file-system watcher and
     /// one dependency fewer, at a cost nobody will notice.
@@ -3289,6 +3291,7 @@ impl Studio {
             cards_drawn: 0,
             cards_busy: false,
             cards_again: false,
+            cards_ready: !cfg!(windows),
             packages_watch: slint::Timer::default(),
             carried: None,
             packages_seen: 0,

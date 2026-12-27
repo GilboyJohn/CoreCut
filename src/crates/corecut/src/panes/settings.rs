@@ -691,9 +691,16 @@ impl SettingsPane {
                 let target = corecut_host::logs::current()
                     .map(std::path::Path::to_path_buf)
                     .unwrap_or_else(|| corecut_host::logs::folder(&studio.host.dirs));
-                if let Err(error) = platform::reveal(&target.to_string_lossy()) {
-                    studio.notify(&i18n::tf("settings.couldNotShowLog", &[&error]), true);
-                }
+                // Starting the system file manager can block for several seconds.
+                // Keep the window responsive and report errors on the UI thread.
+                spawn_long(
+                    move || platform::reveal(&target.to_string_lossy()),
+                    |studio, _, _, result| {
+                        if let Err(error) = result {
+                            studio.notify(&i18n::tf("settings.couldNotShowLog", &[&error]), true);
+                        }
+                    },
+                );
             }
             SettingsMsg::LanguageChanged(index) => {
                 let index = index.max(0) as usize;

@@ -159,7 +159,7 @@ mod tests {
     use super::*;
     const KEY: &str = "0123456789abcdef0123456789abcdef.mp4";
     fn archive(root: &Path, directory: &str, data: &[u8]) -> PathBuf {
-        let parent = root.join(directory).join("materials/video");
+        let parent = root.join(directory).join("materials").join("video");
         fs::create_dir_all(&parent).unwrap();
         let candidate = parent.join(KEY);
         fs::write(&candidate, data).unwrap();

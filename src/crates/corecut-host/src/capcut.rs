@@ -719,8 +719,12 @@ pub fn read(folder: &Path) -> Result<Draft, String> {
         return Err("Choose a direct local draft folder without linked directories.".into());
     }
     let mut remaining = 256 * 1024 * 1024 + 1;
-    let main = edit_in(folder, &mut remaining)
-        .ok_or_else(|| format!("{} is not a CapCut draft", folder.display()))??;
+    let main = edit_in(folder, &mut remaining).ok_or_else(|| {
+        format!(
+            "{} is not a CapCut draft. Choose the project folder containing draft_content.json or draft_info.json. To use an exported video, import it as media.",
+            folder.display()
+        )
+    })??;
     if !main.get("tracks").is_some_and(Value::is_array) {
         return Err("This file does not contain an editable draft timeline.".to_owned());
     }
@@ -996,7 +1000,11 @@ mod tests {
 
     #[test]
     fn documented_example_opens_as_two_editable_titles() {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../examples/migration/Harbor");
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .ancestors()
+            .nth(3)
+            .expect("workspace directory")
+            .join("examples/migration/Harbor");
         let doc = import_draft(&read(&dir).unwrap()).unwrap().document;
         assert_eq!(doc.lanes.len(), 2);
         assert_eq!(doc.items.len(), 2);
@@ -1239,8 +1247,54 @@ mod tests {
     }
 
     #[test]
-    fn a_folder_without_a_draft_is_said_to_be_one() {
-        let error = read(Path::new("/nonexistent/folder")).expect_err("refused");
+    fn silent_overlays_do_not_request_waveforms_or_audio_decode() {
+        let edit = serde_json::json!({
+            "materials": {
+                "videos": [
+                    {"id":"a", "type":"video", "path":"silent.mov", "has_audio":false},
+                    {"id":"b", "type":"video", "path":"speech.mp4", "has_audio":true},
+                    {"id":"c", "type":"video", "path":"legacy.mp4"},
+                    {"id":"d", "type":"photo", "path":"still.png", "has_audio":true}
+                ],
+                "audios": [{"id":"e", "path":"song.wav", "has_audio":false}]
+            },
+            "tracks": [{"type":"video", "segments":[
+                {"material_id":"a","target_timerange":{"start":0,"duration":2000000}},
+                {"material_id":"b","target_timerange":{"start":2000000,"duration":1000000}},
+                {"material_id":"c","target_timerange":{"start":3000000,"duration":1000000}},
+                {"material_id":"d","target_timerange":{"start":4000000,"duration":1000000}}
+            ]}, {"type":"audio","segments":[
+                {"material_id":"e","target_timerange":{"start":0,"duration":2000000}}
+            ]}]
+        });
+        let imported = import_draft(&Draft {
+            name: "Test".into(),
+            folder: ".".into(),
+            timelines: vec![DraftTimeline {
+                name: String::new(),
+                edit,
+            }],
+        })
+        .unwrap();
+        let doc = imported.document;
+        let flags: HashMap<_, _> = doc
+            .media
+            .iter()
+            .map(|(_, m)| (m.name.as_str(), m.has_sound))
+            .collect();
+        assert_eq!(doc.items.len(), 5);
+        assert!(!flags["silent.mov"]);
+        assert!(!flags["still.png"]);
+        assert!(flags["legacy.mp4"] && flags["speech.mp4"] && flags["song.wav"]);
+    }
+
+    #[test]
+    fn a_folder_without_a_draft_explains_how_to_open_an_export() {
+        let folder = tempfile::tempdir().unwrap();
+        let error = read(folder.path()).expect_err("refused");
         assert!(error.contains("not a CapCut draft"), "{error}");
+        assert!(error.contains("draft_content.json"));
+        assert!(error.contains("draft_info.json"));
+        assert!(error.contains("import it as media"));
     }
 }

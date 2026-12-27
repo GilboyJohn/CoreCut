@@ -7,6 +7,14 @@ use super::*;
 impl Studio {
     // ── speech ──
 
+    #[cfg(windows)]
+    pub(crate) fn start_window_cards(&mut self) {
+        if !self.cards_ready {
+            self.cards_ready = true;
+            self.plan_cards();
+        }
+    }
+
     /// Where the effect cards are kept: drawn once, read on every launch.
     pub fn cards_dir(dirs: &corecut_host::dirs::AppDirs) -> std::path::PathBuf {
         dirs.data.join("cards")
@@ -27,7 +35,7 @@ impl Studio {
             .collect();
         let missing: Vec<corecut_host::cards::Card> =
             cards.into_iter().filter(|card| !card.is_drawn()).collect();
-        if missing.is_empty() {
+        if !self.cards_ready || missing.is_empty() {
             return;
         }
         if self.cards_busy {
