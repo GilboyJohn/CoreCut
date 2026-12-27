@@ -1,0 +1,237 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import {frame,at,total,preview,size,clamp} from './timeline.js'
+
+export const uid=()=>crypto.randomUUID()
+export const assets=new Map()
+const canvas=document.querySelector('#screen')
+export const ctx=canvas.getContext('2d',{alpha:false})
+let audio,output,monitor
+let playing=false,active=null,handle=0,recording=null,cancelled=false
+export const running=()=>playing
+export const tier=()=>preview(localStorage.getItem('corecut-quality')||'Auto',
+  navigator.hardwareConcurrency||6,navigator.deviceMemory||6,navigator.connection?.saveData)
+export function resize(ratio,side=tier()[0]){
+  const [w,h]=size(ratio,side)
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+}
+function wait(el,event,start){
+  return new Promise((resolve,reject)=>{
+    const finish=err=>{
+      clearTimeout(timer)
+      el.removeEventListener(event,done);el.removeEventListener('error',fail)
+      if(err)reject(Error('Media unavailable. Try a shorter MP4, JPEG, PNG or audio file.'))
+      else resolve()
+    }
+    const done=()=>finish(false),fail=()=>finish(true)
+    const timer=setTimeout(fail,16000)
+    el.addEventListener(event,done);el.addEventListener('error',fail)
+    try{start()}catch{fail()}
+  })
+}
+export function dispose(key){
+  const a=assets.get(key)
+  if(!a)return
+  a.el.pause?.();a.node?.disconnect();a.gain?.disconnect()
+  a.el.removeAttribute('src');a.el.load?.()
+  URL.revokeObjectURL(a.url)
+  assets.delete(key)
+}
+export function clear(){
+  stop()
+  for(const key of assets.keys())dispose(key)
+}
+export async function load(file,key=uid()){
+  const kind=file.type.startsWith('image/')?'img':file.type.startsWith('audio/')?'audio':'video'
+  if(file.type==='image/svg+xml'||!file.size)throw Error('Choose a photo, audio file or video.')
+  const el=document.createElement(kind),url=URL.createObjectURL(file)
+  const a={key,file,url,kind,el}
+  assets.set(key,a)
+  try{
+    el.playsInline=true
+    el.preload='auto'
+    await wait(el,kind==='img'?'load':'loadeddata',()=>{el.src=url})
+    a.length=kind==='img'?3:el.duration
+    if(!Number.isFinite(a.length)||a.length<.1)throw Error('This clip has no usable duration.')
+    if(kind!=='audio'){
+      const w=el.videoWidth||el.naturalWidth,h=el.videoHeight||el.naturalHeight
+      if(!w||!h)throw Error('No picture could be read.')
+      const thumb=document.createElement('canvas')
+      thumb.width=132;thumb.height=90
+      const k=Math.max(132/w,90/h)
+      thumb.getContext('2d').drawImage(el,(132-w*k)/2,(90-h*k)/2,w*k,h*k)
+      a.thumb=thumb.toDataURL('image/jpeg',.72)
+    }
+    return a
+  }catch(e){dispose(key);throw e}
+}
+export function paint(model,time,seek=false){
+  const pos=at(model.clips,time),a=assets.get(pos.c.key)
+  if(seek&&a.kind==='video'){
+    a.el.onseeked=()=>{if(!playing)frame(ctx,a.el,assets.get(model.overlay?.key)?.el,model,time)}
+    a.el.currentTime=Math.min(a.el.duration-.001,pos.time)
+  }
+  frame(ctx,a.el,assets.get(model.overlay?.key)?.el,model,time)
+}
+function initSound(){
+  if(!audio){
+    audio=new AudioContext()
+    output=audio.createMediaStreamDestination()
+    monitor=audio.createGain();monitor.connect(audio.destination)
+  }
+  return audio.resume()
+}
+function wire(a,gain){
+  if(!a.node){
+    a.node=audio.createMediaElementSource(a.el)
+    a.gain=audio.createGain()
+    a.node.connect(a.gain);a.gain.connect(output);a.gain.connect(monitor)
+  }
+  a.gain.gain.value=gain/100
+}
+export function stop(abort=false){
+  playing=false
+  cancelAnimationFrame(handle)
+  active=null
+  for(const {el} of assets.values()){el.pause?.();el.onseeked=null}
+  if(recording){
+    cancelled=abort
+    if(recording.state!=='inactive')recording.stop()
+  }
+}
+export function format(){
+  if(!window.MediaRecorder||!canvas.captureStream)return null
+  return ['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))
+}
+export async function play(model,from,events,config){
+  if(playing)return
+  playing=true
+  const duration=total(model.clips),fps=config?.fps||tier()[1]
+  const hasSound=!!model.sound||model.clips.some(c=>assets.get(c.key).kind==='video'&&c.volume)
+  let startAt=from>=duration?0:from,begin,last=-Infinity,lastClip=-1
+  try{
+    if(hasSound)await initSound()
+    if(!playing)return
+    if(config){
+      resize(model.ratio,config.height)
+      const first=at(model.clips,0),a=assets.get(first.c.key)
+      if(a.kind==='video'&&(a.el.seeking||Math.abs(a.el.currentTime-first.time)>.005)){
+        await wait(a.el,'seeked',()=>{a.el.currentTime=first.time})
+      }
+      if(!playing)return
+      paint(model,0)
+      const stream=canvas.captureStream(fps)
+      if(hasSound)stream.addTrack(output.stream.getAudioTracks()[0].clone())
+      const chunks=[]
+      const rec=new MediaRecorder(stream,{mimeType:config.mime,videoBitsPerSecond:config.height*config.height*fps*.33})
+      cancelled=false
+      rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
+      rec.onerror=()=>{stop(true);events.error(Error('Recording failed. Reduce the output resolution.'))}
+      rec.onstop=()=>{
+        stream.getTracks().forEach(t=>t.stop());recording=null
+        if(!cancelled&&chunks.length)events.file(new Blob(chunks,{type:config.mime.split(';')[0]}))
+        else if(!cancelled)events.error(Error('The recorder returned no data.'))
+      }
+      rec.start(500);recording=rec
+    }
+    if(model.sound){
+      const s=assets.get(model.sound.key)
+      wire(s,model.sound.volume);s.el.loop=model.sound.loop;s.el.currentTime=startAt%s.length
+      if(model.sound.loop||startAt<s.length)await s.el.play()
+    }
+    function activate(pos){
+      const a=assets.get(pos.c.key)
+      if(active&&active!==a)active.el.pause?.()
+      active=a;lastClip=pos.i
+      if(a.kind!=='video')return
+      a.el.onseeked=null
+      a.el.muted=!pos.c.volume
+      if(hasSound)wire(a,pos.c.volume)
+      a.el.playbackRate=pos.c.rate
+      if(Math.abs(a.el.currentTime-pos.time)>.02)a.el.currentTime=pos.time
+      return a.el.play()
+    }
+    await activate(at(model.clips,startAt))
+    if(!playing){stop(true);return}
+    begin=performance.now()
+    const tick=now=>{
+      if(!playing)return
+      try{
+        const time=clamp(startAt+(now-begin)/1000,0,duration)
+        if(now-last>=1000/fps-.6||time===duration){
+          const pos=at(model.clips,time)
+          if(pos.i!==lastClip)activate(pos)?.catch(e=>{if(playing){stop(true);events.error(e)}})
+          paint(model,time)
+          events.tick(time)
+          last=now-((now-last<200)?(now-last)%(1000/fps):0)
+        }
+        if(time>=duration){stop();events.end();return}
+        handle=requestAnimationFrame(tick)
+      }catch(e){stop(true);events.error(e)}
+    }
+    tick(begin)
+  }catch(e){stop(true);events.error(e)}
+}
+
+let database
+function db(){
+  return database??=new Promise((resolve,reject)=>{
+    const r=indexedDB.open('corecut-touch-1',1)
+    r.onupgradeneeded=()=>{for(const k of ['cards','edits','media'])r.result.createObjectStore(k)}
+    r.onsuccess=()=>resolve(r.result)
+    r.onerror=()=>reject(r.error)
+  })
+}
+export function keys(m){
+  return Array.from(new Set([...m.clips.map(c=>c.key),m.sound?.key,m.overlay?.key].filter(Boolean)))
+}
+export async function read(store,key){
+  const d=await db()
+  return new Promise((resolve,reject)=>{
+    const s=d.transaction(store).objectStore(store),req=key?s.get(key):s.getAll()
+    req.onsuccess=()=>{
+      const v=req.result
+      resolve(store==='media'&&v?.bytes instanceof ArrayBuffer?new File([v.bytes],v.name,{type:v.type}):v)
+    }
+    req.onerror=()=>reject(req.error)
+  })
+}
+// Some private WebKit stores accept structured data but refuse Blob objects.
+// Only materialize small, newly imported files on that fallback path.
+let bytesOnly=false
+export async function persist(m,remove=false){
+  if(!bytesOnly||remove){
+    try{return await writeDraft(m,remove,null)}
+    catch(e){if(remove||e?.name==='QuotaExceededError')throw e}
+  }
+  const old=await read('edits',m.id)
+  const previous=old?keys(old):[]
+  const extra=keys(m).filter(id=>!previous.includes(id))
+  if(extra.reduce((size,id)=>size+assets.get(id).file.size,0)>96*1024*1024)
+    throw Error('This browser cannot store large media. Export before closing.')
+  const bytes=new Map()
+  for(const id of extra){
+    const file=assets.get(id).file
+    bytes.set(id,{name:file.name,type:file.type,bytes:await file.arrayBuffer()})
+  }
+  await writeDraft(m,remove,bytes)
+  bytesOnly=true
+}
+async function writeDraft(m,remove,bytes){
+  const d=await db(),ids=keys(m)
+  return new Promise((resolve,reject)=>{
+    const tx=d.transaction(['cards','edits','media'],'readwrite')
+    tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error)
+    const cards=tx.objectStore('cards'),edits=tx.objectStore('edits'),media=tx.objectStore('media')
+    const old=edits.get(m.id)
+    old.onsuccess=()=>{
+      try{
+      const previous=old.result?keys(old.result):[]
+      for(const id of previous)if(remove||!ids.includes(id))media.delete(m.id+'/'+id)
+      if(remove){cards.delete(m.id);edits.delete(m.id);return}
+      for(const id of ids)if(!previous.includes(id))media.put(bytes?.get(id)??assets.get(id).file,m.id+'/'+id)
+      cards.put({id:m.id,name:m.name,time:Date.now(),cover:assets.get(m.clips[0].key).thumb,duration:total(m.clips)},m.id)
+      edits.put(m,m.id)
+      }catch(e){tx.abort();reject(e)}
+    }
+  })
+}
