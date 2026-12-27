@@ -41,6 +41,14 @@
 </section>
 </main>
 <dialog id="sheet" aria-labelledby="heading"><header class="bar"><h2 id="heading"></h2><button id="dismiss" data-icon="close" aria-label="Close"></button></header><div id="fields"></div></dialog>
+<dialog id="update" aria-labelledby="updateTitle" aria-describedby="updateMessage">
+  <header><img src="icon.png" width="38" height="38" alt=""><h1 id="updateTitle">CoreCut update ready</h1></header>
+  <p id="updateMessage" role="status"></p>
+  <footer>
+    <button type="button" id="later" autofocus>Later</button>
+    <button type="button" id="updateNow" class="primary">Update now</button>
+  </footer>
+</dialog>
 <p id="notice" role="status" hidden></p>
 <input id="files" type="file" hidden>
 </body>

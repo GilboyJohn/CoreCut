@@ -23,6 +23,7 @@ import java.util.concurrent.Executors;
 public final class Editor extends Activity {
     private static final String ORIGIN="https://appassets.androidplatform.net";
     private static final String HOME=ORIGIN+"/index.html";
+    private static final String RELEASES="https://github.com/GilboyJohn/CoreCut/releases?q=touch-v";
     private WebView view;
     private ValueCallback<Uri[]> chooser;
     private WebMessagePort port;
@@ -75,7 +76,19 @@ public final class Editor extends Activity {
                 }
                 return true;
             }
-            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req){return true;}
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req){
+                if(v==view && HOME.equals(v.getUrl()) && req.isForMainFrame() && req.hasGesture()
+                        && "GET".equals(req.getMethod()) && RELEASES.equals(req.getUrl().toString())){
+                    try{
+                        startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(RELEASES))
+                            .addCategory(Intent.CATEGORY_BROWSABLE));
+                    }catch(android.content.ActivityNotFoundException | SecurityException ex){
+                        android.widget.Toast.makeText(Editor.this,"Open CoreCut releases on GitHub in a browser.",
+                            android.widget.Toast.LENGTH_LONG).show();
+                    }
+                }
+                return true;
+            }
             @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest req){
                 String url=req.getUrl().toString();
                 if(url.startsWith(ORIGIN+"/") && req.getMethod().equals("GET")){

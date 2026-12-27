@@ -3,7 +3,7 @@
 <h1 align="center">CoreCut Touch</h1>
 
 <p align="center"><strong>Cut a short video on your phone and keep the draft on your device.</strong></p>
-<p align="center"><a href="https://gilboyjohn.github.io/CoreCut/">Open the editor</a> · <a href="https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.1">Android and offline downloads</a> · <a href="#run-locally">Run locally</a> · <a href="../CONTRIBUTING.md">Contribute</a></p>
+<p align="center"><a href="https://gilboyjohn.github.io/CoreCut/">Open the editor</a> · <a href="https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.2">Android and offline downloads</a> · <a href="#run-locally">Run locally</a> · <a href="../CONTRIBUTING.md">Contribute</a></p>
 
 <p align="center">
   <a href="../assets/touch-home.png"><img src="../assets/touch-home.png" width="300" alt="CoreCut home with New project, quick tools and a saved Golden hour draft." /></a>
@@ -18,12 +18,28 @@
 | iPhone and iPad | Open [CoreCut Touch](https://gilboyjohn.github.io/CoreCut/) in Safari, tap Share and choose **Add to Home Screen**. Enable **Open as Web App** if offered. |
 | Mac | Open the same link. In a supported Safari version use **File → Add to Dock**, or install from Chrome. |
 | Linux | Open the same link in a current browser. Chrome and Chromium can install it through their app menu on supported distributions. |
-| Android | Install from Chrome, or get the [signed Android preview](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.1/CoreCut-Touch-0.1.1-Android.apk) for Android 10 or later. Use an up-to-date Android System WebView. |
+| Android | Install from Chrome, or get the [signed Android preview](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.2/CoreCut-Touch-0.1.2-Android.apk) for Android 10 or later. Use an up-to-date Android System WebView. |
 | Windows | Open the web editor or build the [Rust desktop editor](../README.md#build-on-windows). |
 
 Install before importing important footage. Browsers, installed web apps and the Android package can use separate storage. The Android app uses the system file picker and has no Internet permission. Use **Save to device** to write a completed file into **Downloads → CoreCut**. No app store account is needed.
 
-The hosted app caches the editor after a successful online load. Updates download in the background and activate after all windows of the old version close. Reopen online to pick up a release. A downloaded web ZIP updates only when you replace the served files. For the offline Android package, install a newer APK signed with the same certificate over the current copy.
+### Update Touch
+
+The hosted editor works offline after its first successful download. **Coming from 0.1.1 or earlier?** Open CoreCut online, allow the update to download, then close all its windows and reopen it once. The prompt is available from 0.1.2 onward.
+
+When you return to the editor or reconnect, CoreCut checks for a new release. It waits for the complete download, a saved draft and an idle editor before showing the prompt. Finish playback or export and close any open tool first.
+
+- **Update now** reloads the editor. Close other CoreCut windows if prompted, then try again. CoreCut reopens your saved project when session storage is available. Undo history resets on reload.
+- **Later** or Escape lets you keep editing. To bring the prompt back, return to Projects and choose **Settings → Check for updates**. The browser can also apply a waiting release after all CoreCut windows close.
+- **Offline web ZIP** users can replace the served files and keep the same browser, host and port to retain their drafts.
+- **Android APK** users can open **Settings → View Touch releases on GitHub** to check releases outside the app. Download a newer APK signed with the same certificate and install it over your existing copy. Uninstalling first can erase drafts.
+
+<p align="center">
+  <a href="assets/update.png"><img src="assets/update.png" width="260" alt="CoreCut update ready dialog over the Golden hour project with Later and Update now buttons." /></a>
+  <a href="assets/updates-settings.png"><img src="assets/updates-settings.png" width="260" alt="Web Settings with Check for updates above preview quality." /></a>
+  <a href="assets/android-settings.png"><img src="assets/android-settings.png" width="260" alt="Bundled Android Settings page showing the manual Touch releases link." /></a><br />
+  <sub>Choose when to reload, check again in web Settings or open GitHub from the Android edition. Captured with the built-in sample and local browser tests.</sub>
+</p>
 
 **Recovering after an interruption.** If Android stops the separate renderer, choose **Open projects**, reopen the most recent saved draft and start the export again. Unsaved work can be lost. On a resource-constrained Android 15 emulator with 16 KB pages and System WebView 124, native WebView crashes closed the app at startup and during an export. Relaunching restored access to the saved drafts. If this keeps happening, update Android System WebView or try the browser edition with a copy of your original media.
 
@@ -87,6 +103,12 @@ python -I -B -m http.server 49627 --directory mobile/www --bind 127.0.0.1
 Open [the local editor](http://127.0.0.1:49627/) in a current browser. Use HTTPS for any non-loopback host. For the offline ZIP, extract it and serve the enclosed `www` directory in the same way.
 
 ### Tests and Android builds
+
+With Playwright Core available and the CHROME environment variable set to your browser executable, run the update test from the repository root. It serves the app on a temporary loopback port, stages successive revisions and checks the prompt, other windows, draft recovery, offline reload and rejection of mismatched assets.
+
+~~~sh
+node mobile/tests/updates.cjs
+~~~
 
 Run `node --test mobile/tests/model.test.mjs mobile/tests/webm.test.mjs` on Node 24. The [browser test](tests/browser.cjs) uses Playwright Core with `CHROME` set to your Chrome executable. Start the local editor above. Pass an empty private test directory containing a two-second H.264/AAC `clip.mp4` and a three-second `tone.wav` to `node mobile/tests/browser.cjs <directory>`. The test writes screenshots and a render there. Use synthetic media. Run `python mobile/version.py` after changing the web app to update the offline revision.
 
