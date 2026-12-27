@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Synthetic file tests for the private Windows staging helper."""
+"""Synthetic file tests for the Windows staging helper."""
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from package_windows import assemble, copy_checked
+from package_windows import assemble, copy_checked, license_files
 
 
 class PackagingTests(unittest.TestCase):
@@ -23,6 +23,32 @@ class PackagingTests(unittest.TestCase):
             with self.assertRaises(FileNotFoundError):
                 assemble(base / 'absent', base, base, base / 'output')
             self.assertFalse((base / 'output').exists())
+
+    def test_flat_license_directory(self):
+        with TemporaryDirectory() as directory:
+            folder = Path(directory)
+            (folder / 'FFmpeg.txt').write_bytes(b'notice')
+            with self.assertRaises(ValueError):
+                license_files(folder)
+            (folder / 'README.txt').write_bytes(b'index')
+            self.assertEqual([name for _, name in license_files(folder)],
+                             ['licenses/FFmpeg.txt', 'licenses/README.txt'])
+
+    def test_reject_unexpected_license_entries(self):
+        with TemporaryDirectory() as directory:
+            folder = Path(directory)
+            (folder / 'README.txt').write_bytes(b'index')
+            for name, content in [('settings.json', b'{}'), ('empty.txt', b''),
+                                  ('binary.txt', b'\x00'), ('nested.txt', None)]:
+                with self.subTest(name=name):
+                    p = folder / name
+                    if content is None:
+                        p.mkdir()
+                    else:
+                        p.write_bytes(content)
+                    with self.assertRaises(ValueError):
+                        license_files(folder)
+                    p.rmdir() if content is None else p.unlink()
 
     def test_copy_never_overwrites(self):
         with TemporaryDirectory() as directory:

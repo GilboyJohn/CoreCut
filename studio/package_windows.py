@@ -5,7 +5,9 @@ from __future__ import annotations
 import argparse
 import hashlib
 from pathlib import Path
+import re
 import shutil
+import stat
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -14,10 +16,13 @@ RUNTIME = ('onnxruntime.dll', 'onnxruntime_providers_shared.dll')
 FFMPEG = ('avcodec-62.dll', 'avdevice-62.dll', 'avfilter-11.dll', 'avformat-62.dll',
           'avutil-60.dll', 'swresample-6.dll', 'swscale-9.dll')
 NOTICE = ('LICENSE', 'NOTICE.md', 'THIRD_PARTY_NOTICES.md')
-README = """CoreCut | Windows development build 0.2.14
+README = """CoreCut 0.2.14 | Windows x64
 
 Double-click CoreCut.exe. Keep the portable folder and all nine
 runtime DLLs beside the program. The folder must be writable.
+The official 0.2.14 build targets processors with AVX2.
+If Windows reports a missing Visual C++ runtime, get the x64 package
+from Microsoft at https://aka.ms/vc14/vc_redist.x64.exe
 
 Create a project or open a copy of a CoreCut project. Click Import, choose a
 file, and drag the card to the timeline. Press Space to play. Select a clip
@@ -54,7 +59,13 @@ test projects. Only local application data and preferences are isolated.
 Keep this folder private once used. Its portable data can contain paths,
 recent projects, saved settings or account information.
 
-For license details see LICENSE, NOTICE.md, THIRD_PARTY_NOTICES.md and FFmpeg-LICENSE.txt.
+See LICENSE, NOTICE.md, THIRD_PARTY_NOTICES.md and FFmpeg-LICENSE.txt.
+Official builds include notices under licenses. CoreCut uses FFmpeg
+(https://ffmpeg.org/) under the LGPL version 3 or later. The distributed
+avformat-62.dll also includes GPL-licensed FFTW through Chromaprint.
+See licenses/GPL-3.0.txt and the FFmpeg source package on GitHub.
+Source code, dependency sources, checksums and Windows packages
+https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.14
 """
 
 
@@ -73,7 +84,28 @@ def copy_checked(source: Path, target: Path):
         raise OSError(f'Copy verification failed: {target.name}')
 
 
-def assemble(engine: Path, onnx: Path, ffmpeg: Path, output: Path):
+def license_files(folder: Path) -> list[tuple[Path, str]]:
+    """Only accept a flat directory of reviewed, plain-text notices."""
+    def redirected(path: Path) -> bool:
+        return bool(getattr(path.lstat(), 'st_file_attributes', 0)
+                    & stat.FILE_ATTRIBUTE_REPARSE_POINT) or path.is_symlink()
+
+    if redirected(folder) or not folder.is_dir():
+        raise ValueError('Choose a regular directory of license notices')
+    files = []
+    for path in sorted(folder.iterdir()):
+        if (redirected(path) or not path.is_file() or not path.stat().st_size
+                or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._ +\-]{0,75}\.txt', path.name)
+                or b'\x00' in path.read_bytes()):
+            raise ValueError(f'Invalid license notice: {path.name}')
+        files.append((path, 'licenses/' + path.name))
+    if not any(path.name == 'README.txt' for path, _ in files):
+        raise ValueError('Include licenses/README.txt with redistribution details')
+    return files
+
+
+def assemble(engine: Path, onnx: Path, ffmpeg: Path, output: Path,
+             licenses: Path | None = None):
     if not output.is_absolute() or output.exists() or output.is_symlink():
         raise ValueError('Choose a new absolute output folder')
     if output.resolve().is_relative_to(ROOT):
@@ -83,6 +115,8 @@ def assemble(engine: Path, onnx: Path, ffmpeg: Path, output: Path):
     files += [(ffmpeg / 'bin' / name, name) for name in FFMPEG]
     files += [(ROOT / name, name) for name in NOTICE]
     files.append((ffmpeg / 'LICENSE.txt', 'FFmpeg-LICENSE.txt'))
+    if licenses is not None:
+        files += license_files(licenses)
     for source, name in files:
         if not source.is_file() or source.is_symlink() or not source.stat().st_size:
             raise FileNotFoundError(f'Missing or invalid input for {name}')
@@ -103,6 +137,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for arg in ('engine', 'onnx', 'ffmpeg', 'output'):
         parser.add_argument('--' + arg, required=True, type=Path)
+    parser.add_argument('--licenses', type=Path,
+                        help='Directory of reviewed .txt notices for distribution')
     args = parser.parse_args()
     if sys.platform != 'win32':
         parser.error('A Windows development environment is required.')

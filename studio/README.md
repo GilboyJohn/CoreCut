@@ -1,6 +1,6 @@
 # Studio library for CoreCut
 
-This local companion to the Windows development build adds 50 transitions, 50 video effects and 153 synthetic sound effects. The visual packages use CoreCut's format 2 and the sound browser needs the accompanying editor changes. All sounds are offline, stereo 48 kHz, 16-bit PCM WAV files. This is original work. No account or downloaded sound catalog is required.
+This local companion to the Windows editor adds 50 transitions, 50 video effects and 153 synthetic sound effects. The visual packages use CoreCut's format 2 and the sound browser needs the accompanying editor changes. All sounds are offline, stereo 48 kHz, 16-bit PCM WAV files. This is original work. No account or downloaded sound catalog is required.
 
 ## Run locally
 
