@@ -17,14 +17,16 @@ issue without disclosing the problem.
 - Minimal steps using a disposable project and synthetic media, if available.
 - Any safe workaround you have already verified.
 
-Remove access tokens, personal file paths and private footage from examples and
+Remove sharing invites, access tokens, personal file paths and private footage from examples and
 logs. Only use systems and data you are authorized to test.
 
 ## Scope
 
 Reports are especially helpful for unexpected access to files outside a
 project, unsafe handling of media or templates, failures to verify downloads,
-and unintended access to automation features.
+and unintended access to automation or project sharing. For a sharing problem,
+include whether the computer was sending or receiving and whether **Keep in
+sync** was enabled. Stop the session immediately if an invite was disclosed.
 
 Include the affected revision even if you first saw the problem in an older
 build. If you have already checked the latest `main`, tell us whether it also

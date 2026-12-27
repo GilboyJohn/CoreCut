@@ -28,6 +28,7 @@ corecut-log = { path = "crates/corecut-log" }
 corecut-sched = { path = "crates/corecut-sched" }
 corecut-worker = { path = "crates/corecut-worker" }
 corecut-doc = { path = "crates/corecut-doc" }
+corecut-sync = { path = "crates/corecut-sync" }
 corecut-import = { path = "crates/corecut-import" }
 corecut = { path = "crates/corecut" }
 

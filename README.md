@@ -43,10 +43,40 @@ x64. You can also work on the [studio library](studio) using Python alone.
 | Effects and transitions | Place **Heart Opening** between two clips or try **Rising Hearts** on one clip. |
 | Sound effects | Open **Audio → Sound effects**, search for **Ribbon swipe** and add it at the playhead. |
 | Templates | Mark media as replaceable, save the edit as a template and substitute new footage. |
+| Share & sync | Move an editable project between computers on a private network, or follow the sender's saves. |
 | Export | Render a 720p project at 1080p, then reopen the project at its original resolution. |
 
 The [studio generators](studio/README.md) produce **50 transitions, 50 video
 effects and 153 stereo sounds**. They run locally and need no catalog account.
+
+## Continue editing on another computer
+
+Use a build with **Share** on each computer. Connect them to the same trusted
+private network. No account or cloud storage is required.
+
+1. Open the project on the first computer. Select **Share → Send**. If you
+   have several network adapters, choose the local address the other computers
+   can reach. Select **Start sharing**, then **Copy invite**.
+2. Send the invite privately. Anyone with the invite and network access can
+   receive the saved timeline, all linked media in the bin and later saves.
+   Share only material you have permission to distribute.
+3. On another computer, choose **Share → Receive**, paste the invite and
+   choose a writable local folder. Turn on **Keep in sync** to follow saves,
+   or leave it off for a single copy. Choose **Get project → Open latest**.
+   Other computers can use the same invite while the session is active.
+4. Closing the panel leaves the session running. Use **Stop** to end it.
+   Sharing also ends when the sender changes projects, quits or reaches one
+   hour. Previous downloads stay on the receiving computers.
+
+Each received save gets a separate project folder. Revisions in a session
+share a sibling `Media` folder so a timeline-only edit reuses the footage.
+Keep the group together. To continue from a newer save, open **Share → Open
+latest**. Your local edits remain in the earlier revision. To send your edits
+back, stop following, open your copy and start a new share in the other
+direction. CoreCut does not merge edits.
+
+See the [sharing guide](src/crates/corecut-sync/README.md) for supported
+projects, privacy, storage limits and connection troubleshooting.
 
 ## Build on Windows
 

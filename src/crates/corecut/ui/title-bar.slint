@@ -8,6 +8,7 @@ import { Glyph, Icon } from "icons.slint";
 import { AddPaneButton, PaneKind } from "workspace/pane-switcher.slint";
 import { Avatar, AvatarData } from "primitives/avatar.slint";
 import { Tip } from "primitives/tooltip.slint";
+import { StudioAction } from "dialogs/studio-dialog.slint";
 
 // The custom title bar.
 //
@@ -126,10 +127,8 @@ export component TitleBar inherits Rectangle {
     /// Leaves room for the traffic lights and drops nothing else; on other
     /// platforms the strip starts at the left edge.
     in property <bool> macos: true;
-    /// The launch screen's face: the theme toggle and the window buttons,
-    /// and nothing else. The menus act on a project, the panel picker and
-    /// Export act on an edit, and on this screen there is neither — a strip
-    /// of controls that all refuse is worse than a strip without them.
+    /// The launch screen keeps Share, Settings and the window controls.
+    /// Receiving a project needs no existing edit.
     in property <bool> minimal;
     /// The launch screen is under the strip, which has a ground of its own —
     /// a deeper one than the editor's. The strip takes that ground rather
@@ -179,6 +178,9 @@ export component TitleBar inherits Rectangle {
     /// A view was picked from the add-panel list.
     callback add-pane(kind: PaneKind);
     callback export-clicked();
+    in property <bool> sharing;
+    in property <bool> receiving;
+    callback share-clicked();
     callback home();
     callback invoke-action(id: string);
     callback resource(name: string);
@@ -342,7 +344,7 @@ export component TitleBar inherits Rectangle {
             }
         }
 
-        Rectangle { horizontal-stretch: 1; }
+        title-room := Rectangle { horizontal-stretch: 1; }
 
         // Beside Settings, because it is the same sort of thing: neither one
         // is about the project, both are about the window you are looking at
@@ -365,19 +367,27 @@ export component TitleBar inherits Rectangle {
             }
         }
 
-        // The one control that is on both screens, and the theme's sun and
-        // moon gave it the job when they moved into Settings > Appearance.
-        // Nothing behind this gear needs a project — a theme, a transcriber
-        // model, a voice, a version number are all facts about the
-        // application — so the launch screen has no reason to be shut out of
-        // it, and every reason not to be: it is now the only way through to
-        // the theme.
         if !root.covered: VerticalLayout {
             alignment: center;
             HeaderIconButton {
                 glyph: Glyph.settings;
                 hint: I18n.t("common.settings");
                 clicked => { root.open-settings(); }
+            }
+        }
+
+        if !root.covered: VerticalLayout {
+            alignment: center;
+            padding-left: 4px;
+            StudioAction {
+                min-height: 24px;
+                max-height: 24px;
+                border-radius: Theme.r-sm;
+                glyph: Glyph.link;
+                label: !root.sharing ? I18n.t("sharing.share")
+                    : root.receiving ? I18n.t("sharing.receiving") : I18n.t("sharing.sharing");
+                border-color: root.sharing ? Theme.accent : Theme.line;
+                clicked => { root.share-clicked(); }
             }
         }
 
@@ -440,14 +450,14 @@ export component TitleBar inherits Rectangle {
         }
     }
 
-    // Centre: the project name, placed against the whole strip rather than
-    // laid out, so it stays centred in the window and not in whatever space
-    // the menus leave over.
+    // Centre against the window until a long name or a narrow strip would
+    // paint over Share or Export. Then slide into the space between tools.
     centre := HorizontalLayout {
         visible: !root.minimal;
-        x: (parent.width - self.preferred-width) / 2;
+        x: Math.max(title-room.x, Math.min((parent.width - self.width) / 2,
+            title-room.x + title-room.width - self.width));
         y: 0;
-        width: self.preferred-width;
+        width: Math.min(self.preferred-width, title-room.width);
         height: parent.height;
         spacing: 6px;
 
@@ -455,7 +465,8 @@ export component TitleBar inherits Rectangle {
             alignment: center;
             Text {
                 text: root.project-name;
-                width: Math.min(self.preferred-width, root.width * 0.23);
+                width: Math.min(self.preferred-width, root.width * 0.23,
+                    Math.max(0px, title-room.width - 6px - status-label.width));
                 overflow: elide;
                 color: Theme.fg;
                 font-size: Theme.fs;
@@ -464,8 +475,10 @@ export component TitleBar inherits Rectangle {
 
         VerticalLayout {
             alignment: center;
-            Text {
+            status-label := Text {
                 text: root.status;
+                width: Math.min(self.preferred-width, title-room.width * 0.4);
+                overflow: elide;
                 color: Theme.fg-dim;
                 font-size: Theme.fs-xs;
             }

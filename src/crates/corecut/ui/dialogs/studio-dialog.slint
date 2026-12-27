@@ -9,6 +9,8 @@ import { FocusRing } from "../primitives/focus-ring.slint";
 // Keep the editor's button dimensions and hover states, including the
 // tooltip on an icon button. The focus scope must not intercept its clicks.
 export component StudioAction inherits Button {
+    forward-focus: keys;
+    out property <bool> has-focus: keys.has-focus;
     accessible-role: button;
     accessible-label: root.label;
     accessible-enabled: root.enabled;
@@ -54,6 +56,9 @@ export component StudioRow inherits HorizontalLayout {
 // A centred desktop window with fixed chrome. Each dialog owns its
 // scrollable area, keeping the title and actions reachable at short heights.
 export component StudioDialog inherits Rectangle {
+    // Sheets that contain Tab navigation can return to their first control.
+    forward-focus: corner;
+    out property <bool> close-focused: corner.has-focus;
     in property <bool> open;
     in property <string> title;
     in property <bool> dismissable: true;
@@ -108,9 +113,11 @@ export component StudioDialog inherits Rectangle {
                     horizontal-stretch: 1;
                     overflow: elide;
                 }
-                if root.dismissable: VerticalLayout {
+                VerticalLayout {
+                    visible: root.dismissable;
                     alignment: center;
-                    StudioAction {
+                    corner := StudioAction {
+                        enabled: root.dismissable;
                         label: I18n.t("voiceover.close");
                         square: true;
                         ghost: true;
