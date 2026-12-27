@@ -14,7 +14,9 @@
 </p>
 
 <p align="center">
-  <a href="#build-on-windows"><strong>Build the editor</strong></a> ·
+  <a href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.14/CoreCut-0.2.14-Windows-x64-Setup.exe"><strong>Download for Windows x64</strong></a> ·
+  <a href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.14/CoreCut-0.2.14-Windows-x64-Portable.zip">Portable ZIP</a> ·
+  <a href="#build-on-windows">Build from source</a> ·
   <a href="#first-edit">Try a first edit</a> ·
   <a href="CONTRIBUTING.md">Contribute</a> ·
   <a href="https://github.com/GilboyJohn/CoreCut/issues/new/choose">Report a bug</a> ·
@@ -23,16 +25,31 @@
 
 <p align="center">
   <a href="assets/editor.jpg"><img src="assets/editor.jpg" width="1000" alt="A selected eight-second portrait clip sits under the Feather drift and Gale in the trees waveforms. Effects are on the left and color adjustments on the right." /></a><br />
-  <sub>The sound track starts with Feather drift and switches to Gale in the trees while the portrait stays on screen.</sub>
+  <sub>The sound track switches from Feather drift to Gale in the trees. This earlier editor view predates the Share button beside Export.</sub>
 </p>
 
 ## Get started
 
-This is the first **source release** for Windows x64. [Build the desktop editor](#build-on-windows)
-to try a [three-second edit](#first-edit). To work on the [studio library](studio/README.md)
-without compiling the editor, use [Python and NumPy](#contributing).
+Use a 64-bit Windows PC with an **AVX2-capable processor** for this build.
+Choose one download from [CoreCut 0.2.14 for Windows x64](https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.14).
 
-Projects stay on your computer. Optional speech and vision models download separately.
+- **Setup EXE** — Run the installer, choose a new writable folder and optionally
+  add CoreCut to the Start menu. Open the editor from the last setup page or
+  double-click `CoreCut.exe` in the installation folder.
+- **Portable ZIP** — Extract the entire archive to a new writable folder.
+  Open the `CoreCut` folder and double-click `CoreCut.exe`. Keep the DLLs,
+  `portable` and `licenses` beside the editor.
+
+The Windows executables are unsigned. In PowerShell, run `Get-FileHash` on
+the file you downloaded and compare the SHA-256 result with
+[SHA256SUMS.txt](https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.14/SHA256SUMS.txt).
+If Windows reports a missing Visual C++ runtime, use
+[Microsoft’s x64 redistributable](https://aka.ms/vc14/vc_redist.x64.exe).
+
+On Home, create a project and try a [three-second edit](#first-edit).
+Keep projects outside the app folder. Back up your projects, media and
+portable settings before replacing a build. See [setup and removal](studio/windows/README.md).
+Optional speech and vision models download separately.
 
 ## Highlights
 
@@ -51,8 +68,13 @@ effects and 153 stereo sounds**. They run locally and need no catalog account.
 
 ## Continue editing on another computer
 
-Use a build with **Share** on each computer. Connect them to the same trusted
+Open CoreCut 0.2.14 on both computers and connect them to the same trusted
 private network. No account or cloud storage is required.
+
+<p align="center">
+  <a href="assets/sharing.png"><img src="assets/sharing.png" width="800" alt="The Receive tab in Share has a field for an invite, a destination folder and the Keep in sync option." /></a><br />
+  <sub>Choose Share → Receive to set where the project goes and whether to follow later saves.</sub>
+</p>
 
 1. Open the project on the first computer. Select **Share → Send**. If you
    have several network adapters, choose the local address the other computers
@@ -129,6 +151,15 @@ if ($LASTEXITCODE) { throw 'Packaging failed' }
 Keep the `portable` directory beside the executable. It can contain personal
 settings and recent projects after launch. Keep that folder out of pull requests.
 
+For the optimized Windows build, run `cargo build --locked --profile app -p corecut --bin corecut`
+in `src` and use `$target/app/corecut.exe` in the packaging command. The 0.2.14
+build sets `CARGO_PROFILE_APP_LTO=off` and uses Rust’s `--remap-path-prefix`
+to keep local paths out of the executable. The static speech library targets
+AVX2 on the release machine. Supply `--licenses` with a directory
+of reviewed `.txt` notices including `README.txt` for the exact libraries you
+ship. Follow the [installer build and verification steps](studio/windows/README.md)
+before distributing a package.
+
 ## First edit
 
 1. Create a project at 1280 × 720 and 30 fps. Bring your own clip or
@@ -143,7 +174,7 @@ settings and recent projects after launch. Keep that folder out of pull requests
 
 <p align="center">
   <a href="assets/home.jpg"><img src="assets/home.jpg" width="800" alt="Home shows one recent portrait project below the Create project and Open project controls." /></a><br />
-  <sub>Choose the project thumbnail on Home to resume editing. Open project also works for files outside this list.</sub>
+  <sub>Choose the project thumbnail on Home to resume editing. The Windows release adds Share to the title bar shown here.</sub>
 </p>
 
 Export a 720p project at 1080p, then reopen the project. Click beside the clips

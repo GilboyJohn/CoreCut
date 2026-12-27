@@ -1,8 +1,11 @@
 # Third-party notices
 
 See [source and attribution](NOTICE.md) for the editor itself. These notes
-cover the source tree and its dependencies. The repository distributes source.
-Runtime components and optional downloads depend on the build you use.
+cover the source tree and its dependencies. The [Windows 0.2.14 release](https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.14)
+includes the corresponding editor and dependency sources. The installer and
+portable ZIP carry license texts in `licenses/`, including the notices for
+Microsoft ONNX Runtime 1.28.0. The [setup program](studio/windows) uses
+[NSIS 3.13](https://nsis.sourceforge.io/License).
 
 ## Project sharing
 
@@ -20,7 +23,17 @@ libavutil, libswscale and libswresample - through the `ffmpeg-the-third`
 crate, as shared libraries that ship beside it and can be replaced. The
 Slint app spawns no `ffmpeg` or `ffprobe` process.
 
-The Windows development instructions use an LGPL shared build. No FFmpeg
+The 0.2.14 Windows packages use [FFmpeg](https://ffmpeg.org/) under the GNU
+Lesser General Public License, version 3 or later, from BtbN's shared
+`n8.1.3-9-g29e619e767` build. The distributed `avformat-62.dll` includes
+[FFTW](https://www.fftw.org/doc/License-and-Copyright.html) through
+[Chromaprint](https://github.com/acoustid/chromaprint). FFTW is licensed
+under GPL-2.0-or-later. The packages include GPLv3 terms in
+`licenses/GPL-3.0.txt`. See the
+[matching FFmpeg sources and build files](https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.14/CoreCut-0.2.14-FFmpeg-source.zip)
+and the supplied `FFmpeg-LICENSE.txt`.
+
+The Windows development instructions use the `lgpl-shared` variant. No FFmpeg
 binary is supplied in the repository. Check the license and build options
 of the libraries you select before redistributing a binary. These are the
 relevant libraries and build configurations for the engine.
@@ -52,7 +65,8 @@ FFmpeg source code: https://ffmpeg.org/download.html
 ## whisper.cpp
 
 Transcription compiles whisper.cpp (https://github.com/ggml-org/whisper.cpp,
-MIT) and ggml into the app through the `whisper-rs` crate. On Windows its
+MIT) and ggml into the app through the `whisper-rs` crate. The Windows 0.2.14 package uses a static CPU build targeting AVX2.
+In builds with Vulkan, its
 GPU module (`ggml-vulkan.dll`) is compiled against the Khronos Group's
 Vulkan headers (https://github.com/KhronosGroup/Vulkan-Headers, Apache-2.0
 or MIT) and uses the Vulkan loader the graphics driver installs; neither is
@@ -255,9 +269,9 @@ https://mozilla.org/MPL/2.0/.
 CoreCut uses [ONNX Runtime](https://github.com/microsoft/onnxruntime)
 (MIT, Copyright © Microsoft Corporation) through the
 [ort crate](https://github.com/pykeio/ort) (MIT OR Apache-2.0). The Windows
-development package uses the unmodified shared libraries from Microsoft’s
+package uses the unmodified shared libraries from Microsoft’s
 [1.28.0 release](https://github.com/microsoft/onnxruntime/releases/tag/v1.28.0).
-Refer to its archive for licensing and third-party notices.
+The `licenses` directory includes Microsoft's license and third-party notices.
 
 ## Microsoft Visual C++ runtime (Windows)
 

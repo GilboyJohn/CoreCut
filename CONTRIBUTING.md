@@ -72,6 +72,7 @@ Pop-Location
 | [Editor logic](src/crates/corecut/src) | Actions, selection, shortcuts and pane state |
 | [Host](src/crates/corecut-host/src) | Project storage, playback and template handling |
 | [Document model](src/crates/corecut-doc/src) | Edit commands, history and saved projects |
+| [Project sharing](src/crates/corecut-sync) | Send a copy or follow saved revisions on a private network |
 | [Export](src/crates/corecut-export/src) | Rendering the timeline to a file |
 | [Studio library](studio) | Source generators and tests for effects, transitions and sounds |
 
@@ -83,6 +84,7 @@ start with these commands from the repository root.
 ```powershell
 Push-Location src
 cargo fmt --all -- --check
+cargo test --locked -p corecut-core -p corecut-doc -p corecut-sync --lib
 cargo test --locked -p corecut -p corecut-host --lib -- --test-threads=1
 Pop-Location
 ```

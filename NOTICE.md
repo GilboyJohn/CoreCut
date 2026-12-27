@@ -12,7 +12,8 @@ The modifications apply across this source tree. They include new application
 artwork and naming, Rust package names, storage and project identifiers, the
 desktop shell and preferences, template and editing workflows, changes to
 export sizing, an offline effects and sound library, model download sources,
-removal of upstream service dependencies, Windows packaging, tests and
+removal of upstream service dependencies, direct project sharing, a Windows
+installer and portable package, native diagnostic path changes, tests and
 contribution documentation. Original file notices remain in place.
 
 ## Copying and source

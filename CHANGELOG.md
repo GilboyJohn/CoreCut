@@ -1,6 +1,12 @@
 # CoreCut changes
 
-## Unreleased
+## [0.2.14 for Windows x64](https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.14) · 27 December 2026
+
+- Install CoreCut in a new per-user folder with the setup EXE, or extract
+  the portable ZIP. Both include the editor, its runtime libraries and
+  253 offline transitions, effects and sounds.
+- Compare downloads with the SHA-256 file on the release page. The Windows
+  executables are unsigned.
 
 - Share an editable project directly with multiple computers on a private
   IPv4 network. A temporary invite lets each recipient download a copy or
