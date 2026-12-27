@@ -8,6 +8,50 @@ use slint::{ModelRc, VecModel};
 use std::rc::Rc;
 
 struct Headless(Rc<MinimalSoftwareWindow>);
+
+// Original landscape for the fictional library poster and export preview.
+fn harbor_frame() -> slint::Image {
+    let mut frame = slint::SharedPixelBuffer::<slint::Rgb8Pixel>::new(960, 540);
+    for (i, pixel) in frame.make_mut_slice().iter_mut().enumerate() {
+        let x = (i % 960) as f32;
+        let y = (i / 960) as f32;
+        let water = y > 342.;
+        let ripple = (x * 0.029 + y * 1.7).sin() * (y - 342.).max(0.) * 0.058;
+        let v = if water { 684. - y + ripple } else { y };
+        let sky = (v / 320.).clamp(0., 1.);
+        let mut color = [60. + 192. * sky, 85. + 77. * sky, 144. - 24. * sky];
+        let sun = ((x - 614.).powi(2) + (v - 195.).powi(2)).sqrt();
+        if sun < 65. {
+            color = [255., 232., 167.];
+        }
+        for (layer, ink) in [[166., 100., 122.], [99., 75., 112.], [35., 53., 84.]]
+            .iter()
+            .enumerate()
+        {
+            let k = layer as f32;
+            let u = x + 247. * k;
+            let ridge = 255. + k * 47. - (x - 580.).abs() * 0.093
+                + 25. * (u * 0.011).cos()
+                + 14. * (u * 0.033).sin()
+                + 4. * (u * 0.093).cos();
+            if v >= ridge {
+                color = *ink;
+            }
+        }
+        if water {
+            let glow = (1. - (x - 614. + ripple * 4.).abs() / 90.).max(0.);
+            let glint = glow * (y * 2.1 + ripple).sin().max(0.);
+            color = [
+                color[0] * 0.55 + 110. * glint,
+                color[1] * 0.63 + 96. * glint,
+                color[2] * 0.77 + 38. * glint,
+            ];
+        }
+        *pixel = slint::Rgb8Pixel::new(color[0] as u8, color[1] as u8, color[2] as u8);
+    }
+    slint::Image::from_rgb8(frame)
+}
+
 impl Platform for Headless {
     fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, slint::PlatformError> {
         Ok(self.0.clone())
@@ -43,6 +87,7 @@ fn render_migration_views() {
         size: "8 MB".into(),
         when: "Today".into(),
         length: "0:04".into(),
+        poster: harbor_frame(),
         ..Default::default()
     }])));
     app.show().unwrap();
@@ -181,11 +226,14 @@ fn render_migration_views() {
     click(616., 55.);
     capture("quality", 1024, 720);
     click(790., 328.);
+    editor.set_preview_frame(harbor_frame());
+    editor.set_duration_seconds(4.);
     let mut job = ExportData {
         open: true,
         name: "Harbor".into(),
         path: "D:/Renders/Harbor.mp4".into(),
         duration: "00:00:04:00".into(),
+        contents: "1 clip".into(),
         format: "1920 × 1080 · 30 fps".into(),
         encoding: "H.264".into(),
         target: 10.,
@@ -200,7 +248,7 @@ fn render_migration_views() {
         progress: 0.42,
         eta: "00:00:03".into(),
         done_size: "5 MB".into(),
-        done_mbps: "10 Mbps".into(),
+        done_mbps: "10.0".into(),
         message: "Choose a writable folder and try again.".into(),
         ..Default::default()
     };
@@ -215,6 +263,8 @@ fn render_migration_views() {
         capture(view, 1024, 720);
     }
     app.set_export(Default::default());
+    editor.set_preview_frame(Default::default());
+    editor.set_duration_seconds(0.);
     app.global::<Theme>().set_dark(false);
     capture("editor-light", 1024, 720);
     app.hide().unwrap();
