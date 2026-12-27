@@ -1,0 +1,152 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Exercise a real worker lifecycle with isolated synthetic revisions on loopback.
+const assert=require('node:assert/strict')
+const fs=require('node:fs')
+const http=require('node:http')
+const path=require('node:path')
+const {chromium}=require('playwright-core')
+
+const root=path.join(__dirname,'../www')
+const files=new Map(fs.readdirSync(root).map(name=>[name,fs.readFileSync(path.join(root,name))]))
+const types={js:'text/javascript',css:'text/css',html:'text/html',jpg:'image/jpeg',png:'image/png',webmanifest:'application/manifest+json'}
+let revision='initial',broken=false,checks=0
+function asset(name){
+  let body=files.get(name)
+  if(!body)return {status:404,body:''}
+  if(name==='sw.js'){
+    checks++
+    body=body.toString().replace(/const revision='[^']+'/,()=>"const revision='"+revision+"'")
+  }
+  if(broken&&name==='studio.css')body+='/* stale file */'
+  return {status:200,contentType:types[name.split('.').pop()],body}
+}
+const server=http.createServer((req,res)=>{
+  const name=new URL(req.url,'http://localhost').pathname.replace(/^\/CoreCut\//,'')||'index.html'
+  const file=asset(name)
+  res.writeHead(file.status,{'Content-Type':file.contentType||'text/plain','Cache-Control':'no-store'})
+  res.end(file.body)
+})
+
+async function test(){
+  const browser=await chromium.launch({executablePath:process.env.CHROME,headless:true,timeout:120000,
+    args:['--disable-gpu']})
+  try{
+    console.log('Chrome started')
+    await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
+    const home='http://127.0.0.1:'+server.address().port+'/CoreCut/'
+    const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true})
+    ctx.setDefaultTimeout(45000)
+    const page=await ctx.newPage(),errors=[]
+    page.on('pageerror',error=>errors.push(error.message))
+    const shot=async name=>{
+      if(process.argv[2])await page.screenshot({path:path.join(process.argv[2],name+'.png')})
+    }
+    const check=type=>page.evaluate(type=>window.dispatchEvent(new Event(type)),type)
+    const waiting=()=>page.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration())?.waiting)
+    console.log('Loading editor')
+    await page.goto(home,{waitUntil:'domcontentloaded'})
+    console.log('Waiting for initial shell')
+    await page.waitForFunction(()=>navigator.serviceWorker.controller!==null)
+    assert.equal(await page.isVisible('#update'),false)
+    await page.click('#demo')
+    await page.click('#export')
+    revision='second'
+    await check('online')
+    await waiting()
+    assert.equal(await page.isVisible('#update'),false)
+    await page.click('#dismiss')
+    await page.getByRole('dialog',{name:'CoreCut update ready'}).waitFor()
+    await shot('update')
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'later')
+    await page.click('#later')
+    await check('focus')
+    await page.click('#leave')
+    await page.click('#settings')
+    await shot('updates-settings')
+    await page.getByRole('button',{name:'Check for updates'}).click()
+    await page.waitForSelector('#update')
+    await page.keyboard.press('Escape')
+    await page.waitForSelector('#update',{state:'hidden'})
+    await page.click('#drafts article button')
+    await page.click('#rename')
+    await page.fill('#fields input','Golden hour, second edit')
+    await page.getByRole('button',{name:'Save',exact:true}).click()
+    console.log('PASS first install, online update, deferred modal, Later, manual check and Escape')
+
+    const tab=await ctx.newPage()
+    await tab.goto(home+'index.html?source=second')
+    await tab.waitForSelector('#update')
+    await tab.click('#updateNow')
+    await tab.getByText(/Close other CoreCut tabs/).waitFor()
+    assert.equal(await tab.isEnabled('#later'),true)
+    assert.equal(await page.textContent('#rename'),'Golden hour, second edit')
+    await tab.close()
+    await page.bringToFront()
+    await page.reload()
+    await page.waitForSelector('#update')
+    await page.click('#later')
+    await page.click('#drafts article button')
+    await page.waitForSelector('#editor')
+    console.log('PASS already waiting and other tab protected')
+
+    // A newer release must be offered even after dismissing an earlier one.
+    revision='third'
+    await check('focus')
+    await page.waitForSelector('#update')
+    await Promise.all([page.waitForNavigation(),page.click('#updateNow')])
+    await page.waitForSelector('#editor')
+    assert.equal(await page.textContent('#rename'),'Golden hour, second edit')
+    assert.equal(await page.isVisible('#update'),false)
+    assert.deepEqual(await page.evaluate(()=>caches.keys()),['corecut-touch:/CoreCut/:third'])
+    await ctx.setOffline(true)
+    await page.reload()
+    await page.click('#drafts article button')
+    await page.waitForSelector('#editor')
+    assert.equal(await page.textContent('#rename'),'Golden hour, second edit')
+    await ctx.setOffline(false)
+    console.log('PASS newer offer, update now, single reload, draft restoration and offline reopening')
+
+    revision='bad'
+    broken=true
+    const before=checks
+    await page.evaluate(async()=>{
+      const reg=await navigator.serviceWorker.getRegistration()
+      window.failedInstall=new Promise(resolve=>reg.addEventListener('updatefound',()=>{
+        const worker=reg.installing
+        worker.addEventListener('statechange',()=>{
+          if(['installed','redundant'].includes(worker.state))resolve(worker.state)
+        })
+      },{once:true}))
+    })
+    await check('focus')
+    await page.waitForFunction(()=>window.failedInstall)
+    assert.equal(await page.evaluate(()=>window.failedInstall),'redundant')
+    assert.ok(checks>before)
+    assert.equal(await page.isVisible('#update'),false)
+    await ctx.setOffline(true)
+    await page.reload()
+    await page.waitForSelector('#drafts article')
+    assert.deepEqual(errors,[])
+    console.log('PASS focus check, mixed revision rejected, offline editor preserved')
+
+    broken=false
+    await ctx.setOffline(false)
+    const android='https://appassets.androidplatform.net/'
+    await page.route('**/*',route=>{
+      const url=route.request().url()
+      return url.startsWith(android)?route.fulfill(asset(url.slice(android.length))):route.abort()
+    })
+    await page.goto(android+'index.html')
+    await page.click('#settings')
+    const link=page.getByRole('link',{name:'View Touch releases on GitHub'})
+    assert.equal(await link.getAttribute('href'),'https://github.com/GilboyJohn/CoreCut/releases?q=touch-v')
+    assert.equal(await page.evaluate(async()=>!!await navigator.serviceWorker.getRegistration()),false)
+    await shot('android-settings')
+    console.log('PASS bundled Android page has explicit release link and no worker')
+  }finally{
+    server.close()
+    // Some Windows Chrome builds hang during headless shutdown.
+    await Promise.race([browser.close(),new Promise(resolve=>setTimeout(resolve,5000))])
+  }
+}
+test().then(()=>process.exit(0)).catch(error=>{console.error(error);process.exit(1)})

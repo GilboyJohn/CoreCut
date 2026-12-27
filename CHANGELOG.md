@@ -1,5 +1,12 @@
 # CoreCut changes
 
+## [CoreCut Touch 0.1.2 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.2)
+
+- The web editor offers **Update now** and **Later** when a new version is ready. Use Settings to check again.
+- Wait for saved work and close other editor windows before switching. Reloading clears undo history.
+- Open the releases page in your browser from Android Settings. The APK keeps its offline-only permissions.
+- See the [Touch guide](mobile/README.md) for the first update from older versions and the limits of this preview.
+
 ## Windows 0.2.16 release candidate
 
 - Import a saved local CapCut draft from Home, review the import report and try the [Harbor example](examples/migration/Harbor). See [what carries over](README.md#what-carries-over).
