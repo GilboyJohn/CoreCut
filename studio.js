@@ -3,6 +3,7 @@ import {$,icon,el,sheet,fields,open,close,btn,group,toast,error,primary,note,inp
 import {clock,total,length,split,at,clamp,timedTitles} from './timeline.js'
 import * as media from './media.js'
 import {deliver} from './save.js'
+import {watchUpdates} from './updates.js'
 
 let model,index=0,sec=0,zoom=1,serial=Promise.resolve(),unsaved=false,busy=false,record=false
 const past=[],future=[],filters={Original:[100,100,100,0,0],Cinema:[96,125,78,0,12],Sunset:[107,108,143,0,30],Mono:[106,124,100,100,0],Paper:[117,85,75,0,24],Vivid:[104,119,160,0,0]}
@@ -10,6 +11,12 @@ const clip=()=>model.clips[index],duration=()=>total(model.clips)
 const offset=i=>total(model.clips.slice(0,i))
 const snapshot=()=>JSON.parse(JSON.stringify(model))
 const byTime=(a,b)=>b.time-a.time
+async function openDraft(id,position=0){
+  const m=await media.read('edits',id)
+  for(const key of media.keys(m))await media.load(await media.read('media',m.id+'/'+key),key)
+  enter(m)
+  if(position)seek(position)
+}
 async function home(){
   media.clear();model=null;past.length=future.length=0
   $('editor').hidden=true;$('home').hidden=false;$('drafts').replaceChildren()
@@ -24,11 +31,7 @@ async function home(){
       const row=el('article'),label=el('span',null,'label'),pic=el('img')
       pic.alt='';pic.src=card.cover;pic.loading='lazy'
       label.append(el('strong',card.name),el('small',clock(card.duration)+'  •  '+new Date(card.time).toLocaleDateString()))
-      const start=btn('',()=>run(async()=>{
-        const m=await media.read('edits',card.id)
-        for(const key of media.keys(m))await media.load(await media.read('media',m.id+'/'+key),key)
-        enter(m)
-      }))
+      const start=btn('',()=>run(()=>openDraft(card.id)))
       start.append(pic,label)
       const more=btn('',()=>open('Delete project?',note('This removes '+card.name+' and its local copies. Original files stay on your device.'),
         btn('Delete project',()=>run(async()=>{await media.persist(card,true);close();await home()}),null,'danger'),btn('Cancel',close)),'dots')
@@ -92,22 +95,26 @@ $('quick').append(btn('Trim',()=>start(null,trim),'edit'),btn('Photo edit',()=>s
 for(const [label,ratio,ico] of [['Story','9:16','portrait'],['Post','1:1','square'],['Film','16:9','movie']]){
   const b=btn(label,()=>start(ratio),ico);b.append(el('small',ratio));$('formats').append(b)
 }
-function sourceLink(){
-  const url='https://github.com/GilboyJohn/CoreCut/tree/feature/mobile-studio/mobile'
-  if(location.hostname==='appassets.androidplatform.net')return note(url)
-  const link=el('a','Source and license')
-  link.href=url;link.target='_blank';link.rel='noreferrer';link.className='link'
+const android=location.hostname==='appassets.androidplatform.net'
+const source='https://github.com/GilboyJohn/CoreCut/tree/touch-v0.1.2/mobile'
+function linkTo(text,url){
+  const link=el('a',text,'link')
+  link.href=url;link.rel='noreferrer'
+  if(!android)link.target='_blank'
   return link
 }
 $('settings').onclick=()=>{
   const settings={tier:localStorage.getItem('corecut-quality')||'Auto'}
-  open('Settings',el('strong','Preview quality'),choices(settings,'tier',['Auto','Economy','Balanced','Sharp']),
+  const save=()=>{localStorage.setItem('corecut-quality',settings.tier);close()}
+  open('Settings',el('strong',android?'Android preview 0.1.2':'CoreCut Touch 0.1.2'),
+    android?linkTo('View Touch releases on GitHub','https://github.com/GilboyJohn/CoreCut/releases?q=touch-v'):
+      checkUpdates?btn('Check for updates',()=>{save();checkUpdates()}):note('Reopen the app online to check for updates.'),
+    el('strong','Preview quality'),choices(settings,'tier',['Auto','Economy','Balanced','Sharp']),
     note('Auto adapts resolution and frame rate to this device. Export quality is separate.'),
     el('strong','Privacy and storage'),note('Media and drafts stay on this device. Use the menu beside a project to remove its local copy. Clearing app data removes all drafts.'),
     note('CoreCut Touch is free software under AGPL-3.0-or-later. Sample photograph by Sou Jest on Unsplash.'),
-    sourceLink(),
-    note(location.hostname==='appassets.androidplatform.net'?'Android preview 0.1.1 • Install newer APKs from CoreCut releases.':'Touch 0.1.1 • Hosted updates apply after you close all editor windows.'),
-    primary('Save',()=>{localStorage.setItem('corecut-quality',settings.tier);close()}))
+    android?note(source):linkTo('Source and license',source),
+    primary('Save',save))
 }
 function enter(m){
   model=m;unsaved=false;index=sec=0;zoom=1;past.length=future.length=0
@@ -205,7 +212,7 @@ $('play').onclick=()=>{
   media.play(model,sec,{tick,end:halt,error:e=>{halt();error(e)}})
 }
 window.addEventListener('keydown',e=>{
-  if(!model||sheet.open||e.target.matches('input,textarea,select'))return
+  if(!model||sheet.open||$('update').open||e.target.matches('input,textarea,select'))return
   if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();$('play').click()}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}
   if(e.key==='Escape')leave()
@@ -375,16 +382,23 @@ $('export').onclick=()=>{
       },config)
     }),btn('Save current frame',photo))
 }
-if('serviceWorker' in navigator&&location.hostname!=='appassets.androidplatform.net'){
-  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
-    reg.update().catch(()=>{})
-    reg.addEventListener('updatefound',()=>{
-      const worker=reg.installing
-      worker?.addEventListener('statechange',()=>{
-        if(worker.state==='installed'&&navigator.serviceWorker.controller)
-          toast('Update ready. Close all CoreCut tabs to apply it.')
-      })
-    })
-  }).catch(()=>toast('Offline mode is unavailable in this browser.'))
-}
-home()
+const resumeKey='corecut-touch-resume:'+new URL('./',location.href).pathname
+const checkUpdates=!android&&'serviceWorker' in navigator&&watchUpdates({
+  canReload:async()=>{
+    const pending=serial
+    await pending
+    return pending===serial&&!busy&&!record&&!sheet.open&&!media.running()&&!(model&&unsaved)
+  },
+  beforeReload(){
+    if(model)sessionStorage.setItem(resumeKey,JSON.stringify({id:model.id,position:sec}))
+  }
+})
+run(async()=>{
+  await home()
+  let draft
+  try{
+    draft=JSON.parse(sessionStorage.getItem(resumeKey))
+    sessionStorage.removeItem(resumeKey)
+  }catch{}
+  if(draft?.id)await openDraft(draft.id,draft.position)
+})
