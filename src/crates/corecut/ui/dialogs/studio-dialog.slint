@@ -35,7 +35,7 @@ export component StudioAction inherits Button {
 // wrap instead of shortening e.g. different colour settings to the same word.
 export component StudioRow inherits HorizontalLayout {
     in property <string> label;
-    min-height: 28px;
+    min-height: Theme.h;
     spacing: 10px;
 
     Text {
@@ -88,7 +88,7 @@ export component StudioDialog inherits Rectangle {
         x: root.inset-left + (root.room-w - self.width) / 2;
         y: root.inset-top + (root.room-h - self.height) / 2;
         background: Theme.panel;
-        border-radius: root.fill ? 0px : Theme.r-lg;
+        border-radius: root.fill ? 0px : Theme.r-xl;
         border-width: root.fill ? 0px : 1px;
         border-color: Theme.line-strong;
         clip: true;
@@ -99,14 +99,14 @@ export component StudioDialog inherits Rectangle {
         VerticalLayout {
             padding: root.fill ? 0px : 1px;
             HorizontalLayout {
-                height: 40px;
+                height: Theme.dialog-header-h;
                 padding-left: 18px;
                 padding-right: 8px;
                 spacing: 8px;
 
                 Text {
                     text: root.title;
-                    font-size: Theme.fs-lg;
+                    font-size: Theme.fs-xl;
                     font-weight: Theme.weight-title;
                     color: Theme.fg;
                     vertical-alignment: center;

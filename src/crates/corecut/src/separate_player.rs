@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! A second view of the existing composition. It shares the main player's
 //! decoded pixel buffer without a second playback clock or decoder.
-use crate::ui::{App, Editor};
+use crate::ui::{App, Editor, Theme};
 use slint::ComponentHandle;
 use slint::winit_030::WinitWindowAccessor;
 use slint::winit_030::winit::{dpi, monitor::MonitorHandle, window::Window};
@@ -10,8 +10,13 @@ use std::cell::RefCell;
 slint::slint! {
     #[edition = "1.19"]
     export component OutputWindow inherits Window {
-        title: "CoreCut — Player";
-        background: #000;
+        in property <string> player-title;
+        in property <string> empty-hint;
+        in property <color> matte;
+        in property <color> ink;
+        in property <color> accent;
+        title: root.player-title;
+        background: root.frame.width > 0 ? #000 : root.matte;
         preferred-width: 960px;
         preferred-height: 540px;
         min-width: 240px;
@@ -21,7 +26,27 @@ slint::slint! {
         callback play();
         callback toggle-fullscreen();
         forward-focus: keys;
-        Image { source: root.frame; image-fit: contain; }
+        if root.frame.width > 0: Image { source: root.frame; image-fit: contain; }
+        if root.frame.width == 0: VerticalLayout {
+            alignment: center;
+            spacing: 8px;
+            Text {
+                text: "CoreCut";
+                color: root.accent;
+                font-weight: 600;
+                font-size: 16px;
+                horizontal-alignment: center;
+            }
+            Text {
+                text: root.empty-hint;
+                color: root.ink;
+                accessible-role: text;
+                accessible-label: self.text;
+                horizontal-alignment: center;
+                font-size: 12px;
+                wrap: word-wrap;
+            }
+        }
         keys := FocusScope {
             key-pressed(event) => {
                 if event.text == Key.Escape {
@@ -129,6 +154,12 @@ fn toggle(app: &App) -> Result<(), slint::PlatformError> {
         return Ok(());
     }
     let player = OutputWindow::new()?;
+    let theme = app.global::<Theme>();
+    player.set_player_title(format!("CoreCut — {}", crate::i18n::t("previewPane.player")).into());
+    player.set_empty_hint(crate::i18n::t("previewPane.nothingUnderThePlayhead").into());
+    player.set_matte(theme.get_well());
+    player.set_ink(theme.get_fg_muted());
+    player.set_accent(theme.get_accent());
     player.set_frame(editor.get_preview_frame());
     let main = app.as_weak();
     player.on_play(move || {

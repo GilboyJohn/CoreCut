@@ -2011,6 +2011,10 @@ impl Studio {
             same_settings,
             |data| app.set_settings(data),
         );
+        let prompt = self.settings.update_prompt(self.prefs.editor.update_check);
+        if app.get_update_version() != prompt && (prompt.is_empty() || !crate::typing(app)) {
+            app.set_update_version(prompt);
+        }
         sync(&models.transcribers, self.settings.transcriber_rows());
         sync(&models.voices, self.settings.voice_rows());
         sync(&models.versions, self.settings.version_rows());

@@ -129,7 +129,13 @@ pub enum SettingsMsg {
     /// The Version page asks GitHub for the releases.
     CheckUpdates,
     /// The releases, newest first, or why they could not be had.
-    UpdatesFetched(Result<Vec<Release>, String>),
+    UpdatesFetched {
+        automatic: bool,
+        result: Result<Vec<Release>, String>,
+    },
+    /// Open only the official releases page. The editor stays open.
+    UpdateNow,
+    UpdateLater,
     /// A release picked from the Version page's list.
     VersionChosen(i32),
     /// Put the picked release in this one's place.
@@ -150,6 +156,8 @@ pub enum SettingsMsg {
 /// The Scripts and apps page's index: leaving it drops what was typed
 /// there and not applied.
 const SERVER_PAGE: i32 = 4;
+const DRAFT_PAGE: i32 = 8;
+const LATEST_RELEASE_URL: &str = "https://github.com/GilboyJohn/CoreCut/releases/latest";
 /// The Shortcuts page's index, which the launch screen's Keyboard
 /// shortcuts card opens the sheet on.
 pub const SHORTCUTS_PAGE: i32 = 7;
@@ -300,6 +308,23 @@ impl EditorDraft {
         }
     }
 
+    /// Merge just the staged fields into the latest live preferences. Commit
+    /// before applying side effects so a failed write can be retried or cancelled.
+    fn commit(&self, prefs: &mut prefs::Preferences, dirs: &corecut_host::AppDirs) -> bool {
+        let mut next = prefs.clone();
+        next.editor.clone_from(&self.editor);
+        next.preview_axis = self.hover;
+        next.preview_axis_audio = self.scrub_audio;
+        next.vu_meters = Some(self.meters);
+        next.trim_follow = self.trim;
+        next.playhead_snap = Some(self.playhead_snap);
+        if !next.try_save(dirs) {
+            return false;
+        }
+        *prefs = next;
+        true
+    }
+
     fn change(&mut self, name: &str, value: i32, devices: &[String]) {
         let on = value != 0;
         let n = value.max(0) as u32;
@@ -400,6 +425,11 @@ pub struct SettingsPane {
     /// What the Version page says under the version: looking, up to date,
     /// a newer release, or why it could not look.
     pub update_status: String,
+    /// A manual check always shows its result in Settings, even after Later.
+    available: Option<Version>,
+    /// A startup check may also ask once per newer version in this session.
+    update_prompt: SharedString,
+    answered: Option<Version>,
     /// GitHub has been asked and has not answered yet.
     pub checking: bool,
     /// GitHub has answered this run: the page asks once when it is opened,
@@ -448,9 +478,9 @@ impl SettingsPane {
         });
     }
 
-    fn save_preferences(&mut self, studio: &mut Studio) {
-        let Some(draft) = self.draft.take() else {
-            return;
+    fn save_preferences(&mut self, studio: &mut Studio) -> bool {
+        let Some(draft) = self.draft.as_ref() else {
+            return true;
         };
         let old = &studio.prefs.editor;
         let new = &draft.editor;
@@ -461,21 +491,20 @@ impl SettingsPane {
         let sound_changed = old.output_device != new.output_device;
         let restart = old.disable_hardware_encode != new.disable_hardware_encode
             || old.disable_hardware_decode != new.disable_hardware_decode;
-        if !studio.start.composing
-            && (old.aspect, old.size, old.rate) != (new.aspect, new.size, new.rate)
-        {
+        let defaults_changed = (old.aspect, old.size, old.rate) != (new.aspect, new.size, new.rate);
+        if !draft.commit(&mut studio.prefs, &studio.host.dirs) {
+            studio.notify(&t("settings.couldNotSave"), true);
+            return false;
+        }
+        if !new.update_check {
+            self.update_prompt = SharedString::default();
+        }
+        if !studio.start.composing && defaults_changed {
             studio.start.aspect = new.aspect as usize;
             studio.start.size = new.size as usize;
             studio.start.rate = new.rate as usize;
         }
         studio.lanes.snap = new.snap;
-        studio.prefs.editor = draft.editor;
-        studio.prefs.preview_axis = draft.hover;
-        studio.prefs.preview_axis_audio = draft.scrub_audio;
-        studio.prefs.vu_meters = Some(draft.meters);
-        studio.prefs.trim_follow = draft.trim;
-        studio.prefs.playhead_snap = Some(draft.playhead_snap);
-        studio.prefs.save(&studio.host.dirs);
         if project_changed {
             studio.start.apply_project_folder(&studio.prefs);
         }
@@ -501,12 +530,21 @@ impl SettingsPane {
         if restart {
             studio.confirm = Some(crate::studio::Confirm::Restart);
         }
+        self.draft = None;
+        true
     }
 
     fn change_preference(&mut self, studio: &mut Studio, name: &str, value: i32) {
         match name {
-            "apply" => self.save_preferences(studio),
-            "cancel" => self.draft = None,
+            "apply" => {
+                self.save_preferences(studio);
+            }
+            "save" => {
+                if self.save_preferences(studio) {
+                    self.update(SettingsMsg::Close, studio);
+                }
+            }
+            "cancel" => self.update(SettingsMsg::Close, studio),
             "cache" => self.cache(studio, false),
             "clear" => self.clear_pending = true,
             "keep" => self.clear_pending = false,
@@ -575,7 +613,7 @@ impl SettingsPane {
                     .set_output_device(&studio.prefs.editor.output_device);
                 // The startup policy still honours software-only choices.
                 if studio.prefs.editor.update_check && !self.checked {
-                    self.check_updates();
+                    self.check_updates(true);
                 }
                 corecut_media::set_hardware_decode(!studio.prefs.editor.disable_hardware_decode);
                 self.download_source = Self::download_source(studio).0;
@@ -596,10 +634,12 @@ impl SettingsPane {
                 }
             }
             SettingsMsg::Open => {
-                self.begin_preferences();
-                if self.tab == 8 {
-                    self.cache(studio, false);
+                if self.open {
+                    return;
                 }
+                self.begin_preferences();
+                self.tab = DRAFT_PAGE;
+                self.cache(studio, false);
                 self.drop_server_draft();
                 self.refresh(studio);
                 self.open = true;
@@ -622,7 +662,7 @@ impl SettingsPane {
                 }
                 self.clear_pending = false;
                 self.tab = index;
-                if index == 8 && self.cache_size.is_none() {
+                if index == DRAFT_PAGE && self.cache_size.is_none() {
                     self.cache(studio, false);
                 }
             }
@@ -913,31 +953,24 @@ impl SettingsPane {
                 }
                 self.refresh(studio);
             }
-            SettingsMsg::CheckUpdates => self.check_updates(),
-            SettingsMsg::UpdatesFetched(result) => {
-                self.checking = false;
-                match result {
-                    Ok(releases) => {
-                        self.checked = true;
-                        let current = Version::current();
-                        self.update_status = match updates::standing(current, &releases) {
-                            Standing::Latest => tf("settings.upToDate", &[&current]),
-                            Standing::Behind(newer) => {
-                                let message = tf("settings.updateAvailable", &[&newer, &current]);
-                                if !self.open && studio.prefs.editor.update_check {
-                                    studio.notify(&message, false);
-                                }
-                                message
-                            }
-                            Standing::Ahead => tf("settings.aheadOfReleases", &[&current]),
-                            Standing::NoReleases => t("settings.noReleasesYet"),
-                        };
-                        // The list starts on its newest release, which is
-                        // the one most people opened the page for.
-                        self.version_choice = 0;
-                        self.releases = releases;
+            SettingsMsg::CheckUpdates => self.check_updates(false),
+            SettingsMsg::UpdatesFetched { automatic, result } => {
+                self.received_updates(result, automatic, studio.prefs.editor.update_check);
+                if !automatic && !self.open {
+                    studio.notify(&self.update_status, !self.checked);
+                }
+            }
+            SettingsMsg::UpdateLater => self.dismiss_update(),
+            SettingsMsg::UpdateNow => {
+                if self.available.is_some() {
+                    // No tag, asset URL or command from the network reaches the opener.
+                    match platform::open_link(LATEST_RELEASE_URL) {
+                        Ok(()) => self.dismiss_update(),
+                        Err(error) => studio.notify(
+                            &tf("start.couldNotOpenLink", &[&LATEST_RELEASE_URL, &error]),
+                            true,
+                        ),
                     }
-                    Err(error) => self.update_status = tf("settings.couldNotCheck", &[&error]),
                 }
             }
             SettingsMsg::VersionChosen(index) => {
@@ -992,15 +1025,68 @@ impl SettingsPane {
 
     /// Asks GitHub for the releases on a worker; the answer comes back as
     /// [`SettingsMsg::UpdatesFetched`].
-    fn check_updates(&mut self) {
+    fn check_updates(&mut self, automatic: bool) {
         if self.checking {
             return;
         }
         self.checking = true;
+        self.available = None;
+        self.update_prompt = SharedString::default();
         self.update_status = t("settings.checkingForUpdates");
-        spawn_long(updates::fetch_releases, |studio, _, _, result| {
-            studio.handle(Msg::Settings(SettingsMsg::UpdatesFetched(result)));
+        spawn_long(updates::fetch_releases, move |studio, _, _, result| {
+            studio.handle(Msg::Settings(SettingsMsg::UpdatesFetched {
+                automatic,
+                result,
+            }));
         });
+    }
+
+    fn received_updates(
+        &mut self,
+        result: Result<Vec<Release>, String>,
+        automatic: bool,
+        enabled: bool,
+    ) {
+        self.checking = false;
+        self.checked = result.is_ok();
+        self.available = None;
+        self.update_prompt = SharedString::default();
+        let releases = match result {
+            Ok(releases) => releases,
+            Err(error) => {
+                self.update_status = tf("settings.couldNotCheck", &[&error]);
+                return;
+            }
+        };
+        let current = Version::current();
+        self.update_status = match updates::standing(current, &releases) {
+            Standing::Latest => tf("settings.upToDate", &[&current]),
+            Standing::Behind(newer) => {
+                self.available = Some(newer);
+                // Recheck the saved opt-in in case it changed while GitHub answered.
+                if automatic && enabled && self.answered.is_none_or(|seen| newer > seen) {
+                    self.update_prompt = newer.to_string().into();
+                }
+                tf("settings.updateAvailable", &[&newer, &current])
+            }
+            Standing::Ahead => tf("settings.aheadOfReleases", &[&current]),
+            Standing::NoReleases => t("settings.noReleasesYet"),
+        };
+        self.version_choice = 0;
+        self.releases = releases;
+    }
+
+    pub fn update_prompt(&self, enabled: bool) -> SharedString {
+        if enabled {
+            self.update_prompt.clone()
+        } else {
+            SharedString::default()
+        }
+    }
+
+    fn dismiss_update(&mut self) {
+        self.answered = self.answered.max(self.available);
+        self.update_prompt = SharedString::default();
     }
 
     // This source distribution never replaces the running executable.
@@ -1670,6 +1756,7 @@ impl SettingsPane {
             },
             version: env!("CARGO_PKG_VERSION").into(),
             update_status: self.update_status.as_str().into(),
+            has_update: self.available.is_some(),
             checking: self.checking,
             version_choice: self.version_choice as i32,
             installing: self.install.is_some(),
@@ -1799,6 +1886,112 @@ pub fn new_token() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn release(version: Version) -> Release {
+        Release {
+            version,
+            tag: version.tag(),
+            published: String::new(),
+        }
+    }
+
+    #[test]
+    fn startup_offers_only_newer_stable_versions_and_later_is_session_only() {
+        let _english = crate::i18n::language_lock();
+        let mut pane = SettingsPane::default();
+        let current = Version::current();
+        let newer = Version::new(current.major + 1, 0, 0);
+        let releases = updates::releases_from_json(&format!(
+            r#"[{{"tag_name":"v999.0.0","prerelease":true}},
+                {{"tag_name":"v998.0.0","draft":true}},
+                {{"tag_name":"touch-v99.0.0"}},{{"tag_name":"{}"}}]"#,
+            newer.tag()
+        ))
+        .unwrap();
+        assert_eq!(releases, vec![release(newer)]);
+        pane.received_updates(Ok(releases.clone()), true, true);
+        assert_eq!(pane.update_prompt(true).as_str(), newer.to_string());
+        assert!(pane.update_prompt(false).is_empty());
+        pane.dismiss_update();
+        assert!(pane.update_prompt(true).is_empty());
+        assert_eq!(pane.available, Some(newer));
+        pane.received_updates(Ok(releases.clone()), true, true);
+        assert!(pane.update_prompt(true).is_empty());
+        let next = Version::new(newer.major, 1, 0);
+        pane.received_updates(Ok(vec![release(next)]), true, true);
+        assert_eq!(pane.update_prompt(true).as_str(), next.to_string());
+        let mut restarted = SettingsPane::default();
+        restarted.received_updates(Ok(releases), true, true);
+        assert_eq!(restarted.update_prompt(true).as_str(), newer.to_string());
+    }
+
+    #[test]
+    fn manual_checks_remain_available_after_opt_out_and_cannot_trigger_an_install() {
+        let _english = crate::i18n::language_lock();
+        let mut pane = SettingsPane::default();
+        let newer = Version::new(Version::current().major + 1, 0, 0);
+        for (automatic, enabled) in [(true, false), (false, false), (false, true)] {
+            pane.received_updates(Ok(vec![release(newer)]), automatic, enabled);
+            assert_eq!(pane.available, Some(newer));
+            assert!(pane.update_prompt(true).is_empty());
+            assert!(pane.update_status.contains(&newer.to_string()));
+        }
+        assert_eq!(
+            LATEST_RELEASE_URL,
+            format!("https://github.com/{}/releases/latest", updates::REPO)
+        );
+        assert!(pane.install.is_none());
+    }
+
+    #[test]
+    fn offline_current_ahead_or_empty_results_clear_stale_offers() {
+        let _english = crate::i18n::language_lock();
+        let current = Version::current();
+        let newer = Version::new(current.major + 1, 0, 0);
+        for result in [
+            Err("offline".to_owned()),
+            Ok(vec![release(current)]),
+            Ok(vec![release(Version::new(0, 0, 0))]),
+            Ok(vec![]),
+        ] {
+            let mut pane = SettingsPane::default();
+            pane.received_updates(Ok(vec![release(newer)]), true, true);
+            assert!(!pane.update_prompt(true).is_empty());
+            let error = result.is_err();
+            pane.received_updates(result, true, true);
+            assert!(pane.update_prompt(true).is_empty());
+            assert_eq!(pane.available, None);
+            assert_eq!(pane.update_status.contains("offline"), error);
+            assert!(!pane.checking);
+        }
+    }
+
+    #[test]
+    fn a_failed_preference_write_keeps_the_opt_out_staged_until_retry() {
+        let root = std::env::temp_dir().join(format!("corecut-save-{}", new_token()));
+        std::fs::create_dir(&root).unwrap();
+        let dirs = corecut_host::AppDirs {
+            config: root.join("config"),
+            data: root.join("data"),
+        };
+        let mut live = prefs::Preferences::load(&dirs);
+        assert!(live.editor.update_check);
+        let mut draft = EditorDraft::read(&live);
+        draft.change("updates", 0, &[]);
+        draft.change("images", 1750, &[]);
+        live.locale = Some("fr".to_owned());
+        std::fs::write(&dirs.config, "not a folder").unwrap();
+        assert!(!draft.commit(&mut live, &dirs));
+        assert!(live.editor.update_check);
+        assert!(!draft.editor.update_check);
+        std::fs::remove_file(&dirs.config).unwrap();
+        assert!(draft.commit(&mut live, &dirs));
+        let saved = prefs::Preferences::load(&dirs);
+        assert!(!live.editor.update_check && !saved.editor.update_check);
+        assert_eq!(saved.editor.image_duration_ms, 1750);
+        assert_eq!(saved.locale.as_deref(), Some("fr"));
+        std::fs::remove_dir_all(root).unwrap();
+    }
 
     #[test]
     fn editor_changes_stay_in_the_draft_and_cancel_drops_them() {

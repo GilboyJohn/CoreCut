@@ -3,7 +3,7 @@
 The setup executable puts the entire portable application in a new folder for the current Windows user. Setup works offline. The Windows editor targets CPUs with AVX2. CoreCut requires the [Microsoft Visual C++ x64 runtime](https://aka.ms/vc14/vc_redist.x64.exe).
 
 1. Check the [release notes](https://github.com/GilboyJohn/CoreCut/releases) for the version and publisher. Verify the installer against the release’s SHA-256 checksums. For a signed release, verify the publisher in **Properties → Digital Signatures → Details** before starting setup.
-2. Run the setup executable for your version. For example, a 0.2.16 build uses **CoreCut-0.2.16-Windows-x64-Setup.exe**. Choose the suggested folder under `%LOCALAPPDATA%\Programs` or a new, writable folder on a local drive.
+2. Run the setup executable for your version. For example, a 0.2.17 build uses **CoreCut-0.2.17-Windows-x64-Setup.exe**. Choose the suggested folder under `%LOCALAPPDATA%\Programs` or a new, writable folder on a local drive.
 3. On the last page, choose whether to launch the editor and create a Start menu shortcut. Both options start unchecked. If Windows cannot start the editor, setup shows the path to try directly. You can check the signature on `CoreCut.exe` in the installation folder before launching it.
 
 For side-by-side portable updates, see the [optional Windows launcher](../UPDATES.md). Keep projects outside the app folder. For upgrades, keep the old folder until you have checked your projects and backed up any settings, templates, presets, downloaded files or media you need. A shortcut with the same name stays intact.
@@ -21,7 +21,7 @@ From the repository root, use Python 3.11 or later. Set the paths to match your 
 ```powershell
 $payload = 'C:\build\CoreCut'
 $compiler = 'C:\build\nsis-3.13.zip'
-$setup = 'C:\build\CoreCut-0.2.16-Windows-x64-Setup.exe'
+$setup = 'C:\build\CoreCut-0.2.17-Windows-x64-Setup.exe'
 $trial = Join-Path $env:TEMP ('CoreCut-test-' + [guid]::NewGuid())
 
 python -B -m unittest discover -s studio -p test_setup.py -v

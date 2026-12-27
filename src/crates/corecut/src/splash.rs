@@ -27,11 +27,32 @@ impl Splash {
     }
 }
 
+/// Keep the launch mark independent of the GPU and the saved project. The
+/// subtle border identifies the extent of the undecorated startup window.
+pub(crate) fn artwork() -> Option<image::RgbaImage> {
+    let mut pixels = image::load_from_memory(include_bytes!("../ui/assets/startup.png"))
+        .ok()?
+        .into_rgba8();
+    let background = *pixels.get_pixel(0, 0);
+    let (w, h) = pixels.dimensions();
+    for (x, y, p) in pixels.enumerate_pixels_mut() {
+        if y + 3 >= h {
+            let fade = (x * 70 / w) as u8;
+            *p = image::Rgba([106 - fade, 236 - fade / 4, 242 - fade / 5, 255]);
+        } else if x == 0 || x + 1 == w || y == 0 {
+            *p = image::Rgba([55, 66, 69, 255]);
+        } else if *p == background {
+            let shade = (y * 10 / h) as u8;
+            *p = image::Rgba([16 - shade / 2, 36 - shade * 2, 40 - shade * 2, 255]);
+        }
+    }
+    Some(pixels)
+}
+
 fn display(lifetime: mpsc::Receiver<()>) {
-    let Ok(image) = image::load_from_memory(include_bytes!("../ui/assets/startup.png")) else {
+    let Some(mut pixels) = artwork() else {
         return;
     };
-    let mut pixels = image.into_rgba8();
     let (width, height) = (pixels.width() as i32, pixels.height() as i32);
     // GDI expects BGRX. A zero unused byte also prevents the static
     // control from manufacturing an alpha-blended copy of the bitmap.

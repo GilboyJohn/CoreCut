@@ -11,7 +11,9 @@ import { SegmentedControl } from "../primitives/segmented-control.slint";
 import { ColorPicker } from "../primitives/color-picker.slint";
 import { Fmt, Focus } from "../util.slint";
 import { Select } from "../primitives/select.slint";
-import { PaneScroll } from "../workspace/pane.slint";
+import { ThinScrollbar } from "../primitives/scrollbar.slint";
+import { FocusRing } from "../primitives/focus-ring.slint";
+import { Tip } from "../primitives/tooltip.slint";
 import { StudioDialog, StudioAction } from "studio-dialog.slint";
 import { Editor } from "../editor.slint";
 
@@ -176,6 +178,7 @@ export struct SettingsData {
     /// a newer release out, or why it could not look
     update-status: string,
     checking: bool,
+    has-update: bool,
     /// which of the sheet's `versions` the dropdown shows
     version-choice: int,
     /// a switch in flight: how far its download is, and "12 MB of 90 MB"
@@ -510,140 +513,68 @@ component AccentSwatch inherits Rectangle {
     }
 }
 
-// One focus stop for the strip. Desktop labels fit side by side at the
-// default size. On smaller windows and with longer translations, the arrows
-// scroll without changing page or discarding any edits.
+// Main pages keep their native IDs. General contains the original pages
+// 0 through 7, including the direct link to keyboard shortcuts.
 component PreferenceTabs inherits Rectangle {
-    in property <int> current;
-    in property <[{label: string, page: int}]> pages;
-    callback page-changed(index: int);
-    property <int> active-index;
-    property <bool> overflow: tabs.preferred-width > root.width;
-    property <length> limit: Math.max(0px, strip.content-width - strip.width);
-    property <length> offset;
+    in property <int> page;
+    in property <[string]> labels;
+    callback picked(int);
+    property <int> selected: root.page >= 8 ? root.page - 8 : 3;
+    height: 34px;
+    background: Theme.well;
+    border-radius: Theme.r;
+    accessible-role: tab-list;
+    accessible-label: I18n.t("common.settings");
 
-    function reveal(left: length, right: length) {
-        root.offset = Math.clamp(root.offset, -left, Math.max(-left, strip.width - right));
-        root.offset = Math.clamp(root.offset, -root.limit, 0px);
+    function select(index: int) {
+        root.picked(index == 3 ? 0 : index + 8);
     }
-
-    function activate(index: int) {
-        if (index >= 0 && index < root.pages.length) {
-            root.page-changed(root.pages[index].page);
-        }
-    }
-
-    height: 38px;
-    Rectangle { height: 1px; y: root.height - 1px; background: Theme.line; }
 
     keys := FocusScope {
         key-pressed(event) => {
-            if (event.text == Key.LeftArrow || event.text == Key.RightArrow) {
-                let delta = event.text == Key.RightArrow ? 1 : -1;
-                root.activate(Math.mod(root.active-index + delta + root.pages.length,
-                    root.pages.length));
+            if event.text == Key.LeftArrow || event.text == Key.RightArrow {
+                root.select(Math.mod(root.selected + (event.text == Key.LeftArrow ? 3 : 1), 4));
                 return accept;
             }
-            if (event.text == Key.Home || event.text == Key.End) {
-                root.activate(event.text == Key.Home ? 0 : root.pages.length - 1);
+            if event.text == Key.Home || event.text == Key.End {
+                root.select(event.text == Key.Home ? 0 : 3);
                 return accept;
             }
             return reject;
         }
     }
 
-    // Keep both buttons in place while scrolling so the strip never jumps.
-    if root.overflow: IconButton {
-        x: 2px;
-        y: 0;
-        height: root.height;
-        glyph: Glyph.chevron-left;
-        label: I18n.t("transcript.previous");
-        enabled: root.offset < 0px;
-        clicked => { root.offset = Math.min(0px, root.offset + strip.width * 0.75); }
-    }
-    if root.overflow: IconButton {
-        x: root.width - self.width - 2px;
-        y: 0;
-        height: root.height;
-        glyph: Glyph.chevron-right;
-        label: I18n.t("transcript.next");
-        enabled: root.offset > -root.limit;
-        clicked => { root.offset = Math.max(-root.limit, root.offset - strip.width * 0.75); }
-    }
+    for label[index] in root.labels: tab := Rectangle {
+        width: (root.width - 6px) / 4;
+        height: root.height - 6px;
+        x: 3px + index * self.width;
+        y: 3px;
+        border-radius: Theme.r-sm;
+        property <bool> selected: index == root.selected;
+        background: self.selected ? Theme.field-hover
+            : area.has-hover ? Theme.field : Colors.transparent;
+        accessible-role: AccessibleRole.tab;
+        accessible-label: label;
+        accessible-checked: self.selected;
+        accessible-action-default => { root.select(index); }
 
-    strip := Flickable {
-        x: root.overflow ? 30px : 0px;
-        y: 0;
-        width: Math.max(0px, root.width - 2 * self.x);
-        height: root.height;
-        content-x <=> root.offset;
-        content-width: Math.max(self.width, tabs.preferred-width);
-        content-height: self.height;
-        interactive: root.overflow;
-
-        tabs := HorizontalLayout {
-            x: 0;
-            width: strip.content-width;
-            height: strip.height;
-            padding-left: 8px;
-            padding-right: 8px;
-
-            for entry[index] in root.pages: tab := Rectangle {
-                property <bool> selected: root.current == entry.page;
-                property <length> available: strip.width;
-                min-width: caption.preferred-width + 20px;
-                horizontal-stretch: 1;
-                accessible-role: button;
-                accessible-label: entry.label;
-                accessible-action-default => { root.activate(index); }
-
-                function follow() {
-                    if (tab.selected) {
-                        root.active-index = index;
-                        root.reveal(tab.x, tab.x + tab.width);
-                    }
-                }
-                init => { tab.follow(); }
-                changed selected => { tab.follow(); }
-                changed available => { tab.follow(); }
-                changed x => { tab.follow(); }
-
-                Rectangle {
-                    x: 2px;
-                    y: 3px;
-                    width: parent.width - 4px;
-                    height: parent.height - 6px;
-                    border-radius: Theme.r-sm;
-                    background: touch.has-hover ? Theme.field : Colors.transparent;
-                    border-width: 1px;
-                    border-color: keys.has-focus && tab.selected ? Theme.accent : Colors.transparent;
-                }
-                caption := Text {
-                    width: parent.width;
-                    height: parent.height;
-                    text: entry.label;
-                    color: tab.selected ? Theme.accent : touch.has-hover ? Theme.fg : Theme.fg-muted;
-                    font-size: Theme.fs;
-                    font-weight: Theme.weight-title;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                }
-                if tab.selected: Rectangle {
-                    y: tab.height - 2px;
-                    width: caption.preferred-width;
-                    height: 2px;
-                    background: Theme.accent;
-                }
-                touch := TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => {
-                        keys.focus();
-                        root.activate(index);
-                    }
-                }
-            }
+        Text {
+            x: 4px;
+            width: parent.width - 8px;
+            text: label;
+            color: tab.selected || area.has-hover ? Theme.fg : Theme.fg-muted;
+            font-size: Theme.fs-xl;
+            font-weight: tab.selected ? 600 : Theme.weight-title;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            overflow: elide;
         }
+        area := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { keys.focus(); root.select(index); }
+        }
+        Tip { text: label; active: area.has-hover && tab.width < 130px; }
+        FocusRing { active: tab.selected && keys.has-focus; }
     }
 }
 
@@ -790,33 +721,58 @@ component ShortcutRow inherits Rectangle {
     }
 }
 
+component PreferencePage inherits VerticalLayout {
+    padding-left: root.width < 440px ? 12px : 22px;
+    padding-right: root.width < 440px ? 12px : 22px;
+    padding-top: 19px;
+    padding-bottom: 20px;
+    spacing: 16px;
+    @children
+}
+
+component PreferenceNote inherits Text {
+    color: Theme.fg-muted;
+    font-size: Theme.fs;
+    wrap: word-wrap;
+}
+
 component PreferenceHeading inherits VerticalLayout {
     in property <string> title;
     in property <string> hint;
     in property <bool> first;
-    padding-left: 14px;
-    padding-right: 14px;
-    padding-top: root.first ? 6px : 12px;
-    padding-bottom: 8px;
-    spacing: 6px;
-    if !root.first: Rectangle { height: 1px; background: Theme.line; }
+    spacing: 8px;
+    if !root.first: Rectangle { height: 1px; background: Theme.line-strong; }
     Text {
         text: root.title;
         color: Theme.fg;
         font-weight: 600;
-        font-size: Theme.fs-xl;
+        font-size: Theme.fs-input;
         wrap: word-wrap;
     }
-    if root.hint != "": Text {
-        text: root.hint;
-        color: Theme.fg-muted;
-        font-size: Theme.fs;
+    if root.hint != "": PreferenceNote { text: root.hint; }
+}
+
+component PreferenceRow inherits HorizontalLayout {
+    in property <string> title;
+    spacing: root.width < 440px ? 8px : 16px;
+    Text {
+        width: Math.min(194px, root.width * 0.35);
+        text: root.title;
+        color: Theme.fg;
+        font-size: Theme.fs-xl;
+        font-weight: Theme.weight-title;
+        vertical-alignment: center;
         wrap: word-wrap;
+    }
+    VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: center;
+        spacing: 5px;
+        @children
     }
 }
 
-component PreferenceNumber inherits HorizontalLayout {
-    in property <string> title;
+component PreferenceNumber inherits PreferenceRow {
     in property <float> current;
     in property <float> minimum;
     in property <float> maximum;
@@ -825,23 +781,8 @@ component PreferenceNumber inherits HorizontalLayout {
     in property <string> suffix;
     callback edited(value: float);
 
-    padding-left: 14px;
-    padding-right: 14px;
-    padding-top: 6px;
-    padding-bottom: 6px;
-    spacing: 12px;
-
-    Text {
-        text: root.title;
-        color: Theme.fg;
-        font-size: Theme.fs-lg;
-        vertical-alignment: center;
-        wrap: word-wrap;
-        horizontal-stretch: 1;
-    }
     changed current => { field.value = root.current; }
     field := NumberField {
-        width: 108px;
         accessible-role: groupbox;
         accessible-label: root.title;
         value: root.current;
@@ -854,32 +795,189 @@ component PreferenceNumber inherits HorizontalLayout {
     }
 }
 
-component FolderPreference inherits DialogSection {
+component PreferenceSelect inherits Select {
+    in property <string> name;
+    in property <int> index;
+    accessible-role: combobox;
+    accessible-label: root.name;
+    accessible-value: root.options[root.current];
+    // Select writes its current row. Refresh it when the model changes,
+    // including a cancelled draft or a direct link from the editor.
+    init => { root.current = root.index; }
+    changed index => { root.current = root.index; }
+}
+
+component ChoicePreference inherits PreferenceRow {
+    in property <[string]> choices;
+    in property <int> choice;
+    in property <bool> choice-enabled: true;
+    in property <string> hint;
+    callback chose(int);
+
+    PreferenceSelect {
+        name: root.title;
+        options: root.choices;
+        index: root.choice;
+        enabled: root.choice-enabled;
+        changed(index) => { root.chose(index); }
+    }
+    if root.hint != "": PreferenceNote { text: root.hint; }
+}
+
+component PreferenceSwitch inherits Rectangle {
+    in property <string> label;
+    in property <bool> on;
+    callback switched(bool);
+    width: 46px;
+    height: 28px;
+    accessible-role: switch;
+    accessible-label: root.label;
+    accessible-checked: root.on;
+    accessible-action-default => { root.switched(!root.on); }
+
+    Rectangle {
+        y: 3px;
+        height: 22px;
+        border-radius: 11px;
+        background: root.on ? Theme.accent : Theme.fg-dim;
+        Rectangle {
+            x: root.on ? parent.width - 20px : 2px;
+            y: 2px;
+            width: 18px;
+            height: 18px;
+            border-radius: 9px;
+            background: #fff;
+        }
+    }
+    keys := FocusScope {
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == " " {
+                root.switched(!root.on);
+                return accept;
+            }
+            return reject;
+        }
+    }
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { keys.focus(); root.switched(!root.on); }
+    }
+    FocusRing { active: keys.has-focus; }
+}
+
+component TogglePreference inherits PreferenceRow {
+    in property <bool> on;
+    in property <string> hint;
+    callback switched(bool);
+    HorizontalLayout {
+        alignment: start;
+        PreferenceSwitch {
+            on: root.on;
+            label: root.title;
+            switched(on) => { root.switched(on); }
+        }
+    }
+    if root.hint != "": PreferenceNote { text: root.hint; }
+}
+
+component RetentionOption inherits Rectangle {
+    in property <string> label;
+    in property <bool> checked;
+    callback picked();
+    accessible-role: radio-button;
+    accessible-label: root.label;
+    accessible-checked: root.checked;
+    accessible-action-default => { root.picked(); }
+    min-height: 28px;
+    horizontal-stretch: 1;
+
+    HorizontalLayout {
+        spacing: 8px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 15px;
+                height: 15px;
+                border-radius: 7.5px;
+                border-width: 1.5px;
+                border-color: root.checked || hit.has-hover ? Theme.fg : Theme.fg-muted;
+                if root.checked: Rectangle {
+                    x: 3px;
+                    y: 3px;
+                    width: 9px;
+                    height: 9px;
+                    border-radius: 4.5px;
+                    background: Theme.accent;
+                }
+            }
+        }
+        Text {
+            text: root.label;
+            font-size: Theme.fs-lg;
+            color: Theme.fg;
+            vertical-alignment: center;
+            wrap: word-wrap;
+            horizontal-stretch: 1;
+        }
+    }
+    keys := FocusScope {
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == " " {
+                root.picked();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    hit := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { keys.focus(); root.picked(); }
+    }
+    FocusRing { active: keys.has-focus; }
+}
+
+component FolderPreference inherits PreferenceRow {
     in property <string> folder;
+    in property <string> hint;
     in property <string> fallback;
     callback choose();
     callback reset();
-
-    ruled: false;
     HorizontalLayout {
         spacing: 6px;
-        Text {
+        Rectangle {
+            height: 28px;
             horizontal-stretch: 1;
-            text: root.folder == "" ? root.fallback : root.folder;
-            color: root.folder == "" ? Theme.fg-muted : Theme.fg;
-            font-size: Theme.fs;
-            overflow: elide;
-            vertical-alignment: center;
+            border-radius: Theme.r;
+            background: Theme.field;
+            clip: true;
+            path := TextInput {
+                x: 8px;
+                width: parent.width - 16px;
+                text: root.folder == "" ? root.fallback : root.folder;
+                color: root.folder == "" ? Theme.fg-muted : Theme.fg;
+                font-size: Theme.fs-lg;
+                single-line: true;
+                read-only: true;
+                vertical-alignment: center;
+                selection-background-color: Theme.accent;
+                selection-foreground-color: Theme.on-accent;
+                accessible-label: root.title;
+                accessible-description: root.hint;
+            }
+            FocusRing { active: path.has-focus; }
         }
-        if root.folder != "": Button {
+        if root.folder != "": StudioAction {
             glyph: Glyph.reset;
+            square: true;
             label: I18n.t("settings.resetFolder");
-            ghost: true;
+            accessible-description: root.title;
             clicked => { root.reset(); }
         }
-        Button {
+        StudioAction {
             glyph: Glyph.folder;
+            square: true;
             label: I18n.t("settings.browseFolder");
+            accessible-description: root.title;
             clicked => { root.choose(); }
         }
     }
@@ -903,6 +1001,7 @@ export component SettingsDialog inherits StudioDialog {
 
     callback preference(name: string, value: int);
     callback page-changed(index: int);
+    callback update-now();
     /// Opens the folder this run's log is being written into.
     callback show-log();
     callback language-changed(index: int);
@@ -978,21 +1077,16 @@ export component SettingsDialog inherits StudioDialog {
     ];
 
 
-    property <bool> compact: root.width < 600px;
-    // Page IDs come from Rust and are independent of visual order.
-    property <[{label: string, page: int}]> page-list: [
-        {label: I18n.t("settings.general"), page: 0},
-        {label: I18n.t("settings.projectsPage"), page: 8},
-        {label: I18n.t("settings.editingPage"), page: 9},
-        {label: I18n.t("settings.performancePage"), page: 10},
-        {label: I18n.t("settings.appearance"), page: 1},
-        {label: I18n.t("settings.shortcuts"), page: 7},
-        {label: I18n.t("common.transcriber"), page: 2},
-        {label: I18n.t("common.speech"), page: 3},
-        {label: I18n.t("settings.automation"), page: 4},
-        {label: I18n.t("settings.version"), page: 6},
-        {label: I18n.t("settings.about"), page: 5},
-    ];
+    property <bool> compact: true;
+    property <length> gutter: root.width < 500px ? 10px : 18px;
+    property <int> page: root.data.tab;
+    property <int> retention: 2;
+    property <int> days: root.data.pref-cache-age;
+    changed days => { if root.days > 0 { root.retention = root.days; } }
+    changed page => {
+        view.content-y = 0px;
+        root.token-shown = false;
+    }
 
     /// The launch screen is up: no project, so no dispatch. The capture
     /// field still works there — binding a key is not an edit — but the
@@ -1008,15 +1102,18 @@ export component SettingsDialog inherits StudioDialog {
     /// and a half, so the press is seen to have worked.
     property <bool> token-copied;
     changed open => {
-        if (!root.open) {
+        if (root.open) {
+            root.retention = root.days > 0 ? root.days : 2;
+            view.content-y = 0px;
+        } else {
             root.token-shown = false;
         }
     }
 
     open: root.data.open;
     title: I18n.t("common.settings");
-    surface-width: 884px;
-    surface-height: 624px;
+    surface-width: 640px;
+    surface-height: 840px;
 
     // Slint copies the selected text from an input. Its intrinsic multiline
     // height must stay out of the About page's layout.
@@ -1031,1290 +1128,1290 @@ export component SettingsDialog inherits StudioDialog {
         }
     }
 
-    PreferenceTabs {
-        pages: root.page-list;
-        current: root.data.tab;
-        page-changed(index) => { root.page-changed(index); }
-    }
-
-    HorizontalLayout {
+    Rectangle { height: 1px; background: Theme.line-strong; }
+    VerticalLayout {
+        padding-left: root.gutter;
+        padding-right: root.gutter;
+        padding-top: 14px;
+        padding-bottom: 14px;
+        spacing: 12px;
         vertical-stretch: 1;
-        padding-left: root.compact ? 0px : 10px;
-        padding-right: root.compact ? 0px : 10px;
-        PaneScroll {
+
+        PreferenceTabs {
             page: root.data.tab;
-            horizontal-stretch: 1;
-
-            if root.data.tab == 8: VerticalLayout {
-                padding-top: 10px;
-                PreferenceHeading {
-                    title: I18n.t("settings.folders");
-                    first: true;
-                }
-                FolderPreference {
-                    title: I18n.t("settings.projectFolder");
-                    hint: I18n.t("settings.startupHint");
-                    folder: root.data.pref-project-path;
-                    fallback: I18n.t("settings.lastLocation");
-                    choose => { root.preference("project", 0); }
-                    reset => { root.preference("project-reset", 0); }
-                }
-                FolderPreference {
-                    title: I18n.t("settings.exportFolder");
-                    hint: I18n.t("settings.exportHint");
-                    folder: root.data.pref-export-path;
-                    fallback: I18n.t("settings.inProject");
-                    choose => { root.preference("export", 0); }
-                    reset => { root.preference("export-reset", 0); }
-                }
-                DialogSection {
-                    ruled: false;
-                    title: I18n.t("settings.copy");
-                    hint: I18n.t("settings.copyHint");
-                    switchable: true;
-                    on: root.data.pref-copy;
-                    open: false;
-                    switched(on) => { root.preference("copy", on ? 1 : 0); }
-                }
-                PreferenceNumber {
-                    title: I18n.t("settings.saveDelay");
-                    current: root.data.pref-save-delay / 1000;
-                    minimum: 0.5;
-                    maximum: 60;
-                    step: 0.1; precision: 2;
-                    suffix: " s";
-                    edited(v) => { root.preference("save-delay", Math.round(v * 1000)); }
-                }
-                PreferenceHeading {
-                    title: I18n.t("settings.formatGroup");
-                    hint: I18n.t("settings.formatHint");
-                }
-                DialogSection {
-                    ruled: false;
-                    title: I18n.t("settings.aspect");
-                    choices: root.data.pref-project-aspects;
-                    choice: root.data.pref-aspect;
-                    chose(index) => { root.preference("aspect", index); }
-                    open: false;
-                }
-                DialogSection {
-                    ruled: false;
-                    title: I18n.t("settings.resolution");
-                    choices: root.data.pref-project-sizes;
-                    choice: root.data.pref-resolution;
-                    chose(index) => { root.preference("resolution", index); }
-                    open: false;
-                }
-                DialogSection {
-                    ruled: false;
-                    title: I18n.t("settings.rate");
-                    choices: root.data.pref-project-rates;
-                    choice: root.data.pref-rate;
-                    chose(index) => { root.preference("rate", index); }
-                    open: false;
-                }
-                PreferenceHeading { title: I18n.t("settings.cacheSize"); }
-                VerticalLayout {
-                    padding-left: 14px;
-                    padding-right: 14px;
-                    padding-bottom: 10px;
-                    spacing: 8px;
-                    Text {
-                        text: root.data.pref-preview-bytes;
-                        color: Theme.fg;
-                        font-size: Theme.fs;
-                        wrap: word-wrap;
-                    }
-                    if root.data.pref-clear-pending: Text {
-                        text: I18n.t("settings.clearHint");
-                        wrap: word-wrap;
-                        font-size: Theme.fs;
-                        color: Theme.fg-muted;
-                    }
-                    if root.data.pref-has-project: HorizontalLayout {
-                        alignment: start;
-                        spacing: 6px;
-                        if !root.data.pref-clear-pending: Button {
-                            label: I18n.t("settings.clear");
-                            enabled: !root.data.pref-cache-busy;
-                            clicked => { root.preference("clear", 0); }
-                        }
-                        if root.data.pref-clear-pending: Button {
-                            label: I18n.t("common.cancel");
-                            clicked => { root.preference("keep", 0); }
-                        }
-                        if root.data.pref-clear-pending: Button {
-                            label: I18n.t("settings.clearConfirm");
-                            danger: true;
-                            clicked => { root.preference("confirm-clear", 0); }
-                        }
-                    }
-                }
-                DialogSection {
-                    ruled: false;
-                    title: I18n.t("settings.cacheAge");
-                    hint: I18n.t("settings.cacheHint");
-                    choices: [I18n.t("settings.keep"), I18n.t("settings.week"), I18n.t("settings.fortnight"), I18n.t("settings.month"), I18n.t("settings.twoMonths"), I18n.t("settings.quarter")];
-                    choice: root.data.pref-cache-age;
-                    chose(index) => { root.preference("cache-age", index); }
-                    open: false;
-                }
+            labels: [I18n.t("settings.draftTab"), I18n.t("settings.editTab"),
+                I18n.t("settings.performancePage"), I18n.t("settings.general")];
+            picked(page) => { root.page-changed(page); }
+        }
+        if root.data.tab < 8: HorizontalLayout {
+            height: 28px;
+            spacing: 10px;
+            Text {
+                text: I18n.t("settings.generalSection");
+                color: Theme.fg-muted;
+                font-size: Theme.fs-lg;
+                vertical-alignment: center;
+                overflow: elide;
+                width: Math.min(202px, parent.width * 0.36);
             }
-
-            if root.data.tab == 9: VerticalLayout {
-                padding-top: 10px;
-                PreferenceHeading {
-                    title: I18n.t("settings.durationGroup");
-                    first: true;
-                }
-                PreferenceNumber {
-                    title: I18n.t("settings.images");
-                    current: root.data.pref-images / 1000;
-                    minimum: 0.1;
-                    maximum: 600;
-                    step: 0.1; precision: 2;
-                    suffix: " s";
-                    edited(v) => { root.preference("images", Math.round(v * 1000)); }
-                }
-                PreferenceNumber {
-                    title: I18n.t("settings.layers");
-                    current: root.data.pref-layers / 1000;
-                    minimum: 0.1;
-                    maximum: 600;
-                    step: 0.1; precision: 2;
-                    suffix: " s";
-                    edited(v) => { root.preference("layers", Math.round(v * 1000)); }
-                }
-                PreferenceNumber {
-                    title: I18n.t("settings.freeze");
-                    current: root.data.pref-freeze / 1000;
-                    minimum: 0.1;
-                    maximum: 600;
-                    step: 0.1; precision: 2;
-                    suffix: " s";
-                    edited(v) => { root.preference("freeze", Math.round(v * 1000)); }
-                }
-                PreferenceNumber {
-                    title: I18n.t("settings.transitions");
-                    current: root.data.pref-transitions / 1000;
-                    minimum: 0.1;
-                    maximum: 60;
-                    step: 0.1; precision: 2;
-                    suffix: " s";
-                    edited(v) => { root.preference("transitions", Math.round(v * 1000)); }
-                }
-                PreferenceHeading {
-                    title: I18n.t("settings.editSteps");
-                }
-                PreferenceNumber {
-                    title: I18n.t("settings.jump");
-                    current: root.data.pref-jump;
-                    minimum: 1;
-                    maximum: 300;
-                    suffix: " " + I18n.t("settings.framesUnit");
-                    edited(v) => { root.preference("jump", Math.round(v)); }
-                }
-                PreferenceNumber {
-                    title: I18n.t("settings.adjust");
-                    current: root.data.pref-adjust;
-                    minimum: 1;
-                    maximum: 100;
-                    suffix: " ×";
-                    edited(v) => { root.preference("adjust", Math.round(v)); }
-                }
-                PreferenceNumber {
-                    title: I18n.t("settings.loudness");
-                    current: root.data.pref-loudness;
-                    minimum: -30;
-                    maximum: -12;
-                    suffix: " LUFS";
-                    edited(v) => { root.preference("loudness", Math.round(v)); }
-                }
-                DialogSection {
-                    ruled: false;
-                    title: I18n.t("settings.time");
-                    hint: I18n.t("settings.timeHint");
-                    choices: [I18n.t("settings.timecode"), I18n.t("settings.frameCount"), I18n.t("settings.dropFrame")];
-                    choice: root.data.pref-time;
-                    chose(index) => { root.preference("time", index); }
-                    open: false;
-                }
-                PreferenceHeading {
-                    title: I18n.t("settings.timelineGroup");
-                }
-                DialogSection {
-                    ruled: false;
-                    title: I18n.t("settings.snap");
-                    switchable: true;
-                    on: root.data.pref-snap;
-                    open: false;
-                    switched(on) => { root.preference("snap", on ? 1 : 0); }
-                }
-                DialogSection {
-                    ruled: false;
-                    title: I18n.t("settings.snapPlayhead");
-                    switchable: true;
-                    on: root.data.pref-playhead;
-                    open: false;
-                    switched(on) => { root.preference("playhead", on ? 1 : 0); }
-                }
-                DialogSection {
-                    ruled: false;
-                    title: I18n.t("settings.trim");
-                    switchable: true;
-                    on: root.data.pref-trim;
-                    open: false;
-                    switched(on) => { root.preference("trim", on ? 1 : 0); }
-                }
-                DialogSection {
-                    ruled: false;
-                    title: I18n.t("settings.hover");
-                    switchable: true;
-                    on: root.data.pref-hover;
-                    open: false;
-                    switched(on) => { root.preference("hover", on ? 1 : 0); }
-                }
-                DialogSection {
-                    ruled: false;
-                    title: I18n.t("settings.scrubAudio");
-                    switchable: true;
-                    on: root.data.pref-scrub-audio;
-                    open: false;
-                    switched(on) => { root.preference("scrub-audio", on ? 1 : 0); }
-                }
-                DialogSection {
-                    ruled: false;
-                    title: I18n.t("settings.meters");
-                    switchable: true;
-                    on: root.data.pref-meters;
-                    open: false;
-                    switched(on) => { root.preference("meters", on ? 1 : 0); }
-                }
+            PreferenceSelect {
+                name: I18n.t("settings.generalSection");
+                // The dropdown uses the same IDs as the direct links.
+                options: [I18n.t("settings.general"), I18n.t("settings.appearance"),
+                    I18n.t("common.transcriber"), I18n.t("common.speech"), I18n.t("settings.automation"),
+                    I18n.t("settings.about"), I18n.t("settings.version"), I18n.t("settings.shortcuts")];
+                index: root.data.tab;
+                changed(index) => { root.page-changed(index); }
             }
-
-            if root.data.tab == 10: VerticalLayout {
-                padding-top: 10px;
-                PreferenceHeading {
-                    title: I18n.t("settings.accelerationGroup");
-                    first: true;
-                    hint: I18n.t("settings.accelerationHint");
-                }
-                DialogSection {
-                    ruled: false;
-                    title: I18n.t("settings.decode");
-                    hint: I18n.t("settings.accelerationHint");
-                    switchable: true;
-                    on: root.data.pref-decode;
-                    open: false;
-                    switched(on) => { root.preference("decode", on ? 1 : 0); }
-                }
-                DialogSection {
-                    ruled: false;
-                    title: I18n.t("settings.encode");
-                    hint: I18n.t("settings.accelerationHint");
-                    switchable: true;
-                    on: root.data.pref-encode;
-                    open: false;
-                    switched(on) => { root.preference("encode", on ? 1 : 0); }
-                }
-                DialogSection {
-                    ruled: false;
-                    title: I18n.t("settings.proxySize");
-                    hint: I18n.t("settings.proxyHint");
-                    choices: [I18n.t("settings.off"), "540p", "720p"];
-                    choice: root.data.pref-proxy;
-                    chose(index) => { root.preference("proxy", index); }
-                    open: false;
-                }
-                DialogSection {
-                    ruled: false;
-                    title: I18n.t("settings.quality");
-                    hint: I18n.t("settings.playbackHint");
-                    choices: [I18n.t("settings.full"), I18n.t("settings.half"), I18n.t("settings.quarterSize")];
-                    choice: root.data.pref-quality;
-                    chose(index) => { root.preference("quality", index); }
-                    open: false;
-                }
-                DialogSection {
-                    ruled: false;
-                    title: I18n.t("settings.device");
-                    hint: I18n.t("settings.outputHint");
-                    choices: root.data.pref-speakers;
-                    choice: root.data.pref-device;
-                    chose(index) => { root.preference("device", index); }
-                    open: false;
-                }
-                PreferenceHeading {
-                    title: I18n.t("settings.updatesGroup");
-                }
-                DialogSection {
-                    ruled: false;
-                    title: I18n.t("settings.notice");
-                    switchable: true;
-                    on: root.data.pref-notice;
-                    open: false;
-                    switched(on) => { root.preference("notice", on ? 1 : 0); }
-                }
-                DialogSection {
-                    ruled: false;
-                    title: I18n.t("settings.sound");
-                    switchable: true;
-                    on: root.data.pref-sound;
-                    open: false;
-                    switched(on) => { root.preference("sound", on ? 1 : 0); }
-                }
-                DialogSection {
-                    ruled: false;
-                    title: I18n.t("settings.updates");
-                    hint: I18n.t("settings.updatesHint");
-                    switchable: true;
-                    on: root.data.pref-updates;
-                    open: false;
-                    switched(on) => { root.preference("updates", on ? 1 : 0); }
-                }
-            }
-
-            if root.data.tab == 0: VerticalLayout {
-                padding-top: 10px;
-
-                DialogSection {
-                    ruled: false;
-                    first: true;
-                    title: I18n.t("settings.language");
-                    // Native names: whoever is stranded in a language they
-                    // cannot read must still recognise their own in this list.
-                    choices: root.languages;
-                    choice: root.data.language;
-                    open: false;
-                    chose(index) => { root.language-changed(index); }
-                }
-
-                // What the log records. Normal is what a bug report needs
-                // most days; Debug and Everything are for when a report
-                // asks, and the file grows faster for them. CORECUT_LOG in
-                // the environment overrides this for one run.
-                // upstream issue #223
-                DialogSection {
-                    ruled: false;
-                    title: I18n.t("settings.logLevel");
-                    hint: I18n.t("settings.logLevelHint");
-                    choices: [
-                        I18n.t("settings.logErrors"),
-                        I18n.t("settings.logWarnings"),
-                        I18n.t("settings.logNormal"),
-                        I18n.t("settings.logDebug"),
-                        I18n.t("settings.logEverything"),
-                    ];
-                    choice: root.data.log-level;
-                    open: false;
-                    chose(index) => { root.log-level-changed(index); }
-                }
-
-                // Choose a source for optional model downloads.
-                DialogSection {
-                    ruled: false;
-                    title: I18n.t("settings.downloads");
-                    hint: I18n.t("settings.modelsFetchedFirstTime");
-                    choices: [
-                        I18n.t("settings.automatic"),
-                        "hf-mirror.com",
-                        I18n.t("settings.originalSource"),
-                        I18n.t("settings.customUrl"),
-                    ];
-                    choice-details: [
-                        "",
-                        I18n.t("settings.forMainlandChina"),
-                        I18n.t("settings.whereEachModelCame"),
-                        I18n.t("settings.mirrorOwn"),
-                    ];
-                    choice: root.data.download-source;
-                    chose(index) => { root.download-source-changed(index); }
-                    // The body is only the custom source's address, so it
-                    // folds away for every other choice.
-                    open: root.data.download-source == 3;
-
-                    if root.data.download-source == 3: Field {
-                        value: root.data.download-base;
-                        placeholder: "https://models.example.com/corecut";
-                        technical: true;
-                        edited(text) => { root.download-base-edited(text); }
-                    }
-                }
-
-                // Off, a delete leaves its hole and a trim moves one edge.
-                // On, the lane closes up behind either - the magnetic
-                // timeline of the mainstream editors, asked for in
-                // upstream issue #106
-                DialogSection {
-                    ruled: false;
-                    title: I18n.t("common.magneticTimeline");
-                    hint: I18n.t("settings.deletingClipPullsWhat");
-                    switchable: true;
-                    on: root.data.magnetic;
-                    open: false;
-                    switched(on) => { root.magnetic-changed(on); }
-                }
-
-                // On, a click anywhere in the timeline sends the playhead
-                // there: on a clip, on an empty lane. Off, the ruler alone
-                // moves it and a click in the lanes only selects.
-                DialogSection {
-                    ruled: false;
-                    title: I18n.t("settings.clickMovesPlayhead");
-                    hint: I18n.t("settings.clickMovesPlayheadHint");
-                    switchable: true;
-                    on: root.data.click-moves-playhead;
-                    open: false;
-                    switched(on) => { root.click-moves-playhead-changed(on); }
-                }
-
-                // How far apart the steps of a scrub are while the
-                // toolbar's Snap playhead is on; it is that button that
-                // turns stepping on and off, so with it off the choice is
-                // greyed and a line says why.
-                DialogSection {
-                    ruled: false;
-                    title: I18n.t("settings.playheadSteps");
-                    hint: I18n.t("settings.playheadStepsHint");
-                    choices: [
-                        I18n.t("settings.playheadStepSmooth"),
-                        I18n.t("settings.playheadStepFrame"),
-                        I18n.t("settings.playheadStepFiveFrames"),
-                        I18n.t("settings.playheadStepTenFrames"),
-                        I18n.t("settings.playheadStepHalfSecond"),
-                        I18n.t("settings.playheadStepSecond"),
-                    ];
-                    choice: root.data.playhead-step;
-                    choice-enabled: root.data.playhead-snap;
-                    chose(index) => { root.playhead-step-changed(index); }
-                    open: !root.data.playhead-snap;
-
-                    Text {
-                        text: I18n.t("settings.playheadStepsSnapOff");
-                        color: Theme.fg-muted;
-                        font-size: Theme.fs-prose;
-                        wrap: word-wrap;
-                    }
-                }
-
-                // Off, the playhead goes wherever the ruler is clicked, past
-                // the last clip included, so a clip can be placed out there.
-                // On, it stops where the content does.
-                DialogSection {
-                    ruled: false;
-                    title: I18n.t("settings.playheadStaysOnContent");
-                    hint: I18n.t("settings.offClickRulerPast");
-                    switchable: true;
-                    on: root.data.playhead-stops;
-                    open: false;
-                    switched(on) => { root.playhead-stops-changed(on); }
-                }
-
-                // On, the next launch opens with the panels where this one
-                // left them, and the window at its size. Off, every launch
-                // starts on the default arrangement.
-                DialogSection {
-                    ruled: false;
-                    title: I18n.t("settings.rememberLayout");
-                    hint: I18n.t("settings.rememberLayoutHint");
-                    switchable: true;
-                    on: root.data.remember-layout;
-                    open: false;
-                    switched(on) => { root.remember-layout-changed(on); }
-                }
-
-                // Off, the window and the compositor draw in software:
-                // slower, but out of the way of a graphics driver that
-                // closes the app. A launch that dies while starting turns
-                // it off by itself. Read when CoreCut starts. Only where
-                // there is a software rasteriser: WARP, lavapipe.
-                if root.data.gpu-switchable: DialogSection {
-                    ruled: false;
-                    title: I18n.t("settings.gpu");
-                    hint: I18n.t("settings.gpuHint");
-                    switchable: true;
-                    on: root.data.gpu;
-                    open: false;
-                    switched(on) => { root.gpu-changed(on); }
-                }
-
-            }
-
-            // Read straight off the Theme global rather than through
-            // SettingsData: the theme is not editor state — it is one bool
-            // that every colour in the tree already binds to — and routing it
-            // through the struct would be a second copy to keep in step with
-            // the first. The change still goes out as a callback, so Rust
-            // stays the one place a remembered preference will be written.
-            if root.data.tab == 1: VerticalLayout {
-                padding-top: 10px;
-
-                // The interface scale: how much larger than the display's own
-                // scale the window is drawn. Most of CoreCut was built on a
-                // small laptop and reads small on a large screen, which is
-                // what this row is for. First on the page: it changes the
-                // size of everything else on it.
-                //
-                // The desk's alone: the phone follows the system's size.
-                // Rust sets the open window to the display's own scale
-                // factor times the choice, in place, and again after a move
-                // to a monitor of another scale (platform.rs,
-                // `apply_ui_scale`; lib.rs, `on_settings_size_picked`).
-                // The choices are Rust's one list, labelled in the
-                // interface's language. A scale set by hand in the
-                // environment wins over the choice, so the row is greyed and
-                // says so then.
-                // upstream issue #320
-                DialogSection {
-                    ruled: false;
-                    first: true;
-                    title: I18n.t("settings.scale");
-                    hint: root.data.scale-by-environment
-                        ? I18n.t("settings.scaleSetByEnvironment")
-                        : I18n.t("settings.scaleHint");
-                    choices: root.data.scales;
-                    choice: Theme.size-row;
-                    choice-enabled: !root.data.scale-by-environment;
-                    open: false;
-                    chose(index) => { root.size-picked(index); }
-                }
-
-                DialogSection {
-                    ruled: false;
-                    title: I18n.t("settings.theme");
-
-                    SegmentedControl {
-                        options: [I18n.t("settings.dark"), I18n.t("settings.light")];
-                        current: Theme.dark ? 0 : 1;
-                        changed(index) => { root.theme-changed(index == 0); }
-                    }
-                }
-
-                // The accent: the colour every selection, activated tool and
-                // focus ring is drawn in. Read off the Theme global for the
-                // same reason the theme is, and each one is shown in the
-                // palette that is on, so the choice is made in the room it
-                // will be worn in. The chosen one's name sits at the end of
-                // the row: a dot is a colour, not a word, and the word is
-                // what the settings file remembers.
-                DialogSection {
-                    ruled: false;
-                    title: I18n.t("settings.accent");
-
-                    HorizontalLayout {
-                        spacing: 6px;
-                        alignment: start;
-
-                        for name[index] in Theme.accent-names: AccentSwatch {
-                            colour: Theme.accent-of(index);
-                            label: root.accent-labels[index];
-                            chosen: Theme.accent-choice == index;
-                            clicked => { root.accent-changed(index); }
-                        }
-
-                        // The last dot is any colour at all. Grey with a
-                        // plus until one is picked — a grey dot is a blank,
-                        // not an offer of grey — and the picked colour once
-                        // one is. It opens the same picker a title's colour
-                        // does, seeded with the accent that is on, so the
-                        // picking starts from what the window already wears.
-                        Rectangle {
-                            width: 26px;
-                            height: 26px;
-
-                            AccentSwatch {
-                                colour: Theme.accent-is-custom ? Theme.accent-custom : Theme.fg-dim;
-                                label: I18n.t("common.custom");
-                                chosen: Theme.accent-is-custom;
-                                blank: !Theme.accent-is-custom;
-                                clicked => { picker.show(); }
-                            }
-
-                            picker := PopupWindow {
-                                x: 0;
-                                y: parent.height + 4px;
-                                width: 236px;
-                                close-policy: close-on-click-outside;
-
-                                Rectangle {
-                                    background: Theme.raised;
-                                    border-width: 1px;
-                                    border-color: Theme.line-strong;
-                                    border-radius: Theme.r;
-
-                                    ColorPicker {
-                                        value: Theme.accent-is-custom ? Theme.accent-custom : Theme.accent;
-                                        alpha: false;
-                                        changed(next) => { root.accent-custom-changed(next); }
-                                    }
-                                }
-                            }
-                        }
-
-                        Text {
-                            text: Theme.accent-is-custom ? I18n.t("common.custom")
-                                : root.accent-labels[Theme.accent-choice];
-                            color: Theme.fg-muted;
-                            font-size: Theme.fs;
-                            vertical-alignment: center;
-                        }
-
-                        if Theme.accent-is-custom: Text {
-                            text: Fmt.hex-of(Theme.accent-custom, false);
-                            color: Theme.fg-dim;
-                            font-family: Theme.font-technical;
-                            font-size: Theme.fs-sm;
-                            vertical-alignment: center;
-                        }
-                    }
-                }
-
-                // The playhead: the one line over the lanes that has to be
-                // found at a glance, whatever the clips under it are wearing.
-                // The first swatch restores the palette's own playhead.
-                // Subsequent presets use the same indices as the accents.
-                DialogSection {
-                    ruled: false;
-                    title: I18n.t("settings.playhead");
-                    hint: I18n.t("settings.lineAcrossLanesMarks");
-
-                    HorizontalLayout {
-                        spacing: 6px;
-                        alignment: start;
-
-                        for name[index] in Theme.accent-names: AccentSwatch {
-                            colour: index == 0 ? Theme.playhead-default : Theme.accent-of(index);
-                            label: index == 0 ? I18n.t("settings.themeDefault") : root.accent-labels[index];
-                            chosen: Theme.playhead-choice == index;
-                            clicked => { root.playhead-chosen(index); }
-                        }
-
-                        Rectangle {
-                            width: 26px;
-                            height: 26px;
-
-                            AccentSwatch {
-                                colour: Theme.playhead-is-custom ? Theme.playhead-custom : Theme.fg-dim;
-                                label: I18n.t("common.custom");
-                                chosen: Theme.playhead-is-custom;
-                                blank: !Theme.playhead-is-custom;
-                                clicked => { playhead-picker.show(); }
-                            }
-
-                            playhead-picker := PopupWindow {
-                                x: 0;
-                                y: parent.height + 4px;
-                                width: 236px;
-                                close-policy: close-on-click-outside;
-
-                                Rectangle {
-                                    background: Theme.raised;
-                                    border-width: 1px;
-                                    border-color: Theme.line-strong;
-                                    border-radius: Theme.r;
-
-                                    ColorPicker {
-                                        value: Theme.playhead;
-                                        alpha: false;
-                                        changed(next) => { root.playhead-changed(next); }
-                                    }
-                                }
-                            }
-                        }
-
-                        Text {
-                            text: Theme.playhead-is-custom ? I18n.t("common.custom")
-                                : Theme.playhead-choice <= 0 ? I18n.t("settings.themeDefault")
-                                : root.accent-labels[Theme.playhead-choice];
-                            overflow: elide;
-                            color: Theme.fg-muted;
-                            font-size: Theme.fs;
-                            vertical-alignment: center;
-                        }
-
-                        Text {
-                            text: Fmt.hex-of(Theme.playhead, false);
-                            color: Theme.fg-dim;
-                            font-family: Theme.font-technical;
-                            font-size: Theme.fs-sm;
-                            vertical-alignment: center;
-                        }
-                    }
-                }
-            }
-
-            if root.data.tab == 2: VerticalLayout {
-                padding-top: 10px;
-
-                DialogSection {
-                    ruled: false;
-                    first: true;
-                    title: I18n.t("settings.models");
-
-                    for model in root.transcribers: ModelRow {
-                        compact: root.compact;
-                        model: model;
-                        activated => { root.model-activated(model.id); }
-                        download => { root.model-download(model.id); }
-                        cancel => { root.model-cancel(model.id); }
-                        remove => { root.model-remove(model.id); }
-                        open-link => { root.model-open-link(model.id); }
-                        choose-file => { root.model-choose-file(model.id); }
-                    }
-
-                    HorizontalLayout {
-                        padding-top: 2px;
-                        spacing: 6px;
-
-                        Text {
-                            horizontal-stretch: 1;
-                            text: root.data.disk;
-                            color: Theme.fg-muted;
-                            font-family: Theme.font-technical;
-                            font-size: Theme.fs-sm;
-                            vertical-alignment: center;
-                        }
-
-                        VerticalLayout {
-                            alignment: center;
-                            Icon { glyph: Glyph.check; size: 12px; tint: Theme.green; }
-                        }
-
-                        Text {
-                            text: I18n.t("settings.runsLocally");
-                            color: Theme.green;
-                            font-size: Theme.fs-sm;
-                            vertical-alignment: center;
-                        }
-                    }
-                }
-            }
-
-            if root.data.tab == 3: VerticalLayout {
-                padding-top: 10px;
-
-                DialogSection {
-                    ruled: false;
-                    first: true;
-                    title: I18n.t("settings.voices");
-
-                    for model in root.voices: ModelRow {
-                        compact: root.compact;
-                        model: model;
-                        activated => { root.model-activated(model.id); }
-                        download => { root.model-download(model.id); }
-                        cancel => { root.model-cancel(model.id); }
-                        remove => { root.model-remove(model.id); }
-                        open-link => { root.model-open-link(model.id); }
-                        choose-file => { root.model-choose-file(model.id); }
-                    }
-                }
-            }
-
-            // The API on a socket. The switch is the whole of it for most
-            // people, with a line under it saying what the server is doing;
-            // the address and the token are there for the one who is
-            // putting a script on another machine, and the page says
-            // plainly when the address it is given reaches past this one.
-            if root.data.tab == 4: VerticalLayout {
-                DialogSection {
-                    ruled: false;
-                    first: true;
-                    title: I18n.t("settings.scriptsAndApps");
-                    hint: I18n.t("settings.servesCoreCutApiWhile");
-                    switchable: true;
-                    on: root.data.server-enabled;
-                    switched(on) => { root.server-enabled-changed(on); }
-
-                    // What the server is doing, at a glance: a green dot
-                    // while it listens, a red one when it could not start,
-                    // a dim one when it is off.
-                    HorizontalLayout {
-                        spacing: 8px;
-
-                        VerticalLayout {
-                            alignment: center;
-                            Rectangle {
-                                width: 8px;
-                                height: 8px;
-                                border-radius: self.width / 2;
-                                background: root.data.server-state == 1 ? Theme.green
-                                    : root.data.server-state == 2 ? Theme.danger
-                                    : Theme.fg-dim;
-                            }
-                        }
-
-                        Text {
-                            horizontal-stretch: 1;
-                            text: root.data.server-status;
-                            color: root.data.server-state == 2 ? Theme.danger : Theme.fg-muted;
-                            font-family: root.data.server-state == 1 ? Theme.font-technical : Theme.font;
-                            font-size: Theme.fs-prose;
-                            vertical-alignment: center;
-                            wrap: word-wrap;
-                        }
-                    }
-
-                    Text {
-                        text: I18n.t("settings.agentsConnectWithMcp");
-                        color: Theme.fg-muted;
-                        font-size: Theme.fs-prose;
-                        wrap: word-wrap;
-                    }
-                }
-
-                DialogSection {
-                    ruled: false;
-                    title: I18n.t("settings.address");
-                    hint: I18n.t("settings.addressHint");
-
-                    // One field in two parts on one ground: the address,
-                    // a colon nobody has to type, drawn as the field's own
-                    // dim text rather than a band of its own, and the port
-                    // as a number held to what a port can be.
-                    Rectangle {
-                        min-height: 28px;
-                        max-height: 28px;
-                        border-radius: Theme.r;
-                        background: Theme.field;
-                        clip: true;
-
-                        // The port field holds its own value once it has
-                        // been typed in; a Revert, or an Apply that comes
-                        // back to the same number, is put back into it here.
-                        property <int> shown-port: root.data.server-port;
-                        changed shown-port => { port-field.value = self.shown-port; }
-
-                        HorizontalLayout {
-                            spacing: 0;
-
-                            Field {
-                                value: root.data.server-host;
-                                placeholder: "127.0.0.1";
-                                technical: true;
-                                radius-right: 0px;
-                                edited(text) => { root.server-host-edited(text); }
-                            }
-
-                            Text {
-                                width: 10px;
-                                text: ":";
-                                color: Theme.fg-dim;
-                                font-family: Theme.font-technical;
-                                font-size: Theme.fs;
-                                horizontal-alignment: center;
-                                vertical-alignment: center;
-                            }
-
-                            port-field := NumberField {
-                                width: 72px;
-                                horizontal-stretch: 0;
-                                radius-left: 0px;
-                                value: root.data.server-port;
-                                minimum: 1;
-                                maximum: 65535;
-                                step: 1;
-                                precision: 0;
-                                changed(port) => { root.server-port-edited(port); }
-                            }
-                        }
-                    }
-
-                    // Checked as it is typed: what is wrong, beside the
-                    // field, and nothing applied until it is right.
-                    if root.data.server-host-note != "" || root.data.server-port-note != "": Text {
-                        text: root.data.server-host-note != "" ? root.data.server-host-note : root.data.server-port-note;
-                        color: Theme.danger;
-                        font-size: Theme.fs-prose;
-                        wrap: word-wrap;
-                    }
-
-                    // Past loopback, said where it is decided, with the way
-                    // back beside it.
-                    if !root.data.server-local: Rectangle {
-                        border-radius: Theme.r;
-                        background: Theme.danger-soft;
-
-                        HorizontalLayout {
-                            padding: 8px;
-                            spacing: 8px;
-
-                            Text {
-                                horizontal-stretch: 1;
-                                text: I18n.t("settings.exposedAddressWarning");
-                                color: Theme.fg;
-                                font-size: Theme.fs-prose;
-                                wrap: word-wrap;
-                                vertical-alignment: center;
-                            }
-                            VerticalLayout {
-                                alignment: center;
-                                Button {
-                                    label: I18n.t("settings.thisComputerOnly");
-                                    clicked => { root.server-host-edited("127.0.0.1"); }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                DialogSection {
-                    ruled: false;
-                    title: I18n.t("settings.token");
-                    hint: I18n.t("settings.whatConnectionMustPresent");
-
-                    // Dots until asked, the way a password field is: the
-                    // token is what lets a connection in, and Settings is
-                    // open on screens other people look at. The eye shows
-                    // it for as long as the sheet is up; Copy takes it
-                    // without showing it, and the arrow makes a new one.
-                    Rectangle {
-                        min-height: 28px;
-                        max-height: 28px;
-
-                        HorizontalLayout {
-                            spacing: 6px;
-
-                            Field {
-                                value: root.data.server-token;
-                                placeholder: I18n.t("common.none");
-                                technical: true;
-                                secret: !root.token-shown;
-                                edited(text) => { root.server-token-edited(text); }
-                            }
-
-                            Button {
-                                square: true;
-                                glyph: root.token-shown ? Glyph.eye-off : Glyph.eye;
-                                label: root.token-shown ? I18n.t("settings.hideTheToken") : I18n.t("settings.showTheToken");
-                                clicked => { root.token-shown = !root.token-shown; }
-                            }
-
-                            Button {
-                                square: true;
-                                glyph: root.token-copied ? Glyph.check : Glyph.copy;
-                                label: I18n.t("settings.copyTheToken");
-                                enabled: root.data.server-token != "";
-                                clicked => {
-                                    token-copy.select-all();
-                                    token-copy.copy();
-                                    root.token-copied = true;
-                                }
-                            }
-
-                            Button {
-                                glyph: Glyph.reset;
-                                label: I18n.t("settings.newToken");
-                                clicked => { root.server-token-generated(); }
-                            }
-                        }
-
-                        // What Copy copies from: the token, out of sight.
-                        token-copy := TextInput {
-                            x: 0;
-                            y: 0;
-                            width: 1px;
-                            height: 1px;
-                            opacity: 0;
-                            text: root.data.server-token;
-                            read-only: true;
-                        }
-
-                        Timer {
-                            interval: 1500ms;
-                            running: root.token-copied;
-                            triggered => { root.token-copied = false; }
-                        }
-                    }
-
-                    if root.data.server-token-note != "": Text {
-                        text: root.data.server-token-note;
-                        color: Theme.danger;
-                        font-size: Theme.fs-prose;
-                        wrap: word-wrap;
-                    }
-                }
-
-                // The address, port and token take effect here and nowhere
-                // else: a keystroke never restarts the server, and a value
-                // that is wrong is never applied. Leaving the page drops
-                // what was not applied, as Revert does.
-                if root.data.server-pending: HorizontalLayout {
-                    spacing: 8px;
-                    padding-top: 4px;
-
-                    Text {
-                        horizontal-stretch: 1;
-                        text: root.data.server-apply-error != "" ? root.data.server-apply-error
-                            : I18n.t("settings.serverChangesPending");
-                        color: root.data.server-apply-error != "" ? Theme.danger : Theme.fg-muted;
-                        font-size: Theme.fs-prose;
-                        wrap: word-wrap;
-                        vertical-alignment: center;
-                    }
-
-                    VerticalLayout {
-                        alignment: center;
-                        Button {
-                            ghost: true;
-                            label: I18n.t("settings.revert");
-                            clicked => {
-                                // Out of the field first, so the field shows
-                                // what is applied rather than what was typed.
-                                Focus.release();
-                                root.server-revert();
-                            }
-                        }
-                    }
-
-                    VerticalLayout {
-                        alignment: center;
-                        Button {
-                            primary: true;
-                            label: I18n.t("common.apply");
-                            enabled: root.data.server-can-apply;
-                            clicked => {
-                                Focus.release();
-                                root.server-apply();
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Version checks never install another build.
-            if root.data.tab == 6: VerticalLayout {
-                DialogSection {
-                    ruled: false;
-                    first: true;
-                    title: I18n.t("settings.version");
-
-                    VerticalLayout {
-                        spacing: 8px;
-
-                        Text {
-                            text: I18n.t1("settings.corecut", "\{root.data.version}");
-                            color: Theme.fg;
-                            font-size: Theme.fs-lg;
-                            font-weight: Theme.weight-title;
-                        }
-
-                        Text {
-                            text: root.data.update-status;
-                            color: Theme.fg-muted;
-                            font-size: Theme.fs-prose;
-                            wrap: word-wrap;
-                        }
-
-                        HorizontalLayout {
-                            alignment: start;
-
-                            Button {
-                                label: root.data.checking
-                                    ? I18n.t("settings.checkingForUpdates")
-                                    : I18n.t("settings.checkForUpdates");
-                                enabled: !root.data.checking;
-                                clicked => { root.check-updates(); }
-                            }
-                        }
-                    }
-                }
-
-            }
-
-            if root.data.tab == 5: VerticalLayout {
-                padding-top: 10px;
-
-                // The name and the build, and nothing under them: the engine
-                // and the FFmpeg it links are rows of the table below, where
-                // a report reads them from.
-                DialogSection {
-                    ruled: false;
-                    first: true;
-                    title: I18n.t("settings.about");
-
-                    Text {
-                        text: I18n.t1("settings.corecut", "\{root.data.version}");
-                        color: Theme.fg;
-                        font-size: Theme.fs-lg;
-                        font-weight: Theme.weight-title;
-                    }
-                }
-
-                DialogSection {
-                    ruled: false;
-                    title: "AGPL-3.0-or-later";
-                    VerticalLayout {
-                        spacing: 8px;
-                        Text {
-                            text: "© 2026 Jareer Abdullah and contributors. Modified for CoreCut on 2026-12-27. No warranty. You may modify and redistribute this software under the GNU AGPL v3 or later.";
-                            color: Theme.fg-muted;
-                            font-size: Theme.fs;
-                            wrap: word-wrap;
-                        }
-                        HorizontalLayout {
-                            alignment: start;
-                            spacing: 8px;
-                            Button {
-                                label: "GNU AGPL v3";
-                                clicked => { root.project-link("license"); }
-                            }
-                            Button {
-                                label: "GitHub";
-                                clicked => { root.project-link("github"); }
-                            }
-                        }
-                    }
-                }
-
-                // The block an issue report is opened with. Every line in it
-                // is something the report will be asked for and nobody has to
-                // hand — which build, which renderer, which OS — and reading
-                // them off a screen one at a time is how a report ends up
-                // missing the one that mattered. Hence the buttons: the whole
-                // block in one press, and the rows still selectable a line at
-                // a time for when only one of them is the answer.
-                //
-                // Laid out by hand rather than as a DialogSection, because the
-                // buttons belong on the title's row, at its far end, and a
-                // section's header has no slot for them. The hairline, the
-                // header's height and the body's inset are the section's own,
-                // so the group reads as one more of them.
-                Rectangle {
-                    height: 1px;
-                    background: Theme.line;
-                }
-
-                Rectangle {
-                    height: 30px;
-
-                    HorizontalLayout {
+        }
+
+        Rectangle {
+            vertical-stretch: 1;
+            border-width: 1px;
+            border-color: Theme.line;
+            background: Theme.well;
+            border-radius: Theme.r-lg;
+            clip: true;
+            view := Flickable {
+                x: 1px;
+                y: 1px;
+                width: parent.width - 2px;
+                height: parent.height - 2px;
+                content-width: self.width;
+                content-height: Math.max(self.height, content.preferred-height);
+                interactive: self.content-height > self.height;
+                content := VerticalLayout {
+                    x: 0;
+                    y: 0;
+                    width: view.width;
+                    height: self.preferred-height;
+                    alignment: start;
+                    if root.data.tab < 8 && root.data.tab != 0 && root.data.tab != 5 && root.data.tab != 6: HorizontalLayout {
                         padding-left: 14px;
                         padding-right: 14px;
-                        spacing: Theme.gap;
-
-                        Text {
-                            text: I18n.t("settings.systemInformation");
-                            color: Theme.fg;
-                            font-size: Theme.fs-lg;
-                            font-weight: Theme.weight-title;
-                            vertical-alignment: center;
+                        padding-top: 12px;
+                        PreferenceNote {
+                            text: root.data.tab == 4 ? I18n.t("settings.automationHint") : I18n.t("settings.immediate");
                         }
-
-                        Rectangle { horizontal-stretch: 1; }
-
-                        // The other half of a report: the block says what
-                        // this machine is, the log says what the app did on
-                        // it. A run writes one file, and the last ten runs
-                        // are in the folder this opens.
-                        IconButton {
-                            glyph: Glyph.folder;
-                            label: I18n.t("settings.showTheLog");
-                            icon-size: 13px;
-                            clicked => { root.show-log(); }
-                        }
-
-                        IconButton {
-                            glyph: Glyph.copy;
-                            label: I18n.t("settings.copySystemInformation");
-                            icon-size: 13px;
-                            // Cleared again straight away: the selection is
-                            // the mechanism, not something the reader asked
-                            // for, and leaving it set would light up a block
-                            // of text nobody can see.
-                            clicked => {
-                                report.select-all();
-                                report.copy();
-                                report.clear-selection();
+                    }
+                        if root.data.tab == 8: PreferencePage {
+                            FolderPreference {
+                                title: I18n.t("settings.saveTo");
+                                hint: I18n.t("settings.startupHint");
+                                folder: root.data.pref-project-path;
+                                fallback: I18n.t("settings.lastLocation");
+                                choose => { root.preference("project", 0); }
+                                reset => { root.preference("project-reset", 0); }
+                            }
+                            FolderPreference {
+                                title: I18n.t("settings.exportTo");
+                                hint: I18n.t("settings.exportHint");
+                                folder: root.data.pref-export-path;
+                                fallback: I18n.t("settings.inProject");
+                                choose => { root.preference("export", 0); }
+                                reset => { root.preference("export-reset", 0); }
+                            }
+                            PreferenceRow {
+                                title: I18n.t("settings.cacheSize");
+                                accessible-role: radio-group;
+                                accessible-label: I18n.t("settings.cacheAge");
+                                accessible-description: I18n.t("settings.cacheHint");
+                                RetentionOption {
+                                    label: I18n.t("settings.keep");
+                                    checked: root.data.pref-cache-age == 0;
+                                    picked => { root.preference("cache-age", 0); }
+                                }
+                                HorizontalLayout {
+                                    spacing: 6px;
+                                    RetentionOption {
+                                        label: I18n.t("settings.autoDelete");
+                                        checked: root.data.pref-cache-age > 0;
+                                        picked => { root.preference("cache-age", root.retention); }
+                                    }
+                                    PreferenceSelect {
+                                        width: Math.min(115px, root.width * 0.23);
+                                        name: I18n.t("settings.cacheAge");
+                                        enabled: root.data.pref-cache-age > 0;
+                                        options: [I18n.t("settings.week"), I18n.t("settings.fortnight"),
+                                            I18n.t("settings.month"), I18n.t("settings.twoMonths"), I18n.t("settings.quarter")];
+                                        index: root.retention - 1;
+                                        changed(index) => { root.preference("cache-age", index + 1); }
+                                    }
+                                }
+                                PreferenceNote { text: I18n.t("settings.cacheHint"); }
+                            }
+                            PreferenceRow {
+                                title: I18n.t("settings.cacheAmount");
+                                HorizontalLayout {
+                                    spacing: 8px;
+                                    Text {
+                                        text: root.data.pref-preview-bytes;
+                                        color: Theme.fg;
+                                        font-size: Theme.fs-lg;
+                                        vertical-alignment: center;
+                                        wrap: word-wrap;
+                                    }
+                                    if root.data.pref-has-project && !root.data.pref-clear-pending: StudioAction {
+                                        glyph: Glyph.trash;
+                                        square: true;
+                                        label: I18n.t("settings.clear");
+                                        enabled: !root.data.pref-cache-busy;
+                                        clicked => { root.preference("clear", 0); }
+                                    }
+                                    Rectangle { horizontal-stretch: 1; }
+                                }
+                            }
+                            if root.data.pref-has-project && root.data.pref-clear-pending: VerticalLayout {
+                                spacing: 8px;
+                                PreferenceNote { text: I18n.t("settings.clearHint"); }
+                                HorizontalLayout {
+                                    spacing: 8px;
+                                    StudioAction {
+                                        block: true;
+                                        label: I18n.t("common.cancel");
+                                        clicked => { root.preference("keep", 0); }
+                                    }
+                                    StudioAction {
+                                        block: true;
+                                        label: I18n.t("settings.clearConfirm");
+                                        danger: true;
+                                        enabled: !root.data.pref-cache-busy;
+                                        clicked => { root.preference("confirm-clear", 0); }
+                                    }
+                                }
+                            }
+                            Rectangle { height: 1px; background: Theme.line-strong; }
+                            TogglePreference {
+                                title: I18n.t("settings.copyFiles");
+                                hint: I18n.t("settings.copyHint");
+                                on: root.data.pref-copy;
+                                switched(on) => { root.preference("copy", on ? 1 : 0); }
+                            }
+                            PreferenceNumber {
+                                title: I18n.t("settings.saveDelay");
+                                current: root.data.pref-save-delay / 1000;
+                                minimum: 0.5;
+                                maximum: 60;
+                                step: 0.1; precision: 2;
+                                suffix: " s";
+                                edited(v) => { root.preference("save-delay", Math.round(v * 1000)); }
+                            }
+                            PreferenceHeading {
+                                title: I18n.t("settings.formatGroup");
+                                hint: I18n.t("settings.formatHint");
+                            }
+                            ChoicePreference {
+                                title: I18n.t("settings.aspect");
+                                choices: root.data.pref-project-aspects;
+                                choice: root.data.pref-aspect;
+                                chose(index) => { root.preference("aspect", index); }
+                            }
+                            ChoicePreference {
+                                title: I18n.t("settings.resolution");
+                                choices: root.data.pref-project-sizes;
+                                choice: root.data.pref-resolution;
+                                chose(index) => { root.preference("resolution", index); }
+                            }
+                            ChoicePreference {
+                                title: I18n.t("settings.rate");
+                                choices: root.data.pref-project-rates;
+                                choice: root.data.pref-rate;
+                                chose(index) => { root.preference("rate", index); }
                             }
                         }
-                    }
-                }
 
-                // No spacing: the rows carry their own height, the way the
-                // Details panel's table does, and any more between them opens
-                // the table back into a list of paragraphs.
-                VerticalLayout {
-                    padding: 14px;
-                    padding-top: 4px;
-                    spacing: 0px;
-
-                    for fact in root.system-facts: FactRow {
-                        label: fact.label;
-                        value: fact.value;
-                    }
-                }
-            }
-
-            if root.data.tab == 7: VerticalLayout {
-                DialogSection {
-                    first: true;
-                    title: I18n.t("settings.shortcuts");
-                    hint: I18n.t("shortcuts.hint");
-
-                    // Flat rows, one per action, the way the system report
-                    // draws its lines: a page of chords is scanned, not
-                    // browsed, and cards would put a border between every
-                    // key and its neighbour.
-                    VerticalLayout {
-                        spacing: 2px;
-
-                        for row in root.data.shortcuts: ShortcutRow {
-                            label: row.label;
-                            keys: row.keys;
-                            custom: row.custom;
-                            capturing: root.data.capturing == row.id;
-
-                            pressed => {
-                                root.shortcut-capture(row.id);
-                                capture-scope.focus();
+                        if root.data.tab == 9: PreferencePage {
+                            PreferenceHeading {
+                                title: I18n.t("settings.durationGroup");
+                                first: true;
                             }
-                            reset => { root.shortcut-reset(row.id); }
-                        }
-                    }
+                            PreferenceNumber {
+                                title: I18n.t("settings.images");
+                                current: root.data.pref-images / 1000;
+                                minimum: 0.1;
+                                maximum: 600;
+                                step: 0.1; precision: 2;
+                                suffix: " s";
+                                edited(v) => { root.preference("images", Math.round(v * 1000)); }
+                            }
+                            PreferenceNumber {
+                                title: I18n.t("settings.layers");
+                                current: root.data.pref-layers / 1000;
+                                minimum: 0.1;
+                                maximum: 600;
+                                step: 0.1; precision: 2;
+                                suffix: " s";
+                                edited(v) => { root.preference("layers", Math.round(v * 1000)); }
+                            }
+                            PreferenceNumber {
+                                title: I18n.t("settings.freeze");
+                                current: root.data.pref-freeze / 1000;
+                                minimum: 0.1;
+                                maximum: 600;
+                                step: 0.1; precision: 2;
+                                suffix: " s";
+                                edited(v) => { root.preference("freeze", Math.round(v * 1000)); }
+                            }
+                            PreferenceNumber {
+                                title: I18n.t("settings.transitions");
+                                current: root.data.pref-transitions / 1000;
+                                minimum: 0.1;
+                                maximum: 60;
+                                step: 0.1; precision: 2;
+                                suffix: " s";
+                                edited(v) => { root.preference("transitions", Math.round(v * 1000)); }
+                            }
+                            PreferenceHeading {
+                                title: I18n.t("settings.editSteps");
+                            }
+                            PreferenceNumber {
+                                title: I18n.t("settings.jump");
+                                current: root.data.pref-jump;
+                                minimum: 1;
+                                maximum: 300;
+                                suffix: " " + I18n.t("settings.framesUnit");
+                                edited(v) => { root.preference("jump", Math.round(v)); }
+                            }
+                            PreferenceNumber {
+                                title: I18n.t("settings.adjust");
+                                current: root.data.pref-adjust;
+                                minimum: 1;
+                                maximum: 100;
+                                suffix: " ×";
+                                edited(v) => { root.preference("adjust", Math.round(v)); }
+                            }
+                            PreferenceNumber {
+                                title: I18n.t("settings.loudness");
+                                current: root.data.pref-loudness;
+                                minimum: -30;
+                                maximum: -12;
+                                suffix: " LUFS";
+                                edited(v) => { root.preference("loudness", Math.round(v)); }
+                            }
+                            ChoicePreference {
+                                title: I18n.t("settings.time");
+                                hint: I18n.t("settings.timeHint");
+                                choices: [I18n.t("settings.timecode"), I18n.t("settings.frameCount"), I18n.t("settings.dropFrame")];
+                                choice: root.data.pref-time;
+                                chose(index) => { root.preference("time", index); }
+                            }
+                            PreferenceHeading {
+                                title: I18n.t("settings.timelineGroup");
+                            }
+                            TogglePreference {
+                                title: I18n.t("settings.snap");
+                                on: root.data.pref-snap;
+                                switched(on) => { root.preference("snap", on ? 1 : 0); }
+                            }
+                            TogglePreference {
+                                title: I18n.t("settings.snapPlayhead");
+                                on: root.data.pref-playhead;
+                                switched(on) => { root.preference("playhead", on ? 1 : 0); }
+                            }
+                            TogglePreference {
+                                title: I18n.t("settings.trim");
+                                on: root.data.pref-trim;
+                                switched(on) => { root.preference("trim", on ? 1 : 0); }
+                            }
+                            TogglePreference {
+                                title: I18n.t("settings.hover");
+                                on: root.data.pref-hover;
+                                switched(on) => { root.preference("hover", on ? 1 : 0); }
+                            }
+                            TogglePreference {
+                                title: I18n.t("settings.scrubAudio");
+                                on: root.data.pref-scrub-audio;
+                                switched(on) => { root.preference("scrub-audio", on ? 1 : 0); }
+                            }
+                            TogglePreference {
+                                title: I18n.t("settings.meters");
+                                on: root.data.pref-meters;
+                                switched(on) => { root.preference("meters", on ? 1 : 0); }
+                            }
+                            PreferenceHeading { title: I18n.t("settings.immediate"); }
+                            // Off, a delete leaves its hole and a trim moves one edge.
+                            // On, the lane closes up behind either - the magnetic
+                            // timeline of the mainstream editors, asked for in
+                            // upstream issue #106
+                            TogglePreference {
+                                title: I18n.t("common.magneticTimeline");
+                                hint: I18n.t("settings.deletingClipPullsWhat");
+                                on: root.data.magnetic;
+                                switched(on) => { root.magnetic-changed(on); }
+                            }
 
-                    // Back to how they all ship, in one press: the escape
-                    // hatch a page of rebinds needs when the keys have gone
-                    // too far to walk back a row at a time.
-                    Button {
-                        label: I18n.t("shortcuts.resetAll");
-                        glyph: Glyph.reset;
-                        ghost: true;
-                        clicked => { root.shortcut-reset-all(); }
-                    }
+                            // On, a click anywhere in the timeline sends the playhead
+                            // there: on a clip, on an empty lane. Off, the ruler alone
+                            // moves it and a click in the lanes only selects.
+                            TogglePreference {
+                                title: I18n.t("settings.clickMovesPlayhead");
+                                hint: I18n.t("settings.clickMovesPlayheadHint");
+                                on: root.data.click-moves-playhead;
+                                switched(on) => { root.click-moves-playhead-changed(on); }
+                            }
+
+                            // How far apart the steps of a scrub are while the
+                            // toolbar's Snap playhead is on; it is that button that
+                            // turns stepping on and off, so with it off the choice is
+                            // greyed and a line says why.
+                            DialogSection {
+                                ruled: false;
+                                title: I18n.t("settings.playheadSteps");
+                                hint: I18n.t("settings.playheadStepsHint");
+                                choices: [
+                                    I18n.t("settings.playheadStepSmooth"),
+                                    I18n.t("settings.playheadStepFrame"),
+                                    I18n.t("settings.playheadStepFiveFrames"),
+                                    I18n.t("settings.playheadStepTenFrames"),
+                                    I18n.t("settings.playheadStepHalfSecond"),
+                                    I18n.t("settings.playheadStepSecond"),
+                                ];
+                                choice: root.data.playhead-step;
+                                choice-enabled: root.data.playhead-snap;
+                                chose(index) => { root.playhead-step-changed(index); }
+                                open: !root.data.playhead-snap;
+
+                                Text {
+                                    text: I18n.t("settings.playheadStepsSnapOff");
+                                    color: Theme.fg-muted;
+                                    font-size: Theme.fs-prose;
+                                    wrap: word-wrap;
+                                }
+                            }
+
+                            // Off, the playhead goes wherever the ruler is clicked, past
+                            // the last clip included, so a clip can be placed out there.
+                            // On, it stops where the content does.
+                            TogglePreference {
+                                title: I18n.t("settings.playheadStaysOnContent");
+                                hint: I18n.t("settings.offClickRulerPast");
+                                on: root.data.playhead-stops;
+                                switched(on) => { root.playhead-stops-changed(on); }
+                            }
+
+                        }
+
+                        if root.data.tab == 10: PreferencePage {
+                            PreferenceHeading {
+                                title: I18n.t("settings.accelerationGroup");
+                                first: true;
+                                hint: I18n.t("settings.accelerationHint");
+                            }
+                            TogglePreference {
+                                title: I18n.t("settings.decode");
+                                on: root.data.pref-decode;
+                                switched(on) => { root.preference("decode", on ? 1 : 0); }
+                            }
+                            TogglePreference {
+                                title: I18n.t("settings.encode");
+                                on: root.data.pref-encode;
+                                switched(on) => { root.preference("encode", on ? 1 : 0); }
+                            }
+                            ChoicePreference {
+                                title: I18n.t("settings.proxySize");
+                                hint: I18n.t("settings.proxyHint");
+                                choices: [I18n.t("settings.off"), "540p", "720p"];
+                                choice: root.data.pref-proxy;
+                                chose(index) => { root.preference("proxy", index); }
+                            }
+                            ChoicePreference {
+                                title: I18n.t("settings.quality");
+                                hint: I18n.t("settings.playbackHint");
+                                choices: [I18n.t("settings.full"), I18n.t("settings.half"), I18n.t("settings.quarterSize")];
+                                choice: root.data.pref-quality;
+                                chose(index) => { root.preference("quality", index); }
+                            }
+                            ChoicePreference {
+                                title: I18n.t("settings.device");
+                                hint: I18n.t("settings.outputHint");
+                                choices: root.data.pref-speakers;
+                                choice: root.data.pref-device;
+                                chose(index) => { root.preference("device", index); }
+                            }
+                            if root.data.gpu-switchable: PreferenceHeading { title: I18n.t("settings.immediate"); }
+                            // Off, the window and the compositor draw in software:
+                            // slower, but out of the way of a graphics driver that
+                            // closes the app. A launch that dies while starting turns
+                            // it off by itself. Read when CoreCut starts. Only where
+                            // there is a software rasteriser: WARP, lavapipe.
+                            if root.data.gpu-switchable: TogglePreference {
+                                title: I18n.t("settings.gpu");
+                                hint: I18n.t("settings.gpuHint");
+                                on: root.data.gpu;
+                                switched(on) => { root.gpu-changed(on); }
+                            }
+                        }
+
+                        if root.data.tab == 0: PreferencePage {
+                            PreferenceHeading {
+                                title: I18n.t("settings.updatesGroup");
+                                first: true;
+                            }
+                            TogglePreference {
+                                title: I18n.t("settings.notice");
+                                on: root.data.pref-notice;
+                                switched(on) => { root.preference("notice", on ? 1 : 0); }
+                            }
+                            TogglePreference {
+                                title: I18n.t("settings.sound");
+                                on: root.data.pref-sound;
+                                switched(on) => { root.preference("sound", on ? 1 : 0); }
+                            }
+                            TogglePreference {
+                                title: I18n.t("settings.updates");
+                                hint: I18n.t("settings.updatesHint");
+                                on: root.data.pref-updates;
+                                switched(on) => { root.preference("updates", on ? 1 : 0); }
+                            }
+                            PreferenceHeading { title: I18n.t("settings.immediate"); }
+                            ChoicePreference {
+                                title: I18n.t("settings.language");
+                                // Native names: whoever is stranded in a language they
+                                // cannot read must still recognise their own in this list.
+                                choices: root.languages;
+                                choice: root.data.language;
+                                chose(index) => { root.language-changed(index); }
+                            }
+
+                            // What the log records. Normal is what a bug report needs
+                            // most days; Debug and Everything are for when a report
+                            // asks, and the file grows faster for them. CORECUT_LOG in
+                            // the environment overrides this for one run.
+                            // upstream issue #223
+                            ChoicePreference {
+                                title: I18n.t("settings.logLevel");
+                                hint: I18n.t("settings.logLevelHint");
+                                choices: [
+                                    I18n.t("settings.logErrors"),
+                                    I18n.t("settings.logWarnings"),
+                                    I18n.t("settings.logNormal"),
+                                    I18n.t("settings.logDebug"),
+                                    I18n.t("settings.logEverything"),
+                                ];
+                                choice: root.data.log-level;
+                                chose(index) => { root.log-level-changed(index); }
+                            }
+                            // On, the next launch opens with the panels where this one
+                            // left them, and the window at its size. Off, every launch
+                            // starts on the default arrangement.
+                            TogglePreference {
+                                title: I18n.t("settings.rememberLayout");
+                                hint: I18n.t("settings.rememberLayoutHint");
+                                on: root.data.remember-layout;
+                                switched(on) => { root.remember-layout-changed(on); }
+                            }
+
+                            // Choose a source for optional model downloads.
+                            DialogSection {
+                                ruled: false;
+                                title: I18n.t("settings.downloads");
+                                hint: I18n.t("settings.modelsFetchedFirstTime");
+                                choices: [
+                                    I18n.t("settings.automatic"),
+                                    "hf-mirror.com",
+                                    I18n.t("settings.originalSource"),
+                                    I18n.t("settings.customUrl"),
+                                ];
+                                choice-details: [
+                                    "",
+                                    I18n.t("settings.forMainlandChina"),
+                                    I18n.t("settings.whereEachModelCame"),
+                                    I18n.t("settings.mirrorOwn"),
+                                ];
+                                choice: root.data.download-source;
+                                chose(index) => { root.download-source-changed(index); }
+                                // The body is only the custom source's address, so it
+                                // folds away for every other choice.
+                                open: root.data.download-source == 3;
+
+                                if root.data.download-source == 3: Field {
+                                    value: root.data.download-base;
+                                    placeholder: "https://models.example.com/corecut";
+                                    technical: true;
+                                    edited(text) => { root.download-base-edited(text); }
+                                }
+                            }
+                        }
+
+                        // Read straight off the Theme global rather than through
+                        // SettingsData: the theme is not editor state — it is one bool
+                        // that every colour in the tree already binds to — and routing it
+                        // through the struct would be a second copy to keep in step with
+                        // the first. The change still goes out as a callback, so Rust
+                        // stays the one place a remembered preference will be written.
+                        if root.data.tab == 1: VerticalLayout {
+                            padding-top: 10px;
+
+                            // The interface scale: how much larger than the display's own
+                            // scale the window is drawn. Most of CoreCut was built on a
+                            // small laptop and reads small on a large screen, which is
+                            // what this row is for. First on the page: it changes the
+                            // size of everything else on it.
+                            //
+                            // The desk's alone: the phone follows the system's size.
+                            // Rust sets the open window to the display's own scale
+                            // factor times the choice, in place, and again after a move
+                            // to a monitor of another scale (platform.rs,
+                            // `apply_ui_scale`; lib.rs, `on_settings_size_picked`).
+                            // The choices are Rust's one list, labelled in the
+                            // interface's language. A scale set by hand in the
+                            // environment wins over the choice, so the row is greyed and
+                            // says so then.
+                            // upstream issue #320
+                            DialogSection {
+                                ruled: false;
+                                first: true;
+                                title: I18n.t("settings.scale");
+                                hint: root.data.scale-by-environment
+                                    ? I18n.t("settings.scaleSetByEnvironment")
+                                    : I18n.t("settings.scaleHint");
+                                choices: root.data.scales;
+                                choice: Theme.size-row;
+                                choice-enabled: !root.data.scale-by-environment;
+                                open: false;
+                                chose(index) => { root.size-picked(index); }
+                            }
+
+                            DialogSection {
+                                ruled: false;
+                                title: I18n.t("settings.theme");
+
+                                SegmentedControl {
+                                    options: [I18n.t("settings.dark"), I18n.t("settings.light")];
+                                    current: Theme.dark ? 0 : 1;
+                                    changed(index) => { root.theme-changed(index == 0); }
+                                }
+                            }
+
+                            // The accent: the colour every selection, activated tool and
+                            // focus ring is drawn in. Read off the Theme global for the
+                            // same reason the theme is, and each one is shown in the
+                            // palette that is on, so the choice is made in the room it
+                            // will be worn in. The chosen one's name sits at the end of
+                            // the row: a dot is a colour, not a word, and the word is
+                            // what the settings file remembers.
+                            DialogSection {
+                                ruled: false;
+                                title: I18n.t("settings.accent");
+
+                                HorizontalLayout {
+                                    spacing: 6px;
+                                    alignment: start;
+
+                                    for name[index] in Theme.accent-names: AccentSwatch {
+                                        colour: Theme.accent-of(index);
+                                        label: root.accent-labels[index];
+                                        chosen: Theme.accent-choice == index;
+                                        clicked => { root.accent-changed(index); }
+                                    }
+
+                                    // The last dot is any colour at all. Grey with a
+                                    // plus until one is picked — a grey dot is a blank,
+                                    // not an offer of grey — and the picked colour once
+                                    // one is. It opens the same picker a title's colour
+                                    // does, seeded with the accent that is on, so the
+                                    // picking starts from what the window already wears.
+                                    Rectangle {
+                                        width: 26px;
+                                        height: 26px;
+
+                                        AccentSwatch {
+                                            colour: Theme.accent-is-custom ? Theme.accent-custom : Theme.fg-dim;
+                                            label: I18n.t("common.custom");
+                                            chosen: Theme.accent-is-custom;
+                                            blank: !Theme.accent-is-custom;
+                                            clicked => { picker.show(); }
+                                        }
+
+                                        picker := PopupWindow {
+                                            x: 0;
+                                            y: parent.height + 4px;
+                                            width: 236px;
+                                            close-policy: close-on-click-outside;
+
+                                            Rectangle {
+                                                background: Theme.raised;
+                                                border-width: 1px;
+                                                border-color: Theme.line-strong;
+                                                border-radius: Theme.r;
+
+                                                ColorPicker {
+                                                    value: Theme.accent-is-custom ? Theme.accent-custom : Theme.accent;
+                                                    alpha: false;
+                                                    changed(next) => { root.accent-custom-changed(next); }
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    Text {
+                                        text: Theme.accent-is-custom ? I18n.t("common.custom")
+                                            : root.accent-labels[Theme.accent-choice];
+                                        color: Theme.fg-muted;
+                                        font-size: Theme.fs;
+                                        vertical-alignment: center;
+                                    }
+
+                                    if Theme.accent-is-custom: Text {
+                                        text: Fmt.hex-of(Theme.accent-custom, false);
+                                        color: Theme.fg-dim;
+                                        font-family: Theme.font-technical;
+                                        font-size: Theme.fs-sm;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
+
+                            // The playhead: the one line over the lanes that has to be
+                            // found at a glance, whatever the clips under it are wearing.
+                            // The first swatch restores the palette's own playhead.
+                            // Subsequent presets use the same indices as the accents.
+                            DialogSection {
+                                ruled: false;
+                                title: I18n.t("settings.playhead");
+                                hint: I18n.t("settings.lineAcrossLanesMarks");
+
+                                HorizontalLayout {
+                                    spacing: 6px;
+                                    alignment: start;
+
+                                    for name[index] in Theme.accent-names: AccentSwatch {
+                                        colour: index == 0 ? Theme.playhead-default : Theme.accent-of(index);
+                                        label: index == 0 ? I18n.t("settings.themeDefault") : root.accent-labels[index];
+                                        chosen: Theme.playhead-choice == index;
+                                        clicked => { root.playhead-chosen(index); }
+                                    }
+
+                                    Rectangle {
+                                        width: 26px;
+                                        height: 26px;
+
+                                        AccentSwatch {
+                                            colour: Theme.playhead-is-custom ? Theme.playhead-custom : Theme.fg-dim;
+                                            label: I18n.t("common.custom");
+                                            chosen: Theme.playhead-is-custom;
+                                            blank: !Theme.playhead-is-custom;
+                                            clicked => { playhead-picker.show(); }
+                                        }
+
+                                        playhead-picker := PopupWindow {
+                                            x: 0;
+                                            y: parent.height + 4px;
+                                            width: 236px;
+                                            close-policy: close-on-click-outside;
+
+                                            Rectangle {
+                                                background: Theme.raised;
+                                                border-width: 1px;
+                                                border-color: Theme.line-strong;
+                                                border-radius: Theme.r;
+
+                                                ColorPicker {
+                                                    value: Theme.playhead;
+                                                    alpha: false;
+                                                    changed(next) => { root.playhead-changed(next); }
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    Text {
+                                        text: Theme.playhead-is-custom ? I18n.t("common.custom")
+                                            : Theme.playhead-choice <= 0 ? I18n.t("settings.themeDefault")
+                                            : root.accent-labels[Theme.playhead-choice];
+                                        overflow: elide;
+                                        color: Theme.fg-muted;
+                                        font-size: Theme.fs;
+                                        vertical-alignment: center;
+                                    }
+
+                                    Text {
+                                        text: Fmt.hex-of(Theme.playhead, false);
+                                        color: Theme.fg-dim;
+                                        font-family: Theme.font-technical;
+                                        font-size: Theme.fs-sm;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
+                        }
+
+                        if root.data.tab == 2: VerticalLayout {
+                            padding-top: 10px;
+
+                            DialogSection {
+                                ruled: false;
+                                first: true;
+                                title: I18n.t("settings.models");
+
+                                for model in root.transcribers: ModelRow {
+                                    compact: root.compact;
+                                    model: model;
+                                    activated => { root.model-activated(model.id); }
+                                    download => { root.model-download(model.id); }
+                                    cancel => { root.model-cancel(model.id); }
+                                    remove => { root.model-remove(model.id); }
+                                    open-link => { root.model-open-link(model.id); }
+                                    choose-file => { root.model-choose-file(model.id); }
+                                }
+
+                                HorizontalLayout {
+                                    padding-top: 2px;
+                                    spacing: 6px;
+
+                                    Text {
+                                        horizontal-stretch: 1;
+                                        text: root.data.disk;
+                                        color: Theme.fg-muted;
+                                        font-family: Theme.font-technical;
+                                        font-size: Theme.fs-sm;
+                                        vertical-alignment: center;
+                                    }
+
+                                    VerticalLayout {
+                                        alignment: center;
+                                        Icon { glyph: Glyph.check; size: 12px; tint: Theme.green; }
+                                    }
+
+                                    Text {
+                                        text: I18n.t("settings.runsLocally");
+                                        color: Theme.green;
+                                        font-size: Theme.fs-sm;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
+                        }
+
+                        if root.data.tab == 3: VerticalLayout {
+                            padding-top: 10px;
+
+                            DialogSection {
+                                ruled: false;
+                                first: true;
+                                title: I18n.t("settings.voices");
+
+                                for model in root.voices: ModelRow {
+                                    compact: root.compact;
+                                    model: model;
+                                    activated => { root.model-activated(model.id); }
+                                    download => { root.model-download(model.id); }
+                                    cancel => { root.model-cancel(model.id); }
+                                    remove => { root.model-remove(model.id); }
+                                    open-link => { root.model-open-link(model.id); }
+                                    choose-file => { root.model-choose-file(model.id); }
+                                }
+                            }
+                        }
+
+                        // The API on a socket. The switch is the whole of it for most
+                        // people, with a line under it saying what the server is doing;
+                        // the address and the token are there for the one who is
+                        // putting a script on another machine, and the page says
+                        // plainly when the address it is given reaches past this one.
+                        if root.data.tab == 4: VerticalLayout {
+                            DialogSection {
+                                ruled: false;
+                                first: true;
+                                title: I18n.t("settings.scriptsAndApps");
+                                hint: I18n.t("settings.servesCoreCutApiWhile");
+                                switchable: true;
+                                on: root.data.server-enabled;
+                                switched(on) => { root.server-enabled-changed(on); }
+
+                                // What the server is doing, at a glance: a green dot
+                                // while it listens, a red one when it could not start,
+                                // a dim one when it is off.
+                                HorizontalLayout {
+                                    spacing: 8px;
+
+                                    VerticalLayout {
+                                        alignment: center;
+                                        Rectangle {
+                                            width: 8px;
+                                            height: 8px;
+                                            border-radius: self.width / 2;
+                                            background: root.data.server-state == 1 ? Theme.green
+                                                : root.data.server-state == 2 ? Theme.danger
+                                                : Theme.fg-dim;
+                                        }
+                                    }
+
+                                    Text {
+                                        horizontal-stretch: 1;
+                                        text: root.data.server-status;
+                                        color: root.data.server-state == 2 ? Theme.danger : Theme.fg-muted;
+                                        font-family: root.data.server-state == 1 ? Theme.font-technical : Theme.font;
+                                        font-size: Theme.fs-prose;
+                                        vertical-alignment: center;
+                                        wrap: word-wrap;
+                                    }
+                                }
+
+                                Text {
+                                    text: I18n.t("settings.agentsConnectWithMcp");
+                                    color: Theme.fg-muted;
+                                    font-size: Theme.fs-prose;
+                                    wrap: word-wrap;
+                                }
+                            }
+
+                            DialogSection {
+                                ruled: false;
+                                title: I18n.t("settings.address");
+                                hint: I18n.t("settings.addressHint");
+
+                                // One field in two parts on one ground: the address,
+                                // a colon nobody has to type, drawn as the field's own
+                                // dim text rather than a band of its own, and the port
+                                // as a number held to what a port can be.
+                                Rectangle {
+                                    min-height: 28px;
+                                    max-height: 28px;
+                                    border-radius: Theme.r;
+                                    background: Theme.field;
+                                    clip: true;
+
+                                    // The port field holds its own value once it has
+                                    // been typed in; a Revert, or an Apply that comes
+                                    // back to the same number, is put back into it here.
+                                    property <int> shown-port: root.data.server-port;
+                                    changed shown-port => { port-field.value = self.shown-port; }
+
+                                    HorizontalLayout {
+                                        spacing: 0;
+
+                                        Field {
+                                            value: root.data.server-host;
+                                            placeholder: "127.0.0.1";
+                                            technical: true;
+                                            radius-right: 0px;
+                                            edited(text) => { root.server-host-edited(text); }
+                                        }
+
+                                        Text {
+                                            width: 10px;
+                                            text: ":";
+                                            color: Theme.fg-dim;
+                                            font-family: Theme.font-technical;
+                                            font-size: Theme.fs;
+                                            horizontal-alignment: center;
+                                            vertical-alignment: center;
+                                        }
+
+                                        port-field := NumberField {
+                                            width: 72px;
+                                            horizontal-stretch: 0;
+                                            radius-left: 0px;
+                                            value: root.data.server-port;
+                                            minimum: 1;
+                                            maximum: 65535;
+                                            step: 1;
+                                            precision: 0;
+                                            changed(port) => { root.server-port-edited(port); }
+                                        }
+                                    }
+                                }
+
+                                // Checked as it is typed: what is wrong, beside the
+                                // field, and nothing applied until it is right.
+                                if root.data.server-host-note != "" || root.data.server-port-note != "": Text {
+                                    text: root.data.server-host-note != "" ? root.data.server-host-note : root.data.server-port-note;
+                                    color: Theme.danger;
+                                    font-size: Theme.fs-prose;
+                                    wrap: word-wrap;
+                                }
+
+                                // Past loopback, said where it is decided, with the way
+                                // back beside it.
+                                if !root.data.server-local: Rectangle {
+                                    border-radius: Theme.r;
+                                    background: Theme.danger-soft;
+
+                                    HorizontalLayout {
+                                        padding: 8px;
+                                        spacing: 8px;
+
+                                        Text {
+                                            horizontal-stretch: 1;
+                                            text: I18n.t("settings.exposedAddressWarning");
+                                            color: Theme.fg;
+                                            font-size: Theme.fs-prose;
+                                            wrap: word-wrap;
+                                            vertical-alignment: center;
+                                        }
+                                        VerticalLayout {
+                                            alignment: center;
+                                            Button {
+                                                label: I18n.t("settings.thisComputerOnly");
+                                                clicked => { root.server-host-edited("127.0.0.1"); }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            DialogSection {
+                                ruled: false;
+                                title: I18n.t("settings.token");
+                                hint: I18n.t("settings.whatConnectionMustPresent");
+
+                                // Dots until asked, the way a password field is: the
+                                // token is what lets a connection in, and Settings is
+                                // open on screens other people look at. The eye shows
+                                // it for as long as the sheet is up; Copy takes it
+                                // without showing it, and the arrow makes a new one.
+                                Rectangle {
+                                    min-height: 28px;
+                                    max-height: 28px;
+
+                                    HorizontalLayout {
+                                        spacing: 6px;
+
+                                        Field {
+                                            value: root.data.server-token;
+                                            placeholder: I18n.t("common.none");
+                                            technical: true;
+                                            secret: !root.token-shown;
+                                            edited(text) => { root.server-token-edited(text); }
+                                        }
+
+                                        Button {
+                                            square: true;
+                                            glyph: root.token-shown ? Glyph.eye-off : Glyph.eye;
+                                            label: root.token-shown ? I18n.t("settings.hideTheToken") : I18n.t("settings.showTheToken");
+                                            clicked => { root.token-shown = !root.token-shown; }
+                                        }
+
+                                        Button {
+                                            square: true;
+                                            glyph: root.token-copied ? Glyph.check : Glyph.copy;
+                                            label: I18n.t("settings.copyTheToken");
+                                            enabled: root.data.server-token != "";
+                                            clicked => {
+                                                token-copy.select-all();
+                                                token-copy.copy();
+                                                root.token-copied = true;
+                                            }
+                                        }
+
+                                        Button {
+                                            glyph: Glyph.reset;
+                                            label: I18n.t("settings.newToken");
+                                            clicked => { root.server-token-generated(); }
+                                        }
+                                    }
+
+                                    // What Copy copies from: the token, out of sight.
+                                    token-copy := TextInput {
+                                        x: 0;
+                                        y: 0;
+                                        width: 1px;
+                                        height: 1px;
+                                        opacity: 0;
+                                        text: root.data.server-token;
+                                        read-only: true;
+                                    }
+
+                                    Timer {
+                                        interval: 1500ms;
+                                        running: root.token-copied;
+                                        triggered => { root.token-copied = false; }
+                                    }
+                                }
+
+                                if root.data.server-token-note != "": Text {
+                                    text: root.data.server-token-note;
+                                    color: Theme.danger;
+                                    font-size: Theme.fs-prose;
+                                    wrap: word-wrap;
+                                }
+                            }
+
+                            // The address, port and token take effect here and nowhere
+                            // else: a keystroke never restarts the server, and a value
+                            // that is wrong is never applied. Leaving the page drops
+                            // what was not applied, as Revert does.
+                            if root.data.server-pending: HorizontalLayout {
+                                spacing: 8px;
+                                padding-top: 4px;
+
+                                Text {
+                                    horizontal-stretch: 1;
+                                    text: root.data.server-apply-error != "" ? root.data.server-apply-error
+                                        : I18n.t("settings.serverChangesPending");
+                                    color: root.data.server-apply-error != "" ? Theme.danger : Theme.fg-muted;
+                                    font-size: Theme.fs-prose;
+                                    wrap: word-wrap;
+                                    vertical-alignment: center;
+                                }
+
+                                VerticalLayout {
+                                    alignment: center;
+                                    Button {
+                                        ghost: true;
+                                        label: I18n.t("settings.revert");
+                                        clicked => {
+                                            // Out of the field first, so the field shows
+                                            // what is applied rather than what was typed.
+                                            Focus.release();
+                                            root.server-revert();
+                                        }
+                                    }
+                                }
+
+                                VerticalLayout {
+                                    alignment: center;
+                                    Button {
+                                        primary: true;
+                                        label: I18n.t("common.apply");
+                                        enabled: root.data.server-can-apply;
+                                        clicked => {
+                                            Focus.release();
+                                            root.server-apply();
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Version checks never install another build.
+                        if root.data.tab == 6: VerticalLayout {
+                            DialogSection {
+                                ruled: false;
+                                first: true;
+                                title: I18n.t("settings.version");
+
+                                VerticalLayout {
+                                    spacing: 8px;
+
+                                    Text {
+                                        text: I18n.t1("settings.corecut", "\{root.data.version}");
+                                        color: Theme.fg;
+                                        font-size: Theme.fs-lg;
+                                        font-weight: Theme.weight-title;
+                                    }
+
+                                    Text {
+                                        text: root.data.update-status;
+                                        color: Theme.fg-muted;
+                                        font-size: Theme.fs-prose;
+                                        wrap: word-wrap;
+                                    }
+
+                                    HorizontalLayout {
+                                        alignment: start;
+
+                                        Button {
+                                            label: root.data.checking
+                                                ? I18n.t("settings.checkingForUpdates")
+                                                : I18n.t("settings.checkForUpdates");
+                                            enabled: !root.data.checking;
+                                            clicked => { root.check-updates(); }
+                                        }
+
+                                        if root.data.has-update: StudioAction {
+                                            primary: true;
+                                            label: I18n.t("settings.updateNow");
+                                            enabled: !root.data.checking && !root.data.installing;
+                                            clicked => { root.update-now(); }
+                                        }
+                                    }
+                                }
+                            }
+
+                        }
+
+                        if root.data.tab == 5: VerticalLayout {
+                            padding-top: 10px;
+
+                            // The name and the build, and nothing under them: the engine
+                            // and the FFmpeg it links are rows of the table below, where
+                            // a report reads them from.
+                            DialogSection {
+                                ruled: false;
+                                first: true;
+                                title: I18n.t("settings.about");
+
+                                Text {
+                                    text: I18n.t1("settings.corecut", "\{root.data.version}");
+                                    color: Theme.fg;
+                                    font-size: Theme.fs-lg;
+                                    font-weight: Theme.weight-title;
+                                }
+                            }
+
+                            DialogSection {
+                                ruled: false;
+                                title: "AGPL-3.0-or-later";
+                                VerticalLayout {
+                                    spacing: 8px;
+                                    Text {
+                                        text: "© 2026 Jareer Abdullah and contributors. Modified for CoreCut on 2026-12-27. No warranty. You may modify and redistribute this software under the GNU AGPL v3 or later.";
+                                        color: Theme.fg-muted;
+                                        font-size: Theme.fs;
+                                        wrap: word-wrap;
+                                    }
+                                    HorizontalLayout {
+                                        alignment: start;
+                                        spacing: 8px;
+                                        Button {
+                                            label: "GNU AGPL v3";
+                                            clicked => { root.project-link("license"); }
+                                        }
+                                        Button {
+                                            label: "GitHub";
+                                            clicked => { root.project-link("github"); }
+                                        }
+                                    }
+                                }
+                            }
+
+                            // The block an issue report is opened with. Every line in it
+                            // is something the report will be asked for and nobody has to
+                            // hand — which build, which renderer, which OS — and reading
+                            // them off a screen one at a time is how a report ends up
+                            // missing the one that mattered. Hence the buttons: the whole
+                            // block in one press, and the rows still selectable a line at
+                            // a time for when only one of them is the answer.
+                            //
+                            // Laid out by hand rather than as a DialogSection, because the
+                            // buttons belong on the title's row, at its far end, and a
+                            // section's header has no slot for them. The hairline, the
+                            // header's height and the body's inset are the section's own,
+                            // so the group reads as one more of them.
+                            Rectangle {
+                                height: 1px;
+                                background: Theme.line;
+                            }
+
+                            Rectangle {
+                                height: 30px;
+
+                                HorizontalLayout {
+                                    padding-left: 14px;
+                                    padding-right: 14px;
+                                    spacing: Theme.gap;
+
+                                    Text {
+                                        text: I18n.t("settings.systemInformation");
+                                        color: Theme.fg;
+                                        font-size: Theme.fs-lg;
+                                        font-weight: Theme.weight-title;
+                                        vertical-alignment: center;
+                                    }
+
+                                    Rectangle { horizontal-stretch: 1; }
+
+                                    // The other half of a report: the block says what
+                                    // this machine is, the log says what the app did on
+                                    // it. A run writes one file, and the last ten runs
+                                    // are in the folder this opens.
+                                    IconButton {
+                                        glyph: Glyph.folder;
+                                        label: I18n.t("settings.showTheLog");
+                                        icon-size: 13px;
+                                        clicked => { root.show-log(); }
+                                    }
+
+                                    IconButton {
+                                        glyph: Glyph.copy;
+                                        label: I18n.t("settings.copySystemInformation");
+                                        icon-size: 13px;
+                                        // Cleared again straight away: the selection is
+                                        // the mechanism, not something the reader asked
+                                        // for, and leaving it set would light up a block
+                                        // of text nobody can see.
+                                        clicked => {
+                                            report.select-all();
+                                            report.copy();
+                                            report.clear-selection();
+                                        }
+                                    }
+                                }
+                            }
+
+                            // No spacing: the rows carry their own height, the way the
+                            // Details panel's table does, and any more between them opens
+                            // the table back into a list of paragraphs.
+                            VerticalLayout {
+                                padding: 14px;
+                                padding-top: 4px;
+                                spacing: 0px;
+
+                                for fact in root.system-facts: FactRow {
+                                    label: fact.label;
+                                    value: fact.value;
+                                }
+                            }
+                        }
+
+                        if root.data.tab == 7: VerticalLayout {
+                            DialogSection {
+                                first: true;
+                                title: I18n.t("settings.shortcuts");
+                                hint: I18n.t("shortcuts.hint");
+
+                                // Flat rows, one per action, the way the system report
+                                // draws its lines: a page of chords is scanned, not
+                                // browsed, and cards would put a border between every
+                                // key and its neighbour.
+                                VerticalLayout {
+                                    spacing: 2px;
+
+                                    for row in root.data.shortcuts: ShortcutRow {
+                                        label: row.label;
+                                        keys: row.keys;
+                                        custom: row.custom;
+                                        capturing: root.data.capturing == row.id;
+
+                                        pressed => {
+                                            root.shortcut-capture(row.id);
+                                            capture-scope.focus();
+                                        }
+                                        reset => { root.shortcut-reset(row.id); }
+                                    }
+                                }
+
+                                // Back to how they all ship, in one press: the escape
+                                // hatch a page of rebinds needs when the keys have gone
+                                // too far to walk back a row at a time.
+                                Button {
+                                    label: I18n.t("shortcuts.resetAll");
+                                    glyph: Glyph.reset;
+                                    ghost: true;
+                                    clicked => { root.shortcut-reset-all(); }
+                                }
+                            }
+                        }
                 }
             }
+            ThinScrollbar {
+                x: parent.width - self.width - 2px;
+                y: 2px;
+                height: parent.height - 4px;
+                viewport: view.height;
+                content: view.content-height;
+                offset: -view.content-y;
+                scrolled(to) => { view.content-y = -to; }
+            }
         }
-    }
-
-    Rectangle { height: 1px; background: Theme.line; }
-    HorizontalLayout {
-        height: 58px;
-        padding: 15px;
-        spacing: 10px;
-        alignment: root.data.pref-defaults-dirty && self.width > 440px ? stretch : end;
-        // Only the editor defaults are staged. Immediate settings and the
-        // automation server retain their own apply/revert behaviour.
-        if root.data.pref-defaults-dirty && parent.width > 440px: Text {
-            text: I18n.t("settings.draft");
-            color: Theme.fg-muted;
-            font-size: Theme.fs;
-            vertical-alignment: center;
-            overflow: elide;
-            horizontal-stretch: 1;
-        }
-        if root.data.pref-defaults-dirty: StudioAction {
-            preferred-width: 88px;
-            label: I18n.t("common.cancel");
-            clicked => { root.preference("cancel", 0); }
-        }
-        StudioAction {
-            primary: true;
-            preferred-width: 88px;
-            label: root.data.pref-defaults-dirty ? I18n.t("common.apply") : I18n.t("voiceover.close");
-            clicked => {
-                if (root.data.pref-defaults-dirty) { root.preference("apply", 0); }
-                else { root.closed(); }
+        HorizontalLayout {
+            height: 34px;
+            spacing: 10px;
+            StudioAction {
+                primary: true;
+                large: true;
+                block: true;
+                label: I18n.t("settings.saveButton");
+                accessible-description: root.data.pref-defaults-dirty ? I18n.t("settings.draft") : "";
+                clicked => { root.preference("save", 0); }
+            }
+            StudioAction {
+                large: true;
+                block: true;
+                label: I18n.t("common.cancel");
+                clicked => { root.preference("cancel", 0); }
             }
         }
     }

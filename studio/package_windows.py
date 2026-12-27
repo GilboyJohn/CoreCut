@@ -16,11 +16,11 @@ RUNTIME = ('onnxruntime.dll', 'onnxruntime_providers_shared.dll')
 FFMPEG = ('avcodec-62.dll', 'avdevice-62.dll', 'avfilter-11.dll', 'avformat-62.dll',
           'avutil-60.dll', 'swresample-6.dll', 'swscale-9.dll')
 NOTICE = ('LICENSE', 'NOTICE.md', 'THIRD_PARTY_NOTICES.md')
-README = """CoreCut 0.2.16 | Windows x64
+README = """CoreCut 0.2.17 | Windows x64
 
 Double-click CoreCut.exe. Keep the portable folder and all nine
 runtime DLLs beside the program. The folder must be writable.
-This 0.2.16 build targets processors with AVX2.
+This 0.2.17 build targets processors with AVX2.
 If Windows reports a missing Visual C++ runtime, get the x64 package
 from Microsoft at https://aka.ms/vc14/vc_redist.x64.exe
 

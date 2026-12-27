@@ -1052,7 +1052,12 @@ impl Preferences {
     /// this run loaded and still will not is left alone; this run's
     /// changes go out with the first save that reads it.
     pub fn save(&self, dirs: &AppDirs) {
-        self.save_reading(dirs, |path| std::fs::read(path));
+        self.try_save(dirs);
+    }
+
+    /// Explicit Save keeps a draft open when the settings file could not be written.
+    pub(crate) fn try_save(&self, dirs: &AppDirs) -> bool {
+        self.save_reading(dirs, |path| std::fs::read(path))
     }
 
     /// [`Preferences::save`] through `read`; whether the file was written.

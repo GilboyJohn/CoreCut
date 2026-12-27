@@ -28,7 +28,7 @@ component NavigationButton inherits Rectangle {
     border-width: keyboard.has-focus ? 1px : 0px;
     border-color: Theme.accent;
     background: pointer.pressed ? Theme.field-active
-        : root.current && !root.tool ? Theme.field
+        : root.current && !root.tool ? Theme.accent-soft
         : pointer.has-hover ? Theme.raised : transparent;
 
     keyboard := FocusScope {

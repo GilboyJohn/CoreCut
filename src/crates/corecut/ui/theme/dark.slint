@@ -43,7 +43,7 @@
 //
 // ── the palette ──────────────────────────────────────────────────────────────
 //
-// The surfaces are a flat neutral grey scale with no blue cast. A tinted
+// The surfaces use charcoal with a slight cool tint on interactive controls. A tinted
 // ground competes with everything placed on it; a neutral one lets the accent
 // and the clip hues carry all of the colour in the window.
 //
@@ -79,12 +79,12 @@ export global Dark {
     // separating a pane from the ground; without one the value step has to do
     // all of it, and a darker ladder leaves the panes reading as holes in the
     // window rather than as surfaces on it.
-    out property <color> panel: #252525;
-    out property <color> raised: #303030;
-    out property <color> well: #202020;
-    out property <color> field: #3b3b3b;
-    out property <color> field-hover: #474747;
-    out property <color> field-active: #515151;
+    out property <color> panel: #262627;
+    out property <color> raised: #303033;
+    out property <color> well: #181819;
+    out property <color> field: #3b3b40;
+    out property <color> field-hover: #46464c;
+    out property <color> field-active: #505057;
 
     // the launch screen's own ladder — a deeper cut of the one above
     //
@@ -100,12 +100,12 @@ export global Dark {
     // reads: `launch-well` is sunken under the card, `launch-raised` is the
     // lift a hover gives, `launch-field` is a chip that is the answer. Only
     // the whole ladder has moved down.
-    out property <color> launch-page: #04191d;
-    out property <color> launch-panel: #080a0b;
-    out property <color> launch-well: #081012;
-    out property <color> launch-raised: #111b1d;
-    out property <color> launch-field: #1b282a;
-    out property <color> launch-field-active: #263639;
+    out property <color> launch-page: #09262b;
+    out property <color> launch-panel: #0b0c0e;
+    out property <color> launch-well: #071416;
+    out property <color> launch-raised: #151e21;
+    out property <color> launch-field: #202b2f;
+    out property <color> launch-field-active: #254145;
 
     // hairlines — white-alpha, so they hold on panel, well, and ground alike.
     out property <color> line: #ffffff1a;         // rgb(255 255 255 / 0.1)
@@ -113,8 +113,8 @@ export global Dark {
 
     // text
     out property <color> fg: #f5f5f7;
-    out property <color> fg-muted: #b8b8bd;
-    out property <color> fg-dim: #a1a1a8;
+    out property <color> fg-muted: #c3c3c9;
+    out property <color> fg-dim: #b1b1b9;
     // One step past `fg`, away from the ground: pure white here, pure black
     // on the light palette. For the one button whose fill *is* the ink —
     // the launch screen's Create — where hover has to mean more contrast
@@ -136,7 +136,7 @@ export global Dark {
     // The same order as `light.slint` and as `accent-names` in theme.slint,
     // which is where each one's name lives.
     out property <[Accent]> accents: [
-        { accent: #27e0e8, hover: #66ecf1, soft: #27e0e82e, on: #072326 },   // cyan
+        { accent: #24dbe3, hover: #80edf2, soft: #24dbe32e, on: #041f21 },   // cyan
         { accent: #cbf53f, hover: #d9ff63, soft: #cbf53f33, on: #15220a },   // lime
         { accent: #5fb8ff, hover: #82c9ff, soft: #5fb8ff33, on: #061c33 },   // sky
         { accent: #b394ff, hover: #c6b0ff, soft: #b394ff33, on: #1d0f3d },   // violet
@@ -235,14 +235,14 @@ export global Dark {
     // still reads as a well cut into the pane, and a clip's own dark ground
     // now sits *on* something rather than floating in a hole. Both stay well
     // under `panel`, or the empty stretches would read as content.
-    out property <color> lane: #292929;
-    out property <color> lane-alt: #272727;
+    out property <color> lane: #1c1c1e;
+    out property <color> lane-alt: #202023;
     // The ruler is its own surface, not the first row of the stack: a step
     // under the darker lane, so the strip carrying the timestamps reads as
     // the floor of the pane and the banding starts below it. It followed
     // `raised` before, which put it above the panel and made it the brightest
     // thing in the pane — the opposite of what a ruler should be.
-    out property <color> ruler: #252525;
+    out property <color> ruler: #262627;
     /// The vertical rules. 6% white was set against a lane that was still a
     /// dark grey, and all but vanished when the lanes went black — a grid that
     /// costs elements and reads as nothing. 14% clears both of the tones the
@@ -301,7 +301,7 @@ export global Dark {
     // drawn there is picture, and a tinted ground behind picture is a tinted
     // picture. The dim ink is for the line that says there is none.
     out property <color> stage: #000000;
-    out property <color> on-stage-dim: #ffffff6b;
+    out property <color> on-stage-dim: #ffffffa8;
     // A sample of something meant for footage - a title look on a card -
     // sits on a dark ground so a white title reads, but a grey one rather
     // than the stage's black, so the card is a card and not a hole.
@@ -319,7 +319,7 @@ export global Dark {
     out property <color> on-scrim: #ffffff;
 
     // destructive
-    out property <color> danger: #ff453a;
+    out property <color> danger: #ff8179;
     out property <color> danger-soft: #ff453a24;   // rgb(255 69 58 / 0.14)
     /// A progress bar that has failed: the track it runs in, and the hairline
     /// round it. Desaturated rather than `danger-soft` over the usual well,
@@ -330,6 +330,6 @@ export global Dark {
 
     // window ground the panes float on — a shade under the darkest panel so
     // the gutters read as gaps and not as seams
-    out property <color> page: #1d1d1d;
-    out property <color> page-fg-muted: #b8b8bd;
+    out property <color> page: #1b1b1d;
+    out property <color> page-fg-muted: #c3c3c9;
 }

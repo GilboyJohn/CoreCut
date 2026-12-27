@@ -62,6 +62,7 @@ import {
     MissingMediaItem,
 } from "dialogs/relink.slint";
 import { ConfirmData, ConfirmDialog } from "dialogs/confirm.slint";
+import { UpdateDialog } from "dialogs/update.slint";
 import { AccountDialog, AccountPhase, AccountSheetData } from "dialogs/account.slint";
 import { CaptionsDialog, CaptionsSheetData } from "dialogs/captions.slint";
 import { Speech, SpeechDialog, SpeechSheetData } from "dialogs/speech.slint";
@@ -272,7 +273,7 @@ export component App inherits Window {
     // the focus back here on the way out.
     changed on-start => {
         Tips.close();
-        if (!root.on-start) {
+        if (!root.on-start && !root.update-visible) {
             keys.focus();
         }
     }
@@ -280,7 +281,7 @@ export component App inherits Window {
         || root.project-sheet.open || root.captions.open || Speech.data.open
         || root.start.composing || root.new-voice.open || root.account.open || Sharing.visible;
     changed sheet-open => {
-        if (!root.sheet-open) {
+        if (!root.sheet-open && !root.update-visible) {
             keys.focus();
         }
     }
@@ -289,7 +290,7 @@ export component App inherits Window {
     // full-screen button, most of all - is torn down both ways. Without
     // this, Escape and the chord that would leave are dead until a click.
     changed preview-full-shown => {
-        keys.focus();
+        if (!root.update-visible) { keys.focus(); }
     }
     property <bool> preview-full-shown: Editor.preview-full && !root.on-start;
 
@@ -461,6 +462,9 @@ export component App inherits Window {
     callback settings-server-apply();
     callback settings-server-revert();
     callback settings-check-updates();
+    in property <string> update-version;
+    callback update-now();
+    callback update-later();
     callback settings-version-chosen(index: int);
     callback settings-install-version();
     callback settings-install-cancel();
@@ -545,6 +549,8 @@ export component App inherits Window {
     public function blur() {
         if (Sharing.visible) {
             sharing-panel.focus();
+        } else if (root.update-visible) {
+            update-panel.focus-later();
         } else {
             keys.focus();
         }
@@ -618,7 +624,7 @@ export component App inherits Window {
         width: 100%;
         height: 100%;
         focus-on-tab-navigation: false;
-        enabled: !Sharing.visible;
+        enabled: !Sharing.visible && !root.update-visible;
 
         // The editor's chords were bound here, one KeyBinding apiece —
         // save, undo, redo, split, copy and the rest. They are the
@@ -1122,6 +1128,7 @@ export component App inherits Window {
         server-apply => { root.settings-server-apply(); }
         server-revert => { root.settings-server-revert(); }
         check-updates => { root.settings-check-updates(); }
+        update-now => { root.update-now(); }
         project-link(name) => { root.start-link(name); }
         version-chosen(index) => { root.settings-version-chosen(index); }
         install-version => { root.settings-install-version(); }
@@ -1269,6 +1276,39 @@ export component App inherits Window {
                 keys.focus();
             }
         }
+    }
+
+    // A startup answer may arrive in the middle of another task. Keep the
+    // offer pending until the other sheet or job is gone, including a
+    // running export whose dialog isn't visible.
+    property <bool> update-visible: root.update-version != "" && !root.sheet-open
+        && !root.confirm.open && !root.relink.open && !root.voiceover.open
+        && !root.start.busy && root.export.phase != ExportPhase.running
+        && !root.captions.running && !Speech.data.running && !Editor.recording
+        && !Editor.playing && !Editor.stage-cropping && !root.preview-full-shown;
+    update-panel := UpdateDialog {
+        visible: root.update-visible;
+        x: 0;
+        y: root.sheets-top;
+        width: root.width;
+        height: root.height - root.sheets-top;
+        inset-top: root.safe-area-insets.top;
+        inset-bottom: root.safe-area-insets.bottom;
+        inset-left: root.safe-area-insets.left;
+        inset-right: root.safe-area-insets.right;
+        current-version: root.app-version;
+        new-version: root.update-version;
+        changed visible => {
+            if (root.update-visible) {
+                Tips.close();
+                Editor.command-held = false;
+                self.focus-later();
+            } else if (!root.sheet-open && !root.confirm.open && !root.relink.open) {
+                keys.focus();
+            }
+        }
+        update => { root.update-now(); }
+        later => { root.update-later(); }
     }
 
     // Over everything but the tooltips and the menus, the sheets included:

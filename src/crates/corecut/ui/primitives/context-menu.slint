@@ -311,11 +311,11 @@ export component ContextMenu inherits Rectangle {
                     }
 
                     if item.kind == MenuRow.action: row := Rectangle {
-                        border-radius: Theme.r-xs;
+                        border-radius: Theme.r;
                         property <bool> lit: (touch.has-hover || root.hot == index) && item.enabled;
                         background: !row.lit ? Colors.transparent
                             : item.danger ? Theme.danger-soft
-                            : Theme.field;
+                            : Theme.accent-soft;
 
                         property <brush> ink: !item.enabled ? Theme.fg-dim
                             : item.danger ? Theme.danger

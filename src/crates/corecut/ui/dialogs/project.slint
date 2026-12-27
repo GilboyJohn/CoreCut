@@ -59,7 +59,7 @@ export component ProjectDialog inherits StudioDialog {
     surface-width: 508px;
     // Title bar + two edges + divider + action strip. Cap at the window's
     // safe area, scrolling the form if extra custom fields no longer fit.
-    surface-height: 40px + 2px + form.preferred-height + 1px + 58px;
+    surface-height: Theme.dialog-header-h + 2px + form.preferred-height + 1px + 58px;
 
     PaneScroll {
         vertical-stretch: 1;

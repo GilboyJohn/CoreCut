@@ -646,8 +646,8 @@ component BarAction inherits Pressable {
 // A single full-width action opens the existing project composer.
 component CreateBanner inherits Pressable {
     label: I18n.t("start.createProject");
-    radius: 10px;
-    background: @linear-gradient(96deg, Theme.accent-hover 0%, Theme.accent 86%);
+    radius: Theme.r-xl;
+    background: @linear-gradient(112deg, Theme.accent-hover 0%, Theme.accent 76%);
     opacity: root.enabled ? 1 : 0.45;
     clip: true;
 
@@ -664,9 +664,9 @@ component CreateBanner inherits Pressable {
         VerticalLayout {
             alignment: center;
             Rectangle {
-                width: root.height < 85px ? 24px : 32px;
+                width: root.height < 85px ? 24px : 34px;
                 height: self.width;
-                border-radius: self.width / 2;
+                border-radius: Theme.r-lg;
                 background: Theme.on-accent;
                 Icon {
                     x: (parent.width - self.width) / 2;
@@ -807,8 +807,10 @@ component PosterCard inherits Pressable {
         // The frame is always this shape, poster or not, so a poster that
         // arrives late moves nothing on the page.
         height: self.width * 9 / 16;
-        border-radius: 7px;
+        border-radius: Theme.r-lg;
         background: Theme.launch-well;
+        border-width: 1px;
+        border-color: root.lit ? Theme.accent : Theme.line;
         clip: true;
 
         if root.project.poster.width > 0 && !root.project.missing: Image {
@@ -2090,7 +2092,7 @@ export component StartScreen inherits Rectangle {
 
                 if !root.local: CreateBanner {
                     height: root.narrow || root.height < 520px ? 76px
-                        : root.expanded && !root.dense ? 144px : 104px;
+                        : root.expanded && !root.dense ? Math.min(180px, root.height * 0.2) : 104px;
                     enabled: !root.busy;
                     clicked => { root.compose(); }
                 }

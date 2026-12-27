@@ -60,7 +60,66 @@ fn render_migration_views() {
         )
         .unwrap();
     };
+    #[cfg(windows)]
+    crate::splash::artwork()
+        .unwrap()
+        .save(dest.join("splash.png"))
+        .unwrap();
+    let labels = |values: &[&str]| -> ModelRc<slint::SharedString> {
+        ModelRc::new(VecModel::from(
+            values
+                .iter()
+                .map(|v| slint::SharedString::from(*v))
+                .collect::<Vec<_>>(),
+        ))
+    };
     capture("home", 1440, 900);
+    // Simulate an offer without contacting GitHub or starting the installer.
+    app.set_update_version("0.2.18".into());
+    capture("update", 1120, 720);
+    app.set_update_version("".into());
+    let mut settings = SettingsData {
+        open: true,
+        tab: 8,
+        pref_project_path: "D:/Films".into(),
+        pref_export_path: "D:/Renders".into(),
+        pref_preview_bytes: "0 B".into(),
+        pref_project_aspects: labels(&["16:9", "9:16"]),
+        pref_project_sizes: labels(&["1920 × 1080", "1280 × 720"]),
+        pref_project_rates: labels(&["30 fps", "24 fps"]),
+        pref_speakers: labels(&["System default"]),
+        pref_decode: true,
+        pref_encode: true,
+        pref_snap: true,
+        pref_updates: true,
+        pref_hover: true,
+        pref_scrub_audio: true,
+        pref_trim: true,
+        pref_meters: true,
+        pref_cache_age: 1,
+        pref_save_delay: 1,
+        pref_quality: 1,
+        ..Default::default()
+    };
+    for (tab, view) in [
+        (8, "settings"),
+        (9, "edit"),
+        (10, "performance"),
+        (0, "general"),
+        (7, "shortcuts"),
+    ] {
+        settings.tab = tab;
+        app.set_settings(settings.clone());
+        capture(view, 1120, 760);
+    }
+    app.global::<Theme>().set_dark(false);
+    settings.tab = 8;
+    settings.pref_project_path =
+        "D:/Films/2026/December/Harbor/Camera A/Selects/Takes/Assembly".into();
+    app.set_settings(settings);
+    capture("settings-light", 940, 625);
+    app.set_settings(Default::default());
+    app.global::<Theme>().set_dark(true);
     capture("home-compact", 940, 650);
     // Follow the real navigation control so the documentation exercises
     // the same grid-to-list transition as a click on the Library tab.
@@ -121,5 +180,42 @@ fn render_migration_views() {
     capture("editor-compact", 1024, 720);
     click(616., 55.);
     capture("quality", 1024, 720);
+    click(790., 328.);
+    let mut job = ExportData {
+        open: true,
+        name: "Harbor".into(),
+        path: "D:/Renders/Harbor.mp4".into(),
+        duration: "00:00:04:00".into(),
+        format: "1920 × 1080 · 30 fps".into(),
+        encoding: "H.264".into(),
+        target: 10.,
+        size_chosen: "5 MB".into(),
+        resolutions: labels(&["1920 × 1080"]),
+        resolution_details: labels(&["Timeline"]),
+        rates: labels(&["30 fps"]),
+        rate_details: labels(&["Timeline"]),
+        h264_encodable: true,
+        rate_controlled: true,
+        stage: "Rendering video".into(),
+        progress: 0.42,
+        eta: "00:00:03".into(),
+        done_size: "5 MB".into(),
+        done_mbps: "10 Mbps".into(),
+        message: "Choose a writable folder and try again.".into(),
+        ..Default::default()
+    };
+    for (phase, view) in [
+        (ExportPhase::Idle, "export"),
+        (ExportPhase::Running, "progress"),
+        (ExportPhase::Done, "finished"),
+        (ExportPhase::Failed, "retry"),
+    ] {
+        job.phase = phase;
+        app.set_export(job.clone());
+        capture(view, 1024, 720);
+    }
+    app.set_export(Default::default());
+    app.global::<Theme>().set_dark(false);
+    capture("editor-light", 1024, 720);
     app.hide().unwrap();
 }

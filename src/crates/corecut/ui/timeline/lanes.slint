@@ -1572,8 +1572,10 @@ export component Lanes inherits Rectangle {
             y: root.row-y(self.main-row) + 4px;
             width: Math.max(0px, parent.width - 8px);
             height: Math.max(0px, root.tracks[self.main-row].height - 8px);
-            border-radius: 4px;
-            background: Theme.field.with-alpha(0.65);
+            border-radius: Theme.r;
+            background: Theme.raised;
+            border-width: 1px;
+            border-color: Theme.line;
             HorizontalLayout {
                 spacing: 8px;
                 padding-left: 20px;
@@ -1584,7 +1586,7 @@ export component Lanes inherits Rectangle {
                     Icon {
                         glyph: Glyph.film;
                         size: 16px;
-                        tint: Theme.fg-muted;
+                        tint: Theme.accent;
                     }
                 }
                 Text {

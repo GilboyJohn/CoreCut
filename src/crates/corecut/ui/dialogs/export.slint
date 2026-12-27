@@ -437,9 +437,9 @@ component OutputSection inherits VerticalLayout {
 // with its status. None of the actions below launches a second job.
 component RenderStatus inherits VerticalLayout {
     in property <ExportData> data;
-    spacing: 14px;
+    spacing: 12px;
 
-    Rectangle { height: 1px; background: Theme.line; }
+    Rectangle { height: 2px; background: root.data.phase == ExportPhase.done ? Theme.green : Theme.line; }
     Text {
         text: root.data.name;
         color: Theme.fg;
@@ -462,7 +462,7 @@ component RenderStatus inherits VerticalLayout {
                 text: "\{Math.round(root.data.progress * 100)}%";
                 color: Theme.accent;
                 font-family: Theme.font-technical;
-                font-size: Theme.fs;
+                font-size: Theme.fs-xl;
             }
         }
         Progress { value: root.data.progress; live: true; }
@@ -519,7 +519,7 @@ export component ExportDialog inherits StudioDialog {
     dismissable: !root.running;
     title: root.done ? I18n.t("export.exportFinished") : I18n.t("common.export");
     surface-width: 944px;
-    surface-height: 608px;
+    surface-height: Math.min(684px, Math.max(608px, root.height - 96px));
 
     Rectangle { height: 1px; background: Theme.line; }
     HorizontalLayout {
@@ -527,9 +527,9 @@ export component ExportDialog inherits StudioDialog {
 
         if !root.narrow: Rectangle {
             width: parent.width * 0.46;
-            background: Theme.page;
+            background: Theme.well;
             VerticalLayout {
-                padding: 18px;
+                padding: 16px;
                 PreviewSection {
                     data: root.data;
                     frame: root.preview-frame;
@@ -548,14 +548,14 @@ export component ExportDialog inherits StudioDialog {
                 : root.data.phase == ExportPhase.failed ? 3 : 4;
 
             VerticalLayout {
-                padding: 20px;
-                padding-top: 16px;
-                spacing: 16px;
+                padding: 16px;
+                spacing: 14px;
 
                 // Put long encoder diagnostics in the scrollable region,
                 // with a way to copy them, leaving Cancel and Retry reachable.
                 if root.data.phase == ExportPhase.failed: HorizontalLayout {
                     spacing: 8px;
+                    Rectangle { width: 3px; background: Theme.danger; border-radius: 1px; }
                     Text {
                         horizontal-stretch: 1;
                         text: root.data.message;
@@ -602,7 +602,7 @@ export component ExportDialog inherits StudioDialog {
 
     Rectangle { height: 1px; background: Theme.line; }
     VerticalLayout {
-        padding: 15px;
+        padding: 14px;
         spacing: 10px;
         if root.narrow: Text {
             text: root.summary;
@@ -622,24 +622,29 @@ export component ExportDialog inherits StudioDialog {
                 overflow: elide;
             }
             if root.running: StudioAction {
+                large: true;
                 label: I18n.t("export.cancelExport");
                 clicked => { root.cancel(); }
             }
             if root.done: StudioAction {
+                large: true;
                 label: I18n.t("export.exportAgain");
                 clicked => { root.again(); }
             }
             if root.done: StudioAction {
+                large: true;
                 primary: true;
                 label: I18n.t("export.showInFolder");
                 clicked => { root.reveal(); }
             }
             if root.editable: StudioAction {
+                large: true;
                 preferred-width: 88px;
                 label: I18n.t("common.cancel");
                 clicked => { root.closed(); }
             }
             if root.editable: StudioAction {
+                large: true;
                 preferred-width: 88px;
                 primary: true;
                 label: root.data.empty ? I18n.t("export.nothingToExport") : I18n.t("common.export");

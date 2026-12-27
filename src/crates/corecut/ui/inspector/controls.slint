@@ -232,7 +232,7 @@ export component Rail inherits Rectangle {
         // Grows under the pointer: the chip is small enough that the target
         // wants confirming, and the growth is the confirmation.
         height: touch.pressed ? 22px : (root.live ? 20px : 18px);
-        border-radius: Theme.r-xs;
+        border-radius: Theme.r;
         border-width: 1px;
         border-color: Theme.grip-edge;
         background: touch.pressed ? Theme.grip-active : Theme.grip;

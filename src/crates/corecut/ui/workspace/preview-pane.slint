@@ -993,7 +993,7 @@ export component PreviewPane inherits Rectangle {
         border-radius: root.full ? 0px : Theme.r-lg;
 
         if !root.full: PaneHeader {
-            title: I18n.t("previewPane.player") + (root.timeline-name == "" ? "" : "-" + root.timeline-name);
+            title: I18n.t("previewPane.player") + (root.timeline-name == "" ? "" : " · " + root.timeline-name);
 
             if root.width < 594px && root.width >= 238px: VerticalLayout {
                 alignment: center;
@@ -1184,7 +1184,7 @@ export component PreviewPane inherits Rectangle {
                 y: (parent.height - self.height) / 2 + viewport.shown-y;
                 width: viewport.stage-w;
                 height: viewport.stage-h;
-                background: root.has-picture || root.duration > 0 || root.full ? Theme.stage : Theme.panel;
+                background: root.has-picture || root.duration > 0 || root.full ? Theme.stage : Theme.well;
                 // A 1px ring lifts the stage off the well. Slint has no
                 // box-shadow, so the ring does the work alone — which is why
                 // it is `line-strong` and not the hairline every other edge
@@ -1195,7 +1195,7 @@ export component PreviewPane inherits Rectangle {
 
                 // Where a decoded frame will be drawn. Until then the stage
                 // reports what is actually under the playhead.
-                if !root.has-picture && root.duration > 0: VerticalLayout {
+                if !root.has-picture && parent.width >= 160px && parent.height >= 72px: VerticalLayout {
                     alignment: center;
                     spacing: 10px;
 
@@ -1204,13 +1204,14 @@ export component PreviewPane inherits Rectangle {
                         Icon {
                             glyph: Glyph.film;
                             size: 22px;
-                            tint: Theme.fg-dim;
+                            tint: root.duration > 0 || root.full ? Theme.on-stage-dim : Theme.fg-dim;
                         }
                     }
 
                     Text {
                         text: I18n.t("previewPane.nothingUnderThePlayhead");
-                        color: Theme.fg-dim;
+                        color: root.duration > 0 || root.full ? Theme.on-scrim : Theme.fg-muted;
+                        overflow: elide;
                         font-size: Theme.fs;
                         horizontal-alignment: center;
                     }

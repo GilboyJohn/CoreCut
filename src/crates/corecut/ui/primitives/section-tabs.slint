@@ -72,7 +72,7 @@ export component SectionTabs inherits Rectangle {
             width: parent.width - 6px;
             height: parent.height - 10px;
             border-radius: Theme.r-sm;
-            background: segment.has-hover && !tab.on ? Theme.field-hover : transparent;
+            background: tab.on ? Theme.accent-soft : segment.has-hover ? Theme.field-hover : transparent;
 
             animate background { duration: 120ms; }
         }

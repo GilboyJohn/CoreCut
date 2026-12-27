@@ -237,7 +237,7 @@ export component SharingDialog inherits FocusScope {
         inset-left: root.inset-left;
         inset-right: root.inset-right;
         surface-width: 510px;
-        surface-height: 40px + 2px + form.preferred-height + 1px + 58px;
+        surface-height: Theme.dialog-header-h + 2px + form.preferred-height + 1px + 58px;
         close-on-backdrop: true;
         closed => { Sharing.dismiss(); }
 

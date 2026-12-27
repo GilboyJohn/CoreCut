@@ -135,7 +135,7 @@ export component Modal inherits Rectangle {
 
         body := VerticalLayout {
             Rectangle {
-                height: 42px;
+                height: Theme.header-h;
 
                 // What drags a floating card, under the title and the ×.
                 if root.floating: TouchArea {
@@ -410,8 +410,8 @@ export component Button inherits Rectangle {
     property <color> danger-wash: Theme.danger-wash;
     property <color> danger-edge: Theme.danger-edge;
 
-    min-height: root.large ? 34px : 28px;
-    max-height: root.large ? 34px : 28px;
+    min-height: root.large ? Theme.action-h : Theme.h;
+    max-height: root.large ? Theme.action-h : Theme.h;
     horizontal-stretch: root.block ? 1 : 0;
     // From the label's *preferred* width, never its actual one: the layout
     // below sizes the label from this button's width, so reading back the
@@ -621,7 +621,7 @@ export component Progress inherits Rectangle {
         return u <= 1 ? 0.9 * Math.max(u, 0) : 0.9 + 0.1 * (u - 1) / u;
     }
 
-    height: 8px;
+    height: 6px;
     border-radius: self.height / 2;
     background: Theme.well;
     border-width: 1px;

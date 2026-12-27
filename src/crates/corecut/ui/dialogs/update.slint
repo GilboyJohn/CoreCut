@@ -1,0 +1,86 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { I18n } from "../i18n.slint";
+import { Theme } from "../theme/theme.slint";
+import { Glyph } from "../icons.slint";
+import { StudioDialog, StudioAction } from "studio-dialog.slint";
+
+// The browser opens only on a deliberate choice. A stray Return when this
+// sheet first appears takes Later, keeping the current project in view.
+export component UpdateDialog inherits FocusScope {
+    in property <string> current-version;
+    in property <string> new-version;
+    in property <length> inset-top;
+    in property <length> inset-bottom;
+    in property <length> inset-left;
+    in property <length> inset-right;
+    callback update();
+    callback later();
+
+    enabled: root.visible;
+    focus-on-tab-navigation: false;
+    public function focus-later() { later-button.focus(); }
+
+    key-pressed(event) => {
+        if (event.text == Key.Escape || event.text == Key.Back) {
+            root.later();
+            return accept;
+        }
+        if (event.text == Key.Backtab || (event.text == Key.Tab && event.modifiers.shift)) {
+            if (sheet.close-focused || root.has-focus) {
+                update-button.focus();
+                return accept;
+            }
+        } else if (event.text == Key.Tab && update-button.has-focus) {
+            sheet.focus();
+            return accept;
+        }
+        return reject;
+    }
+
+    sheet := StudioDialog {
+        open: root.visible;
+        title: I18n.t1("settings.updateTitle", root.new-version);
+        inset-top: root.inset-top;
+        inset-bottom: root.inset-bottom;
+        inset-left: root.inset-left;
+        inset-right: root.inset-right;
+        surface-width: 440px;
+        surface-height: 42px + message.preferred-height + 64px;
+        close-on-backdrop: true;
+        closed => { root.later(); }
+
+        message := VerticalLayout {
+            padding-left: 18px;
+            padding-right: 18px;
+            padding-top: 6px;
+            padding-bottom: 4px;
+            Text {
+                text: I18n.t1("settings.updateHint", root.current-version);
+                color: Theme.fg;
+                font-size: Theme.fs-prose;
+                wrap: word-wrap;
+                accessible-role: text;
+                accessible-label: self.text;
+            }
+        }
+        HorizontalLayout {
+            height: 64px;
+            padding: 15px;
+            spacing: 10px;
+            alignment: end;
+            later-button := StudioAction {
+                label: I18n.t("settings.restartLater");
+                large: true;
+                clicked => { root.later(); }
+            }
+            update-button := StudioAction {
+                primary: true;
+                large: true;
+                glyph: Glyph.arrow-up-right;
+                label: I18n.t("settings.updateNow");
+                clicked => { root.update(); }
+            }
+        }
+    }
+}
