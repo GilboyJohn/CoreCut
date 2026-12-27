@@ -25,7 +25,7 @@ Install before importing important footage. Browsers, installed web apps and the
 
 The hosted app caches the editor after a successful online load. Updates download in the background and activate after all windows of the old version close. Reopen online to pick up a release. A downloaded web ZIP updates only when you replace the served files. For the offline Android package, install a newer APK signed with the same certificate over the current copy.
 
-**Android preview caveat.** A low-memory Android 15 emulator with 16 KB pages intermittently closed the editor inside System WebView, including while idle. A repeat run saved a playable 480 × 854 WebM, with fewer frames and a shorter duration than the four-second project. Check the exported video before relying on it. On affected devices try the browser edition instead.
+**Android preview caveat.** A low-memory Android 15 emulator with 16 KB pages intermittently closed the editor inside System WebView, including while idle. On slower hardware real-time recording may drop frames. Touch corrects the duration of supported silent WebM slideshows when the encoder falls behind. This keeps the recorded frames and cannot recover missing frames. Check the exported video before relying on it. On affected devices try the browser edition instead.
 
 ## Try a four-second edit
 
@@ -68,7 +68,7 @@ Open [the local editor](http://127.0.0.1:49627/) in a current browser. Use HTTPS
 
 ### Tests and Android builds
 
-Run `node --test mobile/tests/model.test.mjs` on Node 24. The [browser test](tests/browser.cjs) uses Playwright Core with `CHROME` set to your Chrome executable. Start the local editor above. Pass an empty private test directory containing a two-second H.264/AAC `clip.mp4` and a three-second `tone.wav` to `node mobile/tests/browser.cjs <directory>`. The test writes screenshots and a render there. Use synthetic media. Run `python mobile/version.py` after changing the web app to update the offline revision.
+Run `node --test mobile/tests/model.test.mjs mobile/tests/webm.test.mjs` on Node 24. The [browser test](tests/browser.cjs) uses Playwright Core with `CHROME` set to your Chrome executable. Start the local editor above. Pass an empty private test directory containing a two-second H.264/AAC `clip.mp4` and a three-second `tone.wav` to `node mobile/tests/browser.cjs <directory>`. The test writes screenshots and a render there. Use synthetic media. Run `python mobile/version.py` after changing the web app to update the offline revision.
 
 Build an unsigned Android package from a JDK 21 and an Android SDK with platform `android-37.0` and build tools `36.0.0`. The script verifies every asset in the package. Keep output files and signing materials outside this checkout.
 
