@@ -86,18 +86,33 @@ export component ContextMenu inherits Rectangle {
             && root.items[i].enabled
     }
     pure function wrap(i: int) -> int {
-        Math.mod(i + root.items.length, root.items.length)
+        root.items.length == 0 ? -1 : Math.mod(Math.mod(i, root.items.length) + root.items.length, root.items.length)
     }
     /// The next row the keyboard can land on from `from`, going `by`,
-    /// round the end. The expression language has no loop, so it looks a
-    /// fixed way ahead: past a separator and a heading is the most any of
-    /// these menus puts between two actions.
-    pure function next(from: int, by: int) -> int {
+    /// round the end. More can start with a long run of hidden actions.
+    /// Slint has no loop, so check in blocks covering all 33 tray rows.
+    pure function scan-four(from: int, by: int) -> int {
         usable(wrap(from + by)) ? wrap(from + by)
             : usable(wrap(from + 2 * by)) ? wrap(from + 2 * by)
             : usable(wrap(from + 3 * by)) ? wrap(from + 3 * by)
             : usable(wrap(from + 4 * by)) ? wrap(from + 4 * by)
-            : from
+            : -1
+    }
+    pure function scan-sixteen(from: int, by: int) -> int {
+        let a = scan-four(from, by);
+        if a >= 0 { return a; }
+        let b = scan-four(from + 4 * by, by);
+        if b >= 0 { return b; }
+        let c = scan-four(from + 8 * by, by);
+        if c >= 0 { return c; }
+        return scan-four(from + 12 * by, by);
+    }
+    pure function next(from: int, by: int) -> int {
+        let i = scan-sixteen(from, by);
+        if i >= 0 || root.items.length <= 16 { return i; }
+        let j = scan-sixteen(from + 16 * by, by);
+        if j >= 0 || root.items.length <= 32 { return j; }
+        return scan-sixteen(from + 32 * by, by);
     }
     /// Reports row `i` and closes, the way a press on it does.
     function choose(i: int) {

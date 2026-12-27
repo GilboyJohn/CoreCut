@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Jareer Abdullah
 
+import { Editor } from "../editor.slint";
 import { I18n } from "../i18n.slint";
 import { Theme } from "../theme/theme.slint";
 import { Fmt } from "../util.slint";
@@ -983,7 +984,9 @@ export component PreviewPane inherits Rectangle {
     // bound. Same shape as the inspector panels.
     property <float> shown-frames;
     function seed() { root.shown-frames = root.frames; }
-    init => { root.seed(); }
+    property <int> shown-quality;
+    init => { root.seed(); root.shown-quality = root.quality-index; }
+    changed quality-index => { root.shown-quality = root.quality-index; }
     changed frames => { root.seed(); }
 
     Pane {
@@ -992,6 +995,31 @@ export component PreviewPane inherits Rectangle {
         if !root.full: PaneHeader {
             title: I18n.t("previewPane.player") + (root.timeline-name == "" ? "" : "-" + root.timeline-name);
 
+            if root.width < 594px && root.width >= 238px: VerticalLayout {
+                alignment: center;
+                Select {
+                    width: 68px;
+                    options: ["100%", "50%", "25%"];
+                    details: [I18n.t("common.full"), I18n.t("previewPane.half"), I18n.t("previewPane.quarter")];
+                    current <=> root.shown-quality;
+                    accessible-role: button;
+                    accessible-label: I18n.t("previewPane.playbackQuality");
+                    changed(index) => { root.quality-changed(index); }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                IconButton {
+                    glyph: Glyph.arrow-up-right;
+                    label: I18n.t("previewPane.secondScreen");
+                    checked: Editor.secondary-active;
+                    accessible-role: checkbox;
+                    accessible-label: self.label;
+                    accessible-checked: Editor.secondary-active;
+                    accessible-action-default => { Editor.toggle-secondary(); }
+                    clicked => { Editor.toggle-secondary(); }
+                }
+            }
             VerticalLayout {
                 alignment: center;
                 PaneSwitcher {
@@ -1386,8 +1414,8 @@ export component PreviewPane inherits Rectangle {
                 padding-right: 10px;
                 spacing: 12px;
 
-                // Leading: where the playhead is, and how far it has to go.
-                HorizontalLayout {
+                // Keep the crop controls usable in a narrow monitor.
+                if !root.cropping || root.width >= 440px: HorizontalLayout {
                     horizontal-stretch: 1;
                     spacing: 8px;
                     alignment: start;
@@ -1435,7 +1463,7 @@ export component PreviewPane inherits Rectangle {
                         enabled: !root.at-start;
                         clicked => { root.seek(0); }
                     }
-                    if root.width >= 370px: IconButton {
+                    if root.width >= (root.cropping ? 480px : 370px): IconButton {
                         glyph: Glyph.step-back;
                         label: I18n.t("previewPane.previousFrame");
                         enabled: !root.at-start;
@@ -1452,7 +1480,7 @@ export component PreviewPane inherits Rectangle {
                         clicked => { root.play-toggled(); }
                     }
 
-                    if root.width >= 370px: IconButton {
+                    if root.width >= (root.cropping ? 480px : 370px): IconButton {
                         glyph: Glyph.step-forward;
                         label: I18n.t("previewPane.nextFrame");
                         enabled: !root.at-end;
@@ -1472,7 +1500,7 @@ export component PreviewPane inherits Rectangle {
                     spacing: 6px;
                     alignment: end;
 
-                    if root.width >= 510px: VerticalLayout {
+                    if root.width >= 510px && !root.cropping: VerticalLayout {
                         alignment: center;
                         RatioPicker {
                             widths: root.ratios-w;
@@ -1493,9 +1521,11 @@ export component PreviewPane inherits Rectangle {
                         Select {
                             snug: true;
                             width: self.natural-width;
-                            current: root.quality-index;
+                            current <=> root.shown-quality;
                             options: [I18n.t("common.full"), I18n.t("previewPane.half"), I18n.t("previewPane.quarter")];
-                            details: ["1:1", "1:2", "1:4"];
+                            accessible-role: button;
+                            accessible-label: I18n.t("previewPane.playbackQuality");
+                            details: ["100%", "50%", "25%"];
                             changed(index) => { root.quality-changed(index); }
                         }
                     }
@@ -1503,7 +1533,7 @@ export component PreviewPane inherits Rectangle {
                     // The one control the view needs: the way back. The
                     // zoom itself is the wheel's, and a readout of it was
                     // width spent on a number nobody steers by.
-                    VerticalLayout {
+                    if !root.cropping || root.width >= 340px: VerticalLayout {
                         alignment: center;
                         IconButton {
                             glyph: Glyph.fit;

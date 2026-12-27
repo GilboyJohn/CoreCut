@@ -715,7 +715,10 @@ impl Studio {
         // Onto the timeline: the monitor and the speakers go back to it.
         self.close_source();
         let start = crate::doc_view::tick(start);
-        let lane = track_id.as_deref().and_then(crate::doc_view::parse);
+        let lane = track_id
+            .as_deref()
+            .and_then(crate::doc_view::parse)
+            .filter(|lane| crate::doc_view::accepts_media_drop(self.doc(), *lane, true));
         let created = match lane {
             Some(lane) => self.apply_making(Command::AddClip {
                 media,

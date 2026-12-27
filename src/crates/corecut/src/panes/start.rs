@@ -49,6 +49,9 @@ pub enum StartMsg {
     OpenChosen(PathBuf),
     /// Make a project of a CapCut draft, picked from CapCut's drafts.
     ImportCapcut,
+    AutoImport,
+    IndexFolder,
+    Removed(bool),
     /// The folder Import was answered with.
     CapcutChosen(PathBuf),
     OpenRecent(String),
@@ -152,6 +155,7 @@ pub struct StartPane {
     pub error: String,
     /// The projects' search, as typed; empty shows them all.
     pub query: String,
+    pub removed: Option<Vec<projects::Recent>>,
     /// [`SORT_RECENT`] or [`SORT_NAME`].
     pub sort: i32,
     /// Media dropped on the launch screen, waiting for the project the
@@ -178,6 +182,7 @@ impl Default for StartPane {
             custom_rate: (30, 1),
             canvas: [0, 0, 0, 255],
             busy: false,
+            removed: None,
             error: String::new(),
             query: String::new(),
             sort: SORT_RECENT,
@@ -363,6 +368,58 @@ impl StartPane {
             StartMsg::CapcutChosen(folder) => {
                 Self::import_capcut(&folder, &self.location, studio);
             }
+            StartMsg::Removed(show) => {
+                self.removed = show.then(|| projects::removed(&studio.host.dirs.config));
+                self.query.clear();
+            }
+            StartMsg::IndexFolder => {
+                let title = t("start.addFolder");
+                let current = self.location.clone();
+                crate::host::after_dialog(
+                    move || platform::pick_folder(&title, &current),
+                    |studio, _, _, folder| {
+                        let config = studio.host.dirs.config.clone();
+                        studio.start.busy = true;
+                        crate::host::spawn_long(
+                            move || projects::add_folder(&config, &folder),
+                            |studio, _, _, result| {
+                                studio.start.busy = false;
+                                studio.recents = projects::recents(&studio.host.dirs.config);
+                                match result {
+                                    Ok((added, skipped)) => studio
+                                        .notify(&tf("start.indexed", &[&added, &skipped]), false),
+                                    Err(error) => studio.notify(&error, true),
+                                }
+                            },
+                        );
+                    },
+                );
+            }
+            StartMsg::AutoImport => {
+                if self.busy {
+                    return;
+                }
+                self.busy = true;
+                let location = self.location.clone();
+                crate::host::spawn_long(
+                    move || {
+                        use corecut_host::capcut;
+                        capcut::drafts_folder()
+                            .and_then(|root| capcut::latest_draft(&root))
+                            .map(|folder| capcut::import(&folder, &location))
+                    },
+                    |studio, _, _, result| {
+                        studio.start.busy = false;
+                        if !studio.on_start {
+                            return;
+                        }
+                        match result {
+                            Some(imported) => Self::finish_import(imported, studio),
+                            None => studio.handle(crate::panes::Msg::Start(StartMsg::ImportCapcut)),
+                        }
+                    },
+                );
+            }
             StartMsg::ImportCapcut => {
                 let title = t("start.importCapcut");
                 let drafts = corecut_host::capcut::drafts_folder()
@@ -391,8 +448,14 @@ impl StartPane {
                 }
             }
             StartMsg::ForgetRecent(path) => {
-                if let Err(error) = projects::forget(&studio.host.dirs.config, &path) {
+                let config = &studio.host.dirs.config;
+                if let Err(error) = projects::move_reference(config, &path, self.removed.is_some())
+                {
                     studio.notify(&error, true);
+                    return;
+                }
+                if self.removed.is_some() {
+                    self.removed = Some(projects::removed(config));
                 }
                 studio.recents = projects::recents(&studio.host.dirs.config);
             }
@@ -612,7 +675,10 @@ impl StartPane {
     /// Makes a project of the CapCut draft in `folder` and opens it, saying
     /// how much of it came across: what did not is named in the log.
     fn import_capcut(folder: &Path, location: &str, studio: &mut Studio) {
-        let imported = corecut_host::capcut::import(folder, location);
+        Self::finish_import(corecut_host::capcut::import(folder, location), studio);
+    }
+
+    fn finish_import(imported: Result<corecut_host::capcut::Import, String>, studio: &mut Studio) {
         match imported {
             Ok(import) => {
                 let left = import.notes.len();
@@ -628,10 +694,7 @@ impl StartPane {
                 studio.notify(&said, false);
             }
             Err(error) => {
-                log::error!(
-                    "project: making a project of the draft {} failed: {error}; nothing was made",
-                    folder.display()
-                );
+                log::error!("project: import failed: {error}");
                 studio.notify(&tf("start.capcutImportFailed", &[&error]), true);
             }
         }

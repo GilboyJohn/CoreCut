@@ -124,6 +124,34 @@ pub fn lanes(doc: &Model) -> Vec<LaneId> {
     showing(doc).map_or_else(Vec::new, |sequence| lanes_of(doc, sequence))
 }
 
+/// A drag onto an incompatible row should create or reuse an appropriate
+/// lane. Never shuffle an existing project's deliberate lane order.
+pub fn accepts_media_drop(doc: &Model, target: LaneId, audio: bool) -> bool {
+    let mut found = false;
+    for lane in lanes(doc) {
+        found |= lane == target;
+        if (audio && (!found || lane == target)) || (!audio && found) {
+            if audio
+                && doc
+                    .lanes
+                    .get(lane)
+                    .is_some_and(|row| row.captions.is_some())
+            {
+                return false;
+            }
+            if on_lane(doc, lane)
+                .any(|(_, item)| matches!(kind(doc, item), Kind::Audio | Kind::SoundLayer) != audio)
+            {
+                return false;
+            }
+        }
+        if audio && found {
+            break;
+        }
+    }
+    found
+}
+
 /// A lane by id.
 pub fn lane(doc: &Model, id: LaneId) -> Option<&Lane> {
     doc.lanes.get(id).map(|lane| &**lane)

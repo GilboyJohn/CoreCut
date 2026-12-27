@@ -4,6 +4,7 @@
 import { Theme } from "../theme/theme.slint";
 import { Glyph, Icon } from "../icons.slint";
 import { Focus } from "../util.slint";
+import { Panes } from "../workspace/pane-switcher.slint";
 import { FocusRing } from "focus-ring.slint";
 import { Tip } from "tooltip.slint";
 import { ThinScrollbar } from "scrollbar.slint";
@@ -11,8 +12,7 @@ import { Avatar, AvatarData } from "avatar.slint";
 
 // Custom listbox dropdown rather than a native combo box, so options can carry
 // icons and match the panel styling. Arrows, Home/End, Enter and Escape all
-// work; the list flips above the trigger when there is no room below, which
-// Slint's PopupWindow does on its own.
+// work. Keep the list clear of the trigger when opening near a window edge.
 export component Select inherits Rectangle {
     in property <[string]> options;
     /// Optional second column, set against the trailing edge of each row —
@@ -313,7 +313,11 @@ export component Select inherits Rectangle {
         // icon-sized trigger at a row's end grows back into the row, not
         // off the pane.
         x: root.width - root.list-w;
-        y: root.height + 4px;
+        // Slint otherwise clamps a low popup over the trigger, where the
+        // stationary pointer can change the active row before Enter.
+        y: Panes.room-below(root.absolute-position.y + root.height + 4px) < root.list-h
+            && root.absolute-position.y >= root.list-h + 4px
+            ? -root.list-h - 4px : root.height + 4px;
         width: root.list-w;
         height: root.list-h;
         close-policy: close-on-click-outside;

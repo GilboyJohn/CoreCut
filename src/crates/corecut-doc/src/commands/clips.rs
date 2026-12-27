@@ -90,16 +90,49 @@ impl Ed<'_> {
         self.insert_item(item)
     }
 
+    /// Automatic placement keeps sound below picture. Explicit lane commands
+    /// retain the user's choice, including mixed lanes in existing projects.
+    fn media_lane(
+        &mut self,
+        audio: bool,
+        start: Tick,
+        len: TickLen,
+    ) -> Result<LaneId, CommandError> {
+        let sequence = self.showing()?;
+        let mut empty = None;
+        let mut picture_seen = false;
+        for lane in lanes(self.d, sequence) {
+            let (sound, picture) = super::place::lane_media(self.d, lane);
+            if !audio && sound && !picture && !picture_seen {
+                empty = None;
+            }
+            picture_seen |= picture;
+            if audio && picture_seen {
+                break;
+            }
+            if !sound && !picture {
+                empty.get_or_insert(lane);
+            } else if sound == audio && picture != audio && is_free(self.d, lane, start, len, &[]) {
+                return Ok(lane);
+            }
+        }
+        if let Some(lane) = empty {
+            return Ok(lane);
+        }
+        let stack = if audio { Stack::Bottom } else { Stack::Top };
+        self.new_lane(sequence, stack)
+    }
+
     /// `addClipAtFirstFree`.
     pub(crate) fn add_clip_first_free(
         &mut self,
         media: MediaId,
         start: Tick,
     ) -> Result<ItemId, CommandError> {
-        let sequence = self.showing()?;
         let start = floor_zero(start);
-        let len = placement_length(&*self.media(media)?, STILL_LEN);
-        let lane = self.first_free(sequence, start, len)?;
+        let file = self.media(media)?;
+        let len = placement_length(&file, STILL_LEN);
+        let lane = self.media_lane(file.kind == MediaKind::Audio, start, len)?;
         let item = self.cut(media, lane, start, STILL_LEN)?;
         self.insert_item(item)
     }
@@ -125,19 +158,31 @@ impl Ed<'_> {
                 }
             }
             None => {
-                let sequence = self.showing()?;
-                let mut total = TickDur::ZERO;
-                for file in media {
-                    total = total + placement_length(&*self.media(*file)?, still_len).dur();
-                }
-                let Some(total) = total.to_len() else {
-                    return Ok(());
-                };
-                let lane = self.first_free(sequence, at, total)?;
-                for file in media {
-                    let item = self.cut(*file, lane, at, still_len)?;
-                    at += item.len;
-                    made.push(self.insert_item(item)?);
+                // Preserve the timing of mixed selections. Each consecutive
+                // run of the same kind stays together on one lane.
+                let mut remaining = media;
+                while let Some(first) = remaining.first() {
+                    let audio = self.media(*first)?.kind == MediaKind::Audio;
+                    let mut total = TickDur::ZERO;
+                    let mut n = 0;
+                    for file in remaining {
+                        let file = self.media(*file)?;
+                        if (file.kind == MediaKind::Audio) != audio {
+                            break;
+                        }
+                        total = total + placement_length(&file, still_len).dur();
+                        n += 1;
+                    }
+                    let Some(total) = total.to_len() else {
+                        return Ok(());
+                    };
+                    let lane = self.media_lane(audio, at, total)?;
+                    for file in &remaining[..n] {
+                        let item = self.cut(*file, lane, at, still_len)?;
+                        at += item.len;
+                        made.push(self.insert_item(item)?);
+                    }
+                    remaining = &remaining[n..];
                 }
             }
         }

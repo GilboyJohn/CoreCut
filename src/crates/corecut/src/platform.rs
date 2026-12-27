@@ -198,6 +198,7 @@ fn reapply_ui_scale(delay: std::time::Duration) {
 /// comes: the person is back, and what the project uses is looked for
 /// again (see `focus_event`).
 struct DropHandler {
+    main_window: Option<WindowId>,
     pending: Vec<PathBuf>,
     on_dropped: Box<dyn Fn(Vec<PathBuf>)>,
     /// Paths a Wayland drop delivered, from the listener's thread.
@@ -274,6 +275,7 @@ impl DropHandler {
         on_exiting: impl Fn() + 'static,
     ) -> Self {
         Self {
+            main_window: None,
             pending: Vec::new(),
             on_dropped: Box::new(on_dropped),
             arrived: Default::default(),
@@ -399,6 +401,10 @@ impl CustomApplicationHandler for DropHandler {
         slint_window: Option<&slint::Window>,
         event: &WindowEvent,
     ) -> EventResult {
+        // The separate player uses native chrome and no project drop target.
+        if *self.main_window.get_or_insert(_window_id) != _window_id {
+            return EventResult::Propagate;
+        }
         if !self.fitted
             && let Some(window) = winit_window
         {

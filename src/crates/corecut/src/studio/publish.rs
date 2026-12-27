@@ -379,6 +379,7 @@ impl Studio {
     pub fn publish_frame(&self, app: &App) {
         app.global::<Editor>()
             .set_preview_frame(self.monitor.image.clone());
+        crate::separate_player::present(&self.monitor.image);
     }
 
     /// The timeline and the readouts that follow it: what runs on every

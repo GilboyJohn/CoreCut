@@ -27,6 +27,42 @@ pub(crate) fn lanes(m: &Model, sequence: SequenceId) -> Vec<LaneId> {
     m.lanes.index().of(sequence).map(|(id, _)| id).collect()
 }
 
+/// Returns (sound-only clips, visual clips). A video with an attached
+/// soundtrack is a picture. An extracted soundtrack is sound only.
+pub(super) fn lane_media(doc: &Model, lane: LaneId) -> (bool, bool) {
+    use crate::model::{Content, MediaKind, Take};
+    let mut sound = false;
+    let mut picture = doc.lanes.get(lane).is_some_and(|l| l.captions.is_some());
+    for (id, _, _) in doc.items.index().on_lane(lane) {
+        match doc.items.get(id).map(|item| &item.content) {
+            Some(Content::Media(cut))
+                if cut.take == Take::Sound
+                    || doc
+                        .media
+                        .get(cut.media)
+                        .is_some_and(|m| m.kind == MediaKind::Audio) =>
+            {
+                sound = true
+            }
+            Some(Content::SoundLayer) => sound = true,
+            _ => picture = true,
+        }
+        if sound && picture {
+            break;
+        }
+    }
+    (sound, picture)
+}
+
+/// A soundtrack below the footage must not take over linked ripple edits.
+/// An audio-only project retains its original primary lane.
+pub(super) fn main_lane(doc: &Model, all: &[LaneId]) -> Option<LaneId> {
+    all.iter()
+        .copied()
+        .find(|lane| lane_media(doc, *lane) != (true, false))
+        .or_else(|| all.first().copied())
+}
+
 /// Whether nothing but `except` is on a lane over `[start, start + len)`.
 pub(crate) fn is_free(
     m: &Model,
@@ -258,7 +294,7 @@ impl Ed<'_> {
         let mut moving = vec![lane];
         let all = lanes(self.d, sequence);
         let linkage = self.d.sequences.get(sequence).is_some_and(|s| s.linkage);
-        if linked && linkage && all.first() == Some(&lane) {
+        if linked && linkage && main_lane(self.d, &all) == Some(lane) {
             moving.extend(all.iter().copied().filter(|l| *l != lane));
         }
         for lane in moving {

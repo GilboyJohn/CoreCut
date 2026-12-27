@@ -435,8 +435,8 @@ pub enum Command {
         /// Make room rather than go to a lane of its own.
         ripple: bool,
     },
-    /// `addClipAtFirstFree`: a clip on the lowest lane of the sequence
-    /// showing that is free for its span, or a new lane on top.
+    /// `addClipAtFirstFree`: a clip on a free compatible lane of the
+    /// showing sequence. Audio goes below picture.
     AddClipAtFirstFree {
         /// The file.
         media: MediaId,
@@ -444,8 +444,8 @@ pub enum Command {
         start: Tick,
     },
     /// `addClipsInSequence`: several files end to end. On a lane named,
-    /// each lands as [`Command::AddClip`] lands one; with none, the run
-    /// goes on the lowest lane free for all of it, or a new one on top.
+    /// each lands as [`Command::AddClip`] lands one. With none, each run
+    /// of the same kind uses one free lane, keeping sound below picture.
     AddClipsInSequence {
         /// The files, in order.
         media: Vec<MediaId>,
@@ -463,7 +463,7 @@ pub enum Command {
         media: Vec<MediaId>,
         /// Where the first starts.
         start: Tick,
-        /// None chooses a lane free over the entire span.
+        /// None places consecutive runs on compatible lanes.
         lane: Option<LaneId>,
         /// On a named lane, make room.
         ripple: bool,
@@ -954,6 +954,9 @@ pub enum Command {
     /// highest in use, in the frame of the one showing, shown in a tab
     /// of its own. Answers with the sequence.
     AddTimeline,
+    /// A desktop timeline with one initial lane. Preserve AddTimeline for
+    /// existing callers that address the four original lanes by position.
+    AddSingleLaneTimeline,
     /// `excerptTimeline`: a copy of a sequence, or of a stretch of it, as
     /// a sequence of its own, shown in a tab of its own. Answers with the
     /// sequence. See [`excerpt`].
@@ -1137,7 +1140,7 @@ impl Command {
                 ..
             } => "Mute lane",
             Command::LayPieces { .. } => "Lay out in pieces",
-            Command::AddTimeline => "New timeline",
+            Command::AddTimeline | Command::AddSingleLaneTimeline => "New timeline",
             Command::ExcerptTimeline { .. } => "Copy to a new timeline",
             Command::RemoveTimeline { .. } => "Delete timeline",
             Command::SetTimelineVideo { .. } => "Timeline format",
@@ -1568,7 +1571,8 @@ impl Ed<'_> {
             C::RemoveTrack { lane } => self.remove_lane(*lane),
             C::SetTrackFlag { lane, flag, value } => self.set_lane_flag(*lane, *flag, *value),
             C::LayPieces { pieces } => self.lay_pieces(pieces),
-            C::AddTimeline => self.add_timeline(),
+            C::AddTimeline => self.add_timeline(4),
+            C::AddSingleLaneTimeline => self.add_timeline(1),
             C::ExcerptTimeline {
                 sequence,
                 span,

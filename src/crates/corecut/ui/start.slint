@@ -986,6 +986,7 @@ component ProjectRow inherits Pressable {
 
     in property <bool> can-reveal;
     in property <bool> show-path;
+    in property <bool> restore;
     callback revealed();
     callback opened();
     callback forgotten();
@@ -993,7 +994,7 @@ component ProjectRow inherits Pressable {
     label: root.project.name;
     radius: Theme.r;
     clicked => { root.opened(); }
-    deleted => { root.forgotten(); }
+    deleted => { if !root.restore { root.forgotten(); } }
     height: 68px;
     background: root.lit || root.down ? Theme.launch-raised : Colors.transparent;
 
@@ -1092,11 +1093,11 @@ component ProjectRow inherits Pressable {
         VerticalLayout {
             alignment: center;
             BarAction {
-                glyph: Glyph.close;
+                glyph: root.restore ? Glyph.undo : Glyph.close;
                 height: 44px;
                 width: 44px;
                 enabled: root.enabled;
-                label: I18n.t("start.removeFromList");
+                label: root.restore ? I18n.t("start.restore") : I18n.t("start.removeFromList");
                 clicked => { root.forgotten(); }
             }
         }
@@ -1334,6 +1335,7 @@ component ViewChoice inherits Pressable {
 }
 
 component ProjectTools inherits Rectangle {
+    in property <bool> removed;
     in property <string> query;
     in property <int> sort;
     in property <bool> local;
@@ -1352,7 +1354,7 @@ component ProjectTools inherits Rectangle {
         y: 0;
         width: root.stacked ? parent.width : tools.x - 12px;
         height: 34px;
-        text: (root.local ? I18n.t("start.local") : I18n.t("settings.projectsPage"))
+        text: (root.removed ? I18n.t("start.removed") : root.local ? I18n.t("start.local") : I18n.t("settings.projectsPage"))
             + " (\{root.count})";
         color: Theme.fg;
         font-size: 18px;
@@ -1384,7 +1386,7 @@ component ProjectTools inherits Rectangle {
                 changed(index) => { root.sort-changed(index); }
             }
         }
-        if !root.narrow && !root.local: HorizontalLayout {
+        if !root.narrow && !root.removed: HorizontalLayout {
             spacing: 2px;
             ViewChoice {
                 grid: true;
@@ -1622,6 +1624,7 @@ component HomeTools inherits VerticalLayout {
     in property <bool> dense;
     callback open();
     callback import-capcut();
+    callback auto-import();
     callback open-settings();
     callback link(name: string);
 
@@ -1645,12 +1648,12 @@ component HomeTools inherits VerticalLayout {
             clicked => { root.import-capcut(); }
         }
         ActionCard {
-            glyph: Glyph.keyboard;
-            label: Links.keys.title;
-            note: I18n.t("start.keysHint");
-            tint: Theme.dark ? #ffc57d : #96450a;
+            glyph: Glyph.arrow-up-right;
+            label: I18n.t("start.autoImport");
+            note: I18n.t("start.autoHint");
+            tint: Theme.dark ? #69dfcf : #176454;
             enabled: !root.busy;
-            clicked => { root.link(Links.keys.name); }
+            clicked => { root.auto-import(); }
         }
         ActionCard {
             glyph: Glyph.settings;
@@ -1857,6 +1860,9 @@ export component StartScreen inherits Rectangle {
     callback use-template(path: string);
     in property <[RecentProjectData]> recents;
     in property <int> recents-total;
+    in property <bool> show-removed;
+    callback removed-changed(bool);
+    callback index-folder();
     in property <string> query;
     in property <int> sort;
     in property <bool> busy;
@@ -1868,6 +1874,7 @@ export component StartScreen inherits Rectangle {
     callback compose();
     callback open();
     callback import-capcut();
+    callback auto-import();
     callback open-recent(path: string);
     callback forget-recent(path: string);
     callback reveal-recent(path: string);
@@ -1881,13 +1888,13 @@ export component StartScreen inherits Rectangle {
         : root.width < 1200px ? 200px : 220px;
     property <length> inset: root.narrow ? 16px
         : Math.max(20px, Math.min(36px, main.width / 30));
-    property <bool> local;
+    property <bool> local: root.show-removed;
     property <bool> template-page;
     property <bool> expanded: !root.narrow && !root.local && !root.template-page
         && main.width >= 740px && root.height >= 635px;
     property <bool> dense: root.height < 750px;
     property <bool> list;
-    property <bool> show-list: root.narrow || root.local || root.list;
+    property <bool> show-list: root.narrow || root.show-removed || root.list;
     background: Theme.dark
         ? @linear-gradient(180deg, Theme.launch-page 0%, Theme.launch-panel 67%)
         : Theme.launch-panel;
@@ -1896,9 +1903,11 @@ export component StartScreen inherits Rectangle {
     changed narrow => {
         if (root.narrow) {
             root.local = false;
+            if root.show-removed { root.removed-changed(false); }
         }
     }
     function navigate(local-page: bool) {
+        if root.show-removed { root.removed-changed(false); }
         root.template-page = false;
         root.local = local-page;
         gallery.content-y = 0px;
@@ -1932,9 +1941,9 @@ export component StartScreen inherits Rectangle {
 
                 RailTab {
                     home: true;
-                    selected: !root.local && !root.template-page;
+                    selected: !root.local && !root.template-page && !root.show-removed;
                     label: I18n.t("start.home");
-                    clicked => { root.navigate(false); }
+                    clicked => { root.list = false; root.navigate(false); }
                 }
                 RailTab {
                     glyph: Glyph.slot;
@@ -1942,13 +1951,32 @@ export component StartScreen inherits Rectangle {
                     label: I18n.t("mediaPane.templates");
                     clicked => {
                         root.local = false;
+                        if root.show-removed { root.removed-changed(false); }
                         root.template-page = true;
                     }
                 }
                 RailTab {
-                    selected: root.local;
+                    selected: root.local && !root.show-removed;
+                    glyph: Glyph.folder;
                     label: I18n.t("start.local");
-                    clicked => { root.navigate(true); }
+                    clicked => { root.list = true; root.navigate(true); }
+                }
+                RailTab {
+                    glyph: Glyph.trash;
+                    selected: root.show-removed;
+                    label: I18n.t("start.removed");
+                    clicked => {
+                        root.local = true;
+                        root.template-page = false;
+                        root.removed-changed(true);
+                        gallery.content-y = 0px;
+                    }
+                }
+                if root.expanded: SideLink {
+                    item: Links.keys;
+                    enabled: !root.busy;
+                    accessible-description: I18n.t("start.keysHint");
+                    clicked => { root.link(Links.keys.name); }
                 }
                 if !root.expanded: VerticalLayout {
                     padding-top: 14px;
@@ -2073,10 +2101,11 @@ export component StartScreen inherits Rectangle {
                     busy: root.busy;
                     open => { root.open(); }
                     import-capcut => { root.import-capcut(); }
+                    auto-import => { root.auto-import(); }
                     link(name) => { root.link(name); }
                     open-settings => { root.open-settings(); }
                 }
-                if !root.expanded: HorizontalLayout {
+                if !root.expanded && !root.show-removed: HorizontalLayout {
                     height: 42px;
                     spacing: 12px;
                     if root.local: ProjectAction {
@@ -2100,7 +2129,31 @@ export component StartScreen inherits Rectangle {
                 }
                 Rectangle { height: root.narrow ? 18px : 26px; }
 
+                if !root.expanded && !root.show-removed: HorizontalLayout {
+                    height: 40px;
+                    spacing: 12px;
+                    ProjectAction {
+                        glyph: Glyph.arrow-up-right;
+                        label: I18n.t("start.autoImport");
+                        enabled: !root.busy;
+                        clicked => { root.auto-import(); }
+                    }
+                    if root.local: ProjectAction {
+                        glyph: Glyph.folder;
+                        label: I18n.t("start.addFolder");
+                        enabled: !root.busy;
+                        clicked => { root.index-folder(); }
+                    }
+                }
+                if root.show-removed: Text {
+                    text: I18n.t("start.restoreHint");
+                    color: Theme.fg-dim;
+                    font-size: Theme.fs;
+                    wrap: word-wrap;
+                    height: 48px;
+                }
                 ProjectTools {
+                    removed: root.show-removed;
                     query: root.query;
                     sort: root.sort;
                     list: root.list;
@@ -2113,7 +2166,15 @@ export component StartScreen inherits Rectangle {
                 }
                 Rectangle { height: 14px; }
 
-                if root.recents.length == 0: EmptyProjects {
+                if root.recents.length == 0 && root.show-removed: Text {
+                    text: root.query == "" ? I18n.t("start.noneRemoved")
+                        : I18n.t1("start.noMatches", root.query);
+                    color: Theme.fg;
+                    horizontal-alignment: center;
+                    wrap: word-wrap;
+                    height: 64px;
+                }
+                if root.recents.length == 0 && !root.show-removed: EmptyProjects {
                     searching: root.query != "";
                     query: root.query;
                 }
@@ -2131,7 +2192,11 @@ export component StartScreen inherits Rectangle {
                         enabled: !root.busy;
                         can-reveal: !root.narrow;
                         show-path: root.local;
-                        opened => { root.open-recent(project.path); }
+                        restore: root.show-removed;
+                        opened => {
+                            if root.show-removed { root.forget-recent(project.path); }
+                            else { root.open-recent(project.path); }
+                        }
                         forgotten => { root.forget-recent(project.path); }
                         revealed => { root.reveal-recent(project.path); }
                     }

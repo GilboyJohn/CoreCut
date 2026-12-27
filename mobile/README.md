@@ -25,7 +25,7 @@ Install before importing important footage. Browsers, installed web apps and the
 
 The hosted app caches the editor after a successful online load. Updates download in the background and activate after all windows of the old version close. Reopen online to pick up a release. A downloaded web ZIP updates only when you replace the served files. For the offline Android package, install a newer APK signed with the same certificate over the current copy.
 
-**Recovering after an interruption.** If Android stops the separate renderer, choose **Open projects**, reopen the most recent saved draft and start the export again. Unsaved work can be lost. On a resource-constrained Android 15 emulator with 16 KB pages and System WebView 124, a native WebView crash also closed the whole app during startup. Relaunching restored access to the saved drafts. If this keeps happening, update Android System WebView or try the browser edition with a copy of your original media.
+**Recovering after an interruption.** If Android stops the separate renderer, choose **Open projects**, reopen the most recent saved draft and start the export again. Unsaved work can be lost. On a resource-constrained Android 15 emulator with 16 KB pages and System WebView 124, native WebView crashes closed the app at startup and during an export. Relaunching restored access to the saved drafts. If this keeps happening, update Android System WebView or try the browser edition with a copy of your original media.
 
 ## Try a four-second edit
 

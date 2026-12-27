@@ -1841,16 +1841,21 @@ impl Studio {
                 .collect(),
         );
 
+        if self.on_start && !app.get_on_start() {
+            crate::separate_player::close(app);
+        }
         app.set_on_start(self.on_start);
         app.set_project_name(self.project_name.as_str().into());
         self.publish_status(app);
         set_changed(app.get_start(), self.start.data(), same_start, |data| {
             app.set_start(data)
         });
-        app.set_recents_total(self.recents.len() as i32);
+        let recents = self.start.removed.as_ref().unwrap_or(&self.recents);
+        app.set_recents_total(recents.len() as i32);
+        app.set_show_removed(self.start.removed.is_some());
         sync(
             &models.recents,
-            crate::panes::start::shown(&self.recents, &self.start.query, self.start.sort)
+            crate::panes::start::shown(recents, &self.start.query, self.start.sort)
                 .into_iter()
                 .map(|recent| {
                     let project = &recent.info;

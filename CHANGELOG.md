@@ -2,6 +2,11 @@
 
 ## Windows 0.2.16 release candidate
 
+- Import a saved local CapCut draft from Home, review the import report and try the [Harbor example](examples/migration/Harbor). See [what carries over](README.md#what-carries-over).
+- Index a folder of projects, search the Library and restore removed shortcuts without moving project media.
+- Start new timelines with a single lane, place sound below pictures and expand the toolbar with **More**.
+- Move a separate player to a second display and bring it back automatically if the display disconnects. Adjust preview quality without changing export resolution.
+- Report a save conflict promptly when a folder occupies the project file's path. Keep the folder and any files inside intact.
 - Preserve the final audio samples when video packets arrive out of playback order.
 - Adjust H.264 average bitrate on Windows and limit the initial bitrate burst for short HEVC exports on NVIDIA GPUs. Prefer the Kvazaar software encoder for 8-bit HEVC when hardware encoding is off.
 - Check the publisher and timestamp of the editor and installer during release verification. Keep private development builds separate. See [Windows signing](studio/windows/SIGNING.md).

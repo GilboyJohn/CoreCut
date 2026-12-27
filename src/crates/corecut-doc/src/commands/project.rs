@@ -438,7 +438,7 @@ impl Ed<'_> {
     }
 
     /// `addTimeline`.
-    pub(crate) fn add_timeline(&mut self) -> Result<(), CommandError> {
+    pub(crate) fn add_timeline(&mut self, lane_count: usize) -> Result<(), CommandError> {
         let highest = self
             .d
             .sequences
@@ -455,7 +455,7 @@ impl Ed<'_> {
         let id: SequenceId = self.mint()?;
         let name = format!("Timeline {}", highest.saturating_add(1));
         self.d.sequences.insert(id, Sequence::new(name, frame))?;
-        for _ in 0..4 {
+        for _ in 0..lane_count {
             self.new_lane(id, Stack::Top)?;
         }
         self.d.view.showing = Some(id);

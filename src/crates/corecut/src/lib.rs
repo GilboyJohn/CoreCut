@@ -44,8 +44,11 @@ mod host;
 mod i18n;
 mod keymap;
 mod meters;
+#[cfg(test)]
+mod migration_views;
 mod motion_tiles;
 mod platform;
+mod separate_player;
 #[cfg(windows)]
 mod splash;
 /// What a backend's hooks say of the window, for safe start: it drew a
@@ -1058,6 +1061,15 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     app.on_start_open(on_window!(|state| {
         state.handle(Msg::Start(StartMsg::Open));
     }));
+    app.on_index_folder(on_window!(|state| {
+        state.handle(Msg::Start(StartMsg::IndexFolder));
+    }));
+    app.on_start_auto_import(on_window!(|state| {
+        state.handle(Msg::Start(StartMsg::AutoImport));
+    }));
+    app.on_removed_changed(on_window!(|state, show: bool| {
+        state.handle(Msg::Start(StartMsg::Removed(show)));
+    }));
     app.on_start_import_capcut(on_window!(|state| {
         state.handle(Msg::Start(StartMsg::ImportCapcut));
     }));
@@ -1357,7 +1369,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     editor.on_tab_added(on_window!(|state| {
         // The new timeline is shown in a tab of its own by the edit that
         // makes it.
-        if state.apply(Command::AddTimeline).is_some() {
+        if state.apply(Command::AddSingleLaneTimeline).is_some() {
             state.selection.clear();
         }
     }));
@@ -1865,6 +1877,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     ));
 
     // ── the monitor ──
+    separate_player::install(&app);
     editor.on_seek(on_lanes!(|state, seconds: f32| {
         state.pause();
         state.seek(seconds);
@@ -3510,6 +3523,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     slint::Timer::single_shot(std::time::Duration::from_millis(100), move || drop(splash));
     let transfers = sharing::install(&app);
     let result = app.run();
+    separate_player::close(&app);
     transfers.shutdown();
     drop(reader_sweep);
     if result.is_ok() {

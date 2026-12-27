@@ -315,7 +315,10 @@ export component TimelineTray inherits Rectangle {
     /// beside them: the count of a multiple selection after 8 (16px), the
     /// voiceover's level meter after 18 (56px).
     pure function fits(k: int) -> bool {
-        root.width >= root.need[k]
+        // Keep the initial row compact. More still lists every hidden
+        // tool. Expand automatically for a selection or a live recording.
+        (k <= 8 || root.selected-count > 0 || root.transition-selected || root.recording)
+            && root.width >= root.need[k]
             + (root.has-pointer ? 30px : 0px) + (root.has-keys ? 30px : 0px)
             + (root.has-slider ? 100px : 0px)
             + (root.selected-count > 1 && k >= 8 ? 20px : 0px)

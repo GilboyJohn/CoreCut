@@ -25,8 +25,8 @@
 </p>
 
 <p align="center">
-  <a href="assets/editor.jpg"><img src="assets/editor.jpg" width="1000" alt="A selected eight-second portrait clip sits under the Feather drift and Gale in the trees waveforms. Effects are on the left and color adjustments on the right." /></a><br />
-  <sub>The sound track switches from Feather drift to Gale in the trees. This earlier editor view predates the Share button beside Export.</sub>
+  <a href="assets/windows-home.png"><img src="assets/windows-home.png" width="1000" alt="CoreCut Home with the latest draft importer and the four-second Harbor project in the recent projects grid." /></a><br />
+  <sub>In the 0.2.16 Windows candidate, choose Import latest draft to open a local CapCut edit or select a project to resume editing.</sub>
 </p>
 
 ## CoreCut Touch preview
@@ -92,6 +92,48 @@ now checks the publisher before opening a download. Running
 `python -I -B studio/update_windows.py --launch` against unsigned 0.2.15
 leaves the editor closed. See the [update guide](studio/UPDATES.md) and
 [Windows signing procedure](studio/windows/SIGNING.md).
+
+## Moving a desktop edit from CapCut
+
+These controls are in the Windows 0.2.16 release candidate. The Windows 0.2.15 download above predates this work.
+
+1. Save your edit in CapCut and keep the original media available. In CoreCut, choose **Import latest draft** on Home to open a separate project from the most recently saved local draft. If CoreCut cannot find a local draft, it opens the folder picker.
+2. For a different edit, choose **Import from CapCut** and select the folder containing `draft_content.json` or `draft_info.json`. To try this without personal footage, select [examples/migration/Harbor](examples/migration/Harbor). The four-second, 1280 × 720 timeline has an editable heading and a caption from second one through second three.
+3. Check **Import report.txt** in the new project folder. Compare the timeline, sound and titles with the original before exporting. The import leaves the source folder alone and references local media in place.
+
+### Organize and preview
+
+Choose **Library → Add project folder** to index a CoreCut project or a folder of projects without copying media. This checks one level and keeps existing shortcuts. Use **Library** for search, recent or name order, and grid or list views. The list shows project paths. Removing a shortcut leaves the project files on disk. Open **Removed** and choose the row to restore it. Each list remembers up to 40 entries. If the Library is full, remove a shortcut before restoring another project.
+
+New desktop projects and timeline tabs begin with one lane. Add a video, then place a sound at the same time. CoreCut places the sound below the picture. Additional overlapping clips create lanes as needed. Existing project layouts stay intact. With no selection, open **More** for the rest of the tools. Select a clip to expand the toolbar.
+
+<p align="center">
+  <a href="assets/windows-editor.png"><img src="assets/windows-editor.png" width="800" alt="A new Harbor timeline with a single empty lane, the compact tool row and the project details panel." /></a><br />
+  <sub>Start with one empty lane. Select a clip or open More to see additional tools.</sub>
+</p>
+
+Choose **Full**, **Half** or **Quarter** in the player to adjust preview resolution. Narrow panes show **100%**, **50%** and **25%** in the header. Use **Tab** to focus the menu, **Space** to open it, the arrow keys to move, and **Enter** to select. Press **Esc** to cancel. This setting leaves export dimensions unchanged.
+
+<p align="center">
+  <a href="assets/windows-quality.png"><img src="assets/windows-quality.png" width="800" alt="The compact player shows the Full, Half and Quarter menu with Half selected. Project details still show 1920 × 1080." /></a><br />
+  <sub>Set playback to Half for a lighter preview. The project stays at 1920 × 1080.</sub>
+</p>
+
+Use the diagonal arrow in the player header to open a separate window. It shows the same frame as the main player and opens on another display when available. Drag the title bar to move it. Double-click the picture or press **F11** for full screen, press **Space** to play or pause, and press **Esc** to return to a window. If a disconnected monitor leaves the title bar out of reach, CoreCut checks the remaining displays every two seconds and moves the player back into view.
+
+### What carries over
+
+| Library | Supported draft content | What to review |
+| --- | --- | --- |
+| Audio | Linked local files, volume, mute and referenced fades | Cloud-only media and missing files need a replacement. |
+| Text and captions | Editable text, subtitle lanes, basic type styles and positions | Install matching fonts and review multi-style runs, animation and timing. |
+| Stickers | Local PNG, JPEG and WebP images | Animated or packaged stickers need a substitute. |
+| Effects and filters | Same-kind preset matches from the installed CoreCut library | These use local defaults. Compare the look with the original. |
+| Transitions | Local preset matches on contiguous cuts and supported transition items | Check the incoming edge and duration. |
+| Adjustments | Common normalized color, exposure, sharpness, fade and vignette controls | Values are approximate. |
+| Templates | Replaceable local media marked as template slots | Use **Save as template** to reuse the result. |
+
+CoreCut reads editable draft JSON files up to 128 MiB each and accepts canvas sides up to 8,192 pixels. Keep the destination outside the source folder. It cannot import encrypted drafts, download a subscription catalog or guarantee a frame-for-frame match. Masks, advanced keyframes and vendor-specific packages can need manual work. Only use media you have permission to edit.
 
 ## Highlights
 
@@ -215,8 +257,8 @@ before distributing a package.
 ### Reopen the original timeline
 
 <p align="center">
-  <a href="assets/home.jpg"><img src="assets/home.jpg" width="800" alt="Home shows one recent portrait project below the Create project and Open project controls." /></a><br />
-  <sub>Choose the project thumbnail on Home to resume editing. The Windows release adds Share to the title bar shown here.</sub>
+  <a href="assets/windows-library.png"><img src="assets/windows-library.png" width="800" alt="The Library in list view shows Harbor, its project folder and the controls for searching and sorting." /></a><br />
+  <sub>In the Windows candidate, open Library to find a saved project by name and check its folder before reopening it.</sub>
 </p>
 
 Export a 720p project at 1080p, then reopen the project. Click beside the clips

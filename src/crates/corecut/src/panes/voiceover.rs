@@ -768,7 +768,7 @@ impl VoiceoverPane {
             .and_then(doc_view::parse::<LaneId>)
             .filter(|lane| {
                 let doc = studio.committed();
-                doc_view::lanes(doc).contains(lane)
+                doc_view::accepts_media_drop(doc, *lane, true)
                     && doc_view::is_free(
                         doc,
                         *lane,

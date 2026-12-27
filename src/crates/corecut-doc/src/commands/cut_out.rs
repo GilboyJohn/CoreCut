@@ -126,7 +126,9 @@ impl Ed<'_> {
         for sequence in &sequences {
             let all = lanes(self.d, *sequence);
             let linked = self.d.sequences.get(*sequence).is_some_and(|s| s.linkage);
-            if linked && all.first().is_some_and(|main| on.contains(main)) {
+            if linked
+                && super::place::main_lane(self.d, &all).is_some_and(|main| on.contains(&main))
+            {
                 on.extend(all);
             }
         }

@@ -328,6 +328,10 @@ export component App inherits Window {
     callback start-open();
     /// Make a project of a CapCut draft (#477).
     callback start-import-capcut();
+    callback start-auto-import();
+    callback index-folder();
+    callback removed-changed(bool);
+    in property <bool> show-removed;
     callback start-open-recent(path: string);
     callback start-forget-recent(path: string);
     callback start-reveal-recent(path: string);
@@ -878,6 +882,10 @@ export component App inherits Window {
                 compose => { root.start-compose(); }
                 open => { root.start-open(); }
                 import-capcut => { root.start-import-capcut(); }
+                auto-import => { root.start-auto-import(); }
+                index-folder => { root.index-folder(); }
+                show-removed: root.show-removed;
+                removed-changed(show) => { root.removed-changed(show); }
                 open-settings => { root.open-settings(); }
                 open-recent(path) => { root.start-open-recent(path); }
                 forget-recent(path) => { root.start-forget-recent(path); }

@@ -1,0 +1,19 @@
+{
+  "canvas_config": {"width": 1280, "height": 720},
+  "fps": 30,
+  "materials": {
+    "texts": [
+      {"id": "heading", "type": "text", "content": "{\"text\":\"Harbor\",\"styles\":[{\"bold\":true}]}"},
+      {"id": "subtitle", "type": "subtitle", "content": "{\"text\":\"The tide is turning.\",\"styles\":[{\"italic\":true}]}"}
+    ]
+  },
+  "tracks": [
+    {"type": "text", "segments": [
+      {"material_id": "heading", "target_timerange": {"start": 0, "duration": 4000000}}
+    ]},
+    {"type": "text", "segments": [
+      {"material_id": "subtitle", "target_timerange": {"start": 1000000, "duration": 2000000},
+       "clip": {"transform": {"x": 0, "y": -0.65}}}
+    ]}
+  ]
+}

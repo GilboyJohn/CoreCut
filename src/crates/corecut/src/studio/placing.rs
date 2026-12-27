@@ -283,10 +283,22 @@ impl Studio {
                 .dragged_selection(&plan.media)
                 .or_else(|| doc_view::parse::<MediaId>(&plan.media).map(|id| vec![id]));
             let Some(media) = media else { return };
+            let compatible = media.iter().all(|id| {
+                doc_view::media(self.doc(), *id).is_some_and(|file| {
+                    doc_view::accepts_media_drop(self.doc(), lane, file.kind == MediaKind::Audio)
+                })
+            });
+            let mixed = media.windows(2).any(|pair| {
+                let audio = |id| {
+                    doc_view::media(self.doc(), id)
+                        .is_some_and(|file| file.kind == MediaKind::Audio)
+                };
+                audio(pair[0]) != audio(pair[1])
+            });
             self.apply_making(Command::PlaceMedia {
                 media,
                 start,
-                lane: Some(lane),
+                lane: (compatible && !mixed).then_some(lane),
                 ripple,
                 still_len: self.image_hold(),
             })

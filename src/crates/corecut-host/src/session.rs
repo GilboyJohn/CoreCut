@@ -169,7 +169,7 @@ impl Session {
     /// Opens a project folder as the editing session.
     ///
     /// A folder with a manifest and no document opens as an empty
-    /// project: one timeline in `settings.frame`, four lanes. A document
+    /// project: one timeline in `settings.frame`, one lane. A document
     /// that is there opens through [`corecut_doc::save::open`] (a save left
     /// waiting beside it is taken up first); what it sets aside or puts
     /// right is in [`Session::notes`]. A project of an earlier CoreCut is
@@ -533,8 +533,8 @@ pub fn settings_of(info: &projects::ProjectInfo) -> Result<ProjectSettings, Stri
 /// with its lanes, showing.
 fn fresh(frame: &Frame) -> Result<Document<Model>, String> {
     let empty = Document::<Model>::new();
-    let made =
-        commands::run(&empty, &Command::AddTimeline, ORIGIN).map_err(|error| error.to_string())?;
+    let made = commands::run(&empty, &Command::AddSingleLaneTimeline, ORIGIN)
+        .map_err(|error| error.to_string())?;
     let mut document = made.commit.map_or(empty, |commit| commit.into_document());
     if let Some(sequence) = document.view.showing {
         let framed = commands::run(
@@ -748,6 +748,7 @@ mod tests {
         let info = made(scratch.path());
         let mut session = Session::open_info(&info).expect("opens the manifest alone");
         assert!(!session.can_undo());
+        assert_eq!(session.document().lanes.len(), 1);
         assert_eq!(session.frame().width.get(), 1280);
         assert_eq!(session.frame().rate.num(), 25);
         let change = session
@@ -767,6 +768,57 @@ mod tests {
             !reopened.can_undo(),
             "history is the session's, not the file's"
         );
+    }
+
+    #[test]
+    fn auto_placement_separates_audio_and_picture_in_either_order() {
+        use corecut_doc::model::{Content, Media, MediaId, MediaKind};
+        for audio_first in [true, false] {
+            let temp = tempfile::tempdir().unwrap();
+            let mut session = Session::open_info(&made(temp.path())).unwrap();
+            for audio in [audio_first, !audio_first, audio_first] {
+                let media = Media {
+                    kind: if audio {
+                        MediaKind::Audio
+                    } else {
+                        MediaKind::Video
+                    },
+                    name: "sample".into(),
+                    path: if audio {
+                        "voice.wav".into()
+                    } else {
+                        "clip.mp4".into()
+                    },
+                    ..Media::default()
+                };
+                let id: MediaId = session
+                    .apply(&Command::AddMedia { media })
+                    .unwrap()
+                    .applied
+                    .created
+                    .unwrap()
+                    .typed()
+                    .unwrap();
+                session
+                    .apply(&Command::AddClipAtFirstFree {
+                        media: id,
+                        start: corecut_doc::Tick::ZERO,
+                    })
+                    .unwrap();
+            }
+            let doc = session.document();
+            let mut picture = false;
+            assert_eq!(doc.lanes.len(), 3);
+            for (lane, _) in doc.lanes.index().of(session.showing().unwrap()) {
+                let (id, _, _) = doc.items.index().on_lane(lane).next().unwrap();
+                let Content::Media(cut) = &doc.items.get(id).unwrap().content else {
+                    panic!("not media")
+                };
+                let sound = doc.media.get(cut.media).unwrap().kind == MediaKind::Audio;
+                assert!(!(picture && sound));
+                picture |= !sound;
+            }
+        }
     }
 
     #[test]

@@ -793,7 +793,11 @@ pub struct Recent {
 /// marked. One stat per project, so it is read when the list changes and
 /// not on every frame.
 pub fn recents(config: &Path) -> Vec<Recent> {
-    read_recents(config)
+    rows(read_recents(config))
+}
+
+fn rows(projects: Vec<ProjectInfo>) -> Vec<Recent> {
+    projects
         .into_iter()
         .map(|info| {
             let manifest = manifest_path(Path::new(&info.path));
@@ -812,6 +816,100 @@ pub fn recents(config: &Path) -> Vec<Recent> {
             }
         })
         .collect()
+}
+
+/// Add project shortcuts from one user-chosen folder. No recursive search,
+/// no media copy, and no eviction of existing projects to make room.
+pub fn add_folder(config: &Path, root: &Path) -> Result<(usize, usize), String> {
+    let mut folders = Vec::new();
+    if is_project(root) {
+        folders.push(root.to_owned());
+    } else {
+        for entry in std::fs::read_dir(root)
+            .map_err(|e| e.to_string())?
+            .flatten()
+        {
+            if entry.file_type().is_ok_and(|ty| ty.is_dir()) && is_project(&entry.path()) {
+                folders.push(entry.path());
+            }
+        }
+    }
+    folders.sort();
+    let indexed: Vec<_> = folders
+        .iter()
+        .filter_map(|path| open(path.to_str()?).ok())
+        .collect();
+    let _changing = recents_lock(config);
+    let mut active = read_recents(config);
+    let mut added = 0;
+    for project in indexed {
+        if active.len() >= MAX_RECENTS {
+            break;
+        }
+        if !active.iter().any(|r| same_path(&r.path, &project.path)) {
+            active.push(project);
+            added += 1;
+        }
+    }
+    if added > 0 {
+        write_recents(config, &active)?;
+    }
+    Ok((added, folders.len() - added))
+}
+
+const REMOVED: &str = "removed-projects.json";
+
+/// Removed library entries contain only the same metadata as recent projects.
+/// Never rename a project, touch its media or delete anything on disk.
+pub fn removed(config: &Path) -> Vec<Recent> {
+    let active = read_recents(config);
+    rows(
+        read_removed(config)
+            .into_iter()
+            .filter(|entry| !active.iter().any(|r| same_path(&r.path, &entry.path)))
+            .collect(),
+    )
+}
+
+fn read_removed(config: &Path) -> Vec<ProjectInfo> {
+    std::fs::read(config.join(REMOVED))
+        .ok()
+        .and_then(|raw| serde_json::from_slice(&raw).ok())
+        .unwrap_or_default()
+}
+
+/// Move a reference between lists. Write the receiving list first so even
+/// an interruption between writes always leaves the reference recoverable.
+pub fn move_reference(config: &Path, path: &str, restore: bool) -> Result<(), String> {
+    let _changing = recents_lock(config);
+    let mut active = read_recents(config);
+    let mut history = read_removed(config);
+    let (from, to) = if restore {
+        (&mut history, &mut active)
+    } else {
+        (&mut active, &mut history)
+    };
+    let Some(at) = from.iter().position(|entry| same_path(&entry.path, path)) else {
+        return Ok(());
+    };
+    let entry = from.remove(at);
+    to.retain(|other| !same_path(&other.path, path));
+    if restore && to.len() >= MAX_RECENTS {
+        return Err(format!(
+            "Library holds {MAX_RECENTS} projects. Remove a shortcut before restoring this one."
+        ));
+    }
+    to.insert(0, entry);
+    to.truncate(MAX_RECENTS);
+    let encode = || serde_json::to_vec_pretty(&history).map_err(|e| e.to_string());
+    if restore {
+        write_recents(config, &active)?;
+    }
+    replace_whole(&config.join(REMOVED), &encode()?)?;
+    if !restore {
+        write_recents(config, &active)?;
+    }
+    Ok(())
 }
 
 /// Removes one project from the list. The folder itself is left alone.
@@ -1459,6 +1557,83 @@ mod tests {
         }
         let read = read_recents(Path::new(&config));
         assert_eq!(read.len(), 4 * EACH, "every process's projects are kept");
+    }
+
+    #[test]
+    fn adding_a_folder_only_indexes_direct_projects_once() {
+        let root = tempfile::tempdir().unwrap();
+        let config = root.path().join("config");
+        for name in ["Harbor", "Ocean"] {
+            create(
+                root.path().to_str().unwrap(),
+                name,
+                1280,
+                720,
+                30,
+                1,
+                [0, 0, 0, 255],
+            )
+            .unwrap();
+        }
+        let nested = root.path().join("Unrelated");
+        std::fs::create_dir(&nested).unwrap();
+        create(
+            nested.to_str().unwrap(),
+            "Keep out",
+            1280,
+            720,
+            30,
+            1,
+            [0, 0, 0, 255],
+        )
+        .unwrap();
+        assert_eq!(add_folder(&config, root.path()).unwrap(), (2, 0));
+        assert_eq!(add_folder(&config, root.path()).unwrap(), (0, 2));
+        assert_eq!(recents(&config).len(), 2);
+    }
+
+    #[test]
+    fn removed_projects_are_recoverable_without_moving_media() {
+        let temp = tempfile::tempdir().unwrap();
+        let config = temp.path().join("config");
+        let info = create(
+            temp.path().to_str().unwrap(),
+            "Sketch",
+            1280,
+            720,
+            25,
+            1,
+            [0, 0, 0, 255],
+        )
+        .unwrap();
+        let media = Path::new(&info.path).join("sample.txt");
+        std::fs::write(&media, "untouched").unwrap();
+        remember(&config, &info).unwrap();
+        move_reference(&config, &info.path, false).unwrap();
+        move_reference(&config, &info.path, false).unwrap();
+        assert!(recents(&config).is_empty());
+        assert_eq!(removed(&config).len(), 1);
+        let full: Vec<_> = (0..MAX_RECENTS)
+            .map(|n| {
+                let mut other = info.clone();
+                other.path = format!("{}/item-{n}", info.path);
+                other
+            })
+            .collect();
+        write_recents(&config, &full).unwrap();
+        assert!(move_reference(&config, &info.path, true).is_err());
+        assert!(
+            read_recents(&config)
+                .iter()
+                .map(|p| &p.path)
+                .eq(full.iter().map(|p| &p.path))
+        );
+        assert_eq!(removed(&config).len(), 1);
+        write_recents(&config, &[]).unwrap();
+        move_reference(&config, &info.path, true).unwrap();
+        assert_eq!(recents(&config).len(), 1);
+        assert!(removed(&config).is_empty());
+        assert_eq!(std::fs::read_to_string(&media).unwrap(), "untouched");
     }
 
     /// Projects remembered from many threads at once leave a list that
