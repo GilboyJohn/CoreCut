@@ -3,11 +3,8 @@
 </p>
 
 <h1 align="center">CoreCut</h1>
-<h3 align="center">An open-source desktop video editor built with Rust and Slint</h3>
-
-<p align="center">
-  <img src="assets/editor.jpg" alt="CoreCut editing a daylight portrait, with the preview, editing controls and multitrack timeline visible" width="100%" />
-</p>
+<p align="center"><strong>Cut a video, layer sound and export it at a new size without changing the timeline.</strong></p>
+<p align="center">An open-source desktop editor built with Rust and Slint. Edit locally without an account.</p>
 
 <p align="center">
   <a href="https://github.com/GilboyJohn/CoreCut/actions/workflows/ci.yml"><img src="https://github.com/GilboyJohn/CoreCut/actions/workflows/ci.yml/badge.svg" alt="Engine and library checks" /></a>
@@ -24,15 +21,18 @@
   <a href="CHANGELOG.md">What's new</a>
 </p>
 
-## About
+<p align="center">
+  <a href="assets/editor.jpg"><img src="assets/editor.jpg" width="1000" alt="A selected eight-second portrait clip sits under the Feather drift and Gale in the trees waveforms. Effects are on the left and color adjustments on the right." /></a><br />
+  <sub>The sound track starts with Feather drift and switches to Gale in the trees while the portrait stays on screen.</sub>
+</p>
 
-CoreCut lets you cut a sequence, layer titles and sound, and export a different
-resolution without changing the original timeline. Projects stay on your
-computer. The editor works without an account. Optional speech and vision
-models download separately.
+## Get started
 
-This is the first **source release**. The instructions below target Windows
-x64. You can also work on the [studio library](studio) using Python alone.
+This is the first **source release** for Windows x64. [Build the desktop editor](#build-on-windows)
+to try a [three-second edit](#first-edit). To work on the [studio library](studio/README.md)
+without compiling the editor, use [Python and NumPy](#contributing).
+
+Projects stay on your computer. Optional speech and vision models download separately.
 
 ## Highlights
 
@@ -109,13 +109,22 @@ settings and recent projects after launch. Keep that folder out of pull requests
 4. Open **Export**, choose the output size and save a copy. Play the file
    through to check the last frame and audio.
 
+### Reopen the original timeline
+
 <p align="center">
-  <img src="assets/home.jpg" alt="CoreCut home screen with a local project" width="86%" />
+  <a href="assets/home.jpg"><img src="assets/home.jpg" width="800" alt="Home shows one recent portrait project below the Create project and Open project controls." /></a><br />
+  <sub>Choose the project thumbnail on Home to resume editing. Open project also works for files outside this list.</sub>
 </p>
+
+Export a 720p project at 1080p, then reopen the project. Click beside the clips
+to see the original timeline size in **Details**. Check the exported file’s
+dimensions separately in your media player.
 
 ## Contributing
 
-Start with the [contribution guide](CONTRIBUTING.md) and [code of
+Start with a [reproducible report](CONTRIBUTING.md#report-an-editing-problem) or
+a [focused pull request](CONTRIBUTING.md#open-a-pull-request). Read the
+[contribution guide](CONTRIBUTING.md) and [code of
 conduct](CODE_OF_CONDUCT.md). The [engine guide](src/README.md) maps the
 crates and explains how to drive the editor from the command line.
 

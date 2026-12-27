@@ -32,3 +32,8 @@ body:
     attributes:
       label: Example or constraints
       description: Add a short example, sketch or relevant accessibility or performance needs.
+  - type: input
+    id: verification
+    attributes:
+      label: How would you test this edit?
+      placeholder: Step through three cuts with the keyboard and check the playhead lands on each one.

@@ -6,6 +6,7 @@ body:
     attributes:
       value: |
         Search [existing issues](https://github.com/GilboyJohn/CoreCut/issues) first.
+        Report one behavior at a time. Note how often it happens, or label a source-only observation.
         This report is public. [Report security concerns privately](https://github.com/GilboyJohn/CoreCut/security/advisories/new).
   - type: textarea
     id: behavior
@@ -47,6 +48,12 @@ body:
       label: Project and media details
       description: Frame size, frame rate, codec and export choices can help isolate a problem.
       placeholder: 1280 × 720 timeline at 30 fps, H.264 video with AAC audio, 1920 × 1080 export.
+  - type: textarea
+    id: comparison
+    attributes:
+      label: Where does the result change?
+      description: Compare the preview, export and reopened project if relevant. Mention any version that worked.
+      placeholder: "At 00:00:02:12 the preview is correct. Only the exported copy is late."
   - type: textarea
     id: evidence
     attributes:

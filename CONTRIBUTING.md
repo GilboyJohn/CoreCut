@@ -18,6 +18,18 @@ If an issue already covers your case, add the new information there. A second
 operating system, a smaller example or a known working revision can narrow down
 the cause.
 
+## Report an editing problem
+
+Use one report per problem. Name the build, operating system and shortest edit
+that shows the difference. For a sync issue, include the timeline frame rate,
+the first frame where the preview and export disagree, and whether reopening
+changes the result. A timecode and a small synthetic sample can be enough.
+
+Intermittent issues are welcome. Separate what you observed from a possible
+cause. If you only read the code, link the relevant line and describe the test
+you would try. For documentation, point to the step where you got stuck and
+suggest a correction.
+
 ## Try a three-second edit
 
 Use any clip you have permission to share. To make one from scratch with the
@@ -102,6 +114,18 @@ python -B -m unittest discover -s studio -v
 - Leave build outputs, personal projects, logs and local settings out of the patch.
 - Respond to review on the same branch. A draft pull request is a good place to
   ask for feedback on an unfinished approach.
+
+### Author readiness
+
+The person submitting the change owns the entire diff, including suggestions
+from automated tools. Before requesting review, read the affected code and
+explain the main trade-off. Reproduce a fix against the previous behavior
+when practical. Keep related corrections on the same branch.
+
+For documentation, check the rendered Markdown and follow the links. Capture
+the relevant control with a sample project, add useful alt text and a caption
+that explains the outcome. Check recent projects and the inspector for paths
+or personal information. Leave untested platforms and checks visible in the PR.
 
 ## Licensing and conduct
 
