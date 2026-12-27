@@ -1,0 +1,29 @@
+# Source and attribution
+
+CoreCut is an independently maintained, modified edition of
+[Concat](https://github.com/jub0t/Concat) by Jareer Abdullah and contributors.
+Copyright © 2026 Jareer Abdullah and contributors. Additional changes © 2026
+CoreCut contributors. The authors of the original editor do not maintain or
+endorse this distribution. Their trademarks remain theirs.
+
+## Changes dated 27 December 2026
+
+The modifications apply across this source tree. They include new application
+artwork and naming, Rust package names, storage and project identifiers, the
+desktop shell and preferences, template and editing workflows, changes to
+export sizing, an offline effects and sound library, model download sources,
+removal of upstream service dependencies, Windows packaging, tests and
+contribution documentation. Original file notices remain in place.
+
+## Copying and source
+
+The editor is free software under the [GNU Affero General Public License,
+version 3 or any later version](LICENSE). You may redistribute and modify it
+under those terms. It comes **without any warranty**, including the implied
+warranties of merchantability and fitness for a particular purpose.
+
+The [source repository](https://github.com/GilboyJohn/CoreCut) contains the
+desktop sources, local dependency patches, build instructions and asset
+generators. Use the same revision as your build. See the
+[third-party notices](THIRD_PARTY_NOTICES.md) and the licenses alongside the
+included components for their authors and separate terms.

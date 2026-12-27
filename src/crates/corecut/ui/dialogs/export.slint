@@ -1,0 +1,651 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Jareer Abdullah
+
+import { I18n } from "../i18n.slint";
+import { Theme } from "../theme/theme.slint";
+import { Glyph, Icon } from "../icons.slint";
+import { CopyChip, Field, Progress } from "../primitives/modal.slint";
+import { FocusRing } from "../primitives/focus-ring.slint";
+import { StudioDialog, StudioAction, StudioRow } from "studio-dialog.slint";
+import { NumberField } from "../primitives/number-field.slint";
+import { Select } from "../primitives/select.slint";
+import { Switch } from "../inspector/controls.slint";
+import { PaneScroll } from "../workspace/pane.slint";
+import { Fmt } from "../util.slint";
+
+// The editor owns both the live preview and the render job. Changing an
+// output option refreshes the summary and size estimate from the same model.
+
+export enum ExportPhase { idle, running, done, failed }
+
+export struct ExportData {
+    open: bool,
+    /// the file name, without folder or extension
+    name: string,
+    /// The full output path, including the chosen container extension.
+    path: string,
+    /// "1920 x 1080 · 30.00 fps"
+    format: string,
+    duration: string,
+    /// "8 clips · 3 titles"
+    contents: string,
+    resolution: int,
+    /// Timeline first, followed by presets that retain the project's shape.
+    resolutions: [string],
+    resolution-details: [string],
+    rate: int,
+    /// the rates offered, the timeline's own first, with its name under
+    /// it; the export is at the timeline's rate unless another is picked
+    rates: [string],
+    rate-details: [string],
+    /// index into the codec list: H.264, HEVC, AV1, ProRes 4444, VP9 alpha
+    codec: int,
+    /// Which of them this device can encode. A phone's chip may lack
+    /// HEVC or AV1; the picker says so rather than failing on Export.
+    h264-encodable: bool,
+    hevc-encodable: bool,
+    av1-encodable: bool,
+    /// The two that keep a transparent frame's alpha (#456): ProRes 4444
+    /// in a .mov, and VP9 with alpha in a .webm, which a phone's FFmpeg
+    /// does not carry.
+    prores-encodable: bool,
+    vp9-alpha-encodable: bool,
+    /// The timeline's canvas lets something show through.
+    see-through: bool,
+    /// The codec picked keeps alpha.
+    keeps-alpha: bool,
+    /// The codec picked is held to a bitrate; ProRes is not, its profile
+    /// sets its rate.
+    rate-controlled: bool,
+    ten-bit: bool,
+    /// The timeline is HDR, so the file can be written HDR or SDR.
+    hdr-timeline: bool,
+    /// It is being written HDR: ten bits, HEVC or AV1.
+    hdr: bool,
+    /// This platform can write ten bits at all. A phone's hardware
+    /// encoders take eight, so neither the switch nor HDR is offered there.
+    deep-available: bool,
+    /// "HDR (HLG)" or "HDR (PQ)": the timeline's own.
+    hdr-label: string,
+    /// The bitrate the file is written at, in Mbps.
+    target: float,
+    /// "HEVC 10-bit · hardware": what the file will be encoded as
+    encoding: string,
+    /// What the file will weigh at the bitrate.
+    size-chosen: string,
+    phase: ExportPhase,
+    /// 0..1
+    progress: float,
+    /// "Rendering video"
+    stage: string,
+    eta: string,
+    /// why it failed, when it did
+    message: string,
+    done-size: string,
+    /// The average bitrate the written file came to, in Mbps.
+    done-mbps: string,
+    /// nothing on the timeline to export
+    empty: bool,
+}
+
+// A live view of the current cut. When rendering, show the frame without
+// offering to move the playhead under the renderer.
+component PreviewSection inherits VerticalLayout {
+    in property <image> frame;
+    in property <float> playhead;
+    in property <float> duration;
+    in property <float> frame-rate;
+    in property <bool> interactive;
+    in property <ExportData> data;
+    callback seek(seconds: float);
+
+    property <float> share: root.duration > 0
+        ? Math.clamp(root.playhead / root.duration, 0, 1) : 0;
+    property <float> step: 1.0 / Math.max(1, root.frame-rate);
+    spacing: 8px;
+
+    Rectangle {
+        vertical-stretch: 1;
+        min-height: 64px;
+        border-radius: Theme.r;
+        background: Theme.stage;
+        clip: true;
+
+        if root.data.see-through && root.frame.width > 0: Image {
+            property <float> aspect: root.frame.width / Math.max(1, root.frame.height);
+            width: Math.min(parent.width, parent.height * self.aspect);
+            height: Math.min(parent.height, parent.width / self.aspect);
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            source: @image-url("../assets/checker.png");
+            horizontal-tiling: repeat;
+            vertical-tiling: repeat;
+        }
+        Image {
+            width: 100%;
+            height: 100%;
+            source: root.frame;
+            image-fit: contain;
+        }
+        if root.data.empty: Text {
+            text: I18n.t("export.nothingTimelineExport");
+            width: parent.width - 24px;
+            font-size: Theme.fs;
+            color: Theme.on-scrim;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+    }
+
+    if root.interactive && root.duration > 0: Rectangle {
+        height: 22px;
+        accessible-role: slider;
+        accessible-label: I18n.t("common.preview");
+        accessible-value: Fmt.frames-timecode(root.playhead, root.frame-rate);
+        accessible-action-increment => { root.seek(Math.min(root.duration, root.playhead + root.step)); }
+        accessible-action-decrement => { root.seek(Math.max(0, root.playhead - root.step)); }
+        keys := FocusScope {
+            key-pressed(event) => {
+                if (event.text == Key.LeftArrow || event.text == Key.RightArrow) {
+                    let direction = event.text == Key.LeftArrow ? -1 : 1;
+                    root.seek(Math.clamp(root.playhead + direction * root.step, 0, root.duration));
+                    return accept;
+                }
+                if (event.text == Key.Home || event.text == Key.End) {
+                    root.seek(event.text == Key.Home ? 0 : root.duration);
+                    return accept;
+                }
+                return reject;
+            }
+        }
+        track := Rectangle {
+            x: 5px;
+            y: (parent.height - self.height) / 2;
+            width: parent.width - 10px;
+            height: 3px;
+            border-radius: 2px;
+            background: Theme.line-strong;
+
+            Rectangle {
+                x: 0;
+                width: parent.width * root.share;
+                border-radius: 2px;
+                background: Theme.accent;
+            }
+        }
+        Rectangle {
+            x: track.x + track.width * root.share - self.width / 2;
+            width: 10px;
+            height: 10px;
+            border-radius: 5px;
+            background: Theme.fg;
+        }
+        TouchArea {
+            mouse-cursor: pointer;
+            function seek-here() {
+                root.seek(Math.clamp((self.mouse-x - track.x) / Math.max(1px, track.width), 0, 1)
+                    * root.duration);
+            }
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down) { self.seek-here(); }
+            }
+            moved => { if (self.pressed) { self.seek-here(); } }
+        }
+        FocusRing { active: keys.has-focus; }
+    }
+
+    if root.interactive && root.duration > 0: HorizontalLayout {
+        spacing: 6px;
+        Text {
+            text: Fmt.frames-timecode(root.playhead, root.frame-rate);
+            color: Theme.accent;
+            font-family: Theme.font-technical;
+            font-size: Theme.fs;
+            vertical-alignment: center;
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: "/ " + Fmt.frames-timecode(root.duration, root.frame-rate);
+            color: Theme.fg-muted;
+            font-family: Theme.font-technical;
+            font-size: Theme.fs;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        StudioAction {
+            square: true;
+            ghost: true;
+            glyph: Glyph.skip-back;
+            label: I18n.t("common.goToStart");
+            clicked => { root.seek(0); }
+        }
+        StudioAction {
+            square: true;
+            ghost: true;
+            glyph: Glyph.skip-forward;
+            label: I18n.t("common.goToEnd");
+            clicked => { root.seek(root.duration); }
+        }
+    }
+    Text {
+        text: root.data.format + "  ·  " + root.data.contents;
+        font-size: Theme.fs;
+        color: Theme.fg-muted;
+        overflow: elide;
+    }
+    Text {
+        text: root.data.encoding;
+        font-size: Theme.fs;
+        color: Theme.fg-muted;
+        overflow: elide;
+    }
+}
+
+// The output path remains selectable through completion, including paths
+// that wrap beyond one line. Browse chooses the containing directory.
+component DestinationSection inherits VerticalLayout {
+    in property <ExportData> data;
+    in property <bool> editable;
+    callback name-edited(name: string);
+    callback browse();
+    spacing: 10px;
+
+    if root.editable: StudioRow {
+        label: I18n.t("common.name");
+        Field {
+            value: root.data.name;
+            edited(text) => { root.name-edited(text); }
+        }
+    }
+
+    StudioRow {
+        label: I18n.t("export.exportTo");
+        TextInput {
+            horizontal-stretch: 1;
+            text: root.data.path;
+            color: Theme.fg;
+            font-size: Theme.fs;
+            vertical-alignment: center;
+            read-only: true;
+            single-line: false;
+            wrap: word-wrap;
+            selection-background-color: Theme.accent;
+            selection-foreground-color: Theme.on-accent;
+        }
+        if root.editable: VerticalLayout {
+            alignment: center;
+            StudioAction {
+                label: I18n.t("export.browse");
+                glyph: Glyph.folder;
+                square: true;
+                clicked => { root.browse(); }
+            }
+        }
+    }
+}
+
+component OutputSection inherits VerticalLayout {
+    in property <ExportData> data;
+
+    callback resolution-changed(index: int);
+    callback rate-changed(index: int);
+    callback bitrate-changed(mbps: float);
+    callback codec-changed(index: int);
+    callback ten-bit-changed(on: bool);
+    callback hdr-changed(on: bool);
+
+    spacing: 10px;
+
+    Rectangle { height: 1px; background: Theme.line; }
+    Text {
+        text: I18n.t("common.video");
+        color: Theme.fg;
+        font-size: Theme.fs-lg;
+        font-weight: Theme.weight-title;
+    }
+
+    StudioRow {
+        label: I18n.t("export.resolution");
+        if root.data.resolutions.length > 0: Select {
+            property <int> shown: root.data.resolution;
+            current: self.shown;
+            changed shown => { self.current = self.shown; }
+            options: root.data.resolutions;
+            details: root.data.resolution-details;
+            changed(index) => { root.resolution-changed(index); }
+        }
+        if root.data.resolutions.length == 0: Text {
+            text: I18n.t("export.resolutionHint");
+            color: Theme.fg-muted;
+            font-size: Theme.fs;
+            wrap: word-wrap;
+        }
+    }
+
+    if root.data.rate-controlled: StudioRow {
+        label: I18n.t("export.bitrate");
+        NumberField {
+            value: root.data.target;
+            minimum: 0.5;
+            maximum: 400;
+            step: 0.5;
+            precision: 1;
+            px-per-step: 4px;
+            unit: "Mbps";
+            changed(value) => { root.bitrate-changed(value); }
+        }
+    }
+
+    // The preview identifies the encoder selected by the platform.
+    // H.264 is omitted from the HDR picker.
+    if !root.data.hdr: StudioRow {
+        label: I18n.t("export.codec");
+        Select {
+            current: root.data.codec;
+            disabled: [
+                !root.data.h264-encodable, !root.data.hevc-encodable, !root.data.av1-encodable,
+                !root.data.prores-encodable, !root.data.vp9-alpha-encodable,
+            ];
+            options: ["H.264", "HEVC", "AV1", "ProRes 4444", "VP9 alpha"];
+            details: [
+                root.data.h264-encodable ? I18n.t("export.playsEverywhere") : I18n.t("export.notOnThisDevice"),
+                root.data.hevc-encodable ? I18n.t("export.halfTheSize") : I18n.t("export.notOnThisDevice"),
+                root.data.av1-encodable ? I18n.t("export.smallest") : I18n.t("export.notOnThisDevice"),
+                root.data.prores-encodable ? I18n.t("export.keepsTransparencyMov") : I18n.t("export.notOnThisDevice"),
+                root.data.vp9-alpha-encodable ? I18n.t("export.keepsTransparencyWebm") : I18n.t("export.notOnThisDevice"),
+            ];
+            changed(index) => { root.codec-changed(index); }
+        }
+    }
+
+    // A transparent timeline in a format that keeps no alpha: said before
+    // Export rather than found in the file.
+    if root.data.see-through && !root.data.keeps-alpha: Text {
+        text: I18n.t("export.noTransparency");
+        color: Theme.fg-muted;
+        font-size: Theme.fs-prose;
+        wrap: word-wrap;
+    }
+
+    if root.data.hdr: StudioRow {
+        label: I18n.t("export.codec");
+        Select {
+            current: root.data.codec - 1;
+            disabled: [!root.data.hevc-encodable, !root.data.av1-encodable];
+            options: ["HEVC", "AV1"];
+            details: [
+                root.data.hevc-encodable ? I18n.t("export.halfTheSize") : I18n.t("export.notOnThisDevice"),
+                root.data.av1-encodable ? I18n.t("export.smallest") : I18n.t("export.notOnThisDevice"),
+            ];
+            changed(index) => { root.codec-changed(index + 1); }
+        }
+    }
+
+    // VideoCodec::container in corecut-media owns the extension. It is
+    // fixed by the codec, as reflected in the destination above.
+    StudioRow {
+        label: I18n.t("export.format");
+        Text {
+            text: root.data.codec == 3 ? "MOV" : root.data.codec == 4 ? "WebM" : "MP4";
+            color: Theme.fg;
+            font-size: Theme.fs;
+            vertical-alignment: center;
+        }
+    }
+
+    StudioRow {
+        label: I18n.t("common.frameRate");
+        Select {
+            current: root.data.rate;
+            options: root.data.rates;
+            details: root.data.rate-details;
+            changed(index) => { root.rate-changed(index); }
+        }
+    }
+
+    // An HDR timeline is written as it is by default, or rolled off
+    // to SDR for wherever HDR does not play.
+    if root.data.hdr-timeline && root.data.deep-available: StudioRow {
+        label: I18n.t("common.color");
+        Select {
+            current: root.data.hdr ? 0 : 1;
+            options: [root.data.hdr-label, "SDR"];
+            details: [I18n.t("export.asTheTimeline"), I18n.t("export.toneMapped")];
+            changed(index) => { root.hdr-changed(index == 0); }
+        }
+    }
+
+    // HDR is ten bits always, so the switch is for SDR alone.
+    // The alpha codecs have their depth set: ProRes 4444 is ten bits,
+    // VP9 with alpha eight.
+    if !root.data.hdr && root.data.deep-available && !root.data.keeps-alpha: StudioRow {
+        label: I18n.t("export.tenBitColour");
+        HorizontalLayout {
+            alignment: end;
+            VerticalLayout {
+                alignment: center;
+                Switch {
+                    checked: root.data.ten-bit;
+                    toggled(on) => { root.ten-bit-changed(on); }
+                }
+            }
+        }
+    }
+}
+
+// As soon as a job starts, lock the destination and replace the controls
+// with its status. None of the actions below launches a second job.
+component RenderStatus inherits VerticalLayout {
+    in property <ExportData> data;
+    spacing: 14px;
+
+    Rectangle { height: 1px; background: Theme.line; }
+    Text {
+        text: root.data.name;
+        color: Theme.fg;
+        font-size: Theme.fs-xl;
+        font-weight: Theme.weight-title;
+        wrap: word-wrap;
+    }
+    if root.data.phase == ExportPhase.running: VerticalLayout {
+        spacing: 8px;
+        HorizontalLayout {
+            spacing: 8px;
+            Text {
+                text: root.data.stage;
+                color: Theme.fg;
+                font-size: Theme.fs;
+                horizontal-stretch: 1;
+                wrap: word-wrap;
+            }
+            Text {
+                text: "\{Math.round(root.data.progress * 100)}%";
+                color: Theme.accent;
+                font-family: Theme.font-technical;
+                font-size: Theme.fs;
+            }
+        }
+        Progress { value: root.data.progress; live: true; }
+        Text {
+            text: root.data.eta;
+            color: Theme.fg-muted;
+            font-size: Theme.fs;
+            wrap: word-wrap;
+        }
+    }
+    if root.data.phase == ExportPhase.done: HorizontalLayout {
+        spacing: 8px;
+        Icon { glyph: Glyph.check; size: 15px; tint: Theme.green; }
+        Text {
+            text: I18n.t2("export.exportedAt", root.data.done-size, root.data.done-mbps);
+            color: Theme.fg;
+            font-size: Theme.fs;
+            wrap: word-wrap;
+        }
+    }
+}
+
+export component ExportDialog inherits StudioDialog {
+    in property <ExportData> data;
+    /// The monitor's frame and where the playhead is, for the preview
+    /// group; a scrub there seeks the cut.
+    in property <image> preview-frame;
+    in property <float> playhead;
+    in property <float> duration-seconds;
+    in property <float> frame-rate;
+    callback seek(seconds: float);
+
+    callback name-edited(name: string);
+    callback browse();
+    callback resolution-changed(index: int);
+    callback rate-changed(index: int);
+    callback codec-changed(index: int);
+    callback ten-bit-changed(on: bool);
+    callback hdr-changed(on: bool);
+    callback bitrate-changed(mbps: float);
+    callback begin();
+    callback cancel();
+    callback reveal();
+    callback again();
+
+    property <bool> running: root.data.phase == ExportPhase.running;
+    property <bool> done: root.data.phase == ExportPhase.done;
+    property <bool> editable: !root.running && !root.done;
+    property <bool> narrow: root.width - root.inset-left - root.inset-right < 790px;
+    property <string> summary: I18n.t("common.duration") + "  " + root.data.duration
+        + "     " + I18n.t("common.size") + "  "
+        + (root.done ? root.data.done-size : "≈ " + root.data.size-chosen);
+    open: root.data.open;
+    dismissable: !root.running;
+    title: root.done ? I18n.t("export.exportFinished") : I18n.t("common.export");
+    surface-width: 944px;
+    surface-height: 608px;
+
+    Rectangle { height: 1px; background: Theme.line; }
+    HorizontalLayout {
+        vertical-stretch: 1;
+
+        if !root.narrow: Rectangle {
+            width: parent.width * 0.46;
+            background: Theme.page;
+            VerticalLayout {
+                padding: 18px;
+                PreviewSection {
+                    data: root.data;
+                    frame: root.preview-frame;
+                    playhead: root.playhead;
+                    duration: root.duration-seconds;
+                    frame-rate: root.frame-rate;
+                    interactive: root.editable;
+                    seek(seconds) => { root.seek(seconds); }
+                }
+            }
+        }
+
+        PaneScroll {
+            horizontal-stretch: 1;
+            page: !root.open ? 0 : root.running ? 1 : root.done ? 2
+                : root.data.phase == ExportPhase.failed ? 3 : 4;
+
+            VerticalLayout {
+                padding: 20px;
+                padding-top: 16px;
+                spacing: 16px;
+
+                // Put long encoder diagnostics in the scrollable region,
+                // with a way to copy them, leaving Cancel and Retry reachable.
+                if root.data.phase == ExportPhase.failed: HorizontalLayout {
+                    spacing: 8px;
+                    Text {
+                        horizontal-stretch: 1;
+                        text: root.data.message;
+                        color: Theme.danger;
+                        font-size: Theme.fs-prose;
+                        wrap: word-wrap;
+                    }
+                    VerticalLayout {
+                        alignment: start;
+                        CopyChip { text: root.data.message; }
+                    }
+                }
+
+                if root.narrow: PreviewSection {
+                    height: 260px;
+                    data: root.data;
+                    frame: root.preview-frame;
+                    playhead: root.playhead;
+                    duration: root.duration-seconds;
+                    frame-rate: root.frame-rate;
+                    interactive: root.editable;
+                    seek(seconds) => { root.seek(seconds); }
+                }
+
+                DestinationSection {
+                    data: root.data;
+                    editable: root.editable;
+                    name-edited(name) => { root.name-edited(name); }
+                    browse => { root.browse(); }
+                }
+                if root.editable: OutputSection {
+                    data: root.data;
+                    bitrate-changed(mbps) => { root.bitrate-changed(mbps); }
+                    resolution-changed(index) => { root.resolution-changed(index); }
+                    rate-changed(index) => { root.rate-changed(index); }
+                    codec-changed(index) => { root.codec-changed(index); }
+                    ten-bit-changed(on) => { root.ten-bit-changed(on); }
+                    hdr-changed(on) => { root.hdr-changed(on); }
+                }
+                if !root.editable: RenderStatus { data: root.data; }
+            }
+        }
+    }
+
+    Rectangle { height: 1px; background: Theme.line; }
+    VerticalLayout {
+        padding: 15px;
+        spacing: 10px;
+        if root.narrow: Text {
+            text: root.summary;
+            color: Theme.fg-muted;
+            font-size: Theme.fs;
+            overflow: elide;
+        }
+        HorizontalLayout {
+            spacing: 10px;
+            alignment: root.narrow ? end : stretch;
+            if !root.narrow: Text {
+                text: root.summary;
+                color: Theme.fg-muted;
+                font-size: Theme.fs;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                overflow: elide;
+            }
+            if root.running: StudioAction {
+                label: I18n.t("export.cancelExport");
+                clicked => { root.cancel(); }
+            }
+            if root.done: StudioAction {
+                label: I18n.t("export.exportAgain");
+                clicked => { root.again(); }
+            }
+            if root.done: StudioAction {
+                primary: true;
+                label: I18n.t("export.showInFolder");
+                clicked => { root.reveal(); }
+            }
+            if root.editable: StudioAction {
+                preferred-width: 88px;
+                label: I18n.t("common.cancel");
+                clicked => { root.closed(); }
+            }
+            if root.editable: StudioAction {
+                preferred-width: 88px;
+                primary: true;
+                label: root.data.empty ? I18n.t("export.nothingToExport") : I18n.t("common.export");
+                enabled: !root.data.empty && root.data.name != "" && root.data.resolutions.length > 0;
+                clicked => { root.begin(); }
+            }
+        }
+    }
+}

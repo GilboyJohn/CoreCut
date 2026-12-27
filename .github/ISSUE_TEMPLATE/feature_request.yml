@@ -1,0 +1,34 @@
+name: Feature request
+description: Propose a change to an editing workflow or tool.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please check [existing requests](https://github.com/GilboyJohn/CoreCut/issues) for the same idea.
+        Use sample media and remove private details from screenshots.
+  - type: textarea
+    id: task
+    attributes:
+      label: What edit are you trying to make?
+      description: Describe the task and where the current workflow slows you down.
+      placeholder: I need to check every cut in a long interview without moving the playhead by hand.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What should change?
+      description: Describe the smallest useful improvement and how an editor could tell it works.
+    validations:
+      required: true
+  - type: textarea
+    id: workaround
+    attributes:
+      label: How do you handle this today?
+      description: Mention any workaround or alternative you have tried.
+  - type: textarea
+    id: context
+    attributes:
+      label: Example or constraints
+      description: Add a short example, sketch or relevant accessibility or performance needs.

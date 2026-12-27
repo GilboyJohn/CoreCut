@@ -1,0 +1,115 @@
+# Contributing to CoreCut
+
+A useful report can be as small as “The preview is in sync, but the exported
+audio starts two frames late.” If you can reproduce it on a short test clip,
+someone else can check a fix without needing your footage.
+
+## Where to start
+
+| I want to… | Start here |
+| --- | --- |
+| Try the editor | Follow the [setup guide](README.md) and try the small edit below. |
+| Report a problem | [Search existing issues](https://github.com/GilboyJohn/CoreCut/issues) or [file a bug](https://github.com/GilboyJohn/CoreCut/issues/new?template=bug_report.yml). |
+| Suggest a tool | [Describe the edit you want to make](https://github.com/GilboyJohn/CoreCut/issues/new?template=feature_request.yml) and what gets in the way. |
+| Improve a translation | Check the wording in the editor and edit the corresponding [language file](src/crates/corecut/locales). |
+| Report a security concern | Use [private reporting](SECURITY.md). |
+
+If an issue already covers your case, add the new information there. A second
+operating system, a smaller example or a known working revision can narrow down
+the cause.
+
+## Try a three-second edit
+
+Use any clip you have permission to share. To make one from scratch with the
+FFmpeg command-line tools, run this in a writable folder outside the checkout.
+
+```powershell
+ffmpeg -n -f lavfi -i testsrc2=size=1280x720:rate=30 -f lavfi -i sine=frequency=440:sample_rate=48000 -t 3 -c:v mpeg4 -q:v 5 -c:a aac corecut-sample.mp4
+```
+
+1. Create a 1280 × 720 project at 30 fps. Import the clip and drag it to the timeline.
+2. Play the edit. Check the picture and audio, then export at 1920 × 1080.
+3. Reopen the project. Its timeline should still be 1280 × 720. Confirm that the
+   exported file is 1920 × 1080 and plays through to the end.
+
+For a different problem, change the fewest steps needed to make it happen.
+Strip personal paths, faces, tokens and client details from anything you share.
+
+## Before you write code
+
+Small fixes, documentation corrections and translations can go straight to a
+pull request. For a new dependency, a project format change or a substantial
+change to the editing workflow, describe the approach in an issue first.
+Include how existing projects and keyboard shortcuts would be affected.
+
+Fork the repository, create a branch from `main` and follow the
+[Windows build instructions](README.md). Once the native dependencies are
+available, build the editor from the repository root.
+
+```powershell
+Push-Location src
+cargo build --locked -p corecut --bin corecut
+Pop-Location
+```
+
+## Find the code
+
+| Path | What to look for |
+| --- | --- |
+| [Editor interface](src/crates/corecut/ui) | Slint screens, menus, controls and themes |
+| [Editor logic](src/crates/corecut/src) | Actions, selection, shortcuts and pane state |
+| [Host](src/crates/corecut-host/src) | Project storage, playback and template handling |
+| [Document model](src/crates/corecut-doc/src) | Edit commands, history and saved projects |
+| [Export](src/crates/corecut-export/src) | Rendering the timeline to a file |
+| [Studio library](studio) | Source generators and tests for effects, transitions and sounds |
+
+## Check your change
+
+Run the checks that cover the files you touched. For editor or host changes,
+start with these commands from the repository root.
+
+```powershell
+Push-Location src
+cargo fmt --all -- --check
+cargo test --locked -p corecut -p corecut-host --lib -- --test-threads=1
+Pop-Location
+```
+
+For another Rust crate, run its tests as well. If you fix a bug, add a test that
+reproduces it when practical. For changes to project files, work on a copy and
+check save, close, reopen and undo.
+
+For interface text, keep translation keys and numbered placeholders in sync.
+Check long labels in the window where they appear. Run the locale check from
+the repository root.
+
+```powershell
+python -B scripts/locales.py --check
+```
+
+For changes under `studio/`, use Python with NumPy installed.
+
+```powershell
+python -B -m unittest discover -s studio -v
+```
+
+## Open a pull request
+
+- Keep the change focused on one problem. Include a link to any relevant issue.
+- Give reviewers a short way to reproduce the original behavior and verify the fix.
+- List the checks you ran, their results and anything you could not test. For a
+  visual change, include a screenshot using sample media.
+- Leave build outputs, personal projects, logs and local settings out of the patch.
+- Respond to review on the same branch. A draft pull request is a good place to
+  ask for feedback on an unfinished approach.
+
+## Licensing and conduct
+
+Contributions to CoreCut use the same [AGPL-3.0-or-later license](LICENSE) as
+the project. You retain your copyright. Preserve existing notices and use the
+appropriate SPDX license identifier in new source files. For third-party code,
+fonts, models or media, include the source, license and any required attribution
+in your pull request. Submit only material you have the right to share.
+
+Please follow the [Code of Conduct](CODE_OF_CONDUCT.md) in issues, pull requests
+and discussions.

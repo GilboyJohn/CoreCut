@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+export component StudioMark inherits Rectangle {
+    width: 30px;
+    height: self.width;
+    Image {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        source: @image-url("assets/studio-mark.svg");
+        image-fit: contain;
+    }
+}

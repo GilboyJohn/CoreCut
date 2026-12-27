@@ -1,0 +1,245 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Cutroom Studio contributors
+
+import { I18n } from "../i18n.slint";
+import { Theme, Glyph, Icon, Tip } from "../primitives/primitives.slint";
+import { PaneScroll } from "pane.slint";
+import { Panes } from "pane-switcher.slint";
+
+// Keep page IDs independent of position. Captions and the audio library can
+// also be opened by the editor without going through the toolbar.
+struct LibraryPage {
+    id: int,
+    label: string,
+    glyph: Glyph,
+}
+
+component NavigationButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> current;
+    in property <bool> tool;
+    out property <bool> hovered: pointer.has-hover;
+    callback picked();
+
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.picked(); }
+    border-radius: Theme.r-sm;
+    border-width: keyboard.has-focus ? 1px : 0px;
+    border-color: Theme.accent;
+    background: pointer.pressed ? Theme.field-active
+        : root.current && !root.tool ? Theme.field
+        : pointer.has-hover ? Theme.raised : transparent;
+
+    keyboard := FocusScope {
+        key-pressed(e) => {
+            if (e.text == "\n" || e.text == " ") {
+                root.picked();
+                return EventResult.accept;
+            }
+            return EventResult.reject;
+        }
+    }
+    pointer := TouchArea {
+        mouse-cursor: MouseCursor.pointer;
+        clicked => { root.picked(); }
+    }
+    @children
+}
+
+// Tool names stay under their icons. Overflow stays a single click away,
+// including when a panel is moved to one of the narrower docking positions.
+component Tool inherits NavigationButton {
+    in property <Glyph> glyph;
+    in property <bool> named: true;
+    property <brush> ink: root.current ? Theme.accent
+        : root.hovered ? Theme.fg-hot : Theme.fg;
+
+    tool: true;
+    Icon {
+        y: root.named ? 4px : (parent.height - self.height) / 2;
+        glyph: root.glyph;
+        size: 16px;
+        tint: root.ink;
+    }
+    caption := Text {
+        visible: root.named;
+        x: 1px;
+        y: 21px;
+        width: Math.max(0px, parent.width - 2px);
+        height: 16px;
+        text: root.label;
+        color: root.ink;
+        font-size: Theme.fs-xs;
+        font-weight: Theme.weight-title;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    Tip {
+        text: root.label;
+        active: root.hovered && (!root.named || caption.preferred-width > caption.width);
+    }
+}
+
+// A group, a page in the overflow menu, or a media category with a live count.
+export component LibraryRow inherits NavigationButton {
+    in property <Glyph> glyph: Glyph.none;
+    in property <Glyph> arrow: Glyph.none;
+    in property <int> count;
+    in property <bool> nested;
+    property <brush> ink: root.current ? Theme.accent
+        : root.hovered || !root.nested ? Theme.fg : Theme.fg-muted;
+
+    height: 24px;
+    if root.glyph != Glyph.none: Icon {
+        x: 8px;
+        glyph: root.glyph;
+        size: 14px;
+        tint: root.ink;
+    }
+    words := Text {
+        x: root.glyph != Glyph.none ? 30px : root.nested ? 16px : 8px;
+        width: Math.max(0px, root.width - self.x - 6px
+            - (root.count > 0 ? counter.preferred-width + 6px : 0px)
+            - (root.arrow != Glyph.none ? 16px : 0px));
+        height: parent.height;
+        color: root.ink;
+        font-size: Theme.fs;
+        font-weight: root.nested ? Theme.weight-body : Theme.weight-title;
+        text: root.label;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    counter := Text {
+        x: words.x + words.width + 4px;
+        visible: root.count > 0;
+        text: root.count;
+        font-size: Theme.fs-sm;
+        color: root.current ? Theme.accent : Theme.fg-muted;
+    }
+    if root.arrow != Glyph.none: Icon {
+        x: parent.width - self.width - 8px;
+        glyph: root.arrow;
+        size: 11px;
+        tint: root.ink;
+    }
+    Tip {
+        text: root.label;
+        active: root.hovered && words.preferred-width > words.width;
+    }
+}
+
+export component LibraryGroups inherits VerticalLayout {
+    in property <[string]> labels;
+    in property <[int]> counts;
+    in property <bool> nested: true;
+    in property <string> all;
+    in property <int> current;
+    callback picked(index: int);
+
+    spacing: 1px;
+    if root.all != "": LibraryRow {
+        label: root.all;
+        nested: root.nested;
+        current: root.current == -1;
+        picked => { root.picked(-1); }
+    }
+    for label[index] in root.labels: LibraryRow {
+        label: label;
+        nested: root.nested;
+        current: root.current == index;
+        count: index < root.counts.length ? root.counts[index] : 0;
+        picked => { root.picked(index); }
+    }
+}
+
+export component LibraryBar inherits Rectangle {
+    in property <int> current;
+    callback picked(page: int);
+
+    property <[LibraryPage]> pages: [
+        { id: 0, label: I18n.t("common.media"), glyph: Glyph.film },
+        { id: 8, label: I18n.t("common.audio"), glyph: Glyph.music },
+        { id: 1, label: I18n.t("common.text"), glyph: Glyph.text-mark },
+        { id: 2, label: I18n.t("mediaPane.stickers"), glyph: Glyph.sticker },
+        { id: 4, label: I18n.t("common.effects"), glyph: Glyph.sparkle },
+        { id: 3, label: I18n.t("mediaPane.transitions"), glyph: Glyph.transition },
+        { id: 9, label: I18n.t("captions.captions"), glyph: Glyph.captions },
+        { id: 5, label: I18n.t("mediaPane.filters"), glyph: Glyph.filter },
+        { id: 7, label: I18n.t("mediaPane.adjustment"), glyph: Glyph.sun },
+        { id: 6, label: I18n.t("mediaPane.templates"), glyph: Glyph.slot },
+        { id: 10, label: I18n.t("transcript.transcript"), glyph: Glyph.rows },
+    ];
+
+    // Slot edges at natural density. "Text" needs roughly half the space of
+    // "Transitions". The leading group grows into spare width on wide docks.
+    property <[float]> edges: [0, 39, 76, 106, 151, 192, 251, 299, 336, 396, 454, 510];
+    property <length> room: Math.max(0px, root.width - 28px);
+    property <int> shown: root.width >= 510px ? 11
+        : root.room >= 454px ? 10 : root.room >= 375px ? 9
+        : root.room >= 336px ? 8 : root.room >= 299px ? 7
+        : root.room >= 251px ? 6 : root.room >= 192px ? 5
+        : root.room >= 151px ? 4 : root.room >= 106px ? 3
+        : root.room >= 76px ? 2 : 1;
+    property <length> unit: Math.min(1.35px,
+        (root.shown == root.pages.length ? root.width : root.room) / root.edges[root.shown]);
+    property <int> hidden: root.pages.length - root.shown;
+
+    for i in root.shown: Tool {
+        x: root.edges[i] * root.unit;
+        width: (root.edges[i + 1] - root.edges[i]) * root.unit;
+        height: root.height;
+        glyph: root.pages[i].glyph;
+        label: root.pages[i].label;
+        current: root.current == root.pages[i].id;
+        picked => { root.picked(root.pages[i].id); }
+    }
+
+    if root.hidden > 0: Tool {
+        x: root.width - self.width;
+        width: 28px;
+        height: root.height;
+        named: false;
+        current: menu.is-open || root.active >= root.shown;
+        glyph: root.active >= root.shown ? root.pages[root.active].glyph : Glyph.chevron-right;
+        label: root.active >= root.shown ? root.pages[root.active].label : I18n.t("mediaPane.allCategories");
+        picked => { menu.show(); }
+    }
+
+    property <int> active: root.current == 0 ? 0 : root.current == 8 ? 1
+        : root.current == 1 ? 2 : root.current == 2 ? 3 : root.current == 4 ? 4
+        : root.current == 3 ? 5 : root.current == 9 ? 6 : root.current == 5 ? 7
+        : root.current == 7 ? 8 : root.current == 6 ? 9 : 10;
+
+    menu := PopupWindow {
+        x: Math.max(0px, root.width - 178px);
+        y: root.height;
+        width: 178px;
+        height: Math.min(8px + root.hidden * 30px, Math.max(98px,
+            Panes.room-below(root.absolute-position.y + root.height)));
+        close-policy: close-on-click-outside;
+        Rectangle {
+            background: Theme.raised;
+            border-width: 1px;
+            border-color: Theme.line-strong;
+            border-radius: Theme.r;
+            clip: true;
+
+            PaneScroll {
+                VerticalLayout {
+                    padding: 4px;
+                    alignment: start;
+                    for i in root.hidden: LibraryRow {
+                        height: 30px;
+                        property <LibraryPage> page: root.pages[root.shown + i];
+                        glyph: self.page.glyph;
+                        label: self.page.label;
+                        current: root.current == self.page.id;
+                        picked => { menu.close(); root.picked(self.page.id); }
+                    }
+                }
+            }
+        }
+    }
+}

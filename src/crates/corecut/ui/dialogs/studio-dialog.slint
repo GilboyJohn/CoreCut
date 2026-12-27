@@ -1,0 +1,125 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { I18n } from "../i18n.slint";
+import { Theme } from "../theme/theme.slint";
+import { Glyph } from "../icons.slint";
+import { Button } from "../primitives/modal.slint";
+import { FocusRing } from "../primitives/focus-ring.slint";
+
+// Keep the editor's button dimensions and hover states, including the
+// tooltip on an icon button. The focus scope must not intercept its clicks.
+export component StudioAction inherits Button {
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if (root.enabled) { root.clicked(); } }
+
+    keys := FocusScope {
+        width: 0px;
+        height: 0px;
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    FocusRing { active: keys.has-focus; }
+}
+
+// Align the values for editable and read-only rows. Let translated labels
+// wrap instead of shortening e.g. different colour settings to the same word.
+export component StudioRow inherits HorizontalLayout {
+    in property <string> label;
+    min-height: 28px;
+    spacing: 10px;
+
+    Text {
+        width: Math.min(124px, root.width * 0.34);
+        text: root.label;
+        color: Theme.fg-muted;
+        font-size: Theme.fs;
+        vertical-alignment: center;
+        wrap: word-wrap;
+    }
+    HorizontalLayout {
+        spacing: 6px;
+        horizontal-stretch: 1;
+        @children
+    }
+}
+
+// A centred desktop window with fixed chrome. Each dialog owns its
+// scrollable area, keeping the title and actions reachable at short heights.
+export component StudioDialog inherits Rectangle {
+    in property <bool> open;
+    in property <string> title;
+    in property <bool> dismissable: true;
+    in property <bool> close-on-backdrop;
+    in property <length> surface-width;
+    in property <length> surface-height;
+    in property <length> inset-top;
+    in property <length> inset-bottom;
+    in property <length> inset-left;
+    in property <length> inset-right;
+    in property <bool> fill: root.room-w < 640px || root.room-h < 450px;
+    callback closed();
+
+    property <length> room-w: Math.max(0px, root.width - root.inset-left - root.inset-right);
+    property <length> room-h: Math.max(0px, root.height - root.inset-top - root.inset-bottom);
+    visible: root.open;
+    background: root.fill ? Theme.panel : Theme.overlay;
+    TouchArea {
+        clicked => {
+            if (root.dismissable && root.close-on-backdrop) { root.closed(); }
+        }
+    }
+
+    Rectangle {
+        width: root.fill ? root.room-w : Math.max(0px, Math.min(root.surface-width, root.room-w - 24px));
+        height: root.fill ? root.room-h : Math.max(0px, Math.min(root.surface-height, root.room-h - 24px));
+        x: root.inset-left + (root.room-w - self.width) / 2;
+        y: root.inset-top + (root.room-h - self.height) / 2;
+        background: Theme.panel;
+        border-radius: root.fill ? 0px : Theme.r-lg;
+        border-width: root.fill ? 0px : 1px;
+        border-color: Theme.line-strong;
+        clip: true;
+        accessible-role: groupbox;
+        accessible-label: root.title;
+        TouchArea { }
+
+        VerticalLayout {
+            padding: root.fill ? 0px : 1px;
+            HorizontalLayout {
+                height: 40px;
+                padding-left: 18px;
+                padding-right: 8px;
+                spacing: 8px;
+
+                Text {
+                    text: root.title;
+                    font-size: Theme.fs-lg;
+                    font-weight: Theme.weight-title;
+                    color: Theme.fg;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                    overflow: elide;
+                }
+                if root.dismissable: VerticalLayout {
+                    alignment: center;
+                    StudioAction {
+                        label: I18n.t("voiceover.close");
+                        square: true;
+                        ghost: true;
+                        glyph: Glyph.close;
+                        clicked => { root.closed(); }
+                    }
+                }
+            }
+            @children
+        }
+    }
+}

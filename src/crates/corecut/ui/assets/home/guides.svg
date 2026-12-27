@@ -1,0 +1,22 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="112" viewBox="0 0 320 112">
+<defs>
+  <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#23536d"/><stop offset="1" stop-color="#142a42"/></linearGradient>
+  <linearGradient id="sheet" x2=".4" y2="1"><stop stop-color="#e1ffff"/><stop offset="1" stop-color="#78dbf0"/></linearGradient>
+  <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M0 24V0H24" fill="none" stroke="#7ddcff" opacity=".25"/></pattern>
+</defs>
+<rect width="320" height="112" fill="url(#bg)"/>
+<rect width="320" height="112" fill="url(#grid)"/>
+<g transform="translate(102 13) rotate(-9 55 46)">
+  <rect x="-9" y="7" width="114" height="90" rx="6" fill="#1c7083"/>
+  <rect width="114" height="90" rx="6" fill="url(#sheet)"/>
+  <path d="M56 5V85" stroke="#659cb8" stroke-width="2"/>
+  <rect x="11" y="13" width="36" height="24" rx="2" fill="#0d6179"/>
+  <path d="M26 18L36 25L26 32Z" fill="#affaff"/>
+  <path d="M12 46H44M12 54H34M12 62H43M12 70H38M66 16H103M66 24H94M66 32H102M66 40H97" stroke="#276781" stroke-width="3" stroke-linecap="round"/>
+  <rect x="65" y="52" width="39" height="25" rx="2" fill="#299cbf"/>
+  <path d="M65 74L75 61L85 70L94 57L104 70V77H65Z" fill="#0b5f76"/>
+  <circle cx="83" cy="59" r="3" fill="#bbffff"/>
+</g>
+<path d="M70 34H46V58M252 78H276V54" stroke="#73f4ff" stroke-width="3" fill="none" stroke-linecap="round"/>
+</svg>

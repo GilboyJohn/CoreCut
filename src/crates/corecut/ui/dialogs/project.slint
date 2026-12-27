@@ -1,0 +1,263 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Jareer Abdullah
+
+import { I18n } from "../i18n.slint";
+import { Theme } from "../theme/theme.slint";
+import { Field } from "../primitives/modal.slint";
+import { PaneScroll } from "../workspace/pane.slint";
+import { StudioDialog, StudioAction, StudioRow } from "studio-dialog.slint";
+import { Select } from "../primitives/select.slint";
+import { NumberField } from "../primitives/number-field.slint";
+import { CanvasPicker } from "canvas-picker.slint";
+
+// The project sheet: what the Details panel's Modify button opens.
+//
+// The facts a project is made of - its name, and its timeline's frame, rate
+// and colour - on one short form, applied together. The folder is stated and not editable:
+// a project is its folder, and moving one is a job for the file manager.
+
+export struct ProjectSheetData {
+    open: bool,
+    name: string,
+    folder: string,
+    /// The timeline whose frame and rate the Output section edits: the
+    /// active one, named so the sheet never looks like it is setting the
+    /// whole project's.
+    timeline: string,
+    /// Row in the frame list; one past its eight rows is Custom.
+    size: int,
+    /// Row in the rate list; one past its eleven rows is Custom.
+    rate: int,
+    /// The frame and rate as numbers, for the custom fields.
+    custom-width: float,
+    custom-height: float,
+    custom-fps: float,
+    /// The rate as the fraction it is kept as: "24000/1001".
+    rate-readout: string,
+    /// Row in the colour list: SDR, HDR HLG, HDR PQ.
+    color-space: int,
+    /// What shows where no picture covers the frame (#456).
+    canvas: color,
+}
+
+export component ProjectDialog inherits StudioDialog {
+    in property <ProjectSheetData> data;
+
+    callback name-edited(name: string);
+    callback size-changed(index: int);
+    callback rate-changed(index: int);
+    callback custom-width-edited(width: float);
+    callback custom-height-edited(height: float);
+    callback custom-fps-edited(fps: float);
+    callback color-space-changed(index: int);
+    callback canvas-changed(value: color);
+    callback apply();
+
+    open: root.data.open;
+    title: I18n.t("project.project");
+    close-on-backdrop: true;
+    surface-width: 508px;
+    // Title bar + two edges + divider + action strip. Cap at the window's
+    // safe area, scrolling the form if extra custom fields no longer fit.
+    surface-height: 40px + 2px + form.preferred-height + 1px + 58px;
+
+    PaneScroll {
+        vertical-stretch: 1;
+        form := VerticalLayout {
+            padding: 20px;
+            padding-top: 10px;
+            spacing: 10px;
+
+            StudioRow {
+                label: I18n.t("common.name");
+                Field {
+                    value: root.data.name;
+                    placeholder: I18n.t("common.untitledProject");
+                    edited(text) => { root.name-edited(text); }
+                }
+            }
+
+            StudioRow {
+                label: I18n.t("configPane.folder");
+                TextInput {
+                    text: root.data.folder;
+                    color: Theme.fg;
+                    font-size: Theme.fs;
+                    read-only: true;
+                    single-line: false;
+                    wrap: word-wrap;
+                    vertical-alignment: center;
+                    selection-background-color: Theme.accent;
+                    selection-foreground-color: Theme.on-accent;
+                }
+            }
+
+            Rectangle { height: 1px; background: Theme.line; }
+            Text {
+                text: I18n.t1("project.output", root.data.timeline);
+                color: Theme.fg;
+                font-size: Theme.fs-lg;
+                font-weight: Theme.weight-title;
+                overflow: elide;
+            }
+
+            // The same eight frames the monitor's picker offers, in the same
+            // order, so the two controls can never disagree about what a
+            // row means; then Custom, for any frame at all.
+            StudioRow {
+                label: I18n.t("export.resolution");
+                Select {
+                    current: root.data.size;
+                    options: ["1920 × 1080", "3840 × 2160", "1080 × 1920", "1080 × 1080",
+                        "1080 × 1350", "1080 × 1440", "1440 × 1080", "2560 × 1080",
+                        I18n.t("common.custom")];
+                    details: ["16:9", "16:9 4K", "9:16", "1:1", "4:5", "3:4", "4:3", "21:9", ""];
+                    changed(index) => { root.size-changed(index); }
+                }
+            }
+
+            // Each side even and within 16 to 8192: Rust rounds what is
+            // typed to the nearest frame the project can hold.
+            if root.data.size == 8: StudioRow {
+                label: I18n.t("common.custom");
+                HorizontalLayout {
+                    spacing: 8px;
+
+                    NumberField {
+                        value: root.data.custom-width;
+                        minimum: 16;
+                        maximum: 8192;
+                        step: 2;
+                        unit: "W";
+                        changed(value) => { root.custom-width-edited(value); }
+                    }
+
+                    Text {
+                        text: "×";
+                        color: Theme.fg-dim;
+                        vertical-alignment: center;
+                    }
+
+                    NumberField {
+                        value: root.data.custom-height;
+                        minimum: 16;
+                        maximum: 8192;
+                        step: 2;
+                        unit: "H";
+                        changed(value) => { root.custom-height-edited(value); }
+                    }
+                }
+            }
+
+            StudioRow {
+                label: I18n.t("common.frameRate");
+                Select {
+                    current: root.data.rate;
+                    // The same ladder the launch sheet offers, in the same
+                    // order: `RATES` in studio.rs.
+                    options: ["10 fps", "20 fps", "23.976 fps", "24 fps", "25 fps",
+                        "29.97 fps", "30 fps", "48 fps", "50 fps", "59.94 fps", "60 fps",
+                        I18n.t("common.custom")];
+                    changed(index) => { root.rate-changed(index); }
+                }
+            }
+
+            // From 1 to 240, kept as the exact fraction beside it: 23.976
+            // is 24000/1001, as a camera records it.
+            if root.data.rate == 11: StudioRow {
+                label: I18n.t("common.custom");
+                HorizontalLayout {
+                    spacing: 10px;
+
+                    NumberField {
+                        value: root.data.custom-fps;
+                        minimum: 1;
+                        maximum: 240;
+                        step: 1;
+                        precision: 3;
+                        unit: "fps";
+                        changed(value) => { root.custom-fps-edited(value); }
+                    }
+
+                    Text {
+                        horizontal-stretch: 0;
+                        text: root.data.rate-readout;
+                        color: Theme.fg-dim;
+                        font-family: Theme.font-technical;
+                        font-size: Theme.fs-sm;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            // What the timeline is output in. A timeline turns HDR (HLG) on
+            // its first HDR clip; this is where it is set back, or to PQ.
+            StudioRow {
+                label: I18n.t("common.color");
+                Select {
+                    current: root.data.color-space;
+                    options: ["SDR", "HDR (HLG)", "HDR (PQ)"];
+                    details: ["Rec. 709", "Rec. 2020", "Rec. 2020"];
+                    changed(index) => { root.color-space-changed(index); }
+                }
+            }
+
+            if root.data.color-space > 0: Text {
+                text: I18n.t("project.hdrMonitorNote");
+                color: Theme.fg-muted;
+                font-size: Theme.fs-prose;
+                wrap: word-wrap;
+            }
+
+            // What shows where no picture covers the frame: the gaps, the
+            // space around a title. The timeline's, like the frame above;
+            // see CanvasPicker.
+            // The swatches and hex editor have a fixed minimum width.
+            // Move just their label above them on a phone.
+            VerticalLayout {
+                spacing: 4px;
+                if form.width < 480px: Text {
+                    text: I18n.t("start.background");
+                    color: Theme.fg-muted;
+                    font-size: Theme.fs;
+                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    if form.width >= 480px: Text {
+                        width: 124px;
+                        text: I18n.t("start.background");
+                        color: Theme.fg-muted;
+                        font-size: Theme.fs;
+                        vertical-alignment: center;
+                        wrap: word-wrap;
+                    }
+                    CanvasPicker {
+                        value: root.data.canvas;
+                        changed(value) => { root.canvas-changed(value); }
+                    }
+                }
+            }
+        }
+    }
+
+    Rectangle { height: 1px; background: Theme.line; }
+    HorizontalLayout {
+        height: 58px;
+        padding: 15px;
+        spacing: 10px;
+        alignment: end;
+
+        StudioAction {
+            preferred-width: 88px;
+            label: I18n.t("common.cancel");
+            clicked => { root.closed(); }
+        }
+        StudioAction {
+            preferred-width: 88px;
+            primary: true;
+            label: I18n.t("studio.save");
+            enabled: root.data.name != "";
+            clicked => { root.apply(); }
+        }
+    }
+}

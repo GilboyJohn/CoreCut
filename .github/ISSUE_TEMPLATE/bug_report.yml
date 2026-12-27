@@ -1,0 +1,56 @@
+name: Bug report
+description: Report a crash, playback problem or unexpected editing result.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Search [existing issues](https://github.com/GilboyJohn/CoreCut/issues) first.
+        This report is public. [Report security concerns privately](https://github.com/GilboyJohn/CoreCut/security/advisories/new).
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What happened?
+      description: What did you expect to see or hear, and what did CoreCut do?
+      placeholder: The preview stays in sync, but the exported audio starts two frames late.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can someone reproduce it?
+      description: If it only happened once, describe the last few actions you remember.
+      placeholder: |
+        1. Create a project at 30 fps.
+        2. Import a short clip and drag it to the timeline.
+        3. Export and play the file.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: CoreCut version or commit
+      description: Check Settings → About or give the revision you built. Enter "unknown" if it will not start.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Operating system and hardware
+      description: Include the OS version and, for rendering problems, the graphics adapter if known.
+      placeholder: Windows 11, Intel integrated graphics
+    validations:
+      required: true
+  - type: textarea
+    id: media
+    attributes:
+      label: Project and media details
+      description: Frame size, frame rate, codec and export choices can help isolate a problem.
+      placeholder: 1280 × 720 timeline at 30 fps, H.264 video with AAC audio, 1920 × 1080 export.
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Redacted evidence
+      description: |
+        A short log excerpt, screenshot or synthetic clip can help.
+        Remove personal paths, account details, tokens and private media before posting.

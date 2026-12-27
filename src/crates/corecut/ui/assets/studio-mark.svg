@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+<title id="title">CoreCut</title>
+<rect width="256" height="256" rx="54" fill="#0c141b"/>
+<g id="symbol">
+  <path fill="#f5f8fb" d="M220 40H88L40 88V168L88 216H116L156 176H104L84 156V100L104 80H180Z"/>
+  <path fill="#f5f8fb" d="M116 96L171.43 128L116 160Z"/>
+  <path fill="#27e0e8" d="M220 136L140 216H196L220 192Z"/>
+</g>
+</svg>

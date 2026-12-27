@@ -1,0 +1,14 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="112" viewBox="0 0 320 112">
+<defs>
+  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#494491"/><stop offset=".54" stop-color="#f7979e"/><stop offset="1" stop-color="#ffd0b5"/></linearGradient>
+</defs>
+<rect width="320" height="112" fill="url(#sky)"/>
+<circle cx="209" cy="48" r="24" fill="#ffe4a4"/>
+<path d="M0 54L30 40L63 58L85 44L127 65L162 56L184 69L250 39L287 52L320 22V112H0Z" fill="#994e86"/>
+<path d="M0 39L63 74L95 64L150 84L195 68L238 75L270 53L320 65V112H0Z" fill="#543367"/>
+<path d="M0 62L55 82L102 76L158 95L229 88L263 77L282 80L320 62V112H0Z" fill="#261e48"/>
+<path d="M67 31Q72 26 77 30Q80 24 86 25M94 19Q98 15 103 18Q106 14 110 15" stroke="#fff2dd" stroke-width="2" fill="none" stroke-linecap="round"/>
+<circle cx="160" cy="56" r="23" fill="#241941" fill-opacity=".55" stroke="#fff6ec" stroke-width="2"/>
+<path d="M155 46L170 56L155 66Z" fill="#fff6ec"/>
+</svg>
