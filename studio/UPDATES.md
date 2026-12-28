@@ -2,6 +2,10 @@
 
 A new desktop profile checks [CoreCut's stable releases](https://github.com/GilboyJohn/CoreCut/releases) at startup. Disable the check in Settings. A saved choice, including a previous opt-out, wins. The desktop executable does not silently overwrite its own files.
 
+## Installing Windows 0.2.17
+
+The Windows editor and installer are unsigned in this release. Windows may show **Unknown publisher**. Update checks still work. Automatic installation requires a trusted publisher on both versions. For this release, [verify the downloaded setup file](../README.md#get-started-on-windows), then close the editor and install into a new folder. Choose **Copy my settings and portable projects** to transfer the previous profile. Check your projects and settings before removing anything.
+
 ## Windows in-app updates from 0.2.17
 
 When a newer stable release is ready, CoreCut waits for an available moment to show the update dialog. **Later** and **Esc** leave your project open and defer that version for the session. You can also choose **Settings → General → Version → Check for updates**. An existing startup opt-out stays in effect. Touch previews, drafts and other prereleases do not trigger a stable update offer.
@@ -36,7 +40,7 @@ python -I -B studio/update_windows.py --launch
 
 The repository launcher asks Windows to verify an embedded Authenticode signature and timestamp before it starts the editor. It prints the verified publisher. To require a particular identity, append `--publisher "FULL CERTIFICATE SUBJECT"` using a subject confirmed independently. Without this option any publisher Windows trusts can pass this check. The ZIP hash still comes from GitHub. Keep using a trusted source for the package and its DLLs.
 
-With unsigned 0.2.15 the download and integrity checks work, but `--launch` leaves the editor closed and exits with an error. The launcher supplied with 0.2.15 can still start unsigned files.
+With unsigned 0.2.17 the download and integrity checks work, but `--launch` leaves the editor closed and exits with an error. The launcher supplied with 0.2.15 can still start unsigned files.
 
 The updater runs only when invoked. If you are offline, open a previously verified `CoreCut.exe` directly. It leaves the old app folders alone. Back up projects and settings before switching versions. Local preferences and recent projects are separate for each portable folder.
 

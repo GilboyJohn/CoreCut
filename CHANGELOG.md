@@ -13,8 +13,14 @@
 - Open the releases page in your browser from Android Settings. The APK keeps its offline-only permissions.
 - See the [Touch guide](mobile/README.md) for the first update from older versions and the limits of this preview.
 
-## Windows 0.2.17 release candidate
+## [Windows 0.2.17](https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.17)
 
+- This release uses a manual install. The editor and installer are unsigned. Windows may show **Unknown publisher**. [Verify the download and copy your data](README.md#get-started-on-windows) before retiring the previous copy. Automatic installation still requires matching trusted publishers.
+- Open the latest compatible local CapCut draft from Home. If a newer draft cannot be read, CoreCut tells you it opened an earlier one and records the skipped count.
+- Detect whether supported local videos contain audio when the draft omits that information. This lets silent video export alongside separate sound.
+- Copy profile data and update the Start shortcut without enabling PowerShell scripts.
+- Search, sort and restore Library shortcuts. New timelines start with one lane. Place audio below picture, use **More** for extra tools and choose **Full**, **Half** or **Quarter** for playback without changing exports.
+- The separate player retries its initial placement on another display until you move it. Effect thumbnails use a separate renderer on Windows.
 - Center the startup window on the launch monitor at different display scales. Find installed copies under CoreCut in Start.
 - On a fresh install, bring compatible preferences and editable local CapCut projects into the Library. Stop after a project or review the import report.
 - Start tracks at 72 logical pixels. Drag the bottom of the track header to resize it and double-click to reset.
@@ -26,7 +32,7 @@
 - Expand compatible nested draft edits into editable layers. Recover missing generated media from matching local archives, review the import report and check privacy masks before exporting.
 - Try a separate import with `CoreCut.exe --smoke-import <draft> <destination>`. This keeps the source untouched.
 
-## Windows 0.2.16 release candidate
+### Also included from the 0.2.16 candidate
 
 - Import a saved local CapCut draft from Home, review the import report and try the [Harbor example](examples/migration/Harbor). See [what carries over](README.md#what-carries-over).
 - Index a folder of projects, search the Library and restore removed shortcuts without moving project media.
