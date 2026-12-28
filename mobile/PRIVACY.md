@@ -1,6 +1,6 @@
 # CoreCut Mobile privacy policy
 
-Effective 28 December 2026 for the CoreCut Mobile 0.1.8 preview.
+Effective 29 December 2026 for the CoreCut Mobile 0.1.9 preview.
 
 - **File access.** CoreCut Mobile reads files you choose with the system picker. The Android package requests no Internet, camera, microphone or broad media-library permissions. You can try the built-in templates without selecting personal media.
 - **Import from CapCut.** CoreCut Mobile reads the draft JSON you choose and matches filenames against the photos and videos you select. It saves converted edits and local media copies in a new project. It never opens paths from the draft or uploads it. Source masks and privacy blurs do not transfer. Review the full video before sharing.
