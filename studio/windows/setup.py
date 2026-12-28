@@ -21,6 +21,8 @@ from zipfile import ZipFile
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 NSIS_SHA256 = 'ba63dffc4410ee89193e1cb5a41989991bd77c61068da17e3156d136b7b0b3d8'
+MANUAL_VERSION = '0.2.17'
+MANUAL_NOTICE = 'CoreCut 0.2.17 unsigned setup for manual installation'
 # Leave room for the longest path in the package, including effect folders.
 MAX_DIR = 160
 ROOT_FILES = {
@@ -124,6 +126,7 @@ $s = Get-AuthenticodeSignature -LiteralPath $env:CORECUT_VERIFY_FILE
     subject = $s.SignerCertificate.Subject
     issuer = $s.SignerCertificate.Issuer
     timestamped = $null -ne $s.TimeStamperCertificate
+    description = (Get-Item -LiteralPath $env:CORECUT_VERIFY_FILE).VersionInfo.FileDescription
 } | ConvertTo-Json -Compress
 """
     result = subprocess.run(
@@ -179,19 +182,50 @@ def check_signatures(files: dict[Path, str], *, publisher: str | None = None,
             raise ValueError(f'File changed during signature verification: {path.name}')
 
 
-def build(payload: Path, nsis: Path, output: Path, *, publisher: str | None = None,
-          development: bool = False, signtool: Path | None = None):
-    require_fresh(output, payload)
+def workspace_version() -> str:
     with (ROOT / 'src/Cargo.toml').open('rb') as source:
         version = tomllib.load(source)['workspace']['package']['version']
     if not re.fullmatch(r'\d+\.\d+\.\d+', version):
         raise ValueError('Expected a three-part numeric version')
+    return version
+
+
+def check_manual(path: Path, digest: str, *, installer: bool = False):
+    """Check a release input against an independently recorded build digest."""
+    if workspace_version() != MANUAL_VERSION:
+        raise ValueError('Manual unsigned packaging applies only to 0.2.17')
+    if not re.fullmatch(r'[a-fA-F0-9]{64}', digest) or sha256(path) != digest.lower():
+        raise ValueError(f'Expected the approved SHA-256 for {path.name}')
+    info = authenticode(path)
+    if info['status'] != 'NotSigned' or info['subject'] or info['timestamped']:
+        raise ValueError(f'Expected a genuinely unsigned file: {path.name}')
+    if installer and (path.name != f'CoreCut-{MANUAL_VERSION}-Windows-x64-Setup.exe'
+                      or info['description'] != MANUAL_NOTICE):
+        raise ValueError('Expected the manual 0.2.17 installer')
+    if sha256(path) != digest.lower():
+        raise ValueError(f'File changed during inspection: {path.name}')
+
+
+def build(payload: Path, nsis: Path, output: Path, *, publisher: str | None = None,
+          development: bool = False, signtool: Path | None = None,
+          manual_sha256: str | None = None):
+    require_fresh(output, payload)
+    version = workspace_version()
     name = f'CoreCut-{version}-Windows-x64-Setup.exe'
     if output.name != name:
         raise ValueError(f'Expected output filename {name}')
     expected = manifest(payload)
-    check_signatures({payload / 'CoreCut.exe': expected['CoreCut.exe']},
-                     publisher=publisher, development=development, signtool=signtool)
+    defines = []
+    if manual_sha256 is not None:
+        if development or publisher is not None or signtool is not None:
+            raise ValueError('Choose only one distribution mode')
+        check_manual(payload / 'CoreCut.exe', manual_sha256)
+        if expected['CoreCut.exe'] != manual_sha256.lower():
+            raise ValueError('Editor changed during packaging')
+        defines.append(f'/DMANUAL_NOTICE={MANUAL_NOTICE}')
+    else:
+        check_signatures({payload / 'CoreCut.exe': expected['CoreCut.exe']},
+                         publisher=publisher, development=development, signtool=signtool)
     with TemporaryDirectory(prefix='corecut-build-') as scratch:
         tmp = Path(scratch)
         compiler = tmp / 'nsis.zip'
@@ -212,24 +246,28 @@ def build(payload: Path, nsis: Path, output: Path, *, publisher: str | None = No
             if sha256(staged) != digest:
                 raise ValueError(f'Input changed during staging: {rel}')
         subprocess.run([str(tmp / 'nsis-3.13/makensis.exe'), '/V3', '/WX', '/NOCONFIG',
-                        f'/DVERSION={version}', f'/DMAX_DIR={MAX_DIR}', 'setup.nsi'],
+                        f'/DVERSION={version}', f'/DMAX_DIR={MAX_DIR}', *defines, 'setup.nsi'],
                        cwd=tmp, check=True)
         with (tmp / name).open('rb') as source, output.open('xb') as target:
             shutil.copyfileobj(source, target, 1024 * 1024)
         if sha256(tmp / name) != sha256(output):
             raise ValueError('Output copy did not match compiler output')
     print(f'Packed {len(expected)} files. SHA-256 {sha256(output)}  {name}')
-    if not development:
+    if manual_sha256 is not None:
+        check_manual(output, sha256(output), installer=True)
+        print('Manual 0.2.17 only. Both executables are unsigned. Run verify before release.')
+    elif not development:
         print('Sign and timestamp the setup file, then run verify before release.')
 
 
 def verify(payload: Path, installer: Path, destination: Path | None = None, *,
-           publisher: str | None = None, development: bool = False, signtool: Path | None = None):
+           publisher: str | None = None, development: bool = False, signtool: Path | None = None,
+           manual_sha256: str | None = None, installer_sha256: str | None = None):
     if (not installer.is_absolute() or not stat.S_ISREG(check_entry(installer).st_mode)
             or installer.resolve().is_relative_to(payload.resolve())
             or installer.samefile(payload / 'CoreCut.exe')):
         raise ValueError('Expected a separate installer outside the portable folder')
-    if destination is None and development:
+    if destination is None and (development or manual_sha256 is not None):
         raise ValueError('Signature verification cannot be skipped without a smoke test')
     if destination is not None:
         require_fresh(destination, payload)
@@ -237,8 +275,18 @@ def verify(payload: Path, installer: Path, destination: Path | None = None, *,
             raise ValueError('Expected a short absolute destination')
     expected = manifest(payload)
     digest = sha256(installer)
-    check_signatures({payload / 'CoreCut.exe': expected['CoreCut.exe'], installer: digest},
-                     publisher=publisher, development=development, signtool=signtool)
+    if manual_sha256 is not None:
+        if development or publisher is not None or signtool is not None or not installer_sha256:
+            raise ValueError('Manual verification requires both SHA-256 values and no other mode')
+        check_manual(payload / 'CoreCut.exe', manual_sha256)
+        check_manual(installer, installer_sha256, installer=True)
+        if expected['CoreCut.exe'] != manual_sha256.lower() or digest != installer_sha256.lower():
+            raise ValueError('Release inputs changed during inspection')
+    else:
+        if installer_sha256 is not None:
+            raise ValueError('Installer digest applies only to the manual release')
+        check_signatures({payload / 'CoreCut.exe': expected['CoreCut.exe'], installer: digest},
+                         publisher=publisher, development=development, signtool=signtool)
     if destination is None:
         print(f'Verified editor and setup publisher and timestamps. Setup SHA-256 {digest}')
         return
@@ -260,11 +308,12 @@ def verify(payload: Path, installer: Path, destination: Path | None = None, *,
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
-    pack = commands.add_parser('build')
+    pack = commands.add_parser('build', allow_abbrev=False)
     pack.add_argument('--nsis', type=Path, required=True)
     pack.add_argument('--output', type=Path, required=True)
-    test = commands.add_parser('verify')
+    test = commands.add_parser('verify', allow_abbrev=False)
     test.add_argument('--destination', type=Path, required=True)
+    test.add_argument('--installer-sha256', help='Setup build digest for the manual release')
     signatures = commands.add_parser('verify-signatures')
     signatures.add_argument('--publisher', required=True)
     for command in (test, signatures):
@@ -273,6 +322,8 @@ def main():
         mode = command.add_mutually_exclusive_group(required=True)
         mode.add_argument('--publisher', help='Approved full certificate subject as shown by Windows')
         mode.add_argument('--development', action='store_true', help='Private unsigned tests only')
+        mode.add_argument('--manual-unsigned-0.2.17', dest='manual_sha256', metavar='EDITOR_SHA256',
+                          help='Manual 0.2.17 distribution only, with approved editor SHA-256')
     for command in (pack, test, signatures):
         command.add_argument('--payload', type=Path, required=True)
         command.add_argument('--signtool', type=Path, help='Absolute path to SDK signtool.exe')
@@ -280,11 +331,13 @@ def main():
     if sys.platform != 'win32':
         parser.error('The setup compiler and smoke test require Windows')
     options = dict(publisher=args.publisher, signtool=args.signtool,
-                   development=getattr(args, 'development', False))
+                   development=getattr(args, 'development', False),
+                   manual_sha256=getattr(args, 'manual_sha256', None))
     if args.command == 'build':
         build(args.payload, args.nsis, args.output, **options)
     else:
-        verify(args.payload, args.installer, getattr(args, 'destination', None), **options)
+        verify(args.payload, args.installer, getattr(args, 'destination', None),
+               installer_sha256=getattr(args, 'installer_sha256', None), **options)
 
 
 if __name__ == '__main__':

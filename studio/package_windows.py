@@ -24,6 +24,13 @@ This 0.2.17 build targets processors with AVX2.
 If Windows reports a missing Visual C++ runtime, get the x64 package
 from Microsoft at https://aka.ms/vc14/vc_redist.x64.exe
 
+The manual 0.2.17 release has an unsigned editor and installer. Windows
+may display Unknown publisher. Before opening either download, compare
+its SHA-256 with SHA256SUMS.txt on the matching GitHub release. For an
+upgrade, install to a new folder and choose Copy my settings and portable
+projects. Keep the old folder until you have checked your projects.
+Automatic installation and updater launch require a trusted signature.
+
 A new profile selects preview quality and proxies for your hardware.
 Change these in Settings. New profiles also check GitHub for releases
 on startup. Turn the check off in Settings if you prefer. The optional
@@ -56,6 +63,7 @@ and use the plus button to place it. These libraries work offline.
 CoreCut includes 50 original transitions, 50 original video effects and
 153 synthetic sounds. Optional model downloads require a connection.
 Source and contributions: https://github.com/GilboyJohn/CoreCut
+Maintained by Gilbert John Maskarino.
 Copyright 2026 Jareer Abdullah and contributors. Modified 2026-12-27.
 No warranty. You can modify and redistribute under AGPL-3.0-or-later.
 

@@ -2,6 +2,14 @@
 
 The setup executable puts the entire portable application in a new folder for the current Windows user. Setup works offline. The Windows editor targets CPUs with AVX2. CoreCut requires the [Microsoft Visual C++ x64 runtime](https://aka.ms/vc14/vc_redist.x64.exe).
 
+**Windows 0.2.17 is a manual release.** Both setup and CoreCut.exe are unsigned. Windows may show **Unknown publisher**. Before opening either download, compare its complete SHA-256 with the matching entry in `SHA256SUMS.txt` on the [release page](https://github.com/GilboyJohn/CoreCut/releases). Stop if it differs. A checksum confirms the file matches the release and cannot establish a publisher identity. Keep Windows protections on.
+
+```powershell
+Get-FileHash -Algorithm SHA256 -LiteralPath .\CoreCut-0.2.17-Windows-x64-Setup.exe
+```
+
+For the portable edition, check `CoreCut-0.2.17-Windows-x64-Portable.zip` instead. Extract the entire archive to a new folder and keep the DLLs beside CoreCut.exe. In-app installation and the repository launcher's `--launch` option require trusted signatures.
+
 1. Check the [release notes](https://github.com/GilboyJohn/CoreCut/releases) for the version and publisher. Verify the installer against the release’s SHA-256 checksums. For a signed release, verify the publisher in **Properties → Digital Signatures → Details** before starting setup.
 2. Run the setup executable for your version. For example, a 0.2.17 build uses **CoreCut-0.2.17-Windows-x64-Setup.exe**. Choose the suggested folder under `%LOCALAPPDATA%\Programs` or a new, writable folder on a local drive.
 3. On **Bring your data with you**, choose **Copy my settings and portable projects** to import an earlier profile. Close the old editor first. Select its installation folder, which must contain CoreCut.exe and a portable folder. Setup looks for versions 0.2.14 through 0.2.16 under the usual per-user Programs and CoreCutUpdates locations. Use **Browse** for another location.
@@ -56,6 +64,21 @@ Get-FileHash -Algorithm SHA256 -LiteralPath $setup
 ```
 
 `verify-signatures` checks the files without running setup. Windows must validate the embedded signatures, publisher and timestamps. The script selects the newest x64 Windows SDK [SignTool](https://learn.microsoft.com/en-us/windows/win32/seccrypto/signtool) or accepts its absolute path via `--signtool`. Any warning or failure from `verify /pa /all /tw` blocks the release. Trust is evaluated on the build machine. Test again on a clean Windows machine with standard trust settings before distributing files.
+
+### Manual unsigned 0.2.17 release
+
+This single version has a separate distribution path. Start with a reviewed production build, the matching clean portable folder and the pinned compiler above. Retain the engine hash from the production build log. Check all runtime files, licenses and the corresponding source before publishing. Keep the old installer and any development artifacts separate.
+
+```powershell
+$editorHash = Read-Host 'Approved production CoreCut.exe SHA-256'
+python -I -B studio/windows/setup.py build --manual-unsigned-0.2.17 $editorHash --nsis $compiler --payload $payload --output $setup
+if ($LASTEXITCODE) { throw 'Manual setup build failed' }
+$setupHash = Read-Host 'Setup SHA-256 from the successful build'
+python -I -B studio/windows/setup.py verify --manual-unsigned-0.2.17 $editorHash --installer-sha256 $setupHash --payload $payload --installer $setup --destination $trial
+if ($LASTEXITCODE) { throw 'Manual setup verification failed' }
+```
+
+The helper checks the workspace version, both recorded digests, the manual installer description and Windows' `NotSigned` result. It installs into a fresh folder, compares the files with the original payload and verifies refusal to overwrite the existing folder. Build the portable ZIP from that same unopened payload under `CoreCut/`. Verify every extracted file against the payload and publish SHA-256 checksums with both downloads. Keep the unsigned warning visible. The separate `verify-signatures` command still requires the approved publisher.
 
 ### Private development test
 

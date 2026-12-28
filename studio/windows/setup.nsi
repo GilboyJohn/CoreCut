@@ -26,7 +26,11 @@ InstallDir "${DEFAULT_DIR}"
 BrandingText "CoreCut for Windows x64"
 VIProductVersion "${VERSION}.0"
 VIAddVersionKey /LANG=1033 "ProductName" "CoreCut"
+!ifdef MANUAL_NOTICE
+VIAddVersionKey /LANG=1033 "FileDescription" "${MANUAL_NOTICE}"
+!else
 VIAddVersionKey /LANG=1033 "FileDescription" "CoreCut setup for Windows x64"
+!endif
 VIAddVersionKey /LANG=1033 "LegalCopyright" "Copyright 2026 Jareer Abdullah and contributors. CoreCut contributors."
 VIAddVersionKey /LANG=1033 "FileVersion" "${VERSION}.0"
 VIAddVersionKey /LANG=1033 "ProductVersion" "${VERSION}"
