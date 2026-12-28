@@ -3,6 +3,7 @@
 from pathlib import Path
 import argparse
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -40,6 +41,18 @@ def java(tool, *params, signing=False):
         *params, signing=signing)
 
 
+# Read the WebView's actual allowlist so it cannot drift from the APK check.
+source = (HERE / "Editor.java").read_text(encoding="utf-8")
+patterns = re.findall(r'ASSET_NAME\s*=\s*Pattern\.compile\("([^"\\]+)"\)', source)
+if len(patterns) != 1:
+    raise SystemExit("Expected one portable Android asset pattern.")
+allowed = re.compile(patterns[0])
+expected = set()
+for path in (MOBILE / "www").iterdir():
+    if path.is_symlink() or not path.is_file() or not allowed.fullmatch(path.name):
+        raise SystemExit(f"Android WebView cannot serve asset: {path.name!r}")
+    expected.add("assets/" + path.name)
+
 run(sys.executable, "-I", "-B", MOBILE / "version.py", "--check")
 with tempfile.TemporaryDirectory(prefix="touch-") as work:
     tmp = Path(work)
@@ -69,7 +82,6 @@ with tempfile.TemporaryDirectory(prefix="touch-") as work:
         java("apksigner", "verify", "--verbose", signed)
         aligned = signed
     with zipfile.ZipFile(aligned) as check:
-        expected = {"assets/" + p.name for p in (MOBILE / "www").iterdir()}
         if expected != {n for n in check.namelist() if n.startswith("assets/")}:
             raise SystemExit("Invalid asset list.")
         for name in expected:
