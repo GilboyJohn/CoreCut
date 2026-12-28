@@ -950,6 +950,7 @@
   "start.background": "পটভূমি",
   "start.capcutImportFailed": "CapCut ড্রাফট ইমপোর্ট করা যায়নি: {0}",
   "start.capcutImported": "CapCut থেকে ইমপোর্ট করা হয়েছে।",
+  "start.capcutImportedEarlier": "আগের একটি খসড়া খোলা হয়েছে। প্রকল্পের নাম যাচাই করুন এবং বিস্তারিত জানতে Import report.txt দেখুন।",
   "start.capcutImportedSome": "ইমপোর্ট করা হয়েছে। {0}টি আইটেম পর্যালোচনা করুন। প্রজেক্ট ফোল্ডারে Import report.txt ফাইলটি দেখুন।",
   "start.choose": "বেছে নিন…",
   "start.chooseAFolder": "ফোল্ডার বেছে নিন",

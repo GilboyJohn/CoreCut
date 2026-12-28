@@ -950,6 +950,7 @@
   "start.background": "Fundo",
   "start.capcutImportFailed": "Não foi possível importar o rascunho do CapCut: {0}",
   "start.capcutImported": "Importado do CapCut.",
+  "start.capcutImportedEarlier": "Um rascunho anterior foi aberto. Confira o nome do projeto e consulte o arquivo Import report.txt para ver os detalhes.",
   "start.capcutImportedSome": "Importação concluída com {0} itens para revisar. Consulte “Import report.txt” na pasta do projeto.",
   "start.choose": "Escolher…",
   "start.chooseAFolder": "Escolha uma pasta",

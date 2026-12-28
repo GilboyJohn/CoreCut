@@ -950,6 +950,7 @@
   "start.background": "Arrière-plan",
   "start.capcutImportFailed": "Impossible d’importer le brouillon CapCut : {0}",
   "start.capcutImported": "Importé depuis CapCut.",
+  "start.capcutImportedEarlier": "Un brouillon plus ancien a été ouvert. Vérifiez le nom du projet et consultez Import report.txt pour en savoir plus.",
   "start.capcutImportedSome": "Importation terminée. Il reste {0} éléments à vérifier. Consultez « Import report.txt » dans le dossier du projet.",
   "start.choose": "Choisir…",
   "start.chooseAFolder": "Choisir un dossier",

@@ -140,7 +140,7 @@ CoreCut reads compatible preferences for hardware encoding and decoding, still d
 
 ### Import one project
 
-1. Save your edit in CapCut and keep the original media available. In CoreCut, choose **Import latest draft** on Home to open a separate project from the most recently saved local draft. If CoreCut cannot find a local draft, it opens the folder picker.
+1. Save your edit in CapCut and keep the original media available. In CoreCut, choose **Import latest draft** on Home to open a separate project from the newest compatible local draft. The unreleased importer checks up to 128 recent drafts within a combined 256 MiB JSON limit. If it skips a newer edit, a notification identifies the fallback and **Import report.txt** lists how many edits it skipped. Check the project name before editing. If it finds no compatible draft, it opens the folder picker.
 2. For a different edit, choose **Import from CapCut** and select the folder containing `draft_content.json` or `draft_info.json`. To try this without personal footage, select [examples/migration/Harbor](examples/migration/Harbor). The four-second, 1280 × 720 timeline has an editable heading and a caption from second one through second three.
 3. Check **Import report.txt** in the new project folder. Compare the timeline, sound and titles with the original before exporting. The import leaves the source folder alone and references local media in place.
 

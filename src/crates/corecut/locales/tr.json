@@ -950,6 +950,7 @@
   "start.background": "Arka plan",
   "start.capcutImportFailed": "CapCut taslağı içe aktarılamadı: {0}",
   "start.capcutImported": "CapCut'tan içe aktarıldı.",
+  "start.capcutImportedEarlier": "Daha eski bir taslak açıldı. Proje adını kontrol edin ve ayrıntılar için Import report.txt dosyasına bakın.",
   "start.capcutImportedSome": "İçe aktarma tamamlandı. {0} öğeyi gözden geçirin. Proje klasöründeki Import report.txt dosyasına bakın.",
   "start.choose": "Seç…",
   "start.chooseAFolder": "Bir klasör seçin",

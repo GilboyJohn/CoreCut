@@ -950,6 +950,7 @@
   "start.background": "پس منظر",
   "start.capcutImportFailed": "CapCut ڈرافٹ امپورٹ نہیں ہو سکا: {0}",
   "start.capcutImported": "CapCut سے امپورٹ ہو گیا۔",
+  "start.capcutImportedEarlier": "ایک پرانا مسودہ کھولا گیا ہے۔ پروجیکٹ کا نام چیک کریں اور تفصیلات کے لیے Import report.txt دیکھیں۔",
   "start.capcutImportedSome": "امپورٹ مکمل ہو گیا۔ {0} آئٹمز کا جائزہ لیں۔ پروجیکٹ فولڈر میں Import report.txt دیکھیں۔",
   "start.choose": "چنیں…",
   "start.chooseAFolder": "فولڈر چنیں",

@@ -950,6 +950,7 @@
   "start.background": "Pozadina",
   "start.capcutImportFailed": "CapCut nacrt nije moguće uvesti: {0}",
   "start.capcutImported": "Uvezeno iz CapCuta.",
+  "start.capcutImportedEarlier": "Otvorena je starija skica. Provjerite naziv projekta i pogledajte pojedinosti u datoteci Import report.txt.",
   "start.capcutImportedSome": "Uvoz je dovršen. Potrebno je pregledati {0} stavki. Pogledajte datoteku Import report.txt u mapi projekta.",
   "start.choose": "Odaberi…",
   "start.chooseAFolder": "Odaberite mapu",
