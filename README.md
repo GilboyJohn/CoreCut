@@ -16,8 +16,8 @@
 <p align="center">
   <a href="https://corecut.org/">Website</a> ·
   <a href="https://corecut.org/#downloads">All platforms</a> ·
-  <a href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.15/CoreCut-0.2.15-Windows-x64-Setup.exe"><strong>Download for Windows x64</strong></a> ·
-  <a href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.15/CoreCut-0.2.15-Windows-x64-Portable.zip">Portable ZIP</a> ·
+  <a href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.17/CoreCut-0.2.17-Windows-x64-Setup.exe"><strong>Download for Windows x64</strong></a> ·
+  <a href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.17/CoreCut-0.2.17-Windows-x64-Portable.zip">Portable ZIP</a> ·
   <a href="#corecut-touch-preview">Try Touch</a> ·
   <a href="#build-on-windows">Build from source</a> ·
   <a href="#first-edit">Try a first edit</a> ·
@@ -28,7 +28,12 @@
 
 <p align="center">
   <a href="assets/windows-home.png"><img src="assets/windows-home.png" width="1000" alt="CoreCut Home with the latest draft importer and the four-second Harbor project in the recent projects grid." /></a><br />
-  <sub>In the 0.2.17 Windows candidate, choose Import latest draft to open a local CapCut edit or select a project to resume editing.</sub>
+  <sub>On Windows, choose Import latest draft to open a local CapCut edit or select a project to resume editing.</sub>
+</p>
+
+<p align="center">
+  <a href="website/assets/windows-editor.png"><img src="website/assets/windows-editor.png" width="800" alt="Golden hour playing in the Windows editor with the Filters and Adjust panels open. The timeline shows a picture track and two audio tracks below it." /></a><br />
+  <sub>Select a clip to preview filters. The Golden hour example places two audio tracks below the picture.</sub>
 </p>
 
 ## Choose your download
@@ -75,18 +80,27 @@ The standalone Android app stays offline. Open its **Settings** to view releases
 ## Get started on Windows
 
 Use a 64-bit Windows PC with an **AVX2-capable processor** for this build.
-Choose one download from [CoreCut 0.2.15 for Windows x64](https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.15).
+Choose one download from [CoreCut 0.2.17 for Windows x64](https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.17).
 
 - **Setup EXE** — Run the installer, choose a new writable folder and optionally
-  add CoreCut to the Start menu. Open the editor from the last setup page or
+  copy your settings and portable projects from an earlier installation.
+  Setup adds a shortcut to the Start menu. Open the editor from the last setup page or
   double-click `CoreCut.exe` in the installation folder.
 - **Portable ZIP** — Extract the entire archive to a new writable folder.
   Open the `CoreCut` folder and double-click `CoreCut.exe`. Keep the DLLs,
   `portable` and `licenses` beside the editor.
 
-The 0.2.15 Windows executables are unsigned. In PowerShell, run `Get-FileHash` on
-the file you downloaded and compare the SHA-256 result with
-[SHA256SUMS.txt](https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.15/SHA256SUMS.txt).
+**Manual installation only.** Both the installer and CoreCut.exe are unsigned.
+Windows may show **Unknown publisher**. In PowerShell, open the download
+folder and run the command for your file.
+
+```powershell
+Get-FileHash -Algorithm SHA256 -LiteralPath .\CoreCut-0.2.17-Windows-x64-Setup.exe
+Get-FileHash -Algorithm SHA256 -LiteralPath .\CoreCut-0.2.17-Windows-x64-Portable.zip
+```
+
+Check the SHA-256 result against the matching filename in
+[SHA256SUMS.txt](https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.17/SHA256SUMS.txt).
 If Windows reports a missing Visual C++ runtime, use
 [Microsoft’s x64 redistributable](https://aka.ms/vc14/vc_redist.x64.exe).
 
@@ -105,21 +119,34 @@ python -I -B studio/update_windows.py
 ```
 
 The command prints the installed version folder under `%LOCALAPPDATA%\CoreCutUpdates`.
-The 0.2.15 download installs `v0.2.15\CoreCut.exe` there. A repeat run checks
+The 0.2.17 download installs `v0.2.17\CoreCut.exe` there. A repeat run checks
 the executable and runtime DLLs before reusing that folder.
 Optional speech and vision models download separately.
 
-### Windows 0.2.17 release candidate
+### Windows 0.2.17
 
-This candidate keeps the end of the audio track and brings short H.264
+This release keeps the end of the audio track and brings short H.264
 and HEVC exports closer to the selected bitrate. To check the audio, export a video
 with sound through the last frame and play the final second. The audio
 should continue through the end even when the encoder reorders frames.
 
-The download links above still point to 0.2.15. The repository launcher
-now checks the publisher before opening a download. Running
-`python -I -B studio/update_windows.py --launch` against unsigned 0.2.15
-leaves the editor closed. See the [update guide](studio/UPDATES.md) and
+CoreCut can now mix clips with thousands of volume keyframes without
+failing at the end of the export. To check the fix, set up the
+[build dependencies](#build-on-windows) and run this command from `src`.
+
+```sh
+cargo test --locked -p corecut-media --lib dense_volume_keys_mix_like_the_same_ramp_with_two_keys
+```
+
+Expect `1 passed`. The test mixes a tone twice, once with just the two
+endpoints and once with 2,049 volume keys. Each pair of output samples
+must agree within one step of 16-bit audio.
+
+The [Windows installer](studio/windows/README.md) and CoreCut.exe are
+**unsigned** in 0.2.17. Windows may show **Unknown publisher**.
+The updater requires a trusted signature for automatic installation.
+The portable launcher also refuses to start this unsigned build with
+`--launch`. See the [update guide](studio/UPDATES.md) and
 [Windows signing procedure](studio/windows/SIGNING.md).
 
 ### Set up the desktop editor
@@ -137,16 +164,16 @@ Startup checks are on by default and respect a saved opt-out. Open **Settings �
 
 In a signed Windows build, choose **Update now** to download a newer stable installer. Finish any export or recording and save pending settings first. CoreCut checks the publisher and download, saves the current project and closes the editor. Setup copies the portable data, swaps the application and keeps the previous folder as a backup. If a check fails, follow the [recovery guide](studio/UPDATES.md#backup-and-recovery).
 
-The public 0.2.15 build is unsigned. To migrate from an older build once a signed installer is available, close the editor, select the old folder in **Bring your data with you** and install into a new folder. Check your Library, settings and projects before retiring the previous copy. Look for **CoreCut** on the Windows Start menu.
+For 0.2.17, back up your projects and close the old editor. Run Setup, choose a new folder and select **Copy my settings and portable projects** on **Bring your data with you**. Choose the old installation folder. Setup leaves that copy intact. Check your Library, settings and projects before retiring the previous copy. Look for **CoreCut** on the Windows Start menu.
 
 <p align="center">
   <a href="assets/windows-update.png"><img src="assets/windows-update.png" width="800" alt="Desktop update dialog with Later and Update now buttons over a fictional Harbor project." /></a><br />
-  <sub>Example version alert in the Windows candidate. The version in this screenshot is simulated.</sub>
+  <sub>The example alert shows a simulated future version. Automatic installation requires signed builds.</sub>
 </p>
 
 ## Moving a desktop edit from CapCut
 
-These controls are in the Windows 0.2.17 release candidate. The Windows 0.2.15 download above predates this work.
+Start with an editable copy on Windows. Keep your original drafts and media in place.
 
 ### First launch
 
@@ -161,11 +188,11 @@ CoreCut reads compatible preferences for hardware encoding and decoding, still d
 
 ### Import one project
 
-1. Save your edit in CapCut and keep the original media available. In CoreCut, choose **Import latest draft** on Home to open a separate project from the newest compatible local draft. The unreleased importer checks up to 128 recent drafts within a combined 256 MiB JSON limit. If it skips a newer edit, a notification identifies the fallback and **Import report.txt** lists how many edits it skipped. Check the project name before editing. If it finds no compatible draft, it opens the folder picker.
+1. Save your edit in CapCut and keep the original media available. In CoreCut, choose **Import latest draft** on Home to open a separate project from the newest compatible local draft. The importer checks up to 128 recent drafts within a combined 256 MiB JSON limit. If it skips a newer edit, a notification identifies the fallback and **Import report.txt** lists how many edits it skipped. Check the project name before editing. If it finds no compatible draft, it opens the folder picker.
 2. For a different edit, choose **Import from CapCut** and select the folder containing `draft_content.json` or `draft_info.json`. To try this without personal footage, select [examples/migration/Harbor](examples/migration/Harbor). The four-second, 1280 × 720 timeline has an editable heading and a caption from second one through second three.
 3. Check **Import report.txt** in the new project folder. Compare the timeline, sound and titles with the original before exporting. The import leaves the source folder alone and references local media in place.
 
-From a Windows candidate build you can also run this in PowerShell with the repository as your working directory and the candidate executable on your path.
+To test the sample in PowerShell, open the repository folder and make sure the installed CoreCut.exe is on your path.
 
 ~~~powershell
 CoreCut.exe --smoke-import .\examples\migration\Harbor "$env:TEMP\CoreCutProjects"
@@ -193,14 +220,14 @@ Choose **Full**, **Half** or **Quarter** in the player to adjust preview resolut
   <sub>Set playback to Half for a lighter preview. The project stays at 1920 × 1080.</sub>
 </p>
 
-Use the diagonal arrow in the player header to open a separate window with the same frame as the main player. The unreleased Windows build briefly retries placement on another display while the new window opens. If both windows appear on one screen, drag the player by its title bar. Moving it yourself stops automatic placement. Double-click the picture or press **F11** for full screen, press **Space** to play or pause, and press **Esc** to return to a window. If a disconnected monitor leaves the title bar out of reach, CoreCut checks the remaining displays every two seconds and moves the player back into view.
+Use the diagonal arrow in the player header to open a separate window with the same frame as the main player. On Windows, CoreCut briefly retries placement on another display while the new window opens. If both windows appear on one screen, drag the player by its title bar. Moving it yourself stops automatic placement. Double-click the picture or press **F11** for full screen, press **Space** to play or pause, and press **Esc** to return to a window. If a disconnected monitor leaves the title bar out of reach, CoreCut checks the remaining displays every two seconds and moves the player back into view.
 
 ### What carries over
 
 | Library | Supported draft content | What to review |
 | --- | --- | --- |
 | Nested edits | Expand supported child sequences into editable lanes, including repeated uses, trims and playback rates | Review compound transforms, ordering and effects at cut points. |
-| Audio | Linked local files, volume, mute and referenced fades | Cloud-only media and missing files need a replacement. |
+| Audio | Linked local files, volume, mute and referenced fades. CoreCut checks supported local video files for sound if the draft omits the audio flag. | Cloud-only media and missing files need a replacement. |
 | Text and captions | Editable text, subtitle lanes, basic type styles and positions | Install matching fonts and review multi-style runs, animation and timing. |
 | Stickers | Local PNG, JPEG and WebP images | Animated or packaged stickers need a substitute. |
 | Effects and filters | Same-kind preset matches from the installed CoreCut library | These use local defaults. Compare the look with the original. |
@@ -238,7 +265,7 @@ effects and 153 stereo sounds**. They run locally and need no catalog account.
 
 ## Continue editing on another computer
 
-Open CoreCut 0.2.15 on both computers and connect them to the same trusted
+Open CoreCut 0.2.17 on both computers and connect them to the same trusted
 private network. No account or cloud storage is required.
 
 <p align="center">
@@ -322,7 +349,7 @@ Keep the `portable` directory beside the executable. It can contain personal
 settings and recent projects after launch. Keep that folder out of pull requests.
 
 For the optimized Windows build, run `cargo build --locked --profile app -p corecut --bin corecut`
-in `src` and use `$target/app/corecut.exe` in the packaging command. The 0.2.15
+in `src` and use `$target/app/corecut.exe` in the packaging command. The 0.2.17
 build sets `CARGO_PROFILE_APP_LTO=off` and uses Rust’s `--remap-path-prefix`
 to keep local paths out of the executable. The static speech library targets
 AVX2 on the release machine. Supply `--licenses` with a directory
@@ -344,7 +371,7 @@ before distributing a package.
 
 <p align="center">
   <a href="assets/windows-library.png"><img src="assets/windows-library.png" width="800" alt="The Library in list view shows Harbor, its project folder and the controls for searching and sorting." /></a><br />
-  <sub>In the Windows candidate, open Library to find a saved project by name and check its folder before reopening it.</sub>
+  <sub>On Windows, open Library to find a saved project by name and check its folder before reopening it.</sub>
 </p>
 
 Export a 720p project at 1080p, then reopen the project. Click beside the clips
@@ -385,7 +412,8 @@ python -I -B -m http.server 8080 --bind 127.0.0.1 --directory website
 ```
 
 Open [the preview](http://127.0.0.1:8080/). Choose **Timeline** to zoom in on
-the editor screenshot, then **Download CoreCut** to see all four platforms.
+the editor screenshot. Choose **Filters** to compare looks or **Color** to see
+the adjustment controls. Choose **Download CoreCut** to see all four platforms.
 The offline check compares the download targets with the release tags in
 this README. [Check the public files separately](CONTRIBUTING.md#update-the-download-page)
 when changing a release. Stop the server with **Ctrl+C**.

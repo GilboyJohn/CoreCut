@@ -107,10 +107,10 @@ h1 { font-size: clamp(3rem, 1.35rem + 5.65vw, 6rem); line-height: .99; letter-sp
 }
 .tour figure { max-width: 66rem }
 .viewport { position: relative; overflow: hidden; border-radius: 1rem; box-shadow: 0 0 0 1px #73889170, 0 1.65rem 4rem #0006 }
-.viewport img { width: 100%; aspect-ratio: 14 / 9; transform-origin: left top }
-.viewport[data-view="effects"] img { transform: scale(1.67) }
+.viewport img { width: 100%; aspect-ratio: 8 / 5; transform-origin: left top }
+.viewport[data-view="filters"] img { transform: scale(1.67) }
 .viewport[data-view="color"] img { transform: translateX(-67%) scale(1.67) }
-.viewport[data-view="timeline"] img { transform: translate(-44%, -111%) scale(2.11) }
+.viewport[data-view="timeline"] img { transform: translate(-25%, -145%) scale(2.45) }
 figcaption { color: var(--sub); font-size: 1rem; text-align: center; margin-top: 1rem }
 .tour figcaption { margin-top: 2rem; position: relative }
 .views { flex-wrap: wrap; justify-content: center; margin-bottom: .9rem; gap: .35rem }

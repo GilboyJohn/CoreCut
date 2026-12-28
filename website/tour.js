@@ -5,9 +5,9 @@ const screenshot = document.getElementById('stage');
 const caption = document.getElementById('view-copy');
 const notes = {
   full: caption.textContent,
-  effects: 'Choose a look from the effects library. Each thumbnail previews the selected clip.',
+  filters: 'Compare Fresh, Vivid and other filters on thumbnails of the selected clip.',
   color: 'Use Adjust to change the temperature, saturation and exposure of the selected clip.',
-  timeline: 'Two audio waveforms sit above the video. The vertical playhead marks the preview frame.'
+  timeline: 'Two audio tracks sit below the picture. The vertical playhead marks the frame in the player.'
 };
 const views = controls.querySelectorAll('button');
 for (const view of views) {

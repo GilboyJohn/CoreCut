@@ -16,14 +16,14 @@
   <meta property="og:title" content="CoreCut — Edit video. Keep it local.">
   <meta property="og:description" content="A free, open-source video editor for Windows, plus CoreCut Touch for Android and the web.">
   <meta property="og:url" content="https://corecut.org/">
-  <meta property="og:image" content="https://corecut.org/assets/editor.jpg">
-  <meta property="og:image:width" content="1400">
-  <meta property="og:image:height" content="900">
-  <meta property="og:image:alt" content="CoreCut on Windows with a portrait video, effects, color controls and two audio clips on a timeline.">
+  <meta property="og:image" content="https://corecut.org/assets/windows-editor.png">
+  <meta property="og:image:width" content="1800">
+  <meta property="og:image:height" content="1125">
+  <meta property="og:image:alt" content="CoreCut on Windows with a portrait, filter previews, color controls and two audio tracks below the picture.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" as="font" type="font/ttf" href="assets/HankenGrotesk-Bold.ttf" crossorigin>
-  <link rel="stylesheet" href="style.css">
-  <script src="tour.js" defer></script>
+  <link rel="stylesheet" href="style.css?v=0.2.17">
+  <script src="tour.js?v=0.2.17" defer></script>
 </head>
 <body>
   <header id="top">
@@ -58,18 +58,18 @@
       <h2 class="visually-hidden">Tour the Windows editor</h2>
       <figure class="wrap">
         <div class="viewport" id="stage">
-          <img src="assets/editor.jpg" width="1400" height="900" fetchpriority="high"
-            alt="The Windows editor shows a selected portrait clip between the effects library and color controls. Two waveforms sit above the clip on the timeline.">
+          <img src="assets/windows-editor.png" width="1800" height="1125" fetchpriority="high"
+            alt="A selected portrait appears between the filter gallery and the Adjust panel. Two audio tracks sit below the picture on the Windows timeline.">
         </div>
         <figcaption>
           <div class="views" role="group" aria-label="Explore the screenshot" hidden>
             <button type="button" aria-controls="stage" data-view="full" aria-pressed="true">Overview</button>
-            <button type="button" aria-controls="stage" data-view="effects" aria-pressed="false">Effects</button>
+            <button type="button" aria-controls="stage" data-view="filters" aria-pressed="false">Filters</button>
             <button type="button" aria-controls="stage" data-view="color" aria-pressed="false">Color</button>
             <button type="button" aria-controls="stage" data-view="timeline" aria-pressed="false">Timeline</button>
           </div>
           <p id="view-copy" aria-live="polite">Preview the selected clip as you edit it on the Windows timeline.</p>
-          <a class="small-link" href="assets/editor.jpg">View full screenshot</a>
+          <a class="small-link" href="assets/windows-editor.png">View full screenshot</a>
         </figcaption>
       </figure>
     </section>
@@ -80,9 +80,9 @@
       <ul class="platforms" role="list">
         <li id="windows">
           <h3><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2 4.4 10.6 3v8.2H2Zm0 8.2h8.6V21L2 19.6ZM12 2.8 22 1v10.2H12Zm0 9.8h10V23l-10-1.8Z"/></svg>Windows</h3>
-          <div><p id="windows-requirements">CoreCut 0.2.15 for Windows x64 requires an AVX2 processor. These files are unsigned, so Windows may show an unknown publisher warning.</p>
-          <p class="links"><a aria-describedby="windows-requirements" href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.15/CoreCut-0.2.15-Windows-x64-Portable.zip">Portable ZIP</a><a href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.15/SHA256SUMS.txt">SHA-256 checksums</a><a href="https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.15">Windows release notes</a></p></div>
-          <a class="button primary" aria-describedby="windows-requirements" href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.15/CoreCut-0.2.15-Windows-x64-Setup.exe">Download setup EXE</a>
+          <div><p id="windows-requirements">CoreCut 0.2.17 for Windows x64 requires an AVX2 processor. Install manually. Setup and CoreCut.exe are unsigned, so Windows may show “Unknown publisher”.</p>
+          <p class="links"><a aria-describedby="windows-requirements" href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.17/CoreCut-0.2.17-Windows-x64-Portable.zip">Portable ZIP</a><a href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.17/SHA256SUMS.txt">SHA-256 checksums</a><a href="https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.17">Windows release notes</a></p></div>
+          <a class="button primary" aria-describedby="windows-requirements" href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.17/CoreCut-0.2.17-Windows-x64-Setup.exe">Download setup EXE</a>
         </li>
         <li id="macos">
           <h3><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-5 0h10M2 14h20"/></svg>macOS</h3>
@@ -129,14 +129,14 @@
         <h2>Start a Windows project</h2>
         <ol class="steps">
           <li>Create a project, choose a frame size and import a clip. Drag it from Media to the timeline.</li>
-          <li>Press <kbd>Space</kbd> to play. Add a second track for sound and use the waveform to line it up with the picture.</li>
+          <li>Press <kbd>Space</kbd> to play. Add sound below the picture. Change playback quality in the player without affecting the export.</li>
           <li>Choose <strong>Export</strong>, pick an output size and save a copy. Play it back to check the final frame and audio.</li>
         </ol>
-        <a href="https://github.com/GilboyJohn/CoreCut/blob/v0.2.15/README.md#first-edit">Follow the desktop guide</a>
+        <a href="https://github.com/GilboyJohn/CoreCut/blob/v0.2.17/README.md#first-edit">Follow the desktop guide</a>
       </div>
       <figure>
-        <a class="screenshot" href="assets/home.jpg"><img src="assets/home.jpg" width="1400" height="900" loading="lazy" alt="Open the full Windows Home screenshot showing Create project and the recent project library."></a>
-        <figcaption>Create a project or reopen a recent edit from Home.</figcaption>
+        <a class="screenshot" href="assets/windows-home.png"><img src="assets/windows-home.png" width="1440" height="900" loading="lazy" alt="CoreCut Home offers Create project and Import latest draft above the saved Harbor project."></a>
+        <figcaption>Choose Import latest draft to start from a compatible local CapCut edit.</figcaption>
       </figure>
     </section>
 
@@ -152,7 +152,7 @@
       </details>
       <details>
         <summary>Can I move a project between devices?</summary>
-        <p>On a trusted private network, use <strong>Share → Send</strong> in the Windows editor and <strong>Share → Receive</strong> on the other PC. Keep the invite private. It grants access to the saved edit and linked media, including unused clips. <a href="https://github.com/GilboyJohn/CoreCut/blob/v0.2.15/src/crates/corecut-sync/README.md">Read the sharing guide</a>.</p>
+        <p>On a trusted private network, use <strong>Share → Send</strong> in the Windows editor and <strong>Share → Receive</strong> on the other PC. Keep the invite private. It grants access to the saved edit and linked media, including unused clips. <a href="https://github.com/GilboyJohn/CoreCut/blob/v0.2.17/src/crates/corecut-sync/README.md">Read the sharing guide</a>.</p>
         <p>CoreCut Touch uses a separate project format. Its drafts stay in the browser or app where you created them.</p>
         <img src="assets/sharing.png" width="1312" height="920" loading="lazy" alt="The Receive tab accepts a private invite and offers a destination folder and a Keep in sync switch.">
       </details>
@@ -163,8 +163,8 @@
       </details>
       <details>
         <summary>How do I verify a Windows download?</summary>
-        <p>Open PowerShell in the download folder. For the installer, run the command below and compare the result with the hash for that filename in the <a href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.15/SHA256SUMS.txt">published checksum list</a>.</p>
-        <pre><code>Get-FileHash -Algorithm SHA256 -LiteralPath .\CoreCut-0.2.15-Windows-x64-Setup.exe</code></pre>
+        <p>Open PowerShell in the download folder. For the unsigned 0.2.17 installer, run the command below and compare the result with the matching filename in the <a href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.17/SHA256SUMS.txt">published checksum list</a>.</p>
+        <pre><code>Get-FileHash -Algorithm SHA256 -LiteralPath .\CoreCut-0.2.17-Windows-x64-Setup.exe</code></pre>
       </details>
     </section>
   </main>
@@ -195,7 +195,7 @@
           </ul>
         </div>
       </div>
-      <p class="credits">Sample photograph by <a href="https://github.com/GilboyJohn/CoreCut/blob/v0.2.15/README.md#license">Sou Jest</a>. <a href="assets/LICENSE-HankenGrotesk.txt">Hanken Grotesk font license</a>.</p>
+      <p class="credits">Sample photograph by <a href="https://github.com/GilboyJohn/CoreCut/blob/v0.2.17/README.md#license">Sou Jest</a>. <a href="assets/LICENSE-HankenGrotesk.txt">Hanken Grotesk font license</a>.</p>
     </div>
   </footer>
 </body>

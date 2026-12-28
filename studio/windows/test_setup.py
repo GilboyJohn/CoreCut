@@ -106,6 +106,19 @@ class WindowsSetupTests(unittest.TestCase):
         self.assertIn('!insertmacro FindPrevious "0.2.15"', script)
         self.assertIn('IfSilent done\n  InitPluginsDir', script)
         self.assertIn('StrCmp $Migrate 1 0 shortcut', script)
+        self.assertIn(r'CoreCutTransfer.exe" copy "$OldFolder" "$INSTDIR"', script)
+        self.assertIn(r'CoreCutTransfer.exe" link "$OldFolder" "$INSTDIR"', script)
+        self.assertNotIn('powershell.exe', script.lower())
+        self.assertNotIn('-executionpolicy', script.lower())
+
+    def test_untrusted_transfer_compiler_is_never_run(self):
+        with patch.dict(setup.os.environ, SystemRoot='Windows'), \
+                patch.object(setup, 'authenticode') as read, patch.object(setup.subprocess, 'run') as run:
+            for info in (dict(status='NotSigned'), dict(status='Valid', subject='CN=Example')):
+                read.return_value = info
+                with self.assertRaisesRegex(ValueError, 'C# compiler'):
+                    setup.compile_transfer(Path('unused'))
+            run.assert_not_called()
 
 
 class WindowsSigningTests(unittest.TestCase):
@@ -182,3 +195,60 @@ class WindowsSigningTests(unittest.TestCase):
             for path in (Path('signtool.exe'), self.base / 'signtool.exe'):
                 with self.assertRaisesRegex(ValueError, 'Microsoft Windows SDK'):
                     setup.windows_signtool(path)
+
+    def test_manual_release_rejects_implicit_or_mixed_modes(self):
+        options = dict(manual_sha256=self.files[self.editor],
+                       installer_sha256=self.files[self.setup])
+        with patch.object(setup, 'manifest', return_value=self.inventory), \
+                patch.object(setup.subprocess, 'run') as run:
+            with self.assertRaisesRegex(ValueError, 'smoke test'):
+                setup.verify(self.base, self.setup, **options)
+            for other in ({'development': True}, {'publisher': self.publisher},
+                          {'signtool': Path('signtool.exe')}, {'installer_sha256': None},
+                          {'manual_sha256': None}):
+                with self.subTest(other=other), self.assertRaises(ValueError):
+                    setup.verify(self.base, self.setup, self.trial, **(options | other))
+            with patch.object(setup, 'workspace_version', return_value='0.2.18'):
+                with self.assertRaisesRegex(ValueError, 'only to 0.2.17'):
+                    setup.verify(self.base, self.setup, self.trial, **options)
+            run.assert_not_called()
+
+    def test_manual_release_checks_both_files_and_rejects_development_setup(self):
+        manual = self.setup.with_name('CoreCut-0.2.17-Windows-x64-Setup.exe')
+        manual.write_bytes(self.setup.read_bytes())
+        editor_hash = self.files[self.editor]
+        installer_hash = self.files[self.setup]
+        info = dict(status='NotSigned', subject=None, timestamped=False,
+                    description=setup.MANUAL_NOTICE)
+        with patch.object(setup, 'workspace_version', return_value='0.2.17'), \
+                patch.object(setup, 'manifest', return_value=self.inventory), \
+                patch.object(setup, 'authenticode') as read, \
+                patch.object(setup.subprocess, 'run') as run:
+            for edit, install, editor_info, setup_info in (
+                ('0' * 64, installer_hash, info, info),
+                (editor_hash, '1' * 64, info, info),
+                (editor_hash, installer_hash, self.valid, info),
+                (editor_hash, installer_hash, info, info | {'status': 'HashMismatch'}),
+                (editor_hash, installer_hash, info, info | {'description': 'Development'}),
+            ):
+                read.side_effect = [editor_info, setup_info]
+                with self.assertRaises(ValueError):
+                    setup.verify(self.base, manual, self.trial, manual_sha256=edit,
+                                 installer_sha256=install)
+                run.assert_not_called()
+            read.side_effect = [info, info]
+            run.side_effect = [subprocess.CompletedProcess([], 0), subprocess.CompletedProcess([], 5)]
+            setup.verify(self.base, manual, self.trial, manual_sha256=editor_hash.upper(),
+                         installer_sha256=installer_hash)
+            self.assertEqual(run.call_count, 2)
+            self.assertIn('/DEST=', run.call_args.args[0])
+
+    def test_manual_check_detects_changes_during_inspection(self):
+        def replace_editor(path):
+            path.write_bytes(b'changed')
+            return dict(status='NotSigned', subject=None, timestamped=False)
+
+        with patch.object(setup, 'workspace_version', return_value='0.2.17'), \
+                patch.object(setup, 'authenticode', side_effect=replace_editor):
+            with self.assertRaisesRegex(ValueError, 'changed during inspection'):
+                setup.check_manual(self.editor, self.files[self.editor])

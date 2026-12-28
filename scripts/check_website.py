@@ -73,6 +73,8 @@ def main():
             if ref[1:] not in page.ids:
                 raise SystemExit(f"Broken website anchor {ref}")
             continue
+        # Browser cache revisions on local CSS and JS are outside the filename.
+        ref = ref.partition("?")[0]
         if not (SITE / ref).resolve().is_relative_to(SITE) or not (SITE / ref).is_file():
             raise SystemExit(f"Broken website reference {ref}")
     print(f"Website links OK for Windows {windows} and Touch {touch} (4 platforms)")

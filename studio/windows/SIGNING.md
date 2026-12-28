@@ -1,5 +1,7 @@
 # Sign a Windows release
 
+For the one-time unsigned 0.2.17 distribution, follow the [manual packaging and checksum checks](README.md#manual-unsigned-0217-release). That path does not grant publisher trust, authorize automatic installation or turn a development package into a release. The instructions here apply to signed releases.
+
 Windows shows the identity on a trusted code signing certificate. The name in a version resource or a GitHub profile does not establish that identity. Review the [Microsoft signing guidance](https://learn.microsoft.com/en-us/windows/apps/develop/smart-app-control/code-signing-for-smart-app-control) and the [SignTool reference](https://learn.microsoft.com/en-us/windows/win32/seccrypto/signtool).
 
 Use a clean Windows build host with a publicly trusted Authenticode certificate, the Windows SDK and Python 3.11 or later. Confirm the full subject and thumbprint against the issuing provider's records. Confirm the intended release source and the exact inputs before authorizing a signing request. A successful check on a PC with private trust roots alone is insufficient for public distribution.
