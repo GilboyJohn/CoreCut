@@ -24,8 +24,8 @@ class TransferTests(unittest.TestCase):
             code += r"""
 $ErrorActionPreference = 'Stop'
 $root = $env:CORECUT_FIXTURE
-$before = "$root\Programs\CoreCut 0.2.15"
-$next = "$root\CoreCut 0.2.17"
+$before = "$root\Programs\CoreCut 0.2.17"
+$next = "$root\CoreCut 0.2.18"
 $backup = "$root\backup"
 $menu = "$root\Menu"
 foreach ($folder in @($before,$next)) {
@@ -47,7 +47,8 @@ function ExpectFailure([scriptblock]$action) {
 
     def test_backup_data_and_rollback(self):
         self.run_helper(r"""
-foreach ($name in @('recent.json','settings.json','draft.corecut','capture 01.mp4')) {
+foreach ($name in @('recent.json','settings.json','draft.corecut','capture 01.mp4','Projects\Harbor\Frame 01.png')) {
+    [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName("$before\portable\$name"))
     [IO.File]::WriteAllText("$before\portable\$name",'keep')
 }
 [IO.File]::WriteAllText("$before\portable\extra.dll",'untrusted')
@@ -64,7 +65,7 @@ Check (![IO.Directory]::Exists($backup)) 'rollback failed'
 Switch-CoreCutFolder $before $next $backup { param($target)
     Check ([IO.File]::ReadAllText("$target\CoreCut.exe") -eq $next) 'failed to install'
 }
-foreach ($name in @('recent.json','settings.json','draft.corecut','capture 01.mp4')) {
+foreach ($name in @('recent.json','settings.json','draft.corecut','capture 01.mp4','Projects\Harbor\Frame 01.png')) {
     foreach ($folder in @($before,$backup)) {
         Check ([IO.File]::ReadAllText("$folder\portable\$name") -eq 'keep') 'lost data'
     }
@@ -77,26 +78,26 @@ Check ([IO.File]::ReadAllText("$before\CoreCut.exe") -eq $next) 'backup collisio
     def test_only_managed_shortcuts_are_retargeted(self):
         self.run_helper(r"""
 $shell = New-Object -ComObject WScript.Shell
-Set-CoreCutLinks $before '0.2.15' $menu $root ''
+Set-CoreCutLinks $before '0.2.17' $menu $root ''
 Check ($shell.CreateShortcut("$menu\CoreCut.lnk").TargetPath -eq "$before\CoreCut.exe") 'new link'
-Set-CoreCutLinks $next '0.2.17' $menu $root ''
+Set-CoreCutLinks $next '0.2.18' $menu $root ''
 Check ($shell.CreateShortcut("$menu\CoreCut.lnk").TargetPath -eq "$next\CoreCut.exe") 'upgrade'
 Check ([IO.Directory]::GetFiles("$next\portable\shortcut-backups").Length -eq 1) 'shortcut backup'
 $custom = $shell.CreateShortcut("$menu\CoreCut.lnk")
 $custom.TargetPath = "$before\CoreCut.exe"
 $custom.Arguments = '--custom'
 $custom.Save()
-Set-CoreCutLinks $next '0.2.17' $menu $root ''
+Set-CoreCutLinks $next '0.2.18' $menu $root ''
 Check ($shell.CreateShortcut("$menu\CoreCut.lnk").Arguments -eq '--custom') 'changed private link'
-Check ($shell.CreateShortcut("$menu\CoreCut 0.2.17.lnk").TargetPath -eq "$next\CoreCut.exe") 'missing fallback'
+Check ($shell.CreateShortcut("$menu\CoreCut 0.2.18.lnk").TargetPath -eq "$next\CoreCut.exe") 'missing fallback'
 """)
 
     def test_reject_unsigned_wrong_publisher_tampered_and_downgrade(self):
         self.run_helper(r"""
 $env:CORECUT_OLD_EXE = "$before\CoreCut.exe"
-$env:CORECUT_OLD_VERSION = '0.2.15'
-$env:CORECUT_NEW_VERSION = '0.2.17'
-$env:CORECUT_NEW_SETUP = "$root\CoreCut-0.2.17-Windows-x64-Setup.exe"
+$env:CORECUT_OLD_VERSION = '0.2.17'
+$env:CORECUT_NEW_VERSION = '0.2.18'
+$env:CORECUT_NEW_SETUP = "$root\CoreCut-0.2.18-Windows-x64-Setup.exe"
 [IO.File]::WriteAllText($env:CORECUT_NEW_SETUP,'fixture')
 $env:CORECUT_NEW_SHA256 = (Get-FileHash -LiteralPath $env:CORECUT_NEW_SETUP).Hash
 ExpectFailure { Confirm-CoreCutPackage }
@@ -115,10 +116,10 @@ $script:subject = 'different'
 try { Confirm-CoreCutPackage; throw 'accepted mismatch' }
 catch { Check ($_.Exception.Message -like '*Unexpected setup publisher*') 'publisher' }
 $script:subject = 'example'
-$env:CORECUT_OLD_VERSION = '0.2.18'
+$env:CORECUT_OLD_VERSION = '0.2.19'
 try { Confirm-CoreCutPackage; throw 'accepted downgrade' }
 catch { Check ($_.Exception.Message -like '*checksum mismatch*') 'downgrade' }
-$env:CORECUT_OLD_VERSION = '0.2.15'
+$env:CORECUT_OLD_VERSION = '0.2.17'
 [IO.File]::AppendAllText($env:CORECUT_NEW_SETUP,'changed')
 try { Confirm-CoreCutPackage; throw 'accepted tamper' }
 catch { Check ($_.Exception.Message -like '*checksum mismatch*') 'digest' }

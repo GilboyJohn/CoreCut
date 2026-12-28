@@ -36,6 +36,21 @@ class WindowsSetupTests(unittest.TestCase):
                 sounds.append({'file': sample.name, 'sha256': setup.sha256(sample)})
             (bank / 'library.json').write_text(json.dumps({'sounds': sounds}), encoding='utf8')
             self.assertEqual(len(setup.manifest(path)), 471)
+            card = path / 'portable/cards/card.jpg'
+            card.parent.mkdir()
+            card.write_bytes(b'factory')
+            reviewed = {'portable/cards/card.jpg': setup.sha256(card)}
+            with patch.object(setup, 'reviewed_cards', return_value=reviewed):
+                self.assertEqual(len(setup.manifest(path)), 472)
+                extra = card.parent / 'personal.jpg'
+                extra.write_bytes(b'other')
+                with self.assertRaisesRegex(ValueError, 'effect previews'):
+                    setup.manifest(path)
+                extra.unlink()
+                card.write_bytes(b'other')
+                with self.assertRaisesRegex(ValueError, 'effect previews'):
+                    setup.manifest(path)
+            card.unlink()
             marker = path / '.corecut-installed'
             marker.write_bytes(str(path).encode('utf-16-le'))
             self.assertEqual(len(setup.manifest(path, installed=True)), 471)
@@ -102,8 +117,11 @@ class WindowsSetupTests(unittest.TestCase):
         self.assertIn(r'$SMPROGRAMS\CoreCut.lnk', script)
         self.assertIn('Call StartMenuLink', script)
         self.assertIn('StrCpy $Migrate 0', script)
-        self.assertIn('!insertmacro FindPrevious "0.2.14"', script)
-        self.assertIn('!insertmacro FindPrevious "0.2.15"', script)
+        # The last matching installation is offered first on the copy page.
+        previous = [line.strip() for line in script.splitlines()
+                    if line.strip().startswith('!insertmacro FindPrevious ')]
+        self.assertEqual(previous, [f'!insertmacro FindPrevious "0.2.{minor}"'
+                                    for minor in range(14, 18)])
         self.assertIn('IfSilent done\n  InitPluginsDir', script)
         self.assertIn('StrCmp $Migrate 1 0 shortcut', script)
         self.assertIn(r'CoreCutTransfer.exe" copy "$OldFolder" "$INSTDIR"', script)
@@ -208,19 +226,19 @@ class WindowsSigningTests(unittest.TestCase):
                           {'manual_sha256': None}):
                 with self.subTest(other=other), self.assertRaises(ValueError):
                     setup.verify(self.base, self.setup, self.trial, **(options | other))
-            with patch.object(setup, 'workspace_version', return_value='0.2.18'):
-                with self.assertRaisesRegex(ValueError, 'only to 0.2.17'):
+            with patch.object(setup, 'workspace_version', return_value='0.2.19'):
+                with self.assertRaisesRegex(ValueError, 'only to 0.2.18'):
                     setup.verify(self.base, self.setup, self.trial, **options)
             run.assert_not_called()
 
     def test_manual_release_checks_both_files_and_rejects_development_setup(self):
-        manual = self.setup.with_name('CoreCut-0.2.17-Windows-x64-Setup.exe')
+        manual = self.setup.with_name('CoreCut-0.2.18-Windows-x64-Setup.exe')
         manual.write_bytes(self.setup.read_bytes())
         editor_hash = self.files[self.editor]
         installer_hash = self.files[self.setup]
         info = dict(status='NotSigned', subject=None, timestamped=False,
                     description=setup.MANUAL_NOTICE)
-        with patch.object(setup, 'workspace_version', return_value='0.2.17'), \
+        with patch.object(setup, 'workspace_version', return_value='0.2.18'), \
                 patch.object(setup, 'manifest', return_value=self.inventory), \
                 patch.object(setup, 'authenticode') as read, \
                 patch.object(setup.subprocess, 'run') as run:
@@ -248,7 +266,7 @@ class WindowsSigningTests(unittest.TestCase):
             path.write_bytes(b'changed')
             return dict(status='NotSigned', subject=None, timestamped=False)
 
-        with patch.object(setup, 'workspace_version', return_value='0.2.17'), \
+        with patch.object(setup, 'workspace_version', return_value='0.2.18'), \
                 patch.object(setup, 'authenticode', side_effect=replace_editor):
             with self.assertRaisesRegex(ValueError, 'changed during inspection'):
                 setup.check_manual(self.editor, self.files[self.editor])

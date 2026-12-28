@@ -16,15 +16,15 @@ RUNTIME = ('onnxruntime.dll', 'onnxruntime_providers_shared.dll')
 FFMPEG = ('avcodec-62.dll', 'avdevice-62.dll', 'avfilter-11.dll', 'avformat-62.dll',
           'avutil-60.dll', 'swresample-6.dll', 'swscale-9.dll')
 NOTICE = ('LICENSE', 'NOTICE.md', 'THIRD_PARTY_NOTICES.md')
-README = """CoreCut 0.2.17 | Windows x64
+README = """CoreCut 0.2.18 | Windows x64
 
 Double-click CoreCut.exe. Keep the portable folder and all nine
 runtime DLLs beside the program. The folder must be writable.
-This 0.2.17 build targets processors with AVX2.
+This 0.2.18 build targets processors with AVX2.
 If Windows reports a missing Visual C++ runtime, get the x64 package
 from Microsoft at https://aka.ms/vc14/vc_redist.x64.exe
 
-The manual 0.2.17 release has an unsigned editor and installer. Windows
+The manual 0.2.18 release has an unsigned editor and installer. Windows
 may display Unknown publisher. Before opening either download, compare
 its SHA-256 with SHA256SUMS.txt on the matching GitHub release. For an
 upgrade, install to a new folder and choose Copy my settings and portable
@@ -117,8 +117,26 @@ def license_files(folder: Path) -> list[tuple[Path, str]]:
     return files
 
 
+def card_files(folder: Path) -> list[tuple[Path, str]]:
+    """Require a separate, complete directory of approved factory images."""
+    from windows.setup import check_entry, reviewed_cards, sha256
+    if not stat.S_ISDIR(check_entry(folder).st_mode):
+        raise ValueError('Expected a directory of effect previews')
+    cards = reviewed_cards()
+    files = []
+    for path in sorted(folder.iterdir()):
+        name = 'portable/cards/' + path.name
+        if (name not in cards or not stat.S_ISREG(check_entry(path).st_mode)
+                or sha256(path) != cards[name]):
+            raise ValueError(f'Unapproved effect preview: {path.name}')
+        files.append((path, name))
+    if len(files) != len(cards):
+        raise ValueError('Incomplete effect preview directory')
+    return files
+
+
 def assemble(engine: Path, onnx: Path, ffmpeg: Path, output: Path,
-             licenses: Path | None = None):
+             licenses: Path | None = None, cards: Path | None = None):
     if not output.is_absolute() or output.exists() or output.is_symlink():
         raise ValueError('Choose a new absolute output folder')
     if output.resolve().is_relative_to(ROOT):
@@ -130,17 +148,22 @@ def assemble(engine: Path, onnx: Path, ffmpeg: Path, output: Path,
     files.append((ffmpeg / 'LICENSE.txt', 'FFmpeg-LICENSE.txt'))
     if licenses is not None:
         files += license_files(licenses)
+    if cards is not None:
+        files += card_files(cards)
     for source, name in files:
         if not source.is_file() or source.is_symlink() or not source.stat().st_size:
             raise FileNotFoundError(f'Missing or invalid input for {name}')
     # Never clone a used portable directory. Generate only the intended items.
     import make_library
     output.mkdir()
-    for source, name in files:
-        copy_checked(source, output / name)
+    # The generator owns creation of portable/. Copy the approved cards afterwards.
     items = make_library.build(output / 'portable')
     if len(items) != 253:
         raise ValueError('Library did not pass the inventory check')
+    for source, name in files:
+        copy_checked(source, output / name)
+    if cards is not None:
+        card_files(output / 'portable/cards')
     with (output / 'README.txt').open('x', encoding='utf-8') as note:
         note.write(README)
     print(f'Verified {len(files)} inputs and {len(items)} library entries in {output}')
@@ -152,6 +175,8 @@ def main():
         parser.add_argument('--' + arg, required=True, type=Path)
     parser.add_argument('--licenses', type=Path,
                         help='Directory of reviewed .txt notices for distribution')
+    parser.add_argument('--cards', type=Path,
+                        help='Separate directory of pinned factory effect previews')
     args = parser.parse_args()
     if sys.platform != 'win32':
         parser.error('A Windows development environment is required.')

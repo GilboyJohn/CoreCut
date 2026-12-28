@@ -28,6 +28,7 @@ use corecut_doc::{Document, Origin};
 use serde::{Deserialize, Serialize};
 
 use crate::{media, projects};
+mod starters;
 
 const MANIFEST: &str = "template.json";
 const DOCUMENT: &str = "template.corecut";
@@ -199,11 +200,17 @@ fn bundle_file(assets: &Path, id: &str, source: &str) -> Result<String, String> 
     Ok(format!("{ASSETS}/{name}"))
 }
 
-/// Every template in the library, in name order.
+/// Personal bundles first, then the built-in recipes and available local layouts.
 ///
 /// A folder that does not parse is skipped rather than sinking the whole
 /// gallery - the same grace the recents list extends to vanished projects.
 pub fn list(config: &Path) -> Vec<TemplateInfo> {
+    let mut templates = saved(config);
+    templates.extend(starters::list());
+    templates
+}
+
+fn saved(config: &Path) -> Vec<TemplateInfo> {
     let Ok(entries) = std::fs::read_dir(templates_dir(config)) else {
         return Vec::new();
     };
@@ -307,6 +314,9 @@ pub fn instantiate(
     name: &str,
     fills: Vec<SlotFill>,
 ) -> Result<projects::ProjectInfo, String> {
+    if let Some(id) = template.strip_prefix(starters::PREFIX) {
+        return starters::instantiate(id, location, name, fills);
+    }
     let bundle = PathBuf::from(template);
     let info = read_info(&bundle)?;
     let document = read_document(&bundle)?;
@@ -543,7 +553,8 @@ mod tests {
         assert_eq!(packed.media.get(a).expect("a").path, "", "blanked");
         let bundled = packed.media.get(b).expect("b").path.clone();
         assert!(bundled.starts_with("assets/") && bundle.join(&bundled).is_file());
-        assert_eq!(list(&config).len(), 1, "the library sees it");
+        assert_eq!(saved(&config).len(), 1, "the personal library sees it");
+        assert!(list(&config).iter().any(|entry| entry.path == info.path));
 
         let location = scratch.path().join("projects");
         std::fs::create_dir_all(&location).expect("scratch dir");

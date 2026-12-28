@@ -21,8 +21,8 @@ from zipfile import ZipFile
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 NSIS_SHA256 = 'ba63dffc4410ee89193e1cb5a41989991bd77c61068da17e3156d136b7b0b3d8'
-MANUAL_VERSION = '0.2.17'
-MANUAL_NOTICE = 'CoreCut 0.2.17 unsigned setup for manual installation'
+MANUAL_VERSION = '0.2.18'
+MANUAL_NOTICE = 'CoreCut 0.2.18 unsigned setup for manual installation'
 # Leave room for the longest path in the package, including effect folders.
 MAX_DIR = 160
 ROOT_FILES = {
@@ -45,6 +45,22 @@ def check_entry(path: Path):
             or getattr(info, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT):
         raise ValueError(f'Links and redirected paths cannot be packaged: {path.name}')
     return info
+
+
+def reviewed_cards() -> dict[str, str]:
+    """Allow only the exact factory renders, never a user's cache."""
+    cards = {}
+    for line in (HERE / 'cards.sha256').read_text(encoding='ascii').splitlines():
+        checksum, _, name = line.partition('  ')
+        if (not re.fullmatch(r'[a-f0-9]{64}', checksum)
+                or not re.fullmatch(r'portable/cards/(?:studio\.[tv]-|corecut\.)'
+                                    r'[a-z0-9-]+-[a-f0-9]{16}\.jpg', name)
+                or name in cards):
+            raise ValueError('Invalid effect preview manifest')
+        cards[name] = checksum
+    if len(cards) != 233:
+        raise ValueError('Expected 233 factory previews')
+    return cards
 
 
 def manifest(folder: Path, *, installed: bool = False) -> dict[str, str]:
@@ -98,6 +114,11 @@ def manifest(folder: Path, *, installed: bool = False) -> dict[str, str]:
                 or files.get(path) != sound['sha256']):
             raise ValueError('Sound manifest mismatch')
         expected.add(path)
+    previews = {k: v for k, v in files.items() if k.startswith('portable/cards/')}
+    if previews:
+        if previews != reviewed_cards():
+            raise ValueError('Unexpected, missing or altered effect previews')
+        expected.update(previews)
     if files.keys() != expected:
         raise ValueError(f'Missing or unexpected package files: {sorted(files.keys() ^ expected)}')
     return files
@@ -193,7 +214,7 @@ def workspace_version() -> str:
 def check_manual(path: Path, digest: str, *, installer: bool = False):
     """Check a release input against an independently recorded build digest."""
     if workspace_version() != MANUAL_VERSION:
-        raise ValueError('Manual unsigned packaging applies only to 0.2.17')
+        raise ValueError('Manual unsigned packaging applies only to 0.2.18')
     if not re.fullmatch(r'[a-fA-F0-9]{64}', digest) or sha256(path) != digest.lower():
         raise ValueError(f'Expected the approved SHA-256 for {path.name}')
     info = authenticode(path)
@@ -201,7 +222,7 @@ def check_manual(path: Path, digest: str, *, installer: bool = False):
         raise ValueError(f'Expected a genuinely unsigned file: {path.name}')
     if installer and (path.name != f'CoreCut-{MANUAL_VERSION}-Windows-x64-Setup.exe'
                       or info['description'] != MANUAL_NOTICE):
-        raise ValueError('Expected the manual 0.2.17 installer')
+        raise ValueError('Expected the manual 0.2.18 installer')
     if sha256(path) != digest.lower():
         raise ValueError(f'File changed during inspection: {path.name}')
 
@@ -271,7 +292,7 @@ def build(payload: Path, nsis: Path, output: Path, *, publisher: str | None = No
     print(f'Packed {len(expected)} files. SHA-256 {sha256(output)}  {name}')
     if manual_sha256 is not None:
         check_manual(output, sha256(output), installer=True)
-        print('Manual 0.2.17 only. Both executables are unsigned. Run verify before release.')
+        print('Manual 0.2.18 only. Both executables are unsigned. Run verify before release.')
     elif not development:
         print('Sign and timestamp the setup file, then run verify before release.')
 
@@ -338,8 +359,8 @@ def main():
         mode = command.add_mutually_exclusive_group(required=True)
         mode.add_argument('--publisher', help='Approved full certificate subject as shown by Windows')
         mode.add_argument('--development', action='store_true', help='Private unsigned tests only')
-        mode.add_argument('--manual-unsigned-0.2.17', dest='manual_sha256', metavar='EDITOR_SHA256',
-                          help='Manual 0.2.17 distribution only, with approved editor SHA-256')
+        mode.add_argument('--manual-unsigned-0.2.18', dest='manual_sha256', metavar='EDITOR_SHA256',
+                          help='Manual 0.2.18 distribution only, with approved editor SHA-256')
     for command in (pack, test, signatures):
         command.add_argument('--payload', type=Path, required=True)
         command.add_argument('--signtool', type=Path, help='Absolute path to SDK signtool.exe')

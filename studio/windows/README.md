@@ -2,17 +2,17 @@
 
 The setup executable puts the entire portable application in a new folder for the current Windows user. Setup works offline. The Windows editor targets CPUs with AVX2. CoreCut requires the [Microsoft Visual C++ x64 runtime](https://aka.ms/vc14/vc_redist.x64.exe).
 
-**Windows 0.2.17 is a manual release.** Both setup and CoreCut.exe are unsigned. Windows may show **Unknown publisher**. Before opening either download, compare its complete SHA-256 with the matching entry in `SHA256SUMS.txt` on the [release page](https://github.com/GilboyJohn/CoreCut/releases). Stop if it differs. A checksum confirms the file matches the release and cannot establish a publisher identity. Keep Windows protections on.
+**Windows 0.2.18 is a manual release.** Both setup and CoreCut.exe are unsigned. Windows may show **Unknown publisher**. Before opening either download, compare its complete SHA-256 with the matching entry in `SHA256SUMS.txt` on the [release page](https://github.com/GilboyJohn/CoreCut/releases). Stop if it differs. A checksum confirms the file matches the release and cannot establish a publisher identity. Keep Windows protections on.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\CoreCut-0.2.17-Windows-x64-Setup.exe
+Get-FileHash -Algorithm SHA256 -LiteralPath .\CoreCut-0.2.18-Windows-x64-Setup.exe
 ```
 
-For the portable edition, check `CoreCut-0.2.17-Windows-x64-Portable.zip` instead. Extract the entire archive to a new folder and keep the DLLs beside CoreCut.exe. In-app installation and the repository launcher's `--launch` option require trusted signatures.
+For the portable edition, check `CoreCut-0.2.18-Windows-x64-Portable.zip` instead. Extract the entire archive to a new folder and keep the DLLs beside CoreCut.exe. In-app installation and the repository launcher's `--launch` option require trusted signatures.
 
 1. Check the [release notes](https://github.com/GilboyJohn/CoreCut/releases) for the version and publisher. Verify the installer against the release’s SHA-256 checksums. For a signed release, verify the publisher in **Properties → Digital Signatures → Details** before starting setup.
-2. Run the setup executable for your version. For example, a 0.2.17 build uses **CoreCut-0.2.17-Windows-x64-Setup.exe**. Choose the suggested folder under `%LOCALAPPDATA%\Programs` or a new, writable folder on a local drive.
-3. On **Bring your data with you**, choose **Copy my settings and portable projects** to import an earlier profile. Close the old editor first. Select its installation folder, which must contain CoreCut.exe and a portable folder. Setup looks for versions 0.2.14 through 0.2.16 under the usual per-user Programs and CoreCutUpdates locations. Use **Browse** for another location.
+2. Run the setup executable for your version. For example, a 0.2.18 build uses **CoreCut-0.2.18-Windows-x64-Setup.exe**. Choose the suggested folder under `%LOCALAPPDATA%\Programs` or a new, writable folder on a local drive.
+3. On **Bring your data with you**, choose **Copy my settings and portable projects** to import an earlier profile. Close the old editor first. Select its installation folder, which must contain CoreCut.exe and a portable folder. Setup looks for versions 0.2.14 through 0.2.17 under the usual per-user Programs and CoreCutUpdates locations. Use **Browse** for another location.
 4. Setup adds a Start menu shortcut for this account. It can redirect a standard shortcut to the new installation and saves a copy under **portable → shortcut-backups** before replacing it. If the standard name is occupied by another application or a custom command, setup tries a versioned shortcut instead. Launching the editor on the last page is optional.
 
 Migration copies settings, recent projects, templates and other data from the old **portable** folder. It verifies copied files and leaves the old folder intact. New factory resources take precedence on a name collision. Old programs, runtime libraries, scripts and shortcuts stay in the original folder. Linked folders or unreadable files stop the copy. Keep the old installation until you have checked your projects. Media and projects outside the portable folder stay at their original paths.
@@ -27,6 +27,10 @@ To remove a copy, close the editor, back up the data you need and remove only it
 
 First [build and package CoreCut](../../README.md#build-on-windows) on Windows. Use an unlaunched folder with `licenses/README.txt` and the matching plain-text redistribution notices in `licenses/`. Check the origin and license of each runtime DLL before distribution. The packaging script checks the inventory, file types and sound digests. It cannot establish the provenance of the inputs.
 
+Both 0.2.18 downloads include 233 previews of the built-in visual effects. To check them from the unlaunched package root, run `sha256sum -c /path/to/studio/windows/cards.sha256` in Git Bash with the path to [the manifest](cards.sha256). Expect 233 lines ending in `OK`.
+
+When assembling a release, pass `--cards` to `studio/package_windows.py` with a separate directory of **only** the 233 matching JPEGs. The packaging and setup scripts verify the names and hashes. Never supply a user profile. For development, omit the flag and CoreCut generates missing previews locally from the bundled photograph and shaders.
+
 Download the original [NSIS 3.13 ZIP](https://sourceforge.net/projects/nsis/files/NSIS%203/3.13/nsis-3.13.zip/download). Keep it zipped. The script checks SHA-256 `ba63dffc4410ee89193e1cb5a41989991bd77c61068da17e3156d136b7b0b3d8` before unpacking the compiler into a temporary folder. The setup stub uses NSIS's zlib compression.
 
 From the repository root, use Python 3.11 or later on x64 Windows with .NET Framework 4.8. The build verifies the Microsoft signature on the system C# compiler and compiles [Transfer.cs](Transfer.cs) for use inside setup only. Set the paths to match your build.
@@ -34,7 +38,7 @@ From the repository root, use Python 3.11 or later on x64 Windows with .NET Fram
 ```powershell
 $payload = 'C:\build\CoreCut'
 $compiler = 'C:\build\nsis-3.13.zip'
-$setup = 'C:\build\CoreCut-0.2.17-Windows-x64-Setup.exe'
+$setup = 'C:\build\CoreCut-0.2.18-Windows-x64-Setup.exe'
 $trial = Join-Path $env:TEMP ('CoreCut-test-' + [guid]::NewGuid())
 
 python -B -m unittest discover -s studio -p test_setup.py -v
@@ -67,16 +71,16 @@ Get-FileHash -Algorithm SHA256 -LiteralPath $setup
 
 `verify-signatures` checks the files without running setup. Windows must validate the embedded signatures, publisher and timestamps. The script selects the newest x64 Windows SDK [SignTool](https://learn.microsoft.com/en-us/windows/win32/seccrypto/signtool) or accepts its absolute path via `--signtool`. Any warning or failure from `verify /pa /all /tw` blocks the release. Trust is evaluated on the build machine. Test again on a clean Windows machine with standard trust settings before distributing files.
 
-### Manual unsigned 0.2.17 release
+### Manual unsigned 0.2.18 release
 
 This single version has a separate distribution path. Start with a reviewed production build, the matching clean portable folder and the pinned compiler above. Retain the engine hash from the production build log. Check all runtime files, licenses and the corresponding source before publishing. Keep the old installer and any development artifacts separate.
 
 ```powershell
 $editorHash = Read-Host 'Approved production CoreCut.exe SHA-256'
-python -I -B studio/windows/setup.py build --manual-unsigned-0.2.17 $editorHash --nsis $compiler --payload $payload --output $setup
+python -I -B studio/windows/setup.py build --manual-unsigned-0.2.18 $editorHash --nsis $compiler --payload $payload --output $setup
 if ($LASTEXITCODE) { throw 'Manual setup build failed' }
 $setupHash = Read-Host 'Setup SHA-256 from the successful build'
-python -I -B studio/windows/setup.py verify --manual-unsigned-0.2.17 $editorHash --installer-sha256 $setupHash --payload $payload --installer $setup --destination $trial
+python -I -B studio/windows/setup.py verify --manual-unsigned-0.2.18 $editorHash --installer-sha256 $setupHash --payload $payload --installer $setup --destination $trial
 if ($LASTEXITCODE) { throw 'Manual setup verification failed' }
 ```
 

@@ -330,6 +330,6 @@ retain their respective licenses. CoreCut does not operate a model mirror.
 The example footage in the README and the effect catalogue cards use a photograph by Sou Jest on
 Unsplash (https://unsplash.com/@soujest,
 https://unsplash.com/photos/2v921tlqdXE), used under the Unsplash License. The still lives at `src/crates/corecut-host/assets/card-still.jpg`
-and is embedded in the app; each card is the effect's own shader run over
-it on the GPU when the app first needs the card (`corecut-host`'s
-`cards.rs`).
+and is embedded in the app. CoreCut renders the cards from this photograph
+with each effect's shader (`corecut-host`'s `cards.rs`). Windows packages
+include precomputed previews. The app can also render missing cards locally.

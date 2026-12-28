@@ -769,6 +769,7 @@ fn choose_template_slots(
     };
 
     let title = tf("studio.chooseTemplateSlot", &[&slot.name]);
+    let flexible = info.path.starts_with("corecut:starter:");
     crate::host::pick_files_then(title, None, move |studio, _, _, paths| {
         // A dialog closed without a file ends the new project quietly.
         if paths.is_empty() {
@@ -782,7 +783,13 @@ fn choose_template_slots(
         spawn(
             move || {
                 let summary = media::probe(&file)?;
-                if summary.kind != slot.kind {
+                if summary.kind != slot.kind
+                    && !(flexible
+                        && matches!(
+                            summary.kind,
+                            media::FileKind::Image | media::FileKind::Video
+                        ))
+                {
                     return Err(tf("studio.templateSlotWrongKind", &[&slot.name]));
                 }
                 let media_id = slot

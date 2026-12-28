@@ -414,21 +414,12 @@ impl Studio {
                 .rev()
                 .filter_map(|id| Some((id, doc_view::lane(doc, id)?)))
                 .map(|(id, lane)| {
-                    let height = self.lane_height(id);
+                    let (kind, height) = self.lane_display(id);
                     let key = id.to_string();
-                    // Eye drops picture from the composite. Enable it when the
-                    // lane has any picture, when it is empty, or when it is
-                    // already hidden (so picture can be brought back). Dim
-                    // only on a visible lane that holds only audio / sound
-                    // layers (#833); the slot stays so header columns align.
-                    let mut on = doc_view::on_lane(doc, id).peekable();
-                    let empty = on.peek().is_none();
-                    let pictured = on.any(|(_, clip)| {
-                        !matches!(self.kind(clip), Kind::Audio | Kind::SoundLayer)
-                    });
-                    let shows_eye = !lane.visible || pictured || empty;
+                    let shows_eye = !lane.visible || kind != ClipKind::Audio;
                     let row = TrackData {
                         id: key.as_str().into(),
+                        kind,
                         visible: lane.visible,
                         muted: lane.muted,
                         locked: self.locked(&key),

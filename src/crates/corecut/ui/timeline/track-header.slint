@@ -3,316 +3,105 @@
 
 import { I18n } from "../i18n.slint";
 import { Theme } from "../theme/theme.slint";
-import { Glyph, Icon } from "../icons.slint";
+import { Glyph } from "../icons.slint";
 import { IconButton } from "../primitives/panel.slint";
 import { ThinScrollbar } from "../primitives/scrollbar.slint";
-import { TrackData, TrackSize } from "model.slint";
+import { ClipKind, TrackData, TrackSize } from "model.slint";
 
-// The lane switches, in a fixed column beside the lanes.
-//
-// No label on a row: the lanes are untyped, so there is no kind to name, and
-// a lane's place in the stack is the only handle anything needs on it.
-//
-// Visibility and mute are separate because a track is not typed — the same
-// lane can carry a video clip and an mp3 side by side. The eye is only for
-// picture; Rust dims it on a visible lane that holds only audio or sound
-// layers, where mute is the control that matters. The slot stays so every
-// header keeps the same columns.
-//
-// The column scrolls with the lanes rather than on its own: the offset is the
-// caller's `track-scroll`, so the labels and the lanes cannot drift apart.
-// There is one source of truth for how far down the stack we are.
-//
-// The bar that drives it lives here, at the edge of this column: the one
-// place a stack of lanes can carry a scrollbar without landing on top of a
-// clip.
+import { ContextMenu, MenuItemData, MenuMetrics, MenuRow } from "../primitives/context-menu.slint";
 
-// The row-height dropdown, one per lane.
-//
-// A menu and not a cycling button: four values is one too many to walk
-// through blind, and the list is also where "Auto" gets to say that it is the
-// default rather than a fourth size. Sized and placed like the switches beside
-// it, so the row reads as one strip of controls.
-component SizeMenu inherits Rectangle {
-    in property <TrackSize> current;
-
-    callback picked(size: TrackSize);
-
-    width: 26px;
-    height: 26px;
-
-    property <[string]> labels: [I18n.t("common.auto"), I18n.t("common.small"), I18n.t("common.medium"), I18n.t("common.large")];
-    property <length> row-h: 24px;
-    /// The two directions between a TrackSize and its row. Slint has no map,
-    /// and four values do not earn one.
-    pure function chosen() -> int {
-        return root.current == TrackSize.small ? 1
-            : root.current == TrackSize.medium ? 2
-            : root.current == TrackSize.large ? 3
-            : 0;
-    }
-    pure function size-at(index: int) -> TrackSize {
-        return index == 1 ? TrackSize.small
-            : index == 2 ? TrackSize.medium
-            : index == 3 ? TrackSize.large
-            : TrackSize.auto;
-    }
-
-    IconButton {
-        width: root.width;
-        height: root.height;
-        clip: true;
-        glyph: Glyph.rows;
-        label: I18n.t("trackHeader.rowHeight");
-        icon-size: 12px;
-        idle: Theme.fg;
-        // Lit only when the lane has been sized by hand: auto is the resting
-        // state, and a button lit on every row would say nothing.
-        checked: root.current != TrackSize.auto;
-        clicked => { list.show(); }
-    }
-
-    list := PopupWindow {
-        // Hung from the button's trailing edge rather than its leading one:
-        // this is the last control in the row on a narrow column, and a list
-        // opening rightwards would open off the pane.
-        x: Math.max(-root.absolute-position.x, root.width - self.width);
-        y: root.height;
-        width: 116px;
-        height: 4 * root.row-h + 8px;
-        close-policy: close-on-click-outside;
-
-        Rectangle {
-            background: Theme.raised;
-            border-width: 1px;
-            border-color: Theme.line-strong;
-            border-radius: Theme.r;
-            clip: true;
-
-            VerticalLayout {
-                padding: 4px;
-                alignment: start;
-
-                for label[index] in root.labels: Rectangle {
-                    height: root.row-h;
-                    border-radius: Theme.r-sm;
-                    background: pick.has-hover ? Theme.field-hover : Colors.transparent;
-
-                    HorizontalLayout {
-                        padding-left: 8px;
-                        padding-right: 8px;
-                        spacing: 6px;
-
-                        Text {
-                            horizontal-stretch: 1;
-                            text: label;
-                            color: pick.has-hover ? Theme.fg : Theme.fg-muted;
-                            font-size: Theme.fs;
-                            vertical-alignment: center;
-                        }
-
-                        if index == root.chosen(): VerticalLayout {
-                            alignment: center;
-                            Icon { glyph: Glyph.check; size: 12px; tint: Theme.accent; }
-                        }
-                    }
-
-                    pick := TouchArea {
-                        mouse-cursor: pointer;
-                        clicked => {
-                            root.picked(root.size-at(index));
-                            list.close();
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-// The lane's other verbs, behind three dots at the row's trailing end.
-//
-// Delete is first, and for now alone. It is greyed on the last lane
-// standing rather than taken away, so the menu reads the same on every row.
-// Choosing it asks before anything goes; see the confirmation sheet.
-component MoreMenu inherits Rectangle {
-    in property <bool> removable;
-
-    callback removed();
-
-    width: 26px;
-    height: 26px;
-
-    property <length> row-h: 26px;
-
-    IconButton {
-        width: root.width;
-        height: root.height;
-        clip: true;
-        glyph: Glyph.more;
-        label: I18n.t("trackHeader.more");
-        icon-size: 14px;
-        idle: Theme.fg;
-        clicked => { list.show(); }
-    }
-
-    list := PopupWindow {
-        // Hung from the button's trailing edge: it is the last control in
-        // the row, and a list opening rightwards would open over the lanes.
-        x: Math.max(-root.absolute-position.x, root.width - self.width);
-        y: root.height;
-        width: 140px;
-        height: root.row-h + 8px;
-        close-policy: close-on-click-outside;
-
-        Rectangle {
-            background: Theme.raised;
-            border-width: 1px;
-            border-color: Theme.line-strong;
-            border-radius: Theme.r;
-            clip: true;
-
-            VerticalLayout {
-                padding: 4px;
-                alignment: start;
-
-                Rectangle {
-                    height: root.row-h;
-                    border-radius: Theme.r-sm;
-                    background: delete.has-hover && root.removable ? Theme.field-hover : Colors.transparent;
-
-                    HorizontalLayout {
-                        padding-left: 8px;
-                        padding-right: 8px;
-                        spacing: 8px;
-
-                        VerticalLayout {
-                            alignment: center;
-                            Icon {
-                                glyph: Glyph.trash;
-                                size: 13px;
-                                tint: !root.removable ? Theme.fg-dim
-                                    : delete.has-hover ? Theme.danger : Theme.fg;
-                            }
-                        }
-
-                        Text {
-                            horizontal-stretch: 1;
-                            text: I18n.t("common.delete");
-                            color: !root.removable ? Theme.fg-dim
-                                : delete.has-hover ? Theme.danger : Theme.fg;
-                            font-size: Theme.fs;
-                            vertical-alignment: center;
-                        }
-                    }
-
-                    delete := TouchArea {
-                        enabled: root.removable;
-                        mouse-cursor: root.removable ? pointer : default;
-                        clicked => {
-                            list.close();
-                            root.removed();
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
+// Each type mark opens the same keyboard-accessible track menu.
 component Header inherits Rectangle {
     in property <TrackData> track;
-    in property <bool> removable;
 
     callback flag-changed(visible: bool, muted: bool, locked: bool);
     callback sized(size: TrackSize);
     callback resized(height: length);
-    callback removed();
+    callback options(y: length);
+
+    // Four fixed columns plus the trailing menu. Empty slots do not
+    // collapse when a text clip or an audio clip enters the viewport.
+    property <bool> stacked: root.width < 124px && root.height >= 48px;
+    property <length> cell: Math.min(28px, Math.max(1px,
+        (root.width - 6px) / (root.stacked ? 3 : root.title && !root.track.muted ? 3 : root.audio ? 4 : 5)));
+    property <length> row-h: Math.min(26px,
+        Math.max(1px, (root.height - 6px) / (root.stacked ? 2 : 1)));
+    property <length> first-y: (root.height - (root.stacked ? 2 : 1) * root.row-h) / 2;
+    property <length> switch-y: root.first-y + (root.stacked ? root.row-h : 0px);
+    property <length> left: root.stacked ? (root.width - root.cell * 3) / 2 : 2px;
+    property <length> switches: root.left + (root.stacked ? 0px : root.cell);
+    property <bool> audio: root.track.kind == ClipKind.audio;
+    property <bool> title: root.track.kind == ClipKind.text;
 
     Rectangle {
-        x: 0;
         y: parent.height - 1px;
-        width: parent.width;
         height: 1px;
         background: Theme.line;
+        opacity: 0.35;
     }
-
-    // A 44px small lane gets two 21px rows. On a standard or large
-    // track the controls use the full 26px target. Widening the header
-    // puts all five controls on one line again.
-    property <bool> compact: root.width < 150px;
-    property <length> cell: root.compact ? Math.min(26px, (root.width - 6px) / 3) : 26px;
-    property <length> row-h: root.compact ? Math.min(26px, (root.height - 2px) / 2) : 26px;
-    property <length> upper: (root.height - (root.compact ? 2 : 1) * root.row-h) / 2;
-    property <length> y-switch: root.upper + (root.compact ? root.row-h : 0px);
-    property <length> left: root.compact ? (root.width - 3 * root.cell) / 2 : 32px;
-
-    SizeMenu {
-        x: root.compact ? root.left : 5px;
-        y: root.upper;
-        width: root.cell;
-        height: root.row-h;
-        current: root.track.size;
-        picked(size) => { root.sized(size); }
-    }
-    MoreMenu {
-        x: root.compact ? root.left + root.cell * 2 : root.width - 32px;
-        y: root.upper;
-        width: root.cell;
-        height: root.row-h;
-        removable: root.removable;
-        removed => { root.removed(); }
-    }
-
     IconButton {
         x: root.left;
-        y: root.y-switch;
+        y: root.first-y;
         width: root.cell;
         height: root.row-h;
-        clip: true;
+        glyph: root.title ? Glyph.track-title : root.audio ? Glyph.track-audio
+            : root.track.kind == ClipKind.image ? Glyph.image
+            : root.track.kind == ClipKind.effect ? Glyph.wand : Glyph.track-picture;
+        label: I18n.t("trackHeader.rowHeight");
+        icon-size: 16px;
+        idle: Theme.fg-muted;
+        checked: root.track.size != TrackSize.auto;
+        clicked => { root.options(self.y + self.height); }
+    }
+    IconButton {
+        x: root.switches;
+        y: root.switch-y;
+        width: root.cell;
+        height: root.row-h;
         glyph: root.track.locked ? Glyph.lock : Glyph.unlock;
         label: root.track.locked ? I18n.t("trackHeader.unlockLane") : I18n.t("trackHeader.lockLane");
         icon-size: 13px;
-        idle: Theme.fg-muted;
+        idle: Theme.fg;
         checked: root.track.locked;
-        clicked => {
-            root.flag-changed(root.track.visible, root.track.muted, !root.track.locked);
-        }
+        clicked => { root.flag-changed(root.track.visible, root.track.muted, !root.track.locked); }
     }
-    IconButton {
-        x: root.left + root.cell;
-        y: root.y-switch;
+    if root.track.shows-eye: IconButton {
+        x: root.switches + root.cell;
+        y: root.switch-y;
         width: root.cell;
         height: root.row-h;
-        clip: true;
         glyph: root.track.visible ? Glyph.eye : Glyph.eye-off;
         label: root.track.visible ? I18n.t("trackHeader.hideLane") : I18n.t("trackHeader.showLane");
-        icon-size: 13px;
-        idle: Theme.fg-muted;
+        icon-size: 14px;
+        idle: Theme.fg;
         checked: !root.track.visible;
-        enabled: root.track.shows-eye;
-        clicked => {
-            root.flag-changed(!root.track.visible, root.track.muted, root.track.locked);
-        }
+        clicked => { root.flag-changed(!root.track.visible, root.track.muted, root.track.locked); }
     }
-    IconButton {
-        x: root.left + 2 * root.cell;
-        y: root.y-switch;
+    if (!root.title && root.track.kind != ClipKind.effect && root.track.kind != ClipKind.image)
+            || root.track.muted: IconButton {
+        x: root.switches + 2 * root.cell;
+        y: root.switch-y;
         width: root.cell;
         height: root.row-h;
-        clip: true;
         glyph: root.track.muted ? Glyph.volume-off : Glyph.volume;
         label: root.track.muted ? I18n.t("trackHeader.unmuteLane") : I18n.t("trackHeader.muteLane");
-        icon-size: 13px;
-        idle: Theme.fg-muted;
+        icon-size: 15px;
+        idle: Theme.fg;
         checked: root.track.muted;
-        clicked => {
-            root.flag-changed(root.track.visible, !root.track.muted, root.track.locked);
-        }
+        clicked => { root.flag-changed(root.track.visible, !root.track.muted, root.track.locked); }
+    }
+    if root.track.kind == ClipKind.video: IconButton {
+        x: root.stacked ? root.left + root.cell * 2 : root.width - root.cell - 4px;
+        y: root.first-y;
+        width: root.cell;
+        height: root.row-h;
+        glyph: Glyph.more;
+        label: I18n.t("trackHeader.more");
+        icon-size: 14px;
+        idle: Theme.fg;
+        clicked => { root.options(self.y + self.height); }
     }
 
-    // Keep the pointer receiver anchored to the row origin. Using the
-    // moving edge as the origin would feed a resize back into the drag.
     grip := TouchArea {
         x: 0;
         y: root.height - 5px;
@@ -332,6 +121,7 @@ component Header inherits Rectangle {
 }
 
 export component TrackHeaders inherits Rectangle {
+    background: Theme.panel;
     /// Top lane first, so index 0 is the row drawn at the top of the lanes.
     /// Each row carries its own height and where it starts; see TrackData.
     in property <[TrackData]> tracks;
@@ -352,6 +142,19 @@ export component TrackHeaders inherits Rectangle {
     callback removed(index: int);
 
     clip: true;
+
+    property <int> target: -1;
+    property <string> target-id;
+    property <int> menu-token;
+    property <bool> valid: root.target >= 0 && root.target < root.tracks.length
+        && root.tracks[root.target].id == root.target-id;
+    pure function preset(id: string, label: string, size: TrackSize) -> MenuItemData {
+        {
+            id: id, label: label, kind: MenuRow.action, glyph: Glyph.none,
+            shortcut: "", enabled: root.valid, danger: false, checkable: true,
+            checked: root.valid && root.tracks[root.target].size == size,
+        }
+    }
 
     // A wheel over a lane's name scrolls the stack, the same stack a wheel
     // over its lane scrolls: the column is the left end of the same rows,
@@ -381,14 +184,18 @@ export component TrackHeaders inherits Rectangle {
             visible: self.y + track.height > root.ruler-height && self.y < root.height;
 
             track: track;
-            removable: root.tracks.length > 1;
 
             flag-changed(visible, muted, locked) => {
                 root.flag-changed(index, visible, muted, locked);
             }
             sized(size) => { root.sized(index, size); }
             resized(h) => { root.resized(index, h); }
-            removed => { root.removed(index); }
+            options(y) => {
+                root.target = index;
+                root.target-id = track.id;
+                picker.request-y = self.y + y;
+                root.menu-token += 1;
+            }
         }
 
         // The bar, over the rows and under the corner. On the trailing edge,
@@ -410,7 +217,7 @@ export component TrackHeaders inherits Rectangle {
 
         // The ruler corner: opposite the ruler, and not part of the scrolling
         // stack. Declared after the rows so it paints over whichever one is
-        // half-scrolled behind it — `visible` above drops a row only once it is
+        // half-scrolled behind it â€” `visible` above drops a row only once it is
         // fully past, and this covers the sliver in between.
         Rectangle {
             x: 0;
@@ -425,6 +232,39 @@ export component TrackHeaders inherits Rectangle {
                 width: parent.width;
                 height: 1px;
                 background: Theme.line;
+            }
+        }
+    }
+
+    picker := ContextMenu {
+        keyboard: true;
+        token: root.menu-token;
+        menu-height: 5 * MenuMetrics.action + MenuMetrics.separator + MenuMetrics.padding;
+        items: [
+            root.preset("auto", I18n.t("common.auto"), TrackSize.auto),
+            root.preset("small", I18n.t("common.small"), TrackSize.small),
+            root.preset("medium", I18n.t("common.medium"), TrackSize.medium),
+            root.preset("large", I18n.t("common.large"), TrackSize.large),
+            {
+                id: "", label: "", kind: MenuRow.separator, glyph: Glyph.none,
+                shortcut: "", enabled: false, danger: false, checkable: false, checked: false,
+            },
+            {
+                id: "delete", label: I18n.t("common.delete"), kind: MenuRow.action,
+                glyph: Glyph.trash, shortcut: "", enabled: root.valid && root.tracks.length > 1,
+                danger: true, checkable: false, checked: false,
+            },
+        ];
+        // A queued action must never land on a replacement track.
+        selected(id) => {
+            if (root.valid) {
+                if (id == "delete") {
+                    if (root.tracks.length > 1) { root.removed(root.target); }
+                } else {
+                    root.sized(root.target, id == "small" ? TrackSize.small
+                        : id == "medium" ? TrackSize.medium
+                        : id == "large" ? TrackSize.large : TrackSize.auto);
+                }
             }
         }
     }
