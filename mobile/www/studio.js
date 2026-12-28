@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import {$,icon,el,sheet,fields,open,close,btn,group,toast,error,primary,note,input,range,choices} from './controls.js'
-import {size,clock,total,length,split,at,clamp,timedTitles} from './timeline.js'
+import {size,clock,total,length,split,at,clamp,timedTitles,frame as drawFrame} from './timeline.js'
 import * as media from './media.js'
 import {draftLimit,readDraft,matchFiles,assemble} from './migration.js'
 import {deliver} from './save.js'
+import {backUp,restoreProject,backupHelp} from './transfer.js'
+import {inspect} from './enhance.js'
 import {watchUpdates} from './updates.js'
 
 let model,index=0,sec=0,zoom=1,serial=Promise.resolve(),unsaved=false,busy=false,record=false
@@ -15,20 +17,26 @@ import {createLibrary} from './library.js'
 import {createBrowser} from './browse.js'
 
 const byTime=(a,b)=>b.time-a.time
-const manage=(ids,patch)=>run(async()=>{await media.manage(ids,patch);close();await home()})
+let savedRevision=null,conflict=false
+const manage=(cards,patch)=>run(async()=>{await media.manage(cards,patch);close();await home()})
 const library=createLibrary($('library'),{
-  open:id=>run(()=>openDraft(id)),create:()=>start(),rename:(id,name)=>manage([id],{name}),
-  update:manage,remove:ids=>manage(ids,null),importDraft:showImport,
+  open:id=>run(()=>openDraft(id)),create:()=>start(),rename:(card,name)=>manage([card],{name}),
+  update:manage,remove:cards=>manage(cards,null),importDraft:showImport,
 })
 async function openDraft(id,position=0){
-  const m=await media.read('edits',id)
-  for(const key of media.keys(m))await media.load(await media.read('media',m.id+'/'+key),key)
-  enter(m)
+  const {draft,revision}=await media.loadDraft(id)
+  for(const key of media.keys(draft)){
+    const file=await media.read('media',id+'/'+key)
+    if(!file)throw new media.DraftConflict()
+    await media.load(file,key)
+  }
+  if((await media.loadDraft(id)).revision!==revision)throw new media.DraftConflict()
+  enter(draft,revision)
   if(position)seek(position)
 }
 async function home(){
   $('notice').hidden=true
-  media.clear();model=null;past.length=future.length=0
+  media.clear();model=null;past.length=future.length=0;unsaved=conflict=false
   document.querySelector('meta[name="theme-color"]').content='#ffffff'
   $('editor').hidden=true;$('home').hidden=false
   let cards
@@ -43,17 +51,50 @@ async function run(fn){
   const actions=$('home').querySelectorAll('button:enabled')
   busy=true
   for(const action of actions)action.disabled=true
-  try{await fn()}catch(e){if(!model)media.clear();error(e)}finally{
+  try{await fn()}catch(e){
+    if(!model&&e instanceof media.DraftConflict){
+      close();await home()
+      open('Library changed',note('A project changed in another window. Nothing was applied. Review the refreshed list before trying again.'),primary('Review Library',close))
+    }else{if(!model)media.clear();error(e)}
+  }finally{
     busy=false
     for(const action of actions)action.disabled=false
   }
 }
+function showConflict(){
+  if(!model||!conflict)return
+  if(sheet.open){
+    toast('Draft changed elsewhere. Close this panel to save a copy.')
+    sheet.addEventListener('close',showConflict,{once:true})
+    return
+  }
+  halt()
+  const message=note('Another window changed, moved or deleted this project. Your edits are only in this window. Save a separate copy to keep them.')
+  message.setAttribute('role','alert')
+  const save=primary('Save as copy',async()=>{
+    // Undo and redo must stay on the new ID as well.
+    const id=media.uid()
+    for(const state of [model,...past,...future])state.id=id
+    model.name=('Copy of '+model.name).slice(0,60)
+    savedRevision=null;conflict=false
+    close();render()
+    await persist()
+    if(!unsaved)toast('Saved a separate copy.')
+  })
+  open('Draft changed elsewhere',message,save,btn('Keep editing',close),
+    btn('Discard unsaved edits',()=>{close();run(home)},null,'danger'))
+  save.focus()
+}
 function persist(){
   unsaved=true
+  if(conflict)return serial
   const value=snapshot()
-  const pending=serial.then(()=>media.persist(value)).then(()=>{if(serial===pending)unsaved=false},()=>{
+  // Resolve the expected version when this save reaches the front of the
+  // queue, after any previous local autosave has committed.
+  const pending=serial.then(async()=>{savedRevision=await media.persist(value,savedRevision)}).then(()=>{if(serial===pending)unsaved=false},e=>{
     if(serial!==pending)return
-    unsaved=true;toast('Could not save locally. Free storage and retry before leaving.')
+    if(e instanceof media.DraftConflict){conflict=true;showConflict();return}
+    toast('Could not save locally. Free storage and retry before leaving.')
   })
   serial=pending
   return serial
@@ -148,6 +189,7 @@ function showImport(){
     btn('Use exported video',()=>choose('video/*',false,async files=>{await add(files);close()}),'movie'))
 }
 $('migrate').onclick=showImport
+$('restoreProject').onclick=()=>backupHelp(()=>choose('',false,([file])=>restoreProject(file,enter,persist)))
 $('demo').onclick=()=>run(async()=>{
   const r=await fetch('sample.jpg')
   if(!r.ok)throw Error('Sample unavailable. Choose your own photo instead.')
@@ -155,10 +197,10 @@ $('demo').onclick=()=>run(async()=>{
 })
 const browse=createBrowser({
   library,openDraft:id=>run(()=>openDraft(id)),start,run,add,choose,
-  tools:{trim,adjust,transform,motion,filter,transitions,captions,speed,labels,overlay,sound,stickers}
+  tools:{trim,adjust,transform,motion,filter,transitions,captions,speed,labels,overlay,sound,stickers,enhance}
 })
 const android=location.hostname==='appassets.androidplatform.net'
-const source='https://github.com/GilboyJohn/CoreCut/tree/touch-v0.1.4/mobile'
+const source='https://github.com/GilboyJohn/CoreCut/tree/touch-v0.1.5/mobile'
 function linkTo(text,url){
   const link=el('a',text,'link')
   link.href=url;link.rel='noreferrer'
@@ -178,8 +220,9 @@ $('settings').onclick=()=>{
     android?note(source):linkTo('Source and license',source),
     primary('Save',save))
 }
-function enter(m){
+function enter(m,revision=null){
   document.querySelector('meta[name="theme-color"]').content='#151515'
+  savedRevision=revision;conflict=false
   model=m;unsaved=false;index=sec=0;zoom=1;past.length=future.length=0
   $('home').hidden=true;$('editor').hidden=false
   $('editor').classList.remove('expanded')
@@ -196,6 +239,7 @@ function leave(){
   halt()
   run(async()=>{
     await serial
+    if(conflict){if(!sheet.open)showConflict();return}
     if(unsaved){
       open('Draft not saved',note('Keep editing or retry saving before leaving.'),primary('Retry save',async()=>{await persist();if(!unsaved){close();run(home)}}),
         btn('Discard unsaved edits',()=>{close();run(home)},null,'danger'));return
@@ -447,6 +491,30 @@ function adjust(){
     range('Saturation',c,'sat',0,240,1,'%'),'filter' in media.ctx?range('Blur',c,'blur',0,15,.5,'px'):note('Blur is unavailable in this browser.'),
     primary('Apply',()=>change(()=>Object.assign(clip(),c))))
 }
+function enhance(){
+  const source=media.assets.get(clip().key).el
+  let levels
+  try{levels=inspect(source)}catch(e){error(e);return}
+  const canvas=el('canvas',null,'compare-frame')
+  const [width,height]=size(model.ratio,220)
+  canvas.width=width;canvas.height=height
+  const context=canvas.getContext('2d')
+  const preview=snapshot()
+  Object.assign(preview.clips[index],levels)
+  const original=btn('Original',()=>draw(false)),enhanced=btn('Enhanced',()=>draw(true))
+  const draw=applied=>{
+    original.setAttribute('aria-pressed',!applied)
+    enhanced.setAttribute('aria-pressed',applied)
+    canvas.setAttribute('aria-label',applied?'Enhanced preview':'Original preview')
+    const position=at(model.clips,sec).i===index?sec:offset(index)+length(clip())/2
+    drawFrame(context,source,media.assets.get(model.overlay?.key)?.el,applied?preview:model,position)
+  }
+  open('Auto enhance',canvas,group(original,enhanced),
+    note('Brightness '+levels.light+'% · Contrast '+levels.contrast+'% · Saturation '+levels.sat+'%'),
+    note('Based on this frame. Apply to the selected clip, then fine-tune under Adjust.'),
+    primary('Apply enhancement',()=>change(()=>Object.assign(clip(),levels))))
+  draw(true)
+}
 function transitions(){
   const c={entrance:.48,...clip()}
   open('Clip entrance',choices(c,'transition',['Cut','Fade','Flash','Slide','Wipe','Iris','Rise','Push in','Blinds']),
@@ -524,7 +592,8 @@ const editTools=[
   ['Edit',edit,'edit'],['Audio',sound,'audio'],['Text',labels,'text'],['Effects',effects,'fx'],
   ['Overlay',overlay,'overlay'],['Captions',captions,'title'],['Filters',filter,'photo'],
   ['Adjust',adjust,'adjust'],['Split',cut,'edit'],['Speed',speed,'speed'],['Transform',transform,'transform'],
-  ['Keyframe',motion,'frame'],['Transitions',transitions,'transition'],['Stickers',stickers,'sticker']
+  ['Keyframe',motion,'frame'],['Transitions',transitions,'transition'],['Stickers',stickers,'sticker'],
+  ['Auto enhance',enhance,'wand'],['Back up project',()=>backUp(snapshot()),'up']
 ]
 for(const [label,fn,ico] of editTools)$('tools').append(btn(label,()=>{halt();fn()},ico))
 $('findTool').onclick=()=>{
@@ -673,7 +742,8 @@ function outputSettings(){
     if(blob)deliver(blob,'frame.png')
     else toast('Frame capture is unavailable.')
   },'image/png')
-  if(!mime){open('Save frame',note('Video recording is unavailable on this device. Open this app in a browser with MediaRecorder for video export.'),primary('Save PNG',photo));return}
+  const backup=btn('Back up project',()=>backUp(snapshot()),'up')
+  if(!mime){open('Save frame',note('Video recording is unavailable on this device. Open this app in a browser with MediaRecorder for video export.'),primary('Save PNG',photo),backup);return}
   const details=el('p',null,'output-details')
   function update(){
     syncOutput()
@@ -685,7 +755,7 @@ function outputSettings(){
       'Keep this window visible. Rendering each frame can take longer than playback.':
       'Keep this window visible. Real-time recording can drop frames on busy devices.'),
     primary('Export '+(mime.includes('mp4')?'MP4':'WebM'),()=>startOutput({...output,mime})),
-    btn('Save current frame',photo))
+    btn('Save current frame',photo),backup)
 }
 $('export').onclick=outputSettings
 $('resolution').onclick=outputSettings

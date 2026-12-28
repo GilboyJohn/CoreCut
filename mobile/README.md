@@ -2,8 +2,8 @@
 
 <h1 align="center">CoreCut Touch</h1>
 
-<p align="center"><strong>Cut a short video on your phone and keep the draft on your device.</strong></p>
-<p align="center"><a href="https://gilboyjohn.github.io/CoreCut/">Open the editor</a> · <a href="https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.4">0.1.4 preview downloads</a> · <a href="#try-a-four-second-edit">Try a sample</a> · <a href="#run-locally">Run locally</a> · <a href="../CONTRIBUTING.md">Contribute</a></p>
+<p align="center"><strong>Edit a short video on your phone and move the editable draft to another device.</strong></p>
+<p align="center"><a href="https://gilboyjohn.github.io/CoreCut/">Open the editor</a> · <a href="https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.5">0.1.5 preview downloads</a> · <a href="#move-an-edit-between-devices">Move a project</a> · <a href="#try-a-four-second-edit">Try a sample</a> · <a href="#run-locally">Run locally</a> · <a href="../CONTRIBUTING.md">Contribute</a></p>
 
 <p align="center">
   <a href="../assets/touch-home.png"><img src="../assets/touch-home.png" width="300" alt="The Edit tab shows New video, Edit photo, recent drafts and quick tools below the tram banner." /></a>
@@ -32,12 +32,41 @@ To recreate the five-second edit above without choosing any personal files, foll
 
 **Find a tool.** The **Tools** tab opens editing shortcuts and the Story, Post and Film formats. Inside an edit, tap the magnifying glass to search for tools, or swipe along the bottom toolbar. Use the plus button at the end of the filmstrip to append footage.
 
+### Adjust a clip with Auto enhance
+
+Pause on a representative frame and choose **Auto enhance** in the editor. Compare **Original** and **Enhanced**, then tap **Apply enhancement**. Touch samples the frame on your device and suggests brightness, contrast and saturation for the entire selected clip. Fine-tune those values in **Adjust** or tap **Undo**. Try a different frame if the scene changes from shade to bright sunlight.
+
+<p align="center">
+  <a href="assets/enhance.png"><img src="assets/enhance.png" width="300" alt="Auto enhance shows the Golden hour preview, Original and Enhanced choices, and three suggested adjustments." /></a><br />
+  <sub>Compare the two looks before applying the suggested settings to Golden hour.</sub>
+</p>
+
+## Move an edit between devices
+
+Use a **.cctouch** backup to keep the timeline editable. Try this with **Edit → Try a sample** and make one adjustment to Golden hour.
+
+1. In the editor, choose **Export → Back up project**. Enter the same unique passphrase twice, using 12 to 160 characters. Choose **Create encrypted file → Save to device**. Keep the passphrase separately. CoreCut cannot recover it.
+2. Transfer the file directly with a cable or a nearby sharing tool, or put it in a cloud drive you control. On Android, look in **Downloads → CoreCut**. When the browser offers **Share…**, you can also send the file straight to a supported destination.
+3. On the other device, open CoreCut Touch and choose **Me → Restore backup → Choose backup**. Select the file, enter its passphrase and tap **Open as a copy**. For the sample, look for **Copy of Golden hour**. Close the editor, reopen the copy from **Library** and check your adjustment before removing anything from the first device.
+
+<p align="center">
+  <a href="assets/backup.png"><img src="assets/backup.png" width="295" alt="Back up project asks for a passphrase and confirmation before creating an encrypted file." /></a>
+  <a href="assets/restore-backup.png"><img src="assets/restore-backup.png" width="295" alt="Move a project explains how to transfer the file and offers Choose backup on the receiving device." /></a><br />
+  <sub>Save an encrypted copy on one device, then choose that file on the other device to resume editing.</sub>
+</p>
+
+**Each copy is independent.** Touch has no automatic cloud sync. Make a new backup to move later edits. The file includes the current edit, titles, audio bed, overlay and **full original media**, including trimmed footage. Undo history, Library favorites and device settings stay behind. Share a rendered video instead if someone should only see the finished cut.
+
+Backups support up to 32 clips, 4,000 text or caption items and 128 MB for the project and media combined. Trimming clips leaves their original file sizes unchanged. Use HTTPS, the local server below or the Android app. The receiving device needs enough space for another copy and support for the original media formats. For larger edits, keep the source files and export a viewing copy.
+
 ## Organize your Library
 
 - Search by project name from **Edit** or **Library**. Use the sort button to order by date, name, duration or media size. The top-right menu switches between grid and list.
 - **Recent** shows edits from the last seven days. The type filters show video projects, photo projects or edits with multiple clips. Older drafts can lack size and type information until you edit and save them again. The listed size counts the project's source media, so an exported file can have a different size.
 - Open the menu next to a project to **Rename** it or **Add to Favorites**. Tap **Select** to organize several projects together. **Select all** applies to the visible results.
 - **Move to Trash** keeps a recoverable copy and continues to use storage. Open **Library → Trash** and choose **Restore project** from the item's menu to bring it back. **Delete permanently** removes the draft and its stored media copies after confirmation. Original files and saved exports stay where you put them.
+
+**Editing in two windows?** If the saved project changes or disappears elsewhere, choose **Save as copy** to keep your edits under a new name. **Keep editing** leaves them unsaved in that window. Use **Back to projects** to see the choices again. **Discard unsaved edits** drops your local changes. If one item in a Library selection changed elsewhere, Touch cancels the entire action. Choose **Review Library** and select the projects again.
 
 ## Move a CapCut edit into Touch
 
@@ -65,16 +94,18 @@ Use **Keyframe** for linear, smooth or eased pan and zoom. Splitting an animated
 | iPhone and iPad | Open [CoreCut Touch](https://gilboyjohn.github.io/CoreCut/) in Safari, tap Share and choose **Add to Home Screen**. Enable **Open as Web App** if offered. |
 | Mac | Open the same link. In a supported Safari version use **File → Add to Dock**, or install from Chrome. |
 | Linux | Open the same link in a current browser. Chrome and Chromium can install it through their app menu on supported distributions. |
-| Android | Install from Chrome, or get the [signed Android preview](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.4/CoreCut-Touch-0.1.4-Android.apk) for Android 10 or later. Use an up-to-date Android System WebView. |
+| Android | Install from Chrome, or get the [signed Android preview](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.5/CoreCut-Touch-0.1.5-Android.apk) for Android 10 or later. Use an up-to-date Android System WebView. |
 | Windows | Open the web editor or build the [Rust desktop editor](../README.md#build-on-windows). |
 
-Install before importing important footage. Browsers, installed web apps and the Android package can use separate storage. The Android app uses the system file picker and requests no Internet, camera, microphone or broad media-library permissions. Use **Save to device** to write a completed file into **Downloads → CoreCut**. No app store account is needed.
+Install before importing important footage. Browsers, installed web apps and the Android package can use separate storage. The Android app uses the system file picker and requests no Internet, camera, microphone or broad media-library permissions. **Save to device** writes completed exports and backups to **Downloads → CoreCut**. Wait for the saved message before closing the app. If a save times out, check Downloads before trying again.
+
+The APK signature identifies Android updates. Windows checks publisher identity separately for desktop executables. A Windows **Unknown publisher** warning applies to the desktop download. The Touch web editor requires no Windows installer.
 
 ### Update Touch
 
 The hosted editor works offline after its first successful download. **Coming from 0.1.1 or earlier?** Open CoreCut online, allow the update to download, then close all its windows and reopen it once. The prompt is available from 0.1.2 onward.
 
-When you return to the editor or reconnect, CoreCut checks for a new release. It waits for the complete download, a saved draft and an idle editor before showing the prompt. Finish playback or export and close any open tool first.
+When you return to the editor or reconnect, CoreCut checks for a new release. It waits for the complete download, a saved draft and an idle editor before showing the prompt. Finish playback or export and close any open tool first. Save your work and close older tabs before opening the same project in 0.1.5. Tabs still running older builds lack the new conflict checks.
 
 - **Update now** reloads the editor. Close other CoreCut windows if prompted, then try again. CoreCut reopens your saved project when session storage is available. Undo history resets on reload.
 - **Later** or Escape lets you keep editing. To bring the prompt back, choose **Me → Settings → Check for updates**. The browser can also apply a waiting release after all CoreCut windows close.
@@ -107,11 +138,11 @@ When you return to the editor or reconnect, CoreCut checks for a new release. It
 Open **Try a sample** without adding sound. On Android with a supported VP8 encoder, choose **Export → 480 → 30 → Export WebM**. Keep the app visible. CoreCut renders every frame on the project timeline, even when the device needs more time than playback. Choose **Save to device** when the file is ready.
 
 <p align="center">
-  <a href="assets/export.png"><img src="assets/export.png" alt="Export settings showing 480 resolution and 30 frames per second for a WebM slideshow." width="300" /></a><br />
-  <sub>Select 30 fps to render 120 frames for the four-second sample.</sub>
+  <a href="assets/export.png"><img src="assets/export.png" alt="Golden hour export settings with 480 resolution, 30 frames per second and the Back up project action." width="300" /></a><br />
+  <sub>Choose 30 fps for a 120-frame slideshow or Back up project for a copy you can keep editing.</sub>
 </p>
 
-To check the saved file with FFmpeg, rename it to <code>slideshow.webm</code> and run the command below. The four-second sample on the Android 15 emulator decoded as 120 distinct frames at 480 × 854.
+To check the saved file with FFmpeg, rename it to <code>slideshow.webm</code> and run the command below. A previous Android 15 emulator run decoded 120 frames at 480 × 854 for this four-second sample. Real-time recordings can differ.
 
 ~~~sh
 ffprobe -v error -select_streams v:0 -count_frames -show_entries stream=nb_read_frames:format=duration -of default=nw=1 slideshow.webm
@@ -128,7 +159,8 @@ duration=4.000000
 - Use **Transform** to fit or fill, mirror, rotate, scale and position. Set a different end position or scale with **Keyframe**. The editor interpolates between the two values.
 - Add text, emoji stickers, a timed image overlay, and one audio bed with a loop switch. Clip and audio bed levels are independent. The editor accepts SRT subtitles up to 1 MB and 1,000 cues.
 - **Me → Settings → Preview quality** offers Auto, Economy, Balanced and Sharp. Auto uses processor count, memory and data-saver hints when available. Economy targets 360p at 15 fps for editing. Export resolution is separate.
-- Silent WebM photo projects use frame-by-frame export on supported VP8 devices, with a 96 MB encoded video limit. Choose a lower resolution or shorten the edit if you hit the limit. Browser exports prefer MP4 when available. Video clips, soundtracks, MP4 and devices without a compatible encoder use real-time recording, which can drop frames. Check your video before sharing. If video recording is unavailable, save a PNG frame. Browser support for blur varies.
+- Silent WebM photo projects use frame-by-frame export on supported VP8 devices, with a 96 MB encoded video limit. Browser exports prefer MP4 when available. Video clips, soundtracks, MP4 and devices without a compatible encoder use real-time recording, which can drop frames.
+- Real-time recording stops at 128 MB in the Android app and in browsers reporting 4 GB of device memory or less. Other browsers use a 512 MB limit. Devices can run out of memory sooner. Retry at a lower resolution or with a shorter edit. Check your video before sharing. If video recording is unavailable, save a PNG frame. Browser support for blur varies.
 
 ## Scope and privacy
 
@@ -147,20 +179,24 @@ python -I -B mobile/version.py --check
 python -I -B -m http.server 49627 --directory mobile/www --bind 127.0.0.1
 ```
 
-Open [the local editor](http://127.0.0.1:49627/) in a current browser. Use HTTPS for any non-loopback host. For the [offline ZIP](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.4/CoreCut-Touch-0.1.4-Web.zip), extract it, open a terminal in the folder containing `www` and run the server command with `--directory www`.
+Open [the local editor](http://127.0.0.1:49627/) in a current browser. Use HTTPS for any non-loopback host. For the [offline ZIP](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.5/CoreCut-Touch-0.1.5-Web.zip), extract it, open a terminal in the folder containing `www` and run the server command with `--directory www`.
 
 ### Tests and Android builds
 
-Use Node 24. Run the model tests from the repository root. For the browser tests, make `playwright-core` available to Node and set `CHROME` to your Chrome executable. Leave the local editor running on port 49627 and use a second terminal.
+Use Node 24. Run the model tests from the repository root. For the browser tests, make `playwright-core` available to Node, install its matching WebKit browser and set `CHROME` to your Chrome executable. Leave the local editor running on port 49627 and use a second terminal.
 
 ~~~sh
 node --test mobile/tests/*.test.mjs
+node mobile/tests/conflicts.cjs
+node mobile/tests/recovery.cjs
 node mobile/tests/browse.cjs
 node mobile/tests/migration.cjs
 node mobile/tests/updates.cjs
 ~~~
 
-- [Browse](tests/browse.cjs) creates five template drafts, checks search, favorites, restore and permanent deletion, then verifies the five tabs at six viewport widths. [Migration](tests/migration.cjs) checks local linking, ambiguous filenames and the slow-loading Library. To exercise these two tests in Playwright WebKit, install its matching browser and set `TOUCH_WEBKIT=1`. The export progress check in Browse runs in Chromium.
+- [Conflicts](tests/conflicts.cjs) opens a legacy draft in two isolated WebKit tabs sharing a temporary profile. It checks concurrent saves, copy recovery, undo and redo, bulk rollback, Trash, restore and permanent deletion. It serves app files from the checkout and uses no personal drafts.
+- [Recovery](tests/recovery.cjs) compares the enhanced sample with its original, tests undo and redo, downloads an encrypted backup, retries a wrong passphrase and reopens the restored edit in a second browser profile. This checks the file workflow independently of a physical device or cloud provider.
+- [Browse](tests/browse.cjs) creates five template drafts, checks search, favorites, restore and permanent deletion, then verifies the five tabs at six viewport widths. [Migration](tests/migration.cjs) checks local linking, ambiguous filenames and the slow-loading Library. Set `TOUCH_WEBKIT=1` to run Recovery, Browse and Migration in WebKit. The export progress check in Browse runs in Chromium.
 - [Updates](tests/updates.cjs) starts a separate loopback server and tests the prompt, multiple windows, draft recovery, offline reload and rejection of mismatched assets.
 - For the [full editor test](tests/browser.cjs), put a synthetic two-second H.264/AAC `clip.mp4` and a three-second `tone.wav` in a dedicated private folder. Run `node mobile/tests/browser.cjs <directory>` with that folder’s path. It writes screenshots and the rendered video there. Use a separate output folder for Browse screenshots to avoid overwriting captures with the same names.
 

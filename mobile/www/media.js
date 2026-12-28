@@ -154,13 +154,28 @@ export async function play(model,from,events,config){
       try{rec=new MediaRecorder(stream,{mimeType:config.mime,videoBitsPerSecond:config.height*config.height*fps*.33})}
       catch(e){stream.getTracks().forEach(t=>t.stop());throw e}
       cancelled=false
-      rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
+      // Never deliver a partial video if the webview runs out of export space.
+      const budget=location.hostname==='appassets.androidplatform.net'||navigator.deviceMemory<=4?128:512
+      let recorded=0
+      rec.ondataavailable=e=>{
+        if(!e.data.size||recording!==rec||cancelled)return
+        recorded+=e.data.size
+        if(recorded>budget*1024*1024){
+          chunks.length=0
+          stop(true)
+          events.error(Error('This recording reached the '+budget+' MB limit. Shorten the edit or choose a lower resolution.'))
+          return
+        }
+        chunks.push(e.data)
+      }
       rec.onerror=()=>{if(recording===rec){stop(true);events.error(Error('Recording failed. Reduce the output resolution.'))}}
       const photosOnly=stills(model)
       rec.onstop=async()=>{
         stream.getTracks().forEach(t=>t.stop())
         if(recording!==rec)return
+        if(cancelled){recording=null;return}
         let blob=new Blob(chunks,{type:config.mime.split(';')[0]})
+        chunks.length=0
         if(!cancelled&&photosOnly&&blob.size){
           // Keep the original recording if the device cannot read it back.
           try{blob=await fitPhotoClock(blob,duration,fps)}catch{}
@@ -236,9 +251,27 @@ export async function read(store,key){
     req.onerror=()=>reject(req.error)
   })
 }
-// Commit the index and project changes together. Deletion is valid only
-// for a draft still in Trash, even if another tab restored it meanwhile.
-export async function manage(ids,patch){
+export class DraftConflict extends Error{
+  constructor(){super('Another window changed, moved or deleted this project.')}
+}
+// Pre-revision cards remain readable. Assign their first token on write,
+// without upgrading the database or changing a project's editing history.
+const version=card=>card.revision??JSON.stringify([card.time,card.name,!!card.favorite,!!card.trashed])
+export async function loadDraft(id){
+  const d=await db()
+  return new Promise((resolve,reject)=>{
+    const tx=d.transaction(['cards','edits'])
+    const card=tx.objectStore('cards').get(id),edit=tx.objectStore('edits').get(id)
+    tx.oncomplete=()=>{
+      if(!card.result||card.result.trashed||edit.result?.id!==id)return reject(new DraftConflict())
+      resolve({draft:edit.result,revision:version(card.result)})
+    }
+    tx.onabort=()=>reject(tx.error)
+  })
+}
+// Compare the cards the user saw with the stored versions inside the
+// write transaction. Even a single stale selection cancels the whole batch.
+export async function manage(selection,patch){
   const d=await db()
   const name=patch?.name?.trim().slice(0,60)
   if(patch?.name!==undefined&&!name)throw Error('Enter a project name.')
@@ -246,18 +279,20 @@ export async function manage(ids,patch){
     const tx=d.transaction(['cards','edits','media'],'readwrite')
     const cards=tx.objectStore('cards'),edits=tx.objectStore('edits')
     tx.oncomplete=resolve
-    tx.onabort=()=>reject(Error('Projects changed or storage unavailable. Refresh your Library and try again.'))
-    for(const id of new Set(ids)){
+    tx.onabort=()=>reject(tx.error||new DraftConflict())
+    for(const seen of selection){
+      const id=seen.id
       const card=cards.get(id),edit=edits.get(id)
       edit.onsuccess=()=>{
         const row=card.result,draft=edit.result
-        if(!row||!draft||(!patch&&!row.trashed)){tx.abort();return}
+        if(!row||!draft||version(row)!==version(seen)||(!patch&&!row.trashed)){tx.abort();return}
         if(!patch){
           for(const key of keys(draft))tx.objectStore('media').delete(id+'/'+key)
           cards.delete(id);edits.delete(id);return
         }
         if(name){row.name=draft.name=name;edits.put(draft,id)}
         for(const key of ['trashed','favorite'])if(typeof patch[key]==='boolean')row[key]=patch[key]
+        row.revision=uid()
         cards.put(row,id)
       }
     }
@@ -266,13 +301,14 @@ export async function manage(ids,patch){
 // Some private WebKit stores accept structured data but refuse Blob objects.
 // Only materialize small, newly imported files on that fallback path.
 let bytesOnly=false
-export async function persist(m,remove=false){
-  if(!bytesOnly||remove){
-    try{return await writeDraft(m,remove,null)}
-    catch(e){if(remove||e?.name==='QuotaExceededError')throw e}
+export async function persist(m,expected=null){
+  if(!bytesOnly){
+    try{return await writeDraft(m,expected,null)}
+    catch(e){if(e instanceof DraftConflict||e?.name==='QuotaExceededError')throw e}
   }
-  const old=await read('edits',m.id)
-  const previous=old?keys(old):[]
+  const old=expected===null?null:await loadDraft(m.id)
+  if(old&&old.revision!==expected)throw new DraftConflict()
+  const previous=old?keys(old.draft):[]
   const extra=keys(m).filter(id=>!previous.includes(id))
   if(extra.reduce((size,id)=>size+assets.get(id).file.size,0)>96*1024*1024)
     throw Error('This browser cannot store large media. Export before closing.')
@@ -281,34 +317,36 @@ export async function persist(m,remove=false){
     const file=assets.get(id).file
     bytes.set(id,{name:file.name,type:file.type,bytes:await file.arrayBuffer()})
   }
-  await writeDraft(m,remove,bytes)
+  const revision=await writeDraft(m,expected,bytes)
   bytesOnly=true
+  return revision
 }
-async function writeDraft(m,remove,bytes){
-  const d=await db(),ids=keys(m)
+async function writeDraft(m,expected,bytes){
+  const d=await db(),ids=keys(m),revision=uid()
   return new Promise((resolve,reject)=>{
     const tx=d.transaction(['cards','edits','media'],'readwrite')
-    tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error)
+    tx.oncomplete=()=>resolve(revision)
+    tx.onabort=()=>reject(tx.error||new DraftConflict())
     const cards=tx.objectStore('cards'),edits=tx.objectStore('edits'),media=tx.objectStore('media')
-    const old=edits.get(m.id)
+    const current=cards.get(m.id),old=edits.get(m.id)
     old.onsuccess=()=>{
-      try{
-      const previous=old.result?keys(old.result):[]
-      for(const id of previous)if(remove||!ids.includes(id))media.delete(m.id+'/'+id)
-      if(remove){cards.delete(m.id);edits.delete(m.id);return}
-      for(const id of ids)if(!previous.includes(id))media.put(bytes?.get(id)??assets.get(id).file,m.id+'/'+id)
-      const current=cards.get(m.id)
-      current.onsuccess=()=>{
-        try{
-          const refs=ids.map(id=>assets.get(id))
-          const card={id:m.id,name:m.name,time:Date.now(),cover:assets.get(m.clips[0].key).thumb,
-            duration:total(m.clips),bytes:refs.reduce((sum,a)=>sum+a.file.size,0),
-            kind:m.clips.some(c=>assets.get(c.key).kind==='video')?'video':'photo',
-            count:m.clips.length,ratio:m.ratio,favorite:!!current.result?.favorite,trashed:!!current.result?.trashed}
-          cards.put(card,m.id)
-        }catch(e){tx.abort();reject(e)}
+      const row=current.result
+      // Null means create only. An editor with a loaded revision may
+      // neither overwrite a newer record nor recreate a deleted one.
+      if(expected===null ? row||old.result : !row||!old.result||row.trashed||version(row)!==expected){
+        tx.abort();return
       }
-      edits.put(m,m.id)
+      try{
+        const previous=old.result?keys(old.result):[]
+        for(const id of previous)if(!ids.includes(id))media.delete(m.id+'/'+id)
+        for(const id of ids)if(!previous.includes(id))media.put(bytes?.get(id)??assets.get(id).file,m.id+'/'+id)
+        const refs=ids.map(id=>assets.get(id))
+        const card={id:m.id,name:m.name,time:Date.now(),cover:assets.get(m.clips[0].key).thumb,revision,
+          duration:total(m.clips),bytes:refs.reduce((sum,a)=>sum+a.file.size,0),
+          kind:m.clips.some(c=>assets.get(c.key).kind==='video')?'video':'photo',
+          count:m.clips.length,ratio:m.ratio,favorite:!!row?.favorite,trashed:false}
+        cards.put(card,m.id)
+        edits.put(m,m.id)
       }catch(e){tx.abort();reject(e)}
     }
   })
