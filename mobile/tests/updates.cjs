@@ -29,11 +29,12 @@ const server=http.createServer((req,res)=>{
 
 async function test(){
   const browser=await chromium.launch({executablePath:process.env.CHROME,headless:true,timeout:120000,
-    args:['--disable-gpu']})
+    args:['--disable-gpu','--renderer-process-limit=2','--disable-http2']})
   try{
     console.log('Chrome started')
-    await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
-    const home='http://127.0.0.1:'+server.address().port+'/CoreCut/'
+    const ipv6=process.env.TOUCH_IPV6==='1'
+    await new Promise((resolve,reject)=>server.once('error',reject).listen(0,ipv6?'::1':'127.0.0.1',resolve))
+    const home='http://'+(ipv6?'[::1]':'127.0.0.1')+':'+server.address().port+'/CoreCut/'
     const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true})
     ctx.setDefaultTimeout(45000)
     const page=await ctx.newPage(),errors=[]
@@ -44,7 +45,12 @@ async function test(){
     const check=type=>page.evaluate(type=>window.dispatchEvent(new Event(type)),type)
     const waiting=()=>page.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration())?.waiting)
     console.log('Loading editor')
-    await page.goto(home,{waitUntil:'domcontentloaded'})
+    await page.goto(home,{waitUntil:'domcontentloaded',timeout:120000})
+    assert.equal(await page.title(),'CoreCut Mobile')
+    const manifest=JSON.parse(files.get('manifest.webmanifest'))
+    assert.equal(manifest.name,'CoreCut Mobile')
+    assert.equal(manifest.short_name,'CoreCut Mobile')
+    assert.equal(manifest.id,'./')
     console.log('Waiting for initial shell')
     await page.waitForFunction(()=>navigator.serviceWorker.controller!==null)
     assert.equal(await page.isVisible('#update'),false)
@@ -76,7 +82,7 @@ async function test(){
     console.log('PASS first install, online update, deferred modal, Later, manual check and Escape')
 
     const tab=await ctx.newPage()
-    await tab.goto(home+'index.html?source=second')
+    await tab.goto(home+'index.html?source=second',{waitUntil:'domcontentloaded',timeout:120000})
     await tab.waitForSelector('#update')
     await tab.click('#updateNow')
     await tab.getByText(/Close other CoreCut tabs/).waitFor()
@@ -139,9 +145,11 @@ async function test(){
       return url.startsWith(android)?route.fulfill(asset(url.slice(android.length))):route.abort()
     })
     await page.goto(android+'index.html')
+    assert.match(fs.readFileSync(path.join(__dirname,'../android/AndroidManifest.xml'),'utf8'),/android:label="CoreCut Mobile"/)
     await page.click('[data-page=profile]')
+    assert.equal(await page.locator('.identity strong').textContent(),'CoreCut Mobile')
     await page.click('#settings')
-    const link=page.getByRole('link',{name:'View Touch releases on GitHub'})
+    const link=page.getByRole('link',{name:'View CoreCut Mobile releases on GitHub'})
     assert.equal(await link.getAttribute('href'),'https://github.com/GilboyJohn/CoreCut/releases?q=touch-v')
     assert.equal(await page.evaluate(async()=>!!await navigator.serviceWorker.getRegistration()),false)
     await shot('android-settings')

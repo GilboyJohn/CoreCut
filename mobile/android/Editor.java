@@ -51,7 +51,9 @@ public final class Editor extends Activity {
             frame.setOnApplyWindowInsetsListener((v,in)->{
                 Insets i=in.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
                 v.setPadding(i.left,i.top,i.right,i.bottom);
-                return in;
+                // The WebView is already inside this padding. Only forward the
+                // remaining insets so its CSS does not reserve the bars twice.
+                return in.inset(i.left,i.top,i.right,i.bottom);
             });
         }
         WebSettings settings=view.getSettings();

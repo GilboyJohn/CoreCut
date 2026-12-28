@@ -44,6 +44,7 @@ test('silent exports include every requested frame and a second cluster on time'
     assert.equal(video.type,'video/webm')
     const b=Buffer.from(await video.arrayBuffer())
     assert.equal(b.readUInt32BE(0),0x1a45dfa3)
+    assert.equal(b.toString('latin1').split('CoreCut Mobile').length-1,2) // muxing and writing app
     assert.equal(b.readDoubleBE(b.indexOf(Buffer.from('448910000008','hex'))+6),4000)
     let pos=0
     for(let i=0;i<track.count;i++){

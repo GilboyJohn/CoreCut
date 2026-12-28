@@ -12,9 +12,9 @@ const root = 'https://github.com/GilboyJohn/CoreCut/releases/';
 const interval = 300000;
 const settle = () => new Promise(resolve => setImmediate(resolve));
 
-function release(version, touch = false) {
+function release(version, touch = false, brand = 'Mobile') {
   const tag = (touch ? 'touch-v' : 'v') + version;
-  const names = touch ? ['Android.apk', 'Web.zip'].map(end => 'CoreCut-Touch-' + version + '-' + end)
+  const names = touch ? ['Android.apk', 'Web.zip'].map(end => 'CoreCut-' + brand + '-' + version + '-' + end)
     : ['Setup.exe', 'Portable.zip'].map(end => 'CoreCut-' + version + '-Windows-x64-' + end);
   names.push('SHA256SUMS.txt');
   return {
@@ -26,12 +26,12 @@ function release(version, touch = false) {
   };
 }
 
-async function page(feed, storage = new Map(), start = Date.UTC(2026, 11, 28)) {
-  const links = Array.from(html.matchAll(/data-release="(\w+)" href="([^"]+)"/g),
+async function page(feed, storage = new Map(), start = Date.UTC(2026, 11, 28), markup = html) {
+  const links = Array.from(markup.matchAll(/data-release="(\w+)" href="([^"]+)"/g),
     ([,release,href]) => ({dataset:{release},href}));
-  const labels = Array.from(html.matchAll(/data-version="(\w+)">([^<]+)/g),
+  const labels = Array.from(markup.matchAll(/data-version="(\w+)">([^<]+)/g),
     ([,version,textContent]) => ({dataset:{version},textContent}));
-  const ids = Object.fromEntries(Array.from(html.matchAll(/<span id="([\w-]+)">([^<]+)/g),
+  const ids = Object.fromEntries(Array.from(markup.matchAll(/<span id="([\w-]+)">([^<]+)/g),
     ([,id,textContent]) => [id,{textContent}]));
   const events = {};
   const state = {feed, now:start, requests:[], links, labels, ids,
@@ -65,7 +65,7 @@ async function page(feed, storage = new Map(), start = Date.UTC(2026, 11, 28)) {
   return state;
 }
 
-test('published stable Windows and Touch releases advance independently and update every control', async () => {
+test('published stable Windows and CoreCut Mobile releases advance independently and update every control', async () => {
   const page1 = await page([release('1.9.9'), release('1.11.0'), release('1.10.0'), release('2.1.0', true)]);
   assert.equal(page1.href('setup'),root+'download/v1.11.0/CoreCut-1.11.0-Windows-x64-Setup.exe');
   assert.equal(page1.href('portable'),root+'download/v1.11.0/CoreCut-1.11.0-Windows-x64-Portable.zip');
@@ -130,20 +130,41 @@ test('refresh, visibility, older page, partial release, outage, poisoned storage
   assert.ok(restricted.href('setup').includes('/v2.0.0/'));
 });
 
-test('the current Touch fallback is usable without an API and accepts the next complete preview',async()=>{
-  const s=await page([release('0.1.3',true)]);
-  assert.equal(s.href('web'),root+'download/touch-v0.1.5/CoreCut-Touch-0.1.5-Web.zip');
-  assert.equal(s.href('apk'),root+'download/touch-v0.1.5/CoreCut-Touch-0.1.5-Android.apk');
-  assert.equal(s.href('touchChecksums'),root+'download/touch-v0.1.5/SHA256SUMS.txt');
+test('the current CoreCut Mobile fallback is usable without an API and accepts the next complete preview',async()=>{
+  const s=await page([release('0.1.3',true,'Touch')]);
+  assert.equal(s.href('web'),root+'download/touch-v0.1.6/CoreCut-Mobile-0.1.6-Web.zip');
+  assert.equal(s.href('apk'),root+'download/touch-v0.1.6/CoreCut-Mobile-0.1.6-Android.apk');
+  assert.equal(s.href('touchChecksums'),root+'download/touch-v0.1.6/SHA256SUMS.txt');
   assert.match(s.ids['android-build'].textContent,/signed preview/);
-  const preview=release('0.1.6',true);
+  const preview=release('0.1.7',true);
   await s.refresh([{...preview,assets:preview.assets.slice(0,2)}]);
-  assert.equal(s.href('touchNotes'),root+'tag/touch-v0.1.5');
+  assert.equal(s.href('touchNotes'),root+'tag/touch-v0.1.6');
   const desktop=s.href('setup');
   await s.refresh([preview]);
-  assert.equal(s.href('touchNotes'),root+'tag/touch-v0.1.6');
-  assert.equal(s.href('touchChecksums'),root+'download/touch-v0.1.6/SHA256SUMS.txt');
-  assert.equal(s.href('apk'),root+'download/touch-v0.1.6/CoreCut-Touch-0.1.6-Android.apk');
-  assert.equal(s.href('web'),root+'download/touch-v0.1.6/CoreCut-Touch-0.1.6-Web.zip');
+  assert.equal(s.href('touchNotes'),root+'tag/touch-v0.1.7');
+  assert.equal(s.href('touchChecksums'),root+'download/touch-v0.1.7/SHA256SUMS.txt');
+  assert.equal(s.href('apk'),root+'download/touch-v0.1.7/CoreCut-Mobile-0.1.7-Android.apk');
+  assert.equal(s.href('web'),root+'download/touch-v0.1.7/CoreCut-Mobile-0.1.7-Web.zip');
   assert.equal(s.href('setup'),desktop);
+});
+
+test('previous static pages keep legacy assets, then switch both links on a complete renamed release', async () => {
+  const oldPage = html.replaceAll('0.1.6','0.1.4').replaceAll('CoreCut-Mobile-','CoreCut-Touch-');
+  const cache = new Map();
+  const legacy = release('0.1.5',true,'Touch');
+  const s = await page([legacy],cache,undefined,oldPage);
+  assert.equal(s.href('apk'),root+'download/touch-v0.1.5/CoreCut-Touch-0.1.5-Android.apk');
+  assert.equal(s.href('web'),root+'download/touch-v0.1.5/CoreCut-Touch-0.1.5-Web.zip');
+  const mixed = release('0.1.6',true);
+  mixed.assets[0] = release('0.1.6',true,'Touch').assets[0];
+  await s.refresh([mixed,release('0.1.7',true,'Touch')]);
+  assert.equal(s.href('touchNotes'),root+'tag/touch-v0.1.5');
+  const offline = await page(403,cache,s.now,oldPage);
+  assert.equal(offline.href('web'),s.href('web'));
+  await s.refresh([release('0.1.6',true),legacy]);
+  assert.equal(s.href('apk'),root+'download/touch-v0.1.6/CoreCut-Mobile-0.1.6-Android.apk');
+  assert.equal(s.href('web'),root+'download/touch-v0.1.6/CoreCut-Mobile-0.1.6-Web.zip');
+  const recovered = await page(403,cache,s.now,oldPage);
+  assert.equal(recovered.href('apk'),s.href('apk'));
+  assert.equal(recovered.href('web'),s.href('web'));
 });

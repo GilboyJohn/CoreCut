@@ -2,6 +2,7 @@
 :root{--dock:calc(64px + var(--safe));--gutter:clamp(14px,4.25vw,24px)}
 html:has(#home:not([hidden])){background:white;scroll-padding-bottom:var(--dock)}
 #home{
+  border-top:var(--top) solid #141414;
   color-scheme:light;
   --paper:#fff;--copy:#11131a;--muted:#58616d;--ink:#11131a;--tile:#edf1f4;
   --border:#e2e5e9;--accent:#0ccad5;--focus:#006c75;
