@@ -56,6 +56,8 @@ export enum TrackSize { auto, small, medium, large }
 /// visibility and mute are separate switches rather than one or the other.
 export struct TrackData {
     id: string,
+    /// A display hint computed from the whole lane, never a drop restriction.
+    kind: ClipKind,
     visible: bool,
     muted: bool,
     /// What the header's dropdown shows, and what `height` was resolved from.
@@ -70,10 +72,7 @@ export struct TrackData {
     /// nothing can be dropped onto it. A lane you can see and hear and still
     /// knock sideways by accident is the one every editor locks.
     locked: bool,
-    /// Whether the visibility eye is active. False only on a visible lane
-    /// that holds nothing but audio or sound layers: the button stays in
-    /// the header (so columns do not shift) but is dimmed. Empty lanes,
-    /// hidden lanes, and any lane with picture keep it enabled.
+    /// A hidden audio-only lane still offers Show to recover visibility.
     shows-eye: bool,
 }
 

@@ -6,6 +6,62 @@ use corecut_host::session::Fold;
 
 use super::*;
 
+// Lanes are untyped. Use a specific mark only while the whole lane
+// agrees. Mixed lanes keep both switches, even when the first clip is
+// a title. Stop once a video or mixed lane has settled the answer.
+fn track_mark(kinds: impl IntoIterator<Item = Kind>) -> ClipKind {
+    let mut result = None;
+    for kind in kinds {
+        let mark = match kind {
+            Kind::Audio | Kind::SoundLayer => ClipKind::Audio,
+            Kind::Text => ClipKind::Text,
+            Kind::Image => ClipKind::Image,
+            Kind::Layer | Kind::Transition | Kind::Shape => ClipKind::Effect,
+            Kind::Video | Kind::Other => return ClipKind::Video,
+        };
+        if result.is_some_and(|prior| prior != mark) {
+            return ClipKind::Video;
+        }
+        result = Some(mark);
+    }
+    result.unwrap_or(ClipKind::Video)
+}
+
+fn track_pitch(mark: ClipKind, size: TrackSize, custom: Option<f32>) -> f32 {
+    custom.unwrap_or(match size {
+        TrackSize::Small => LANE_SMALL,
+        TrackSize::Medium => LANE_MEDIUM,
+        TrackSize::Large => LANE_LARGE,
+        TrackSize::Auto => match mark {
+            ClipKind::Text => LANE_TEXT,
+            ClipKind::Audio => LANE_AUDIO,
+            _ => LANE_AUTO,
+        },
+    })
+}
+
+#[test]
+fn lane_controls_and_height_follow_the_entire_lane() {
+    use Kind::*;
+    assert_eq!(track_mark([]), ClipKind::Video);
+    assert_eq!(track_mark([Audio, SoundLayer]), ClipKind::Audio);
+    assert_eq!(track_mark([Text, Text]), ClipKind::Text);
+    assert_eq!(track_mark([Image]), ClipKind::Image);
+    assert_eq!(track_mark([Layer, Transition]), ClipKind::Effect);
+    for mixed in [[Audio, Text], [Text, Audio], [Audio, Video], [Image, Other]] {
+        assert_eq!(track_mark(mixed), ClipKind::Video);
+    }
+    let pitch = |kind| track_pitch(track_mark([kind]), TrackSize::Auto, None);
+    assert_eq!(pitch(Text), 34.);
+    assert_eq!(pitch(Audio), 60.);
+    assert_eq!(pitch(Video), 72.);
+    assert_eq!(track_pitch(ClipKind::Text, TrackSize::Large, None), 108.);
+    assert_eq!(
+        track_pitch(ClipKind::Audio, TrackSize::Auto, Some(93.)),
+        93.
+    );
+}
+
 impl Studio {
     // ── reading the edit ──
 
@@ -245,22 +301,19 @@ impl Studio {
             .map_or(TrackSize::Auto, |view| view.size)
     }
 
-    pub(super) fn lane_height(&self, lane: LaneId) -> f32 {
+    pub(super) fn lane_display(&self, lane: LaneId) -> (ClipKind, f32) {
         let key = lane.to_string();
-        if let Some(height) = self
-            .lanes
-            .lane_view
-            .get(&key)
-            .and_then(|view| view.custom_height)
-        {
-            return height;
-        }
-        match self.lane_size(&key) {
-            TrackSize::Small => LANE_SMALL,
-            TrackSize::Medium => LANE_MEDIUM,
-            TrackSize::Large => LANE_LARGE,
-            TrackSize::Auto => LANE_AUTO,
-        }
+        let mark = track_mark(doc_view::on_lane(self.doc(), lane).map(|(_, item)| self.kind(item)));
+        let view = self.lanes.lane_view.get(&key);
+        let size = view.map_or(TrackSize::Auto, |v| v.size);
+        (
+            mark,
+            track_pitch(mark, size, view.and_then(|v| v.custom_height)),
+        )
+    }
+
+    pub(super) fn lane_height(&self, lane: LaneId) -> f32 {
+        self.lane_display(lane).1
     }
 
     /// Every lane's height, top-most first.
