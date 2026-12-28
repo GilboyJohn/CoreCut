@@ -27,6 +27,10 @@ To remove a copy, close the editor, back up the data you need and remove only it
 
 First [build and package CoreCut](../../README.md#build-on-windows) on Windows. Use an unlaunched folder with `licenses/README.txt` and the matching plain-text redistribution notices in `licenses/`. Check the origin and license of each runtime DLL before distribution. The packaging script checks the inventory, file types and sound digests. It cannot establish the provenance of the inputs.
 
+Both 0.2.18 downloads include 233 previews of the built-in visual effects. To check them from the unlaunched package root, run `sha256sum -c /path/to/studio/windows/cards.sha256` in Git Bash with the path to [the manifest](cards.sha256). Expect 233 lines ending in `OK`.
+
+When assembling a release, pass `--cards` to `studio/package_windows.py` with a separate directory of **only** the 233 matching JPEGs. The packaging and setup scripts verify the names and hashes. Never supply a user profile. For development, omit the flag and CoreCut generates missing previews locally from the bundled photograph and shaders.
+
 Download the original [NSIS 3.13 ZIP](https://sourceforge.net/projects/nsis/files/NSIS%203/3.13/nsis-3.13.zip/download). Keep it zipped. The script checks SHA-256 `ba63dffc4410ee89193e1cb5a41989991bd77c61068da17e3156d136b7b0b3d8` before unpacking the compiler into a temporary folder. The setup stub uses NSIS's zlib compression.
 
 From the repository root, use Python 3.11 or later on x64 Windows with .NET Framework 4.8. The build verifies the Microsoft signature on the system C# compiler and compiles [Transfer.cs](Transfer.cs) for use inside setup only. Set the paths to match your build.

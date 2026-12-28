@@ -36,6 +36,21 @@ class WindowsSetupTests(unittest.TestCase):
                 sounds.append({'file': sample.name, 'sha256': setup.sha256(sample)})
             (bank / 'library.json').write_text(json.dumps({'sounds': sounds}), encoding='utf8')
             self.assertEqual(len(setup.manifest(path)), 471)
+            card = path / 'portable/cards/card.jpg'
+            card.parent.mkdir()
+            card.write_bytes(b'factory')
+            reviewed = {'portable/cards/card.jpg': setup.sha256(card)}
+            with patch.object(setup, 'reviewed_cards', return_value=reviewed):
+                self.assertEqual(len(setup.manifest(path)), 472)
+                extra = card.parent / 'personal.jpg'
+                extra.write_bytes(b'other')
+                with self.assertRaisesRegex(ValueError, 'effect previews'):
+                    setup.manifest(path)
+                extra.unlink()
+                card.write_bytes(b'other')
+                with self.assertRaisesRegex(ValueError, 'effect previews'):
+                    setup.manifest(path)
+            card.unlink()
             marker = path / '.corecut-installed'
             marker.write_bytes(str(path).encode('utf-16-le'))
             self.assertEqual(len(setup.manifest(path, installed=True)), 471)

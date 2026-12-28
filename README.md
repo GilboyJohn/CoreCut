@@ -146,6 +146,8 @@ Optional speech and vision models download separately.
 
 The [timeline toolbar](#edit-from-the-timeline-toolbar) puts clip tools on the left and recording, snapping and zoom on the right. Narrow panes move overflow commands into **More**. Text and audio tracks take less room by default, so more layers fit beside the preview.
 
+Both Windows downloads include 233 ready-to-use effect previews so the editor can skip rendering them during your first playback.
+
 Setup now finds standard 0.2.17 installations. Choose **Copy my settings and portable projects** to keep your work in the new installation and leave your old copy intact. See [the upgrade steps](#set-up-the-desktop-editor).
 
 The [Windows installer](studio/windows/README.md) and CoreCut.exe are

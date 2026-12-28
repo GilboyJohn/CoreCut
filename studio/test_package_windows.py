@@ -4,10 +4,34 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from package_windows import assemble, copy_checked, license_files
+from unittest.mock import patch
+
+from windows import setup
+from package_windows import assemble, card_files, copy_checked, license_files
 
 
 class PackagingTests(unittest.TestCase):
+    def test_factory_images_only(self):
+        self.assertEqual(len(setup.reviewed_cards()), 233)
+        with TemporaryDirectory() as directory:
+            folder = Path(directory)
+            image = folder / 'card.jpg'
+            image.write_bytes(b'factory')
+            key = 'portable/cards/card.jpg'
+            with patch.object(setup, 'reviewed_cards', return_value={key: setup.sha256(image)}):
+                self.assertEqual(card_files(folder), [(image, key)])
+                other = folder / 'still.jpg'
+                other.write_bytes(b'personal')
+                with self.assertRaisesRegex(ValueError, 'Unapproved'):
+                    card_files(folder)
+                other.unlink()
+                image.write_bytes(b'changed')
+                with self.assertRaisesRegex(ValueError, 'Unapproved'):
+                    card_files(folder)
+                image.unlink()
+                with self.assertRaisesRegex(ValueError, 'Incomplete'):
+                    card_files(folder)
+
     def test_preserve_used_folder(self):
         with TemporaryDirectory() as directory:
             dest = Path(directory)

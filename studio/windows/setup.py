@@ -47,6 +47,22 @@ def check_entry(path: Path):
     return info
 
 
+def reviewed_cards() -> dict[str, str]:
+    """Allow only the exact factory renders, never a user's cache."""
+    cards = {}
+    for line in (HERE / 'cards.sha256').read_text(encoding='ascii').splitlines():
+        checksum, _, name = line.partition('  ')
+        if (not re.fullmatch(r'[a-f0-9]{64}', checksum)
+                or not re.fullmatch(r'portable/cards/(?:studio\.[tv]-|corecut\.)'
+                                    r'[a-z0-9-]+-[a-f0-9]{16}\.jpg', name)
+                or name in cards):
+            raise ValueError('Invalid effect preview manifest')
+        cards[name] = checksum
+    if len(cards) != 233:
+        raise ValueError('Expected 233 factory previews')
+    return cards
+
+
 def manifest(folder: Path, *, installed: bool = False) -> dict[str, str]:
     """Accept only the launch files, generated library and redistribution notices."""
     files = {}
@@ -98,6 +114,11 @@ def manifest(folder: Path, *, installed: bool = False) -> dict[str, str]:
                 or files.get(path) != sound['sha256']):
             raise ValueError('Sound manifest mismatch')
         expected.add(path)
+    previews = {k: v for k, v in files.items() if k.startswith('portable/cards/')}
+    if previews:
+        if previews != reviewed_cards():
+            raise ValueError('Unexpected, missing or altered effect previews')
+        expected.update(previews)
     if files.keys() != expected:
         raise ValueError(f'Missing or unexpected package files: {sorted(files.keys() ^ expected)}')
     return files
