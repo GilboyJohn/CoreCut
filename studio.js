@@ -42,8 +42,15 @@ async function home(){
 }
 async function run(fn){
   if(busy)return
+  // Home becomes visible before the draft index finishes reading. A picker
+  // opened here would otherwise lose its selection to the busy check above.
+  const actions=$('home').querySelectorAll('button:enabled')
   busy=true
-  try{await fn()}catch(e){if(!model)media.clear();error(e)}finally{busy=false}
+  for(const action of actions)action.disabled=true
+  try{await fn()}catch(e){if(!model)media.clear();error(e)}finally{
+    busy=false
+    for(const action of actions)action.disabled=false
+  }
 }
 function persist(){
   unsaved=true
@@ -190,8 +197,8 @@ function leave(){
   run(async()=>{
     await serial
     if(unsaved){
-      open('Draft not saved',note('Keep editing or retry saving before leaving.'),primary('Retry save',async()=>{await persist();if(!unsaved){close();home()}}),
-        btn('Discard unsaved edits',()=>{close();home()},null,'danger'));return
+      open('Draft not saved',note('Keep editing or retry saving before leaving.'),primary('Retry save',async()=>{await persist();if(!unsaved){close();run(home)}}),
+        btn('Discard unsaved edits',()=>{close();run(home)},null,'danger'));return
     }
     await home()
   })
