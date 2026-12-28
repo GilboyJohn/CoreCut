@@ -130,6 +130,18 @@ and HEVC exports closer to the selected bitrate. To check the audio, export a vi
 with sound through the last frame and play the final second. The audio
 should continue through the end even when the encoder reorders frames.
 
+CoreCut can now mix clips with thousands of volume keyframes without
+failing at the end of the export. To check the fix, set up the
+[build dependencies](#build-on-windows) and run this command from `src`.
+
+```sh
+cargo test --locked -p corecut-media --lib dense_volume_keys_mix_like_the_same_ramp_with_two_keys
+```
+
+Expect `1 passed`. The test mixes a tone twice, once with just the two
+endpoints and once with 2,049 volume keys. Each pair of output samples
+must agree within one step of 16-bit audio.
+
 The [Windows installer](studio/windows/README.md) and CoreCut.exe are
 **unsigned** in 0.2.17. Windows may show **Unknown publisher**.
 The updater requires a trusted signature for automatic installation.

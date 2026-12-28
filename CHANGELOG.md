@@ -18,6 +18,7 @@
 - This release uses a manual install. The editor and installer are unsigned. Windows may show **Unknown publisher**. [Verify the download and copy your data](README.md#get-started-on-windows) before retiring the previous copy. Automatic installation still requires matching trusted publishers.
 - Open the latest compatible local CapCut draft from Home. If a newer draft cannot be read, CoreCut tells you it opened an earlier one and records the skipped count.
 - Detect whether supported local videos contain audio when the draft omits that information. This lets silent video export alongside separate sound.
+- Fix an export failure during audio mixing on clips with thousands of volume keyframes.
 - Copy profile data and update the Start shortcut without enabling PowerShell scripts.
 - Search, sort and restore Library shortcuts. New timelines start with one lane. Place audio below picture, use **More** for extra tools and choose **Full**, **Half** or **Quarter** for playback without changing exports.
 - The separate player retries its initial placement on another display until you move it. Effect thumbnails use a separate renderer on Windows.
