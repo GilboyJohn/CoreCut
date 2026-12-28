@@ -15,7 +15,7 @@
 
 **Try Bay walk.** Save the [example draft](examples/bay-walk.json) and [sample photo](www/sample.jpg) to your device. Keep the photo named <code>sample.jpg</code>. Following the steps below creates a four-second portrait project with two clips and one editable title.
 
-1. On Home, choose **Import from CapCut → Choose draft JSON**. Select a readable local draft under 12 MB, such as <code>draft_content.json</code>.
+1. Wait for Home to load the project list and enable import. Choose **Import from CapCut → Choose draft JSON** and select a readable local draft under 12 MB, such as <code>draft_content.json</code>.
 2. Check the clip count, duration, format and warnings. Choose **Link media and import** and select the original files listed, all at once. Repeated clips need just one copy of a file. If two different sources share a filename, Touch stops before linking them. Give the media unique names and relink them in a copy of the source project, or use an exported video.
 3. Reopen the new project from Home. Check the timing, sound and framing. Never rely on a source mask or privacy blur surviving conversion. Keep the original draft.
 

@@ -14,6 +14,25 @@ async function check(){
     for(const [width,height,reducedMotion] of [[390,844,'no-preference'],[1440,900,'reduce'],[320,568,'reduce']]){
       const ctx=await browser.newContext({viewport:{width,height},reducedMotion})
       const page=await ctx.newPage(),errors=[]
+      // Hold the first real index result until the test has checked the picker.
+      await page.addInitScript(()=>{
+        const getAll=IDBObjectStore.prototype.getAll
+        IDBObjectStore.prototype.getAll=function(...args){
+          if(this.name==='cards'){
+            const button=document.getElementById('migrate')
+            if(button&&!button.disabled)throw Error('Import available before the library is ready')
+          }
+          const req=getAll.apply(this,args)
+          if(this.name==='cards'&&!sessionStorage.getItem('indexChecked')){
+            sessionStorage.setItem('indexChecked','1')
+            req.addEventListener('success',event=>{
+              event.stopImmediatePropagation()
+              window.finishIndex=()=>req.onsuccess.call(req,event)
+            },{once:true})
+          }
+          return req
+        }
+      })
       page.setDefaultTimeout(30000)
       page.on('pageerror',e=>errors.push(e.message))
       page.on('request',r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith('http://127.0.0.1:49627/'))errors.push(r.url())})
@@ -28,7 +47,13 @@ async function check(){
         if(output&&width===390&&engine===chromium)await page.screenshot({path:path.join(output,name+'.png'),animations:'disabled'})
       }
       await page.goto('http://127.0.0.1:49627/',{waitUntil:'domcontentloaded',timeout:120000})
+      await page.waitForFunction(()=>typeof window.finishIndex==='function')
+      assert.equal(await page.locator('#migrate').isDisabled(),true)
+      await page.locator('#migrate').evaluate(button=>button.click())
+      assert.equal(await page.locator('#sheet').isVisible(),false)
+      await page.evaluate(()=>window.finishIndex())
       await page.locator('#drafts .empty').waitFor()
+      assert.equal(await page.locator('#migrate').isEnabled(),true)
       await click('Import from CapCut')
       await shot('import')
       if(reducedMotion==='reduce')assert.equal(await page.locator('#sheet').evaluate(el=>getComputedStyle(el).animationName),'none')
