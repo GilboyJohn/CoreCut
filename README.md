@@ -86,7 +86,7 @@ Open **Library** to search, favorite, rename or restore projects from Trash. Fin
 
 CoreCut Mobile can render silent photo projects one frame at a time on devices with a compatible WebM encoder. The four-second sample produced 120 frames at 30 fps in an Android 15 emulator. Projects with video or audio still record in real time. Android WebView can close under memory pressure, so keep original media and check the duration and smoothness of each export.
 
-The [CoreCut Mobile 0.1.7 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.7) saves drafts locally in its own format. If you’re on 0.1.1 or earlier, open the hosted editor online, let it download the update, close all its tabs and reopen it once. Future web updates offer **Update now** or **Later** when work is saved. Recheck in **Settings**. Reloading clears undo history.
+The [CoreCut Mobile 0.1.8 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.8) saves drafts locally in its own format. If you’re on 0.1.1 or earlier, open the hosted editor online, let it download the update, close all its tabs and reopen it once. Future web updates offer **Update now** or **Later** when work is saved. Recheck in **Settings**. Reloading clears undo history.
 
 <p align="center">
   <a href="mobile/assets/update.png"><img src="mobile/assets/update.png" width="285" alt="The update dialog over the Golden hour sample offers Later and Update now." /></a>

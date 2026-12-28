@@ -177,38 +177,38 @@ test('the 68-page sitemap lists current and previous Windows releases with their
 
 test('the current CoreCut Mobile fallback is usable without an API and accepts the next complete preview',async()=>{
   const s=await page([release('0.1.3',true,'Touch')]);
-  assert.equal(s.href('web'),root+'download/touch-v0.1.7/CoreCut-Mobile-0.1.7-Web.zip');
-  assert.equal(s.href('apk'),root+'download/touch-v0.1.7/CoreCut-Mobile-0.1.7-Android.apk');
-  assert.equal(s.href('touchChecksums'),root+'download/touch-v0.1.7/SHA256SUMS.txt');
+  assert.equal(s.href('web'),root+'download/touch-v0.1.8/CoreCut-Mobile-0.1.8-Web.zip');
+  assert.equal(s.href('apk'),root+'download/touch-v0.1.8/CoreCut-Mobile-0.1.8-Android.apk');
+  assert.equal(s.href('touchChecksums'),root+'download/touch-v0.1.8/SHA256SUMS.txt');
   assert.match(s.ids['android-build'].textContent,/signed preview/);
-  const preview=release('0.1.8',true);
+  const preview=release('0.1.9',true);
   await s.refresh([{...preview,assets:preview.assets.slice(0,2)}]);
-  assert.equal(s.href('touchNotes'),root+'tag/touch-v0.1.7');
+  assert.equal(s.href('touchNotes'),root+'tag/touch-v0.1.8');
   const desktop=s.href('setup');
   await s.refresh([preview]);
-  assert.equal(s.href('touchNotes'),root+'tag/touch-v0.1.8');
-  assert.equal(s.href('touchChecksums'),root+'download/touch-v0.1.8/SHA256SUMS.txt');
-  assert.equal(s.href('apk'),root+'download/touch-v0.1.8/CoreCut-Mobile-0.1.8-Android.apk');
-  assert.equal(s.href('web'),root+'download/touch-v0.1.8/CoreCut-Mobile-0.1.8-Web.zip');
+  assert.equal(s.href('touchNotes'),root+'tag/touch-v0.1.9');
+  assert.equal(s.href('touchChecksums'),root+'download/touch-v0.1.9/SHA256SUMS.txt');
+  assert.equal(s.href('apk'),root+'download/touch-v0.1.9/CoreCut-Mobile-0.1.9-Android.apk');
+  assert.equal(s.href('web'),root+'download/touch-v0.1.9/CoreCut-Mobile-0.1.9-Web.zip');
   assert.equal(s.href('setup'),desktop);
 });
 
 test('previous static pages keep legacy assets, then switch both links on a complete renamed release', async () => {
-  const oldPage = html.replaceAll('0.1.7','0.1.4').replaceAll('CoreCut-Mobile-','CoreCut-Touch-');
+  const oldPage = html.replaceAll('0.1.8','0.1.4').replaceAll('CoreCut-Mobile-','CoreCut-Touch-');
   const cache = new Map();
   const legacy = release('0.1.5',true,'Touch');
   const s = await page([legacy],cache,undefined,oldPage);
   assert.equal(s.href('apk'),root+'download/touch-v0.1.5/CoreCut-Touch-0.1.5-Android.apk');
   assert.equal(s.href('web'),root+'download/touch-v0.1.5/CoreCut-Touch-0.1.5-Web.zip');
-  const mixed = release('0.1.7',true);
-  mixed.assets[0] = release('0.1.7',true,'Touch').assets[0];
-  await s.refresh([mixed,release('0.1.8',true,'Touch')]);
+  const mixed = release('0.1.8',true);
+  mixed.assets[0] = release('0.1.8',true,'Touch').assets[0];
+  await s.refresh([mixed,release('0.1.9',true,'Touch')]);
   assert.equal(s.href('touchNotes'),root+'tag/touch-v0.1.5');
   const offline = await page(403,cache,s.now,oldPage);
   assert.equal(offline.href('web'),s.href('web'));
-  await s.refresh([release('0.1.7',true),legacy]);
-  assert.equal(s.href('apk'),root+'download/touch-v0.1.7/CoreCut-Mobile-0.1.7-Android.apk');
-  assert.equal(s.href('web'),root+'download/touch-v0.1.7/CoreCut-Mobile-0.1.7-Web.zip');
+  await s.refresh([release('0.1.8',true),legacy]);
+  assert.equal(s.href('apk'),root+'download/touch-v0.1.8/CoreCut-Mobile-0.1.8-Android.apk');
+  assert.equal(s.href('web'),root+'download/touch-v0.1.8/CoreCut-Mobile-0.1.8-Web.zip');
   const recovered = await page(403,cache,s.now,oldPage);
   assert.equal(recovered.href('apk'),s.href('apk'));
   assert.equal(recovered.href('web'),s.href('web'));

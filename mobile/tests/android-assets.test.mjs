@@ -1,0 +1,23 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync,readdirSync} from 'node:fs'
+
+const editor=readFileSync(new URL('../android/Editor.java',import.meta.url),'utf8')
+const pattern=editor.match(/ASSET_NAME\s*=\s*Pattern\.compile\("([^"\\]+)"\)/)[1]
+const allowed=new RegExp('^(?:'+pattern+')$')
+
+test('Android WebView serves every bundled file including the saved layouts module',()=>{
+  assert.match(editor,/ASSET_NAME\.matcher\(name\)\.matches\(\)/)
+  const files=readdirSync(new URL('../www/',import.meta.url),{withFileTypes:true})
+  assert.ok(files.some(file=>file.name==='saved-layouts.js'))
+  for(const file of files) assert.ok(file.isFile() && allowed.test(file.name),file.name)
+  assert.ok(allowed.test('one-two-three.css'))
+})
+
+test('Android assets reject paths, noncanonical names and unsupported file types',()=>{
+  for(const name of ['../index.html','js/studio.js','js\\studio.js','%2fstudio.js','x%2dy.js',
+    'a--b.js','-clip.js','clip-.js','.js','Clip.js','clip1.js','clip.js?x','clip.js#x',
+    'clip_js.js','clip.js.js','clip.svg','clip.json','clipXjs','clip.js\n'])
+    assert.equal(allowed.test(name),false,name)
+})

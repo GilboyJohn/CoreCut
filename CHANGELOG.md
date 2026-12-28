@@ -8,6 +8,10 @@
 - Setup now checks the usual 0.2.17 installation folders. Choose **Copy my settings and portable projects** to transfer your data into a new folder. Verify your projects before retiring the previous installation.
 - The installer and editor are unsigned. Windows may show **Unknown publisher**. [Verify the SHA-256 and install manually](README.md#get-started-on-windows). Automatic installation still requires matching trusted publishers.
 
+## [CoreCut Mobile 0.1.8 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.8)
+
+- Fix the unresponsive Android home screen in 0.1.7. The bundled editor can now load the saved-layouts module and checks every asset name during packaging. Install over 0.1.7 to keep local drafts.
+
 ## [CoreCut Mobile 0.1.7 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.7)
 
 - Browse 24 editable sequences and eight split screens. Choose two to nine photos for a grid and replace individual panes. Undo, reopen and back up the new projects.
