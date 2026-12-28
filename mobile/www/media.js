@@ -7,9 +7,13 @@ export const assets=new Map()
 const canvas=document.querySelector('#screen')
 export const ctx=canvas.getContext('2d',{alpha:false})
 let audio,output,monitor,render
+let generation=0
 let playing=false,active=null,handle=0,recording=null,cancelled=false
 export const running=()=>playing
-export const tier=()=>preview(localStorage.getItem('corecut-quality')||'Auto',
+export function quality(){
+  try{return localStorage.getItem('corecut-quality')||'Auto'}catch{return 'Auto'}
+}
+export const tier=()=>preview(quality(),
   navigator.hardwareConcurrency||6,navigator.deviceMemory||6,navigator.connection?.saveData)
 export function resize(ratio,side=tier()[0]){
   const [w,h]=size(ratio,side)
@@ -90,6 +94,7 @@ function wire(a,gain){
   a.gain.gain.value=gain/100
 }
 export function stop(abort=false){
+  generation++
   playing=false
   render?.abort();render=null
   cancelAnimationFrame(handle)
@@ -112,13 +117,14 @@ export function format(model){
 }
 export async function play(model,from,events,config){
   if(playing)return
+  const session=++generation
   playing=true
   const duration=total(model.clips),fps=config?.fps||tier()[1]
   const hasSound=!!model.sound||model.clips.some(c=>assets.get(c.key).kind==='video'&&c.volume)
   let startAt=from>=duration?0:from,begin,last=-Infinity,lastClip=-1
   try{
     if(hasSound)await initSound()
-    if(!playing)return
+    if(!playing||generation!==session)return
     if(config){
       resize(model.ratio,config.height)
       if(photoExport(model,config.mime)){
@@ -139,15 +145,17 @@ export async function play(model,from,events,config){
       if(a.kind==='video'&&(a.el.seeking||Math.abs(a.el.currentTime-first.time)>.005)){
         await wait(a.el,'seeked',()=>{a.el.currentTime=first.time})
       }
-      if(!playing)return
+      if(!playing||generation!==session)return
       paint(model,0)
       const stream=canvas.captureStream(fps)
       if(hasSound)stream.addTrack(output.stream.getAudioTracks()[0].clone())
       const chunks=[]
-      const rec=new MediaRecorder(stream,{mimeType:config.mime,videoBitsPerSecond:config.height*config.height*fps*.33})
+      let rec
+      try{rec=new MediaRecorder(stream,{mimeType:config.mime,videoBitsPerSecond:config.height*config.height*fps*.33})}
+      catch(e){stream.getTracks().forEach(t=>t.stop());throw e}
       cancelled=false
       rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
-      rec.onerror=()=>{stop(true);events.error(Error('Recording failed. Reduce the output resolution.'))}
+      rec.onerror=()=>{if(recording===rec){stop(true);events.error(Error('Recording failed. Reduce the output resolution.'))}}
       const photosOnly=stills(model)
       rec.onstop=async()=>{
         stream.getTracks().forEach(t=>t.stop())
@@ -162,13 +170,15 @@ export async function play(model,from,events,config){
         if(!cancelled&&blob.size)events.file(blob)
         else if(!cancelled)events.error(Error('The recorder returned no data.'))
       }
-      rec.start(500);recording=rec
+      try{rec.start(500);recording=rec}
+      catch(e){stream.getTracks().forEach(t=>t.stop());throw e}
     }
     if(model.sound){
       const s=assets.get(model.sound.key)
       wire(s,model.sound.volume);s.el.loop=model.sound.loop;s.el.currentTime=startAt%s.length
       if(model.sound.loop||startAt<s.length)await s.el.play()
     }
+    if(!playing||generation!==session)return
     function activate(pos){
       const a=assets.get(pos.c.key)
       if(active&&active!==a)active.el.pause?.()
@@ -182,7 +192,7 @@ export async function play(model,from,events,config){
       return a.el.play()
     }
     await activate(at(model.clips,startAt))
-    if(!playing){stop(true);return}
+    if(!playing||generation!==session)return
     begin=performance.now()
     const tick=now=>{
       if(!playing)return
@@ -190,7 +200,7 @@ export async function play(model,from,events,config){
         const time=clamp(startAt+(now-begin)/1000,0,duration)
         if(now-last>=1000/fps-.6||time===duration){
           const pos=at(model.clips,time)
-          if(pos.i!==lastClip)activate(pos)?.catch(e=>{if(playing){stop(true);events.error(e)}})
+          if(pos.i!==lastClip)activate(pos)?.catch(e=>{if(playing&&generation===session){stop(true);events.error(e)}})
           paint(model,time)
           events.tick(time)
           last=now-((now-last<200)?(now-last)%(1000/fps):0)
@@ -200,7 +210,7 @@ export async function play(model,from,events,config){
       }catch(e){stop(true);events.error(e)}
     }
     tick(begin)
-  }catch(e){stop(true);events.error(e)}
+  }catch(e){if(session===generation){stop(true);events.error(e)}}
 }
 
 let database

@@ -16,7 +16,7 @@ async function test(){
     page.on('console',msg=>{if(msg.type()==='error')console.log(msg.text().slice(0,190))})
     const click=async name=>{console.log('Click',name);await page.getByRole('button',{name,exact:true}).click()}
     const expect=selector=>page.locator(selector).first().waitFor({state:'visible'})
-    const shot=async name=>{console.log('Capture',name);await page.screenshot({path:path.join(dir,name+'.png'),timeout:60000})}
+    const shot=async name=>{console.log('Capture',name);await page.screenshot({path:path.join(dir,name+'.png'),timeout:60000,animations:'disabled'})}
     const checkLayout=async()=>{
       const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)
       assert.ok(overflow<=1,'horizontal overflow '+overflow)

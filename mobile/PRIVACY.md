@@ -1,7 +1,8 @@
 # CoreCut Touch privacy policy
 
-Effective 27 December 2026 for the Touch 0.1.2 preview.
+Effective 28 December 2026 for the Touch 0.1.3 preview.
 
+- **Local import preview.** The source build reads a draft JSON file you choose. It matches file names against media you select and saves converted clip and title data with local copies of that media. It never opens paths from the draft or uploads it. Check all layers before sharing.
 - **Editing.** CoreCut Touch reads the media and captions you select. The app uses local browser storage (IndexedDB) for copies of the media, edits, thumbnails, project names and timestamps. Local storage remembers the preview quality. Projects have no account or cloud sync.
 - **Security.** Drafts are stored without additional app-level encryption. Anyone using the same unlocked profile may be able to open them. Browser storage is scoped to an origin, so other pages on the same GitHub Pages origin can access it. For confidential media, use an isolated local origin or the offline Android package on a private device.
 - **Updates.** The hosted editor checks for new files on startup, when you return to the editor and when you reconnect. If you choose **Update now** with a project open, the editor briefly keeps its local ID and playhead position in session storage to reopen it after reloading.

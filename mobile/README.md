@@ -3,13 +3,32 @@
 <h1 align="center">CoreCut Touch</h1>
 
 <p align="center"><strong>Cut a short video on your phone and keep the draft on your device.</strong></p>
-<p align="center"><a href="https://gilboyjohn.github.io/CoreCut/">Open the editor</a> · <a href="https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.2">Android and offline downloads</a> · <a href="#run-locally">Run locally</a> · <a href="../CONTRIBUTING.md">Contribute</a></p>
+<p align="center"><a href="https://gilboyjohn.github.io/CoreCut/">Open the editor</a> · <a href="https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.3">Android and offline downloads</a> · <a href="#run-locally">Run locally</a> · <a href="../CONTRIBUTING.md">Contribute</a></p>
 
 <p align="center">
-  <a href="../assets/touch-home.png"><img src="../assets/touch-home.png" width="300" alt="CoreCut home with New project, quick tools and a saved Golden hour draft." /></a>
+  <a href="../assets/touch-home.png"><img src="../assets/touch-home.png" width="300" alt="CoreCut home with Import from CapCut, New project, quick tools and a saved Golden hour draft." /></a>
   <a href="../assets/touch-editor.png"><img src="../assets/touch-editor.png" width="300" alt="Golden hour portrait with a playhead, editable text layer and horizontal editing toolbar." /></a><br />
   <sub>Open the built-in sample and press Play. The title stays on the portrait as the camera moves closer.</sub>
 </p>
+
+## Move a CapCut edit into Touch
+
+**Try Bay walk.** Save the [example draft](examples/bay-walk.json) and [sample photo](www/sample.jpg) to your device. Keep the photo named <code>sample.jpg</code>. Following the steps below creates a four-second portrait project with two clips and one editable title.
+
+1. On Home, choose **Import from CapCut → Choose draft JSON**. Select a readable local draft under 12 MB, such as <code>draft_content.json</code>.
+2. Check the clip count, duration, format and warnings. Choose **Link media and import** and select the original files listed, all at once. Repeated clips need just one copy of a file. If two different sources share a filename, Touch stops before linking them. Give the media unique names and relink them in a copy of the source project, or use an exported video.
+3. Reopen the new project from Home. Check the timing, sound and framing. Never rely on a source mask or privacy blur surviving conversion. Keep the original draft.
+
+Touch reads one continuous main track of up to 32 photos or video cuts, constant speeds from 0.25× to 4×, basic transforms, clip levels and up to 1,000 plain text or caption items. Additional audio and overlay tracks, compound edits, advanced text styles, masks, effects, keyframes and speed curves are unsupported. Position and scale are approximate. For encrypted drafts, gaps or complex edits, choose **Use exported video**. That route gives you a flat clip. Import subtitles separately under **Captions**.
+
+<p align="center">
+  <a href="assets/review.png"><img src="assets/review.png" width="295" alt="Review import shows two clips, a title, warnings and the original filename for the Bay walk example." /></a>
+  <a href="assets/duplicate-source.png"><img src="assets/duplicate-source.png" width="295" alt="A filename conflict stops the import and offers another draft or an exported video." /></a>
+  <a href="assets/effects.png"><img src="assets/effects.png" width="295" alt="The Effects sheet shows Vignette selected with a 50 percent intensity setting." /></a><br />
+  <sub>Review a sample edit, see how to resolve a filename conflict, or adjust an effect after importing.</sub>
+</p>
+
+Use **Keyframe** for linear, smooth or eased pan and zoom. Splitting an animated clip preserves its position at the cut. **Transitions** controls the entrance duration. **Effects** adds an adjustable vignette, color wash, matte or letterbox. Text controls include horizontal placement and fading. System reduced motion turns off interface animation separately from the animations in your video.
 
 ## Install the preview
 
@@ -18,7 +37,7 @@
 | iPhone and iPad | Open [CoreCut Touch](https://gilboyjohn.github.io/CoreCut/) in Safari, tap Share and choose **Add to Home Screen**. Enable **Open as Web App** if offered. |
 | Mac | Open the same link. In a supported Safari version use **File → Add to Dock**, or install from Chrome. |
 | Linux | Open the same link in a current browser. Chrome and Chromium can install it through their app menu on supported distributions. |
-| Android | Install from Chrome, or get the [signed Android preview](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.2/CoreCut-Touch-0.1.2-Android.apk) for Android 10 or later. Use an up-to-date Android System WebView. |
+| Android | Install from Chrome, or get the [signed Android preview](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.3/CoreCut-Touch-0.1.3-Android.apk) for Android 10 or later. Use an up-to-date Android System WebView. |
 | Windows | Open the web editor or build the [Rust desktop editor](../README.md#build-on-windows). |
 
 Install before importing important footage. Browsers, installed web apps and the Android package can use separate storage. The Android app uses the system file picker and has no Internet permission. Use **Save to device** to write a completed file into **Downloads → CoreCut**. No app store account is needed.
@@ -108,9 +127,11 @@ With Playwright Core available and the CHROME environment variable set to your b
 
 ~~~sh
 node mobile/tests/updates.cjs
+# With the local editor running on port 49627
+node mobile/tests/migration.cjs
 ~~~
 
-Run `node --test mobile/tests/model.test.mjs mobile/tests/webm.test.mjs` on Node 24. The [browser test](tests/browser.cjs) uses Playwright Core with `CHROME` set to your Chrome executable. Start the local editor above. Pass an empty private test directory containing a two-second H.264/AAC `clip.mp4` and a three-second `tone.wav` to `node mobile/tests/browser.cjs <directory>`. The test writes screenshots and a render there. Use synthetic media. Run `python mobile/version.py` after changing the web app to update the offline revision.
+Run `node --test mobile/tests/*.test.mjs` on Node 24. The [browser test](tests/browser.cjs) uses Playwright Core with `CHROME` set to your Chrome executable. Start the local editor above. Pass an empty private test directory containing a two-second H.264/AAC `clip.mp4` and a three-second `tone.wav` to `node mobile/tests/browser.cjs <directory>`. The test writes screenshots and a render there. Use synthetic media. Run `python mobile/version.py` after changing the web app to update the offline revision.
 
 Build an unsigned Android package from a JDK 21 and an Android SDK with platform `android-37.0` and build tools `36.0.0`. The script verifies every asset in the package. Keep output files and signing materials outside this checkout.
 
