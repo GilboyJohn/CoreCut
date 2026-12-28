@@ -79,19 +79,19 @@ Tap a clip to open its [editing tools](mobile/README.md#edit-one-clip). The cyan
   <sub>Resume a draft on Edit or try a template, then adjust the effect on its own timeline row.</sub>
 </p>
 
-Open **Templates → Split screen** and select the four-photo grid. Choose **Try template**, tap the clip, then choose **Replace photo → Photo 2** and pick a picture. The other three panes stay in place. You can also start with one of 24 sequences, or use a saved layout. The launch animation stops on tap and respects reduced motion.
+Open **Templates → Split screen** and select **Split screen · 4**. Choose **Try template**, tap the clip, then choose **Edit → Replace a pane → Photo 2** and pick a local video. The other three panes stay in place. You can also start with one of 24 sequences, or use a saved layout. The launch animation stops on tap and respects reduced motion.
 
 <p align="center">
-  <a href="mobile/assets/split-templates.png"><img src="mobile/assets/split-templates.png" width="252" alt="CoreCut Mobile showing the split-screen gallery and photo counts." /></a>
-  <a href="mobile/assets/split-editor.png"><img src="mobile/assets/split-editor.png" width="252" alt="A four-photo square composition in the mobile editor." /></a><br />
-  <sub>Choose a photo grid, then replace one pane at a time. Split screens on mobile use photos.</sub>
+  <a href="mobile/assets/split-templates.png"><img src="mobile/assets/split-templates.png" width="252" alt="CoreCut Mobile showing the split-screen gallery and pane counts." /></a>
+  <a href="mobile/assets/video-grid.png"><img src="mobile/assets/video-grid.png" width="252" alt="A mix of video and still photos in the mobile editor." /></a><br />
+  <sub>Combine photos and videos in two to nine panes. Replace one pane without disturbing the rest.</sub>
 </p>
 
 Open **Library** to search, favorite, rename or restore projects from Trash. Find playback quality and update checks under **Me → Settings**. Preview **Auto enhance** on a clip and compare it with the original before applying. Use **Export → Back up project** to save a passphrase-protected copy with the original media, then **Me → Restore backup** on another device. See the [CoreCut Mobile walkthrough and device limits](mobile/README.md).
 
 CoreCut Mobile can render silent photo projects one frame at a time on devices with a compatible WebM encoder. The four-second sample produced 120 frames at 30 fps in an Android 15 emulator. Projects with video or audio still record in real time. Android WebView can close under memory pressure, so keep original media and check the duration and smoothness of each export.
 
-The [CoreCut Mobile 0.1.8 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.8) saves drafts locally in its own format. If you’re on 0.1.1 or earlier, open the hosted editor online, let it download the update, close all its tabs and reopen it once. Future web updates offer **Update now** or **Later** when work is saved. Recheck in **Settings**. Reloading clears undo history.
+The [CoreCut Mobile 0.1.9 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.9) saves drafts locally in its own format. If you’re on 0.1.1 or earlier, open the hosted editor online, let it download the update, close all its tabs and reopen it once. Future web updates offer **Update now** or **Later** when work is saved. Recheck in **Settings**. Reloading clears undo history.
 
 <p align="center">
   <a href="mobile/assets/update.png"><img src="mobile/assets/update.png" width="285" alt="The update dialog over the Golden hour sample offers Later and Update now." /></a>

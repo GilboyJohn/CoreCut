@@ -3,7 +3,7 @@
 <h1 align="center">CoreCut Mobile</h1>
 
 <p align="center"><strong>Edit a short video on your phone and move the editable draft to another device.</strong></p>
-<p align="center"><a href="https://gilboyjohn.github.io/CoreCut/">Open the editor</a> · <a href="https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.8">0.1.8 preview downloads</a> · <a href="#move-an-edit-between-devices">Move a project</a> · <a href="#try-a-four-second-edit">Try a sample</a> · <a href="#run-locally">Run locally</a> · <a href="../CONTRIBUTING.md">Contribute</a></p>
+<p align="center"><a href="https://gilboyjohn.github.io/CoreCut/">Open the editor</a> · <a href="https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.9">0.1.9 preview downloads</a> · <a href="#move-an-edit-between-devices">Move a project</a> · <a href="#try-a-four-second-edit">Try a sample</a> · <a href="#run-locally">Run locally</a> · <a href="../CONTRIBUTING.md">Contribute</a></p>
 
 <p align="center">
   <a href="../assets/touch-home.png"><img src="../assets/touch-home.png" width="300" alt="The Edit tab shows New video, Edit photo, recent drafts and quick tools below the tram banner." /></a>
@@ -36,22 +36,34 @@ Choose from 24 sequences, eight split screens and 24 filter presets. The brief C
 
 <p align="center">
   <a href="assets/splash.png"><img src="assets/splash.png" width="245" alt="The CoreCut Mobile launch mark centered on a dark screen." /></a>
-  <a href="assets/split-templates.png"><img src="assets/split-templates.png" width="245" alt="Split screen gallery showing layouts with two, three, four and five photos." /></a>
+  <a href="assets/split-templates.png"><img src="assets/split-templates.png" width="245" alt="Split screen gallery showing layouts with two, three, four and five panes." /></a>
   <a href="assets/split-editor.png"><img src="assets/split-editor.png" width="245" alt="A square four-photo split screen in the editor with a four-second timeline." /></a><br />
   <sub>Open Templates, choose Split screen and try the four-photo layout.</sub>
 </p>
 
-1. Choose **Templates → Split screen → Split screen · 4 → Try template**. Four photos share a square frame for four seconds. Tap the clip and choose **Replace photo**, select **Photo 2** and choose a new picture. Try **Undo**. You can also choose **Edit → Replace a photo** from the main toolbar. Grid templates take two to nine still photos. Use a sequence for videos.
+1. Choose **Templates → Split screen → Split screen · 4 → Try template**. Four photos share a square frame for four seconds. Choose **Edit → Replace a pane**, select **Photo 2** and choose another photo or a video.
 2. Choose **Filters** in the editor for a single-clip look. Try **Silver** or **Lush**. The filter applies to the full composition. **Original** removes the grade.
 3. For your own template, choose **Templates → Import CapCut layout** and select a readable local preset or draft JSON under 12 MB. Name it, choose **Save layout** and find it under **Saved**. Use **Remove layout** to remove the layout while keeping projects made with it.
 
-The importer keeps timing for up to 32 adjoining picture slots of 0.1 to 60 seconds each, a supported aspect ratio and up to 64 text positions. A set of two to nine simultaneous picture tracks of equal duration becomes a photo grid. Original words become **Your text**. Titles and framing are approximate. Masking, privacy blurs, audio, stickers, special fonts, effects, keyframed motion, encrypted files and online template links do not carry over. Inspect the result before sharing. Keep source files and use only media you have permission to use.
+The importer keeps timing for up to 32 adjoining picture slots of 0.1 to 60 seconds each, a supported aspect ratio and up to 64 text positions. A set of two to nine simultaneous picture tracks of equal duration becomes a split screen. Original words become **Your text**. Titles and framing are approximate. Masking, privacy blurs, audio, stickers, special fonts, effects, keyframed motion, encrypted files and online template links do not carry over. Inspect the result before sharing. Keep source files and use only media you have permission to use.
 
-Saved layouts are local to this site and device. A project backup includes all photos in its split screens. Restore these projects with a build that supports grids. Clearing app or site data can erase local layouts.
+Saved layouts are local to this site and device. Backups include the full source file for every pane. Use 0.1.9 or later to reopen a split screen with videos. Clearing app or site data can erase local layouts.
 
 The mobile catalogue is generated from the [shared template definitions](../src/crates/corecut-host/src/templates/catalog.json). After changing the catalogue, run `python scripts/sync_templates.py` and `python mobile/version.py` at the repository root. Check the generated files with `python scripts/sync_templates.py --check` and `python mobile/version.py --check`.
 
 **Find a tool.** The **Tools** tab opens editing shortcuts and the Story, Post and Film formats. Inside an edit, tap the magnifying glass to search for tools, or swipe along the bottom toolbar. Use the plus button at the end of the filmstrip to append footage.
+
+### Combine videos and photos
+
+1. Choose **Templates → Split screen → Split screen · 3 → Use my media**. Select a photo followed by two videos. The photo fills the top row and both videos play below it. Layouts accept two to nine videos or photos in reading order.
+2. Tap the clip and choose **Trim** or **Speed** to change all panes together. Trim up to the end of the shortest video, with a 60-second limit. The first video in reading order supplies the clip’s sound. Use **Volume** or **Mute clip** to change it.
+3. Swipe the clip tools to **Replace pane**, choose **Video 2** and pick another file. A shorter video can shorten the whole clip. Tap **Undo** to restore the previous edit. If playback stalls, try lower-resolution videos or replace a pane with a photo.
+
+<p align="center">
+  <a href="assets/video-grid.png"><img src="assets/video-grid.png" width="260" alt="A portrait sits above two video panes showing a red umbrella and a city street. The timeline has one selected clip." /></a>
+  <a href="assets/video-panes.png"><img src="assets/video-panes.png" width="260" alt="The Replace a pane menu lists Photo 1, Video 2 and Video 3 with individual previews." /></a><br />
+  <sub>Both videos play together. Replace either one without rebuilding the layout.</sub>
+</p>
 
 ### Edit one clip
 
@@ -132,7 +144,7 @@ Use **Keyframe** for linear, smooth or eased pan and zoom. Splitting an animated
 | iPhone and iPad | Open [CoreCut Mobile](https://gilboyjohn.github.io/CoreCut/) in Safari, tap Share and choose **Add to Home Screen**. Enable **Open as Web App** if offered. |
 | Mac | Open the same link. In a supported Safari version use **File → Add to Dock**, or install from Chrome. |
 | Linux | Open the same link in a current browser. Chrome and Chromium can install it through their app menu on supported distributions. |
-| Android | Install from Chrome, or get the [signed Android preview](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.8/CoreCut-Mobile-0.1.8-Android.apk) for Android 10 or later. Use an up-to-date Android System WebView. |
+| Android | Install from Chrome, or get the [signed Android preview](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.9/CoreCut-Mobile-0.1.9-Android.apk) for Android 10 or later. Use an up-to-date Android System WebView. |
 | Windows | Open the web editor or build the [Rust desktop editor](../README.md#build-on-windows). |
 
 Install before importing important footage. Browsers, installed web apps and the Android package can use separate storage. The Android app uses the system file picker and requests no Internet, camera, microphone or broad media-library permissions. **Save to device** writes completed exports and backups to **Downloads → CoreCut**. Wait for the saved message before closing the app. If a save times out, check Downloads before trying again.
@@ -149,13 +161,13 @@ The APK signature identifies Android updates. Windows checks publisher identity 
   <sub>On Android, open Templates from Home and try Split screen · 4. Captured on Android 13 after updating to 0.1.8.</sub>
 </p>
 
-If the 0.1.7 Android preview opens with missing tools or unresponsive tabs, install **0.1.8** directly over it. Keep the existing app installed to preserve its local projects. The fix restores loading of the saved-layouts module.
+If the 0.1.7 Android preview opens with missing tools or unresponsive tabs, install **0.1.9** directly over it. Keep the existing app installed to preserve its local projects. The fix restores loading of the saved-layouts module.
 
-CoreCut Touch became CoreCut Mobile in 0.1.6. The Android package and browser storage identifiers stay the same in 0.1.8. Keep the app installed and use the same browser profile and site address to access existing drafts. Your `.cctouch` backups still work.
+CoreCut Touch became CoreCut Mobile in 0.1.6. The Android package and browser storage identifiers stay the same in 0.1.9. Keep the app installed and use the same browser profile and site address to access existing drafts. Your `.cctouch` backups still work.
 
 The hosted editor works offline after its first successful download. **Coming from 0.1.1 or earlier?** Open CoreCut online, allow the update to download, then close all its windows and reopen it once. The prompt is available from 0.1.2 onward.
 
-When you return to the editor or reconnect, CoreCut checks for a new release. It waits for the complete download, a saved draft and an idle editor before showing the prompt. Finish playback or export and close any open tool first. Save your work and close older tabs before opening the same project in 0.1.8. Tabs running builds older than 0.1.5 lack conflict checks.
+When you return to the editor or reconnect, CoreCut checks for a new release. It waits for the complete download, a saved draft and an idle editor before showing the prompt. Finish playback or export and close any open tool first. Save your work and close older tabs before opening the same project in 0.1.9. Tabs running builds older than 0.1.5 lack conflict checks.
 
 - **Update now** reloads the editor. Close other CoreCut windows if prompted, then try again. CoreCut reopens your saved project when session storage is available. Undo history resets on reload.
 - **Later** or Escape lets you keep editing. To bring the prompt back, choose **Me → Settings → Check for updates**. The browser can also apply a waiting release after all CoreCut windows close.
@@ -229,7 +241,7 @@ python -I -B mobile/version.py --check
 python -I -B -m http.server 49627 --directory mobile/www --bind 127.0.0.1
 ```
 
-Open [the local editor](http://127.0.0.1:49627/) in a current browser. Use HTTPS for any non-loopback host. For the [offline ZIP](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.8/CoreCut-Mobile-0.1.8-Web.zip), extract it, open a terminal in the folder containing `www` and run the server command with `--directory www`.
+Open [the local editor](http://127.0.0.1:49627/) in a current browser. Use HTTPS for any non-loopback host. For the [offline ZIP](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.9/CoreCut-Mobile-0.1.9-Web.zip), extract it, open a terminal in the folder containing `www` and run the server command with `--directory www`.
 
 ### Tests and Android builds
 
@@ -238,6 +250,7 @@ Use Node 24. Run the model tests from the repository root. For the browser tests
 ~~~sh
 node --test mobile/tests/*.test.mjs
 node mobile/tests/templates.cjs
+node mobile/tests/video-grid.cjs
 node mobile/tests/clip-tools.cjs
 node mobile/tests/conflicts.cjs
 node mobile/tests/recovery.cjs
@@ -250,6 +263,7 @@ node mobile/tests/updates.cjs
 - [Conflicts](tests/conflicts.cjs) opens a legacy draft in two isolated WebKit tabs sharing a temporary profile. It checks concurrent saves, copy recovery, undo and redo, bulk rollback, Trash, restore and permanent deletion. It serves app files from the checkout and uses no personal drafts.
 - [Recovery](tests/recovery.cjs) compares the enhanced sample with its original, tests undo and redo, downloads an encrypted backup, retries a wrong passphrase and reopens the restored edit in a second browser profile. This checks the file workflow independently of a physical device or cloud provider.
 - [Browse](tests/browse.cjs) creates five template drafts, checks search, favorites, restore and permanent deletion, then verifies the five tabs at six viewport widths. [Migration](tests/migration.cjs) checks local linking, ambiguous filenames and the slow-loading Library. Set `TOUCH_WEBKIT=1` to run Recovery, Browse and Migration in WebKit. The export progress check in Browse runs in Chromium.
+- [Video panes](tests/video-grid.cjs) uses Chrome with VP8 encoding to generate two short clips from bundled artwork. It checks playback sync, sound selection, replacement, trimming, undo, encrypted restore and motion in both panes of a decoded export.
 - [Clip tools](tests/clip-tools.cjs) tests selection, edits, keyboard access, reopening a draft and simulated screen insets. Set `TOUCH_WEBKIT=1` for WebKit. Chrome also checks volume and speed on a generated video when VP8 encoding is available.
 - [Updates](tests/updates.cjs) starts a separate loopback server and tests the prompt, multiple windows, draft recovery, offline reload and rejection of mismatched assets. Set TOUCH_IPV6=1 to use IPv6 loopback for this test.
 - For the [full editor test](tests/browser.cjs), put a synthetic two-second H.264/AAC `clip.mp4` and a three-second `tone.wav` in a dedicated private folder. Run `node mobile/tests/browser.cjs <directory>` with that folder’s path. It writes screenshots and the rendered video there. Use a separate output folder for Browse screenshots to avoid overwriting captures with the same names.

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import {fitPhotoClock,renderPhotos} from './webm.js'
 import {frame,at,total,preview,size,clamp} from './timeline.js'
-import {mosaic,mediaKeys} from './layouts.js'
+import {mosaic,mediaKeys,paneKeys,paneVideos} from './layouts.js'
 
 export const uid=()=>crypto.randomUUID()
 export const assets=new Map()
@@ -9,7 +9,7 @@ const canvas=document.querySelector('#screen')
 export const ctx=canvas.getContext('2d',{alpha:false})
 let audio,output,monitor,render
 let generation=0
-let playing=false,active=null,handle=0,recording=null,cancelled=false
+let playing=false,active=[],handle=0,recording=null,cancelled=false
 export const running=()=>playing
 export function quality(){
   try{return localStorage.getItem('corecut-quality')||'Auto'}catch{return 'Auto'}
@@ -76,21 +76,37 @@ export async function load(file,key=uid()){
 let grid=null
 export function picture(c,w=canvas.width,h=canvas.height){
   if(!c.tiles)return assets.get(c.key).el
-  const ids=[c.key,...c.tiles]
-  if(grid?.canvas.width===w&&grid.canvas.height===h&&grid.ids.length===ids.length&&ids.every((k,i)=>grid.ids[i]===k))return grid.canvas
-  const surface=document.createElement('canvas')
-  surface.width=w;surface.height=h
-  mosaic(surface.getContext('2d'),ids.map(k=>assets.get(k).el))
-  grid={canvas:surface,ids}
+  const ids=paneKeys(c)
+  const same=grid?.canvas.width===w&&grid.canvas.height===h&&grid.ids.length===ids.length&&ids.every((k,i)=>grid.ids[i]===k)
+  if(same&&!grid.moving)return grid.canvas
+  const surface=grid?.canvas??document.createElement('canvas')
+  if(surface.width!==w||surface.height!==h){surface.width=w;surface.height=h}
+  const panes=ids.map(k=>assets.get(k))
+  mosaic(surface.getContext('2d'),panes.map(a=>a.el))
+  grid={canvas:surface,ids,moving:panes.some(a=>a.kind==='video')}
   return surface
 }
+let paintId=0
+const videoTime=(a,time)=>Math.min(a.length-.001,time)
 export function paint(model,time,seek=false){
-  const pos=at(model.clips,time),a=assets.get(pos.c.key)
-  if(seek&&a.kind==='video'){
-    a.el.onseeked=()=>{if(!playing)frame(ctx,a.el,assets.get(model.overlay?.key)?.el,model,time)}
-    a.el.currentTime=Math.min(a.el.duration-.001,pos.time)
+  const pos=at(model.clips,time),id=++paintId
+  const draw=()=>frame(ctx,picture(pos.c),assets.get(model.overlay?.key)?.el,model,time)
+  if(seek){
+    const videos=paneVideos(pos.c,assets)
+    // Coalesce scrubs. A late seek from another grid must not replace the
+    // current preview, and individual panes must not be drawn in isolation.
+    for(const a of videos){
+      const at=videoTime(a,pos.time)
+      a.el.onseeked=null
+      if(!a.el.seeking&&Math.abs(a.el.currentTime-at)<.001)continue
+      a.el.onseeked=()=>{
+        a.el.onseeked=null
+        if(!playing&&paintId===id&&videos.every(v=>!v.el.seeking))draw()
+      }
+      a.el.currentTime=at
+    }
   }
-  frame(ctx,picture(pos.c),assets.get(model.overlay?.key)?.el,model,time)
+  draw()
 }
 function initSound(){
   if(!audio){
@@ -113,14 +129,15 @@ export function stop(abort=false){
   playing=false
   render?.abort();render=null
   cancelAnimationFrame(handle)
-  active=null
+  active=[]
+  paintId++
   for(const {el} of assets.values()){el.pause?.();el.onseeked=null}
   if(recording){
     cancelled=abort
     if(recording.state!=='inactive')recording.stop()
   }
 }
-const stills=model=>!model.sound&&model.clips.every(c=>assets.get(c.key).kind==='img')
+const stills=model=>!model.sound&&model.clips.every(c=>!paneVideos(c,assets).length)
 export function photoExport(model,mime){
   return mime?.startsWith('video/webm')&&stills(model)&&typeof globalThis.VideoEncoder?.isConfigSupported==='function'&&
     typeof VideoFrame==='function'&&typeof AbortSignal.prototype.throwIfAborted==='function'
@@ -135,7 +152,7 @@ export async function play(model,from,events,config){
   const session=++generation
   playing=true
   const duration=total(model.clips),fps=config?.fps||tier()[1]
-  const hasSound=!!model.sound||model.clips.some(c=>assets.get(c.key).kind==='video'&&c.volume)
+  const hasSound=!!model.sound||model.clips.some(c=>c.volume&&paneVideos(c,assets).length)
   let startAt=from>=duration?0:from,begin,last=-Infinity,lastClip=-1
   try{
     if(hasSound)await initSound()
@@ -156,10 +173,13 @@ export async function play(model,from,events,config){
           throw e
         }finally{if(render===job)render=null}
       }
-      const first=at(model.clips,0),a=assets.get(first.c.key)
-      if(a.kind==='video'&&(a.el.seeking||Math.abs(a.el.currentTime-first.time)>.005)){
-        await wait(a.el,'seeked',()=>{a.el.currentTime=first.time})
-      }
+      const first=at(model.clips,0)
+      await Promise.all(paneVideos(first.c,assets).map(a=>{
+        a.el.onseeked=null
+        if(a.el.seeking||Math.abs(a.el.currentTime-first.time)>.005){
+          return wait(a.el,'seeked',()=>{a.el.currentTime=first.time})
+        }
+      }))
       if(!playing||generation!==session)return
       paint(model,0)
       const stream=canvas.captureStream(fps)
@@ -209,17 +229,31 @@ export async function play(model,from,events,config){
       if(model.sound.loop||startAt<s.length)await s.el.play()
     }
     if(!playing||generation!==session)return
-    function activate(pos){
-      const a=assets.get(pos.c.key)
-      if(active&&active!==a)active.el.pause?.()
-      active=a;lastClip=pos.i
-      if(a.kind!=='video')return
-      a.el.onseeked=null
-      a.el.muted=!pos.c.volume
-      if(hasSound)wire(a,pos.c.volume)
-      a.el.playbackRate=pos.c.rate
-      if(Math.abs(a.el.currentTime-pos.time)>.02)a.el.currentTime=pos.time
-      return a.el.play()
+    let corrected=0
+    async function activate(pos){
+      const videos=paneVideos(pos.c,assets)
+      for(const a of active)if(!videos.includes(a))a.el.pause()
+      active=videos;lastClip=pos.i;corrected=0
+      if(!videos.length)return
+      let timer
+      try{
+        const started=videos.map((a,i)=>{
+          const gain=i===0?pos.c.volume:0
+          a.el.onseeked=null
+          a.el.muted=!gain
+          if(gain||a.node)wire(a,gain)
+          a.el.playbackRate=pos.c.rate
+          if(Math.abs(a.el.currentTime-pos.time)>.02)a.el.currentTime=videoTime(a,pos.time)
+          return a.el.play()
+        })
+        await Promise.race([Promise.all(started),new Promise((_,reject)=>{
+          timer=setTimeout(()=>reject(Error('Playback timed out. Try a smaller video.')),10000)
+        })])
+      }catch(e){
+        if(active!==videos||session!==generation)return
+        if(pos.c.tiles)throw Error('Could not play all panes. Try lower-resolution videos or replace a pane with a photo.')
+        throw e
+      }finally{clearTimeout(timer)}
     }
     await activate(at(model.clips,startAt))
     if(!playing||generation!==session)return
@@ -231,6 +265,17 @@ export async function play(model,from,events,config){
         if(now-last>=1000/fps-.6||time===duration){
           const pos=at(model.clips,time)
           if(pos.i!==lastClip)activate(pos)?.catch(e=>{if(playing&&generation===session){stop(true);events.error(e)}})
+          else if(pos.c.tiles&&now>=corrected){
+            // Keep each decoder on the shared clock without issuing a
+            // stream of overlapping seeks on slower devices.
+            for(const a of active){
+              if(a.el.error)throw Error('A video stopped decoding. Try fewer moving panes.')
+              if(!a.el.seeking&&Math.abs(a.el.currentTime-pos.time)>.095*pos.c.rate){
+                a.el.currentTime=videoTime(a,pos.time)
+              }
+            }
+            corrected=now+180
+          }
           paint(model,time)
           events.tick(time)
           last=now-((now-last<200)?(now-last)%(1000/fps):0)
@@ -356,7 +401,7 @@ async function writeDraft(m,expected,bytes){
         const refs=ids.map(id=>assets.get(id))
         const card={id:m.id,name:m.name,time:Date.now(),cover:assets.get(m.clips[0].key).thumb,revision,
           duration:total(m.clips),bytes:refs.reduce((sum,a)=>sum+a.file.size,0),
-          kind:m.clips.some(c=>assets.get(c.key).kind==='video')?'video':'photo',
+          kind:m.clips.some(c=>paneVideos(c,assets).length)?'video':'photo',
           count:m.clips.length,ratio:m.ratio,favorite:!!row?.favorite,trashed:false}
         cards.put(card,m.id)
         edits.put(m,m.id)
