@@ -1,5 +1,11 @@
 # CoreCut changes
 
+## [CoreCut Mobile 0.1.9 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.9)
+
+- Use photos and video together in [split screens](mobile/README.md#make-a-split-screen-or-save-a-reusable-layout). Replace one pane, undo the change or restore the composition from an encrypted project backup.
+- Keep the app installed during Android upgrades. Export a backup before clearing browser data or switching devices. Use 0.1.9 or newer to open projects with video panes.
+- The two downloads with the older Touch filename are compatibility copies for existing download buttons. They have the same contents and checksums as the corresponding Mobile downloads.
+
 ## [Windows 0.2.18](https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.18)
 
 - Open [Templates](README.md#start-from-a-template) to make editable sequences, split screens and color treatments. Reuse the placement of compatible local CapCut text presets with new text and media.
