@@ -107,7 +107,7 @@ def main():
     }.items():
         if page.labels.get(key) != values:
             raise SystemExit(f"Check static release labels for {key}")
-    required = {"tour.js", "looks.js", "downloads.js", "touch-source.zip", "resources.css"}
+    required = {"tour.js", "looks.js", "downloads.js", "touch-source.zip?v=fps1", "resources.css"}
     if required - page.refs or page.launches < 4 or "looks" not in page.ids:
         raise SystemExit("Check the tour, preview, local editor links and automatic downloads")
     demos = {"assets/" + name + ".gif" for name in
@@ -115,7 +115,7 @@ def main():
     if page.demos != demos:
         raise SystemExit("Check the six homepage demos")
     for ref in page.refs:
-        if ref.startswith("https://") or ref in ("touch/", "touch-source.zip"):
+        if ref.startswith("https://") or ref in ("touch/", "touch-source.zip?v=fps1"):
             continue
         if ref.startswith("#"):
             if ref[1:] not in page.ids:
