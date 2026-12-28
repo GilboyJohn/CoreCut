@@ -156,13 +156,14 @@ def assemble(engine: Path, onnx: Path, ffmpeg: Path, output: Path,
     # Never clone a used portable directory. Generate only the intended items.
     import make_library
     output.mkdir()
+    # The generator owns creation of portable/. Copy the approved cards afterwards.
+    items = make_library.build(output / 'portable')
+    if len(items) != 253:
+        raise ValueError('Library did not pass the inventory check')
     for source, name in files:
         copy_checked(source, output / name)
     if cards is not None:
         card_files(output / 'portable/cards')
-    items = make_library.build(output / 'portable')
-    if len(items) != 253:
-        raise ValueError('Library did not pass the inventory check')
     with (output / 'README.txt').open('x', encoding='utf-8') as note:
         note.write(README)
     print(f'Verified {len(files)} inputs and {len(items)} library entries in {output}')
