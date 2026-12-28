@@ -16,8 +16,8 @@
 <p align="center">
   <a href="https://corecut.org/">Website</a> ·
   <a href="https://corecut.org/#downloads">All platforms</a> ·
-  <a href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.17/CoreCut-0.2.17-Windows-x64-Setup.exe"><strong>Download for Windows x64</strong></a> ·
-  <a href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.17/CoreCut-0.2.17-Windows-x64-Portable.zip">Portable ZIP</a> ·
+  <a href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.18/CoreCut-0.2.18-Windows-x64-Setup.exe"><strong>Download for Windows x64</strong></a> ·
+  <a href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.18/CoreCut-0.2.18-Windows-x64-Portable.zip">Portable ZIP</a> ·
   <a href="#corecut-touch-preview">Try Touch</a> ·
   <a href="#build-on-windows">Build from source</a> ·
   <a href="#first-edit">Try a first edit</a> ·
@@ -87,7 +87,7 @@ The standalone Android app stays offline. Open its **Settings** to view releases
 ## Get started on Windows
 
 Use a 64-bit Windows PC with an **AVX2-capable processor** for this build.
-Choose one download from [CoreCut 0.2.17 for Windows x64](https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.17).
+Choose one download from [CoreCut 0.2.18 for Windows x64](https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.18).
 
 - **Setup EXE** — Run the installer, choose a new writable folder and optionally
   copy your settings and portable projects from an earlier installation.
@@ -102,12 +102,12 @@ Windows may show **Unknown publisher**. In PowerShell, open the download
 folder and run the command for your file.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\CoreCut-0.2.17-Windows-x64-Setup.exe
-Get-FileHash -Algorithm SHA256 -LiteralPath .\CoreCut-0.2.17-Windows-x64-Portable.zip
+Get-FileHash -Algorithm SHA256 -LiteralPath .\CoreCut-0.2.18-Windows-x64-Setup.exe
+Get-FileHash -Algorithm SHA256 -LiteralPath .\CoreCut-0.2.18-Windows-x64-Portable.zip
 ```
 
 Check the SHA-256 result against the matching filename in
-[SHA256SUMS.txt](https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.17/SHA256SUMS.txt).
+[SHA256SUMS.txt](https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.18/SHA256SUMS.txt).
 If Windows reports a missing Visual C++ runtime, use
 [Microsoft’s x64 redistributable](https://aka.ms/vc14/vc_redist.x64.exe).
 
@@ -126,31 +126,18 @@ python -I -B studio/update_windows.py
 ```
 
 The command prints the installed version folder under `%LOCALAPPDATA%\CoreCutUpdates`.
-The 0.2.17 download installs `v0.2.17\CoreCut.exe` there. A repeat run checks
+The 0.2.18 download installs `v0.2.18\CoreCut.exe` there. A repeat run checks
 the executable and runtime DLLs before reusing that folder.
 Optional speech and vision models download separately.
 
-### Windows 0.2.17
+### Windows 0.2.18
 
-This release keeps the end of the audio track and brings short H.264
-and HEVC exports closer to the selected bitrate. To check the audio, export a video
-with sound through the last frame and play the final second. The audio
-should continue through the end even when the encoder reorders frames.
+The [timeline toolbar](#edit-from-the-timeline-toolbar) puts clip tools on the left and recording, snapping and zoom on the right. Narrow panes move overflow commands into **More**. Text and audio tracks take less room by default, so more layers fit beside the preview.
 
-CoreCut can now mix clips with thousands of volume keyframes without
-failing at the end of the export. To check the fix, set up the
-[build dependencies](#build-on-windows) and run this command from `src`.
-
-```sh
-cargo test --locked -p corecut-media --lib dense_volume_keys_mix_like_the_same_ramp_with_two_keys
-```
-
-Expect `1 passed`. The test mixes a tone twice, once with just the two
-endpoints and once with 2,049 volume keys. Each pair of output samples
-must agree within one step of 16-bit audio.
+Setup now finds standard 0.2.17 installations. Choose **Copy my settings and portable projects** to keep your work in the new installation and leave your old copy intact. See [the upgrade steps](#set-up-the-desktop-editor).
 
 The [Windows installer](studio/windows/README.md) and CoreCut.exe are
-**unsigned** in 0.2.17. Windows may show **Unknown publisher**.
+**unsigned** in 0.2.18. Windows may show **Unknown publisher**.
 The updater requires a trusted signature for automatic installation.
 The portable launcher also refuses to start this unsigned build with
 `--launch`. See the [update guide](studio/UPDATES.md) and
@@ -171,7 +158,7 @@ Startup checks are on by default and respect a saved opt-out. Open **Settings �
 
 In a signed Windows build, choose **Update now** to download a newer stable installer. Finish any export or recording and save pending settings first. CoreCut checks the publisher and download, saves the current project and closes the editor. Setup copies the portable data, swaps the application and keeps the previous folder as a backup. If a check fails, follow the [recovery guide](studio/UPDATES.md#backup-and-recovery).
 
-For 0.2.17, back up your projects and close the old editor. Run Setup, choose a new folder and select **Copy my settings and portable projects** on **Bring your data with you**. Choose the old installation folder. Setup leaves that copy intact. Check your Library, settings and projects before retiring the previous copy. Look for **CoreCut** on the Windows Start menu.
+For 0.2.18, back up your projects and close the old editor. Run Setup, choose a new folder and select **Copy my settings and portable projects** on **Bring your data with you**. Choose the old installation folder. Setup leaves that copy intact. Check your Library, settings and projects before retiring the previous copy. Look for **CoreCut** on the Windows Start menu.
 
 <p align="center">
   <a href="assets/windows-update.png"><img src="assets/windows-update.png" width="800" alt="Desktop update dialog with Later and Update now buttons over a fictional Harbor project." /></a><br />
@@ -211,14 +198,18 @@ The command creates a new project folder with the four-second Harbor edit and an
 
 Choose **Library → Add project folder** to index a CoreCut project or a folder of projects without copying media. This checks one level and keeps existing shortcuts. Use **Library** for search, recent or name order, and grid or list views. The list shows project paths. Removing a shortcut leaves the project files on disk. Open **Removed** and choose the row to restore it. The Library holds up to 8,192 entries. If the Library is full, remove a shortcut before restoring another project.
 
-Drag the lower edge of a track header to change its height for this session. Double-click the edge to reset it, or use **Row height** to choose a preset. Auto uses 72 logical pixels for each lane, or 90 screen pixels at 125% scaling. Resizing a row leaves the edit and export size unchanged.
+New desktop projects and timeline tabs begin with one lane. Place a video and a sound at the same time to put the sound below the picture. Overlapping clips create lanes as needed.
 
-New desktop projects and timeline tabs begin with one lane. Add a video, then place a sound at the same time. CoreCut places the sound below the picture. Additional overlapping clips create lanes as needed. Existing project layouts stay intact. With no selection, open **More** for the rest of the tools. Select a clip to expand the toolbar.
+### Edit from the timeline toolbar
+
+Select a video and move the playhead inside it. The left group puts Split, Delete left, Delete right and Delete beside Freeze, Reverse, Mirror, Rotate and Crop. Use the arrow beside the pointer to change tools, add a track or find Merge. On narrow panes, **More** holds commands that no longer fit.
 
 <p align="center">
-  <a href="assets/windows-editor.png"><img src="assets/windows-editor.png" width="800" alt="A new Harbor timeline with a single empty lane, the compact tool row and the project details panel." /></a><br />
-  <sub>Start with one empty lane. Select a clip or open More to see additional tools.</sub>
+  <a href="assets/timeline-tools.png"><img src="assets/timeline-tools.png" width="1000" alt="CoreCut timeline with two caption tracks, two video tracks and one audio track. Direct editing controls sit on the left and recording, snapping and zoom on the right." /></a><br />
+  <sub>Select a picture clip to edit it. Use the slider at the right to zoom the timeline.</sub>
 </p>
+
+Use the padlock to protect a track from edits, the eye to hide picture and the speaker to mute sound. Select the track type icon for **Row height** and track management. Drag the lower edge to resize a row for this session or double-click it to reset. Auto uses 34 logical pixels for text, 60 for audio and 72 for picture or mixed tracks. Changing the height leaves export dimensions unchanged.
 
 Choose **Full**, **Half** or **Quarter** in the player to adjust preview resolution. Narrow panes show **100%**, **50%** and **25%** in the header. Use **Tab** to focus the menu, **Space** to open it, the arrow keys to move, and **Enter** to select. Press **Esc** to cancel. This setting leaves export dimensions unchanged.
 
@@ -272,7 +263,7 @@ effects and 153 stereo sounds**. They run locally and need no catalog account.
 
 ## Continue editing on another computer
 
-Open CoreCut 0.2.17 on both computers and connect them to the same trusted
+Open CoreCut 0.2.18 on both computers and connect them to the same trusted
 private network. No account or cloud storage is required.
 
 <p align="center">
@@ -356,13 +347,26 @@ Keep the `portable` directory beside the executable. It can contain personal
 settings and recent projects after launch. Keep that folder out of pull requests.
 
 For the optimized Windows build, run `cargo build --locked --profile app -p corecut --bin corecut`
-in `src` and use `$target/app/corecut.exe` in the packaging command. The 0.2.17
+in `src` and use `$target/app/corecut.exe` in the packaging command. The 0.2.18
 build sets `CARGO_PROFILE_APP_LTO=off` and uses Rust’s `--remap-path-prefix`
 to keep local paths out of the executable. The static speech library targets
 AVX2 on the release machine. Supply `--licenses` with a directory
 of reviewed `.txt` notices including `README.txt` for the exact libraries you
 ship. Follow the [installer build and verification steps](studio/windows/README.md)
 before distributing a package.
+
+### Check audio export
+
+To verify mixing a clip with thousands of volume keyframes, set up the
+[build dependencies](#build-on-windows) and run this command from `src`.
+
+```sh
+cargo test --locked -p corecut-media --lib dense_volume_keys_mix_like_the_same_ramp_with_two_keys
+```
+
+Expect `1 passed`. The test mixes a tone twice, once with just the two
+endpoints and once with 2,049 volume keys. Each pair of output samples
+must agree within one step of 16-bit audio.
 
 ## First edit
 

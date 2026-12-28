@@ -285,8 +285,8 @@ export component TimelinePane inherits Rectangle {
                 "", true, false, false),
             more-row(0, "speak", I18n.t("tray.textToSpeech"), Glyph.volume,
                 "", true, true, Editor.speech-open),
-            more-row(0, "meters", I18n.t("tray.showMeters"), Glyph.meter,
-                "", true, true, root.meters-shown),
+            more-row(0, "meters", root.meters-shown ? I18n.t("tray.hideMeters") : I18n.t("tray.showMeters"), Glyph.meter,
+                "", true, false, false),
         ];
         menu-height: 11 * MenuMetrics.action + MenuMetrics.padding;
         token: root.cursor-token;

@@ -29,8 +29,8 @@ class InstallerTransferTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory(prefix='CoreCut & QA ')
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
-        self.old = self.installation(self.root / 'Programs/CoreCut 0.2.15')
-        self.new = self.installation(self.root / 'CoreCut 0.2.17')
+        self.old = self.installation(self.root / 'Programs/CoreCut 0.2.17')
+        self.new = self.installation(self.root / 'CoreCut 0.2.18')
 
     def copy(self, expected, target=None):
         run = subprocess.run([self.helper, 'copy', self.old, target or self.new],
@@ -41,8 +41,11 @@ class InstallerTransferTests(unittest.TestCase):
         source = self.old / 'portable'
         target = self.new / 'portable'
         (source / 'My projects').mkdir()
+        (source / 'My projects/Footage').mkdir()
         data = {'settings.json': b'{}', 'My projects/Isla.corecut': b'original draft',
                 'recent.json': b'[]', 'My projects/frame 01.png': bytes(range(256))}
+        data['My projects/Footage/Harbor.mp4'] = b'local media'
+        data['My projects/Harbor.corecut'] = b'original edit'
         for name, value in data.items():
             (source / name).write_bytes(value)
         for folder, version in ((source, 'old'), (target, 'factory')):
@@ -89,21 +92,21 @@ class InstallerTransferTests(unittest.TestCase):
         code = r"""
 $ErrorActionPreference = 'Stop'
 $dir = $env:CORECUT_FIXTURE
-$old = "$dir\Programs\CoreCut 0.2.15"
-$new = "$dir\CoreCut 0.2.17"
+$old = "$dir\Programs\CoreCut 0.2.17"
+$new = "$dir\CoreCut 0.2.18"
 $menu = "$dir\Menu"
 $stable = "$menu\CoreCut.lnk"
-$alt = "$menu\CoreCut 0.2.17.lnk"
+$alt = "$menu\CoreCut 0.2.18.lnk"
 $shell = New-Object -ComObject WScript.Shell
 $type = [Reflection.Assembly]::LoadFrom($env:CORECUT_HELPER).GetType('Transfer')
 $method = $type.GetMethod('Shortcuts', [Reflection.BindingFlags]'Static,NonPublic')
 function Set-TestShortcut([string]$path, [string]$version) {
     [void]$method.Invoke($null, [object[]]@('', $path, $version, $menu, $dir))
 }
-Set-TestShortcut $old '0.2.15'
+Set-TestShortcut $old '0.2.17'
 if ($shell.CreateShortcut($stable).TargetPath -ne "$old\CoreCut.exe") { throw 'initial link' }
 $original = [Convert]::ToBase64String([IO.File]::ReadAllBytes($stable))
-Set-TestShortcut $new '0.2.17'
+Set-TestShortcut $new '0.2.18'
 if ($shell.CreateShortcut($stable).TargetPath -ne "$new\CoreCut.exe") { throw 'upgrade link' }
 $backup = [IO.Directory]::GetFiles("$new\portable\shortcut-backups")
 if ($backup.Length -ne 1 -or [Convert]::ToBase64String([IO.File]::ReadAllBytes($backup[0])) -cne $original) {
@@ -113,7 +116,7 @@ $custom = $shell.CreateShortcut($stable)
 $custom.TargetPath = "$old\CoreCut.exe"
 $custom.Arguments = '--custom'
 $custom.Save()
-Set-TestShortcut $new '0.2.17'
+Set-TestShortcut $new '0.2.18'
 if ($shell.CreateShortcut($stable).Arguments -ne '--custom') { throw 'changed custom link' }
 if ($shell.CreateShortcut($alt).TargetPath -ne "$new\CoreCut.exe") { throw 'fallback link' }
 """

@@ -21,6 +21,9 @@ component Divider inherits Rectangle {
 }
 
 component TrayButton inherits IconButton {
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { if (root.enabled) { root.clicked(); } }
     width: 32px;
     icon-size: 20px;
     idle: Theme.fg;
@@ -214,6 +217,10 @@ export component TimelineTray inherits Rectangle {
                 glyph: root.pan-mode ? Glyph.hand
                     : root.tool == TimelineTool.split ? Glyph.razor : Glyph.edit-pointer;
                 label: I18n.t("tray.selectTool");
+                accessible-description: root.pan-mode
+                    ? I18n.t1("tray.panTool", Editor.keys-pan)
+                    : root.tool == TimelineTool.split
+                        ? I18n.t1("tray.splitTool", Editor.keys-split-tool) : "";
                 checked: root.pan-mode || root.tool == TimelineTool.split;
                 clicked => { root.press("select"); }
             }
@@ -221,7 +228,7 @@ export component TimelineTray inherits Rectangle {
                 width: 20px;
                 icon-size: 13px;
                 glyph: Glyph.chevron-down;
-                label: I18n.t("trackHeader.more");
+                label: I18n.t("trackHeader.more") + " · " + I18n.t("tray.addTrack");
                 clicked => {
                     root.menu-x = self.absolute-position.x - root.absolute-position.x;
                     root.cursor-menu-requested(root.menu-x);
@@ -316,6 +323,8 @@ export component TimelineTray inherits Rectangle {
         if root.overflow-count > 0: TrayButton {
             glyph: Glyph.more;
             label: I18n.t("trackHeader.more");
+            accessible-description: !root.shows(7) && root.freezable && root.picture-selected
+                ? I18n.t("tray.freezeMirrorRotateSelected") : "";
             clicked => { root.more-menu-requested(self.x); }
         }
 

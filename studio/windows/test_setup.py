@@ -102,8 +102,11 @@ class WindowsSetupTests(unittest.TestCase):
         self.assertIn(r'$SMPROGRAMS\CoreCut.lnk', script)
         self.assertIn('Call StartMenuLink', script)
         self.assertIn('StrCpy $Migrate 0', script)
-        self.assertIn('!insertmacro FindPrevious "0.2.14"', script)
-        self.assertIn('!insertmacro FindPrevious "0.2.15"', script)
+        # The last matching installation is offered first on the copy page.
+        previous = [line.strip() for line in script.splitlines()
+                    if line.strip().startswith('!insertmacro FindPrevious ')]
+        self.assertEqual(previous, [f'!insertmacro FindPrevious "0.2.{minor}"'
+                                    for minor in range(14, 18)])
         self.assertIn('IfSilent done\n  InitPluginsDir', script)
         self.assertIn('StrCmp $Migrate 1 0 shortcut', script)
         self.assertIn(r'CoreCutTransfer.exe" copy "$OldFolder" "$INSTDIR"', script)
