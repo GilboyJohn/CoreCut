@@ -2,6 +2,7 @@
 import {$,icon,el,sheet,fields,open,close,btn,group,toast,error,primary,note,input,range,choices} from './controls.js'
 import {size,clock,total,length,split,at,clamp,timedTitles,frame as drawFrame} from './timeline.js'
 import * as media from './media.js'
+import {paneKeys,paneVideos,sourceLimit} from './layouts.js'
 import {draftLimit,readDraft,matchFiles,assemble} from './migration.js'
 import {deliver} from './save.js'
 import {backUp,restoreProject,backupHelp} from './transfer.js'
@@ -36,6 +37,7 @@ async function openDraft(id,position=0){
     if(!file)throw new media.DraftConflict()
     await media.load(file,key)
   }
+  for(const c of draft.clips)if(c.tiles&&c.end>sourceLimit(c,media.assets)+.01)throw Error('A saved pane is shorter than its trim. Check the original video.')
   if((await media.loadDraft(id)).revision!==revision)throw new media.DraftConflict()
   enter(draft,revision)
   if(position)seek(position)
@@ -206,7 +208,7 @@ const browse=createBrowser({
   tools:{trim,adjust,transform,motion,filter,transitions,captions,speed,labels,overlay,sound,stickers,enhance}
 })
 const android=location.hostname==='appassets.androidplatform.net'
-const source='https://github.com/GilboyJohn/CoreCut/tree/touch-v0.1.8/mobile'
+const source='https://github.com/GilboyJohn/CoreCut/tree/touch-v0.1.9/mobile'
 function linkTo(text,url){
   const link=el('a',text,'link')
   link.href=url;link.rel='noreferrer'
@@ -288,7 +290,7 @@ function lane(id,ico,caption,loaded,label=caption){
   b.classList.toggle('loaded',loaded)
 }
 function updateClip(){
-  const c=clip(),muted=c.volume===0,video=media.assets.get(c.key).kind==='video'
+  const c=clip(),muted=c.volume===0,video=paneVideos(c,media.assets).length>0
   $('mute').hidden=!video
   $('photoTime').hidden=video
   $('mute').setAttribute('aria-pressed',muted)
@@ -300,7 +302,7 @@ function updateClip(){
 const tiles=new Set()
 function sampleTile(pos){
   const asset=media.assets.get(pos.c.key),video=asset.el
-  if(asset.kind!=='video'||!media.running()||tiles.size>=96||video.seeking||video.readyState<2)return
+  if(pos.c.tiles||asset.kind!=='video'||!media.running()||tiles.size>=96||video.seeking||video.readyState<2)return
   const x=Math.floor(span*pos.elapsed/duration()/52)*52
   const tag=pos.i+':'+x
   if(tiles.has(tag))return
@@ -470,26 +472,37 @@ window.addEventListener('keydown',e=>{
   }
 })
 function changePane(){
-  const current=clip(),keys=[current.key,...current.tiles]
+  const current=clip(),keys=paneKeys(current)
   const buttons=keys.map((key,i)=>{
-    const button=btn('Photo '+(i+1),()=>choose('image/*',false,async files=>{
+    const kind=media.assets.get(key).kind==='video'?'Video':'Photo'
+    const button=btn(kind+' '+(i+1),()=>choose('video/*,image/*',false,async files=>{
       if(current!==clip())return
       const a=await media.load(files[0])
-      if(a.kind!=='img'){media.dispose(a.key);throw Error('Choose a photo.')}
-      change(()=>{
-        keys[i]=a.key
-        current.key=keys[0];current.tiles=keys.slice(1)
-      })
+      if(current!==clip()){media.dispose(a.key);return}
+      const ids=keys.slice()
+      ids[i]=a.key
+      const replacement={key:ids[0],tiles:ids.slice(1)}
+      let limit
+      try{
+        limit=sourceLimit(replacement,media.assets)
+        if(limit-current.start<.099)throw Error('Choose a video that reaches at least '+(current.start+.1).toFixed(2)+'s or trim the start earlier.')
+      }catch(e){media.dispose(a.key);throw e}
+      const end=Math.min(limit,current.end)
+      const shorter=end<current.end
+      change(()=>Object.assign(current,replacement,{end}))
+      if(shorter)toast('The split screen now ends with the shorter video. Undo to restore it.')
     }))
     const img=el('img')
     img.src=media.assets.get(key).thumb;img.width=54;img.height=36;img.alt=''
     button.prepend(img)
     return button
   })
-  open('Replace a photo',note('Choose a pane, in reading order.'),group(...buttons))
+  const panes=group(...buttons)
+  panes.classList.add('grid-chooser')
+  open('Replace a pane',note('Choose a pane, then a video or photo. Trim and speed affect the whole split screen. The first video supplies sound.'),panes)
 }
 function edit(){
-  open('Edit clip',...(clip().tiles?[primary('Replace a photo',changePane)]:[]),group(btn('Trim',trim,'edit'),btn('Split',cut),btn('Speed',speed,'speed'),
+  open('Edit clip',...(clip().tiles?[primary('Replace a pane',changePane)]:[]),group(btn('Trim',trim,'edit'),btn('Split',cut),btn('Speed',speed,'speed'),
     btn('Duplicate',duplicate),
     btn('Move left',()=>move(-1)),btn('Move right',()=>move(1))),
     btn('Delete clip',deleteClip,null,'danger'))
@@ -504,7 +517,7 @@ function deleteClip(){
 }
 function volume(){
   const c={...clip()}
-  open('Clip volume',range('Volume',c,'volume',0,150,1,'%'),
+  open('Clip volume',...(c.tiles?[note('Sound comes from the first video in reading order.')]:[]),range('Volume',c,'volume',0,150,1,'%'),
     primary('Apply',()=>change(()=>clip().volume=c.volume)))
 }
 function move(by){
@@ -514,9 +527,9 @@ function move(by){
 }
 function cut(){halt();change(()=>{index=split(model.clips,sec)})}
 function trim(){
-  const c={...clip()},asset=media.assets.get(c.key),limit=asset.kind==='img'?60:asset.length
+  const c={...clip()},limit=sourceLimit(c,media.assets)
   const from=range('Start',c,'start',0,limit-.1,.01,'s'),end=range('End',c,'end',.1,limit,.01,'s')
-  open('Trim',from,end,primary('Apply',()=>{
+  open('Trim',...(c.tiles?[note('This trim applies to all panes. The shortest video sets the maximum.')]:[]),from,end,primary('Apply',()=>{
     if(c.end-c.start<.099)return toast('Leave at least 0.1 seconds.')
     change(()=>Object.assign(clip(),c),index)
   }))
@@ -661,7 +674,7 @@ const clipActions=[
   ['Trim',trim,'trim'],['Split',cut,'edit'],['Speed',speed,'speed'],
   ['Duplicate',duplicate,'copy',()=>model.clips.length>=32,'duplicate'],
   ['Delete',deleteClip,'trash',()=>model.clips.length===1,'remove'],
-  ['Replace photo',changePane,'photo'],['Volume',volume,'volume'],['Transform',transform,'transform'],
+  ['Replace pane',changePane,'photo'],['Volume',volume,'volume'],['Transform',transform,'transform'],
   ['Adjust',adjust,'adjust'],['Filters',filter,'filter'],['Effects',effects,'fx'],
   ['Transitions',transitions,'transition'],['Keyframe',motion,'frame'],
   ['Move left',()=>move(-1),'left',()=>index===0],
@@ -679,7 +692,7 @@ function syncClipTools(){
   clipBar.setAttribute('aria-label','Edit clip '+(index+1)+' of '+model.clips.length)
   for(const {b,fn,unavailable} of clipButtons){
     if(fn===changePane)b.hidden=!clip().tiles
-    if(fn===volume)b.hidden=media.assets.get(clip().key).kind!=='video'
+    if(fn===volume)b.hidden=!paneVideos(clip(),media.assets).length
     if(unavailable)b.setAttribute('aria-disabled',unavailable())
   }
 }

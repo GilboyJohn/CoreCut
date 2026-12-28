@@ -7,7 +7,7 @@ import {rows} from './layouts.js'
 
 // Contact sheet: one landscape banner, then six portrait stills.
 // Templates use normal clips. Users can adjust every setting after creation.
-const nClips=t=>t.grid?t.art.length+' photos':t.art.length===1?'1 clip':t.art.length+' clips'
+const nClips=t=>t.grid?t.art.length+' panes':t.art.length===1?'1 clip':t.art.length+' clips'
 const durationLabel=t=>Number(lengthOf(t).toFixed(2))+'s'
 function poster(t){
   if(!t.grid){
@@ -65,7 +65,7 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
   function use(t){
     const make=async files=>{
       if(files.length!==t.art.length)throw Error('Select exactly '+nClips(t)+' for this template.')
-      if(t.grid&&files.some(f=>!f.type.startsWith('image/')))throw Error('Choose still photos for the split screen.')
+      if(t.grid&&files.some(f=>!['image','video'].includes(f.type.split('/')[0])))throw Error('Choose videos or photos for the split screen.')
       close()
       await add(files,t.ratio,null,false,m=>applyTemplate(t,m,files))
     }
@@ -73,7 +73,7 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
       const images=await stills(t)
       await make(images)
     })
-    const select=()=>choose(t.grid?'image/*':'video/*,image/*',t.art.length>1,make)
+    const select=()=>choose('video/*,image/*',t.art.length>1,make)
     const row=el('div',null,'sample-sequence')
     if(t.grid)row.append(poster(t))
     else for(const i of t.art)row.append(thumb(i))
@@ -82,7 +82,7 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
         try{forgetLayout(t.key);saved=savedLayouts();filter();close()}catch(e){error(e)}
       },null,'danger'))
     open(t.name,row,note(nClips(t)+' · '+t.ratio+' · '+durationLabel(t)+' · '+t.look),
-      note(t.grid?'Choose photos in reading order. Change any pane in Edit → Replace a photo.':
+      note(t.grid?'Choose videos or photos in reading order. The shortest video limits the trim. Sound comes from the first video. Select the clip to replace a pane.':
         'Choose media in playback order. Shorter videos keep their duration.'),
       primary('Use my media',select),btn('Try template',sample,'play'),
       ...(t.key?[btn('Remove layout',remove)]:[]))

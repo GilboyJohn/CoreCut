@@ -46,9 +46,10 @@ function validate(m){
   check(Array.isArray(m.clips)&&m.clips.length>0&&m.clips.length<=32)
   check(Array.isArray(m.titles)&&m.titles.length<=4000)
   for(const c of m.clips){
-    fields(c,'key tiles start end angle fit flip curve curveStart curveEnd effect strength transition entrance '+Object.keys(clipLimits).join(' '))
+    fields(c,'key tiles start end savedVolume angle fit flip curve curveStart curveEnd effect strength transition entrance '+Object.keys(clipLimits).join(' '))
     if(c.tiles!==undefined)check(Array.isArray(c.tiles)&&c.tiles.length>=1&&c.tiles.length<=8&&c.tiles.every(k=>text(k,80)))
     span(c);numbers(c,clipLimits)
+    if(c.savedVolume!==undefined)check(inRange(c.savedVolume,0,150))
     check(text(c.key,80)&&[0,90,180,270].includes(c.angle)&&typeof c.flip==='boolean'&&['Fit','Fill'].includes(c.fit))
     check(['Cut','Fade','Flash','Slide','Wipe','Iris','Rise','Push in','Blinds'].includes(c.transition))
     check([undefined,'None','Vignette','Warm wash','Cool wash','Letterbox','Soft matte'].includes(c.effect))

@@ -6,7 +6,10 @@ export const lengthOf=t=>t.grid?t.seconds:t.durations?.reduce((a,b)=>a+b,0)??t.a
 export function applyTemplate(t,m,files){
   const [light,contrast,sat,gray,sepia]=looks[t.look]
   m.name=t.name
+  let gridEnd
   if(t.grid){
+    // Keep all panes inside their sources, even when pane one is a still.
+    gridEnd=Math.min(t.seconds,...m.clips.map((c,i)=>files[i].type.startsWith('image/')?60:c.end))
     const [first,...others]=m.clips
     first.tiles=others.map(c=>c.key)
     m.clips=[first]
@@ -14,7 +17,7 @@ export function applyTemplate(t,m,files){
   let duration=0
   for(const [i,c] of m.clips.entries()){
     const seconds=t.durations?.[i]??t.seconds
-    c.end=files[i].type.startsWith('image/')?seconds:Math.min(c.end,seconds)
+    c.end=gridEnd??(files[i].type.startsWith('image/')?seconds:Math.min(c.end,seconds))
     duration+=c.end
     Object.assign(c,{light,contrast,sat:t.sat??sat,gray,sepia,toZoom:t.zoom,curve:'Smooth'})
     if(i)c.transition=t.transition
@@ -59,7 +62,7 @@ export function readLayout(raw){
   if(visual.length>1){
     const spans=visual.map(t=>t.segments[0]?.target_timerange)
     if(visual.length>9||visual.some(t=>t.segments.length!==1)||spans.some(r=>!r||r.start!==0||r.duration!==spans[0].duration))
-      throw Error('Overlapping clips need equal start and duration for a photo grid.')
+      throw Error('Overlapping clips need equal start and duration for a split screen.')
     grid=true
   }
   let end=0

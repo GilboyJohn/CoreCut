@@ -2,6 +2,7 @@
 import {open,close,btn,note,input,primary,el,sheet} from './controls.js'
 import {pack,unpack} from './backup.js'
 import * as media from './media.js'
+import {sourceLimit} from './layouts.js'
 import {deliver} from './save.js'
 
 const cancelled=()=>new DOMException('Cancelled','AbortError')
@@ -71,13 +72,9 @@ export function restoreProject(file,enter,persist){
         progress(1)
         for(const c of project.clips){
           const asset=linked.get(c.key)
-          if(asset.kind==='audio'||c.end>(asset.kind==='img'?60:asset.length)+.01)
-            throw Error('A clip does not match its media.')
-          if(c.tiles)c.tiles=c.tiles.map(key=>{
-            const photo=linked.get(key)
-            if(asset.kind!=='img'||photo.kind!=='img')throw Error('Split screens require photos in every pane.')
-            return photo.key
-          })
+          if(asset.kind==='audio'||c.end>sourceLimit(c,linked)+.01)
+            throw Error('A clip or pane is shorter than its saved trim. Check the original files.')
+          if(c.tiles)c.tiles=c.tiles.map(key=>linked.get(key).key)
           c.key=asset.key
         }
         for(const [track,kind] of [[project.sound,'audio'],[project.overlay,'img']]){
