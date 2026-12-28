@@ -1,0 +1,125 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.output-details {
+  color: var(--muted);
+  font-size: .875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+#sheet.exporting {
+  --output-edge: clamp(4px, 1.25vw, 7px);
+  --output-track: #363636;
+  --output-caption: #b0b0b0;
+  color-scheme: dark;
+  color: white;
+  background: black;
+  margin: 0;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  border-radius: 0;
+  padding: max(env(safe-area-inset-top), 8vh - 22px)
+    max(env(safe-area-inset-right), 1rem)
+    calc(env(safe-area-inset-bottom) + 1rem)
+    max(env(safe-area-inset-left), 1rem);
+  overflow: auto;
+  text-align: center;
+}
+#sheet.exporting::backdrop { background: black }
+#sheet.exporting > .bar {
+  position: static;
+  flex-direction: column-reverse;
+  gap: clamp(.75rem, 2.5vh, 2rem);
+  background: none;
+}
+#sheet.exporting #dismiss {
+  align-self: flex-start;
+  min-width: 44px;
+  min-height: 44px;
+  color: inherit;
+}
+#sheet.exporting #heading {
+  color: inherit;
+  font-size: clamp(1.375rem, 7vw, 2.5rem);
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: 0;
+  white-space: normal;
+}
+#sheet.exporting #fields {
+  text-align: center;
+  padding-top: .45rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(1.25rem, 3.25vh, 2.75rem);
+}
+.output-status {
+  margin: 0;
+  color: var(--output-caption);
+  font-size: clamp(.875rem, 3.8vw, 1.25rem);
+  text-wrap: balance;
+}
+.output-frame {
+  position: relative;
+  width: min(84%, 36rem, 36vh * var(--ratio));
+  width: min(84%, 36rem, 36dvh * var(--ratio));
+  background: black;
+}
+.output-frame canvas {
+  position: static;
+  display: block;
+  width: 100%;
+  height: auto;
+  opacity: .25;
+}
+.output-frame svg, .output-frame span {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.output-frame svg {
+  overflow: hidden;
+  box-shadow: inset 0 0 0 var(--output-edge) var(--output-track);
+}
+.output-frame rect {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: calc(2 * var(--output-edge));
+  stroke-dasharray: 100;
+}
+.output-frame span {
+  display: grid;
+  place-items: center;
+  font-size: clamp(1.625rem, 8vw, 3rem);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+/* Native task progress stays available to assistive technology. */
+.output-frame progress {
+  position: absolute;
+  inset: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+#stopOutput {
+  display: grid;
+  width: min(100%, 22rem);
+  gap: .625rem;
+}
+#stopOutput h3 { font-size: 1.0625rem; margin: 0 0 .25rem }
+@media (max-height: 540px) {
+  #sheet.exporting { padding-top: env(safe-area-inset-top) }
+  #sheet.exporting > .bar { flex-direction: row-reverse; justify-content: flex-end; gap: 0 }
+  #sheet.exporting #heading { flex: 1; margin-right: 44px; font-size: 1.3rem }
+  #sheet.exporting #fields { gap: .75rem }
+  .output-frame span { font-size: 1.125rem }
+  .output-frame { width: min(80%, 42vh * var(--ratio)) }
+  #stopOutput { grid-template-columns: 1fr 1fr }
+  #stopOutput h3 { grid-column: 1/-1 }
+}
