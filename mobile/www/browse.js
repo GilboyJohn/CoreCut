@@ -1,18 +1,29 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import {$,icon,el,btn,open,close,note,primary} from './controls.js'
+import {$,icon,el,btn,open,close,note,primary,input,error} from './controls.js'
+import {templates} from './catalog.js'
+import {applyTemplate,lengthOf,readLayout} from './presets.js'
+import {saveLayout,savedLayouts,forgetLayout} from './saved-layouts.js'
+import {rows} from './layouts.js'
 
 // Contact sheet: one landscape banner, then six portrait stills.
 // Templates use normal clips. Users can adjust every setting after creation.
-const templates=[
-  {name:'Move in color',category:'Dance',art:[0,3,0],seconds:2,transition:'Flash',zoom:121,sat:115},
-  {name:'Sunset drive',category:'Travel',art:[1],seconds:5,transition:'Cut',zoom:116,sat:118},
-  {name:'Above the clouds',category:'Travel',art:[2,5],seconds:4,transition:'Rise',zoom:112,sat:92},
-  {name:'Summer break',category:'Lifestyle',art:[3,0,1],seconds:2,transition:'Wipe',zoom:106,sat:115},
-  {name:'After midnight',category:'Travel',art:[4,1],seconds:2,transition:'Slide',zoom:124,sat:105},
-  {name:'Pastel skies',category:'Lifestyle',art:[5],seconds:7,transition:'Cut',zoom:109,sat:90},
-]
-const lengthOf=t=>t.art.length*t.seconds
-const nClips=t=>t.art.length===1?'1 clip':t.art.length+' clips'
+const nClips=t=>t.grid?t.art.length+' photos':t.art.length===1?'1 clip':t.art.length+' clips'
+const durationLabel=t=>Number(lengthOf(t).toFixed(2))+'s'
+function poster(t){
+  if(!t.grid){
+    const item=thumb(t.art[0])
+    if(t.title)item.append(el('span',t.title,'cover-title'))
+    return item
+  }
+  const view=el('span',null,'grid-preview')
+  let i=0
+  for(const n of rows(t.art.length)){
+    const row=el('span')
+    for(let j=0;j<n;j++)row.append(thumb(t.art[i++]))
+    view.append(row)
+  }
+  return view
+}
 function thumb(i){
   const view=el('span',null,'still still-'+i),pic=el('img')
   pic.src='stories.jpg';pic.alt='';pic.draggable=false;view.append(pic)
@@ -52,34 +63,29 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
     note('Trash keeps media until you delete it permanently. Your original files stay where they are.'),primary('Done',close))
 
   function use(t){
-    const style=m=>{
-      m.name=t.name
-      m.clips.forEach((c,i)=>{
-        c.end=Math.min(c.end,t.seconds)
-        c.toZoom=t.zoom;c.curve='Smooth';c.sat=t.sat
-        if(i)c.transition=t.transition
-      })
+    const make=async files=>{
+      if(files.length!==t.art.length)throw Error('Select exactly '+nClips(t)+' for this template.')
+      if(t.grid&&files.some(f=>!f.type.startsWith('image/')))throw Error('Choose still photos for the split screen.')
+      close()
+      await add(files,t.ratio,null,false,m=>applyTemplate(t,m,files))
     }
     const sample=()=>run(async()=>{
       const images=await stills(t)
-      close()
-      await add(images,'9:16',null,false,m=>{
-        style(m)
-        for(const c of m.clips)c.end=t.seconds
-      })
+      await make(images)
     })
-    const select=()=>choose('video/*,image/*',t.art.length>1,async files=>{
-      if(files.length!==t.art.length)throw Error('Select exactly '+nClips(t)+' for this template.')
-      close()
-      await add(files,'9:16',null,false,m=>{
-        style(m)
-        m.clips.forEach((c,i)=>{if(files[i].type.startsWith('image/'))c.end=t.seconds})
-      })
-    })
+    const select=()=>choose(t.grid?'image/*':'video/*,image/*',t.art.length>1,make)
     const row=el('div',null,'sample-sequence')
-    for(const i of t.art)row.append(thumb(i))
-    open(t.name,row,note(nClips(t)+' · 9:16 · up to '+t.seconds+'s each. Choose media in playback order. Shorter videos keep their duration.'),
-      primary('Use my media',select),btn('Try template',sample,'play'))
+    if(t.grid)row.append(poster(t))
+    else for(const i of t.art)row.append(thumb(i))
+    const remove=()=>open('Remove this layout?',note('Projects made with it will stay in the Library.'),
+      btn('Cancel',()=>use(t)),btn('Remove',()=>{
+        try{forgetLayout(t.key);saved=savedLayouts();filter();close()}catch(e){error(e)}
+      },null,'danger'))
+    open(t.name,row,note(nClips(t)+' · '+t.ratio+' · '+durationLabel(t)+' · '+t.look),
+      note(t.grid?'Choose photos in reading order. Change any pane in Edit → Replace a photo.':
+        'Choose media in playback order. Shorter videos keep their duration.'),
+      primary('Use my media',select),btn('Try template',sample,'play'),
+      ...(t.key?[btn('Remove layout',remove)]:[]))
   }
   const montage=()=>choose('image/*,video/*',true,files=>add(files,'9:16',null,false,m=>{
     m.clips.forEach((c,i)=>{c.end=Math.min(c.end,2);c.toZoom=112;c.curve='Smooth';if(i)c.transition='Wipe'})
@@ -104,7 +110,21 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
   }
 
   let active='For you'
-  const categories=['For you','Travel','Dance','Lifestyle']
+  let saved=savedLayouts()
+  const categories=[...new Set(['For you','Split screen','Saved',...templates.map(t=>t.category)])]
+  $('layoutImport').onclick=()=>choose('.json,application/json,text/plain',false,async files=>{
+    const file=files[0]
+    if(file.size>12*1024**2)throw Error('Choose a preset under 12 MB.')
+    const layout=readLayout(await file.text())
+    const [label,name]=input('Template name','My layout')
+    open('Save a CapCut layout',note(nClips(layout)+' · '+layout.ratio+' · '+durationLabel(layout)+' · '+layout.labels.length+' text slots'),
+      note('Only timing, framing format and text positions stay on this device. Replace the words and media yourself. Stickers, masks, audio, fonts, animation and effects are omitted.'),
+      label,primary('Save layout',()=>{
+        try{saveLayout(layout,name.value);saved=savedLayouts();close();reset('Saved')}
+        catch(e){error(e)}
+      }))
+    name.select()
+  })
   const topics=categories.map(name=>btn(name,()=>{active=name;filter()}))
   $('topics').append(...topics)
   function filter(){
@@ -112,26 +132,26 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
     const q=$('query').value.trim().toLowerCase(),count=Number($('amount').value),time=$('times').value
     const gallery=$('gallery')
     gallery.replaceChildren()
-    for(const t of templates){
+    for(const t of [...saved,...templates]){
       if(active!=='For you'&&active!==t.category)continue
-      if(count&&t.art.length!==count)continue
+      if(count&&(count===10?t.art.length<10:t.art.length!==count))continue
       if(time&&(lengthOf(t)<6?'short':'long')!==time)continue
-      if(q&&!(t.name+' '+t.category).toLowerCase().includes(q))continue
-      const b=btn('',()=>use(t)),poster=thumb(t.art[0])
-      const stamp=el('span',lengthOf(t)+'s','sample-time')
-      stamp.prepend(icon('play'));poster.append(stamp)
-      b.append(poster,el('strong',t.name),el('small',t.category+' · '+nClips(t)))
+      if(q&&![t.name,t.category,t.look,t.ratio].join(' ').toLowerCase().includes(q))continue
+      const b=btn('',()=>use(t)),card=poster(t)
+      const stamp=el('span',durationLabel(t),'sample-time')
+      stamp.prepend(icon('play'));card.append(stamp)
+      b.append(card,el('strong',t.name),el('small',t.category+' · '+nClips(t)+' · '+t.ratio))
       gallery.append(b)
     }
-    if(!gallery.children.length)gallery.append(el('p','No templates found.'),btn('Clear filters',reset))
+    if(!gallery.children.length)gallery.append(el('p',active==='Saved'&&!saved.length?'Import a readable CapCut preset JSON to save its layout here.':'No templates found.'),btn('Clear filters',()=>reset()))
   }
-  function reset(){
+  function reset(topic='For you'){
     for(const id of ['amount','times','query'])$(id).value=''
-    active='For you';filter()
+    active=topic;filter()
   }
   $('query').oninput=filter
   $('times').onchange=$('amount').onchange=filter
-  $('clearFilters').onclick=reset
+  $('clearFilters').onclick=()=>reset()
   filter()
   return {render(cards){
     const recent=$('recents')

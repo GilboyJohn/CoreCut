@@ -73,6 +73,11 @@ export function restoreProject(file,enter,persist){
           const asset=linked.get(c.key)
           if(asset.kind==='audio'||c.end>(asset.kind==='img'?60:asset.length)+.01)
             throw Error('A clip does not match its media.')
+          if(c.tiles)c.tiles=c.tiles.map(key=>{
+            const photo=linked.get(key)
+            if(asset.kind!=='img'||photo.kind!=='img')throw Error('Split screens require photos in every pane.')
+            return photo.key
+          })
           c.key=asset.key
         }
         for(const [track,kind] of [[project.sound,'audio'],[project.overlay,'img']]){
