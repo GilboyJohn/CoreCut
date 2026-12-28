@@ -130,9 +130,9 @@ test('refresh, visibility, older page, partial release, outage, poisoned storage
   assert.ok(restricted.href('setup').includes('/v2.0.0/'));
 });
 
-test('Windows 0.2.18 keeps the unsigned manual fallback, then advances only to a complete stable build', async () => {
+test('Windows 0.2.19 keeps the unsigned manual fallback, then advances only to a complete stable build', async () => {
   const cache = new Map([['corecut.downloads.v1.windows',
-    JSON.stringify({version:'0.2.17',at:Date.UTC(2026,11,28)})]]);
+    JSON.stringify({version:'0.2.18',at:Date.UTC(2026,11,28)})]]);
   const s = await page(new Error('offline'), cache);
   const mobile = s.href('apk');
   const checksums = s.links.filter(link=>link.dataset.release==='windowsChecksums');
@@ -149,22 +149,22 @@ test('Windows 0.2.18 keeps the unsigned manual fallback, then advances only to a
     for (const key of ['desktopGuide','sharingGuide','credits']) assert.ok(s.href(key).includes('/blob/'+tag+'/'));
     assert.equal(s.href('apk'),mobile);
   }
-  checkVersion('0.2.18');
+  checkVersion('0.2.19');
   assert.match(html,/Install manually\./);
   assert.match(s.ids.signing.textContent,/unsigned.*Unknown publisher/);
-  const next = release('0.2.19');
-  await s.refresh([release('0.2.17'),{...next,draft:true},{...next,prerelease:true},
+  const next = release('0.2.20');
+  await s.refresh([release('0.2.18'),{...next,draft:true},{...next,prerelease:true},
     {...next,assets:next.assets.slice(0,2)}]);
-  checkVersion('0.2.18');
-  await s.refresh([next]);
   checkVersion('0.2.19');
+  await s.refresh([next]);
+  checkVersion('0.2.20');
   assert.match(s.ids.signing.textContent,/release notes/);
 });
 
-test('the 68-page sitemap lists current and previous Windows releases with their own notes', () => {
+test('the 69-page sitemap lists current and previous Windows releases with their own notes', () => {
   const sitemap = read('sitemap.xml');
-  assert.equal([...sitemap.matchAll(/<loc>/g)].length,68);
-  for (const version of ['0.2.15','0.2.17','0.2.18']) {
+  assert.equal([...sitemap.matchAll(/<loc>/g)].length,69);
+  for (const version of ['0.2.15','0.2.17','0.2.18','0.2.19']) {
     const route = 'blog/windows-'+version.replaceAll('.','-')+'/';
     assert.ok(sitemap.includes('<loc>https://corecut.org/'+route+'</loc>'));
     assert.ok(read(route+'index.html').includes(root+'tag/v'+version+'"'));
@@ -172,7 +172,12 @@ test('the 68-page sitemap lists current and previous Windows releases with their
   const article = read('blog/windows-0-2-18/index.html');
   assert.ok(article.includes(root+'download/v0.2.18/SHA256SUMS.txt'));
   assert.match(article,/\/blob\/v0\.2\.18\/README\.md#edit-from-the-timeline-toolbar/);
-  assert.match(read('guides/install/index.html'),/Windows 0\.2\.18 is unsigned/);
+  const current = read('blog/windows-0-2-19/index.html');
+  assert.ok(current.includes(root+'download/v0.2.19/SHA256SUMS.txt'));
+  assert.match(current,/\/blob\/v0\.2\.19\/README\.md#what-carries-over/);
+  assert.match(current,/Automatic installation requires matching trusted publishers/);
+  assert.match(read('guides/install/index.html'),/Windows 0\.2\.19 is unsigned/);
+  assert.ok(read('guides/update/index.html').includes('blog/windows-0-2-19/'));
 });
 
 test('the current CoreCut Mobile fallback is usable without an API and accepts the next complete preview',async()=>{

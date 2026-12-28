@@ -1,10 +1,12 @@
 # CoreCut changes
 
-## Windows 0.2.19 in development
+## [Windows 0.2.19](https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.19)
 
-- Keep playback responsive during resizing by coalescing timeline updates and pausing background thumbnail work. Recover detached players whose title bars are out of reach after a display change.
-- Report a completed export once the worker has committed a nonempty file at the requested path. Reap the worker in the background.
-- Import additional numeric shape-mask curves, preserve their material assignments and warn about unknown mask properties. Check privacy masks before publishing.
+- Group timeline and display size changes during a resize. Defer missing effect previews during playback.
+- Recover a detached player when its title bar moves out of reach after a display change.
+- Import more numeric shape-mask keyframes and keep each curve assigned to its own mask. Read the import report and check every privacy mask in the exported video.
+- Confirm that an export reached the requested destination and contains data. Let the worker finish closing in the background.
+- [Verify the checksum and install manually](README.md#get-started-on-windows). Setup and CoreCut.exe are unsigned. Windows may show **Unknown publisher**. Automatic installation requires matching trusted publishers.
 
 ## [CoreCut Mobile 0.1.9 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.9)
 

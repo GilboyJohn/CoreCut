@@ -114,9 +114,9 @@
       <ul class="platforms" role="list">
         <li id="windows">
           <h3><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2 4.4 10.6 3v8.2H2Zm0 8.2h8.6V21L2 19.6ZM12 2.8 22 1v10.2H12Zm0 9.8h10V23l-10-1.8Z"/></svg>Windows</h3>
-          <div><p id="windows-requirements">CoreCut <span data-version="windows">0.2.18</span> for Windows x64 requires an AVX2 processor. Install manually. <span id="signing">Setup and CoreCut.exe are unsigned, so Windows may show “Unknown publisher”.</span></p>
-          <p class="links"><a aria-describedby="windows-requirements" data-release="portable" href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.18/CoreCut-0.2.18-Windows-x64-Portable.zip">Portable ZIP</a><a data-release="windowsChecksums" href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.18/SHA256SUMS.txt">SHA-256 checksums</a><a data-release="windowsNotes" href="https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.18">Windows release notes</a></p></div>
-          <a class="button primary" aria-describedby="windows-requirements" data-release="setup" href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.18/CoreCut-0.2.18-Windows-x64-Setup.exe">Download setup EXE</a>
+          <div><p id="windows-requirements">CoreCut <span data-version="windows">0.2.19</span> for Windows x64 requires an AVX2 processor. Install manually. <span id="signing">Setup and CoreCut.exe are unsigned, so Windows may show “Unknown publisher”.</span></p>
+          <p class="links"><a aria-describedby="windows-requirements" data-release="portable" href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.19/CoreCut-0.2.19-Windows-x64-Portable.zip">Portable ZIP</a><a data-release="windowsChecksums" href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.19/SHA256SUMS.txt">SHA-256 checksums</a><a data-release="windowsNotes" href="https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.19">Windows release notes</a></p></div>
+          <a class="button primary" aria-describedby="windows-requirements" data-release="setup" href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.19/CoreCut-0.2.19-Windows-x64-Setup.exe">Download setup EXE</a>
         </li>
         <li id="macos">
           <h3><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-5 0h10M2 14h20"/></svg>macOS</h3>
@@ -173,7 +173,7 @@
           <li>Press <kbd>Space</kbd> to play. Add a second track for sound and use the waveform to line it up with the picture.</li>
           <li>Choose <strong>Export</strong>, pick an output size and save a copy. Play it back to check the final frame and audio.</li>
         </ol>
-        <a data-release="desktopGuide" href="https://github.com/GilboyJohn/CoreCut/blob/v0.2.18/README.md#first-edit">Follow the desktop guide</a>
+        <a data-release="desktopGuide" href="https://github.com/GilboyJohn/CoreCut/blob/v0.2.19/README.md#first-edit">Follow the desktop guide</a>
       </div>
       <figure>
         <a class="screenshot" href="assets/home.gif"><img src="assets/home.jpg" data-gif="assets/home.gif" id="home-demo" width="1400" height="900" loading="lazy" alt="Find Create project on Windows Home, then search for a recent edit and reopen it."></a>
@@ -214,7 +214,7 @@
       </details>
       <details>
         <summary>Can I move a project between devices?</summary>
-        <p>On a trusted private network, use <strong>Share → Send</strong> in the Windows editor and <strong>Share → Receive</strong> on the other PC. Keep the invite private. It grants access to the saved edit and linked media, including unused clips. <a data-release="sharingGuide" href="https://github.com/GilboyJohn/CoreCut/blob/v0.2.18/src/crates/corecut-sync/README.md">Read the sharing guide</a>.</p>
+        <p>On a trusted private network, use <strong>Share → Send</strong> in the Windows editor and <strong>Share → Receive</strong> on the other PC. Keep the invite private. It grants access to the saved edit and linked media, including unused clips. <a data-release="sharingGuide" href="https://github.com/GilboyJohn/CoreCut/blob/v0.2.19/src/crates/corecut-sync/README.md">Read the sharing guide</a>.</p>
         <p>CoreCut Mobile uses a separate project format. Choose <strong>Export → Back up project</strong> to move a password-protected copy. Keep the password separately. Local drafts stay in the browser or app where you created them.</p>
         <figure>
           <a class="screenshot" href="assets/sharing.gif"><img src="assets/sharing.png" data-gif="assets/sharing.gif" id="sharing" width="1312" height="920" loading="lazy" alt="Use Receive to paste an invite, choose a folder and decide whether to sync future changes."></a>
@@ -235,8 +235,8 @@
       </details>
       <details>
         <summary>How do I verify a Windows download?</summary>
-        <p>Open PowerShell in the download folder. For the <span data-version="windows">0.2.18</span> installer, run the command below and compare the result with the matching filename in the <a data-release="windowsChecksums" href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.18/SHA256SUMS.txt">published checksum list</a>.</p>
-        <pre><code>Get-FileHash -Algorithm SHA256 -LiteralPath .\<span id="setup-name">CoreCut-0.2.18-Windows-x64-Setup.exe</span></code></pre>
+        <p>Open PowerShell in the download folder. For the <span data-version="windows">0.2.19</span> installer, run the command below and compare the result with the matching filename in the <a data-release="windowsChecksums" href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.19/SHA256SUMS.txt">published checksum list</a>.</p>
+        <pre><code>Get-FileHash -Algorithm SHA256 -LiteralPath .\<span id="setup-name">CoreCut-0.2.19-Windows-x64-Setup.exe</span></code></pre>
       </details>
     </section>
   </main>
@@ -264,14 +264,14 @@
             <li><a href="sitemap/">Sitemap</a></li>
             <li><a href="privacy/">Privacy</a></li>
             <li><a href="https://github.com/GilboyJohn/CoreCut">Source code</a></li>
-            <li><a href="touch-source.zip?v=mobile018">CoreCut Mobile source and license</a></li>
+            <li><a href="touch-source.zip?v=mobile019">CoreCut Mobile source and license</a></li>
             <li><a href="https://github.com/GilboyJohn/CoreCut/releases">All releases</a></li>
             <li><a href="https://github.com/GilboyJohn/CoreCut/blob/main/LICENSE">AGPL 3.0 or later</a></li>
             <li><a href="https://github.com/GilboyJohn/CoreCut/blob/main/NOTICE.md">Credits and notices</a></li>
           </ul>
         </div>
       </div>
-      <p class="credits">Sample photograph by <a data-release="credits" href="https://github.com/GilboyJohn/CoreCut/blob/v0.2.18/README.md#license">Sou Jest</a>. <a href="assets/LICENSE-HankenGrotesk.txt">Hanken Grotesk font license</a>.</p>
+      <p class="credits">Sample photograph by <a data-release="credits" href="https://github.com/GilboyJohn/CoreCut/blob/v0.2.19/README.md#license">Sou Jest</a>. <a href="assets/LICENSE-HankenGrotesk.txt">Hanken Grotesk font license</a>.</p>
     </div>
   </footer>
 </body>

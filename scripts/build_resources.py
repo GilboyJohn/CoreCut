@@ -132,6 +132,11 @@ def supplement(path, back):
         edition, version = path.split("/")[1].split("-", 1)
         tag = ("touch-" if edition == "touch" else "") + "v" + version.replace("-", ".")
         extra = " · " + link(REPO + "/tree/touch-v0.1.3/mobile#move-a-capcut-edit-into-touch", "Bay walk tutorial") if tag == "touch-v0.1.3" else ""
+        if tag == "v0.2.19":
+            extra = (" · " + link(REPO + "/blob/" + tag + "/README.md#what-carries-over",
+                                  "Review desktop import compatibility")
+                     + " · " + link(REPO + "/releases/download/" + tag + "/SHA256SUMS.txt",
+                                    "Windows 0.2.19 checksums"))
         if tag == "v0.2.18":
             extra = (" · " + link(REPO + "/blob/" + tag + "/README.md#edit-from-the-timeline-toolbar",
                                   "See the timeline toolbar and screenshot")
