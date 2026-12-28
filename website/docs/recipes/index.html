@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' blob:; font-src 'self'; style-src 'self'; script-src 'self'; media-src blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Inspect a project and export a review copy | CoreCut</title>
+  <meta name="description" content="Follow a small automation sequence that keeps a saved source separate from its rendered output.">
+  <link rel="canonical" href="https://corecut.org/docs/recipes/">
+  <meta name="theme-color" content="#0c141b">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="CoreCut">
+  <meta property="og:title" content="Inspect a project and export a review copy | CoreCut">
+  <meta property="og:description" content="Follow a small automation sequence that keeps a saved source separate from its rendered output.">
+  <meta property="og:url" content="https://corecut.org/docs/recipes/">
+  <meta property="og:image" content="https://corecut.org/assets/windows-editor.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../../assets/corecut_logo_256.png">
+  <link rel="stylesheet" href="../../style.css">
+  <link rel="stylesheet" href="../../resources.css">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "name": "Inspect a project and export a review copy", "url": "https://corecut.org/docs/recipes/", "description": "Follow a small automation sequence that keeps a saved source separate from its rendered output.", "inLanguage": "en", "headline": "Inspect a project and export a review copy", "author": {"@type": "Organization", "name": "CoreCut", "url": "https://corecut.org/"}, "mainEntityOfPage": "https://corecut.org/docs/recipes/", "image": "https://corecut.org/assets/windows-editor.png"}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "CoreCut", "item": "https://corecut.org/"}, {"@type": "ListItem", "position": 2, "name": "API", "item": "https://corecut.org/docs/"}, {"@type": "ListItem", "position": 3, "name": "Inspect a project and export a review copy", "item": "https://corecut.org/docs/recipes/"}]}</script>
+
+</head>
+<body class="resource">
+  <header>
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="wrap topbar">
+      <a class="brand" href="../../"><img src="../../assets/corecut-symbol.svg" alt="" width="44" height="44">CoreCut</a>
+      <nav aria-label="Main"><ul><li><a href="../../guides/">Guides</a></li><li><a href="../../tools/">Tools</a></li><li><a href="../../docs/">API</a></li><li><a href="../../blog/">Blog</a></li></ul></nav>
+      <a class="button compact" href="../../#downloads">Downloads</a>
+    </div>
+  </header>
+  <main id="main" tabindex="-1" class="wrap">
+    <div class="trail"><a href="../../">CoreCut</a><span aria-hidden="true"> / </span><a href="../../docs/">API</a><span aria-hidden="true"> / </span><span aria-current="page">Inspect a project and export a review copy</span></div>
+    <h1>Inspect a project and export a review copy</h1>
+    <p class="lede">Follow a small automation sequence that keeps a saved source separate from its rendered output.</p>
+    <div class="reader"><article><h2>Prepare a project</h2><p>Use a sample project with at least one visible clip. Make a separate, writable output directory. Substitute absolute paths for the example paths. Send calls one at a time and inspect each reply.</p>
+<h2>Inspect before rendering</h2><p>Open the project and fetch its current state. If the paths or timeline are unexpected, stop and correct the input. Use a fresh output filename that does not belong to the project.</p>
+<h2>Verify delivery</h2><p>Wait for the matching export.done notification. Check that the new file opens with the expected length, then close the project. A failed job should leave its diagnostic available for review.</p>
+<h2>Example</h2><pre tabindex="0"><code>{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:1,&quot;method&quot;:&quot;project.open&quot;,&quot;params&quot;:{&quot;path&quot;:&quot;C:/Edits/Trial&quot;}}
+{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:2,&quot;method&quot;:&quot;project.get&quot;,&quot;params&quot;:{&quot;path&quot;:&quot;C:/Edits/Trial&quot;}}
+{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:3,&quot;method&quot;:&quot;export.run&quot;,&quot;params&quot;:{&quot;path&quot;:&quot;C:/Edits/Trial&quot;,&quot;output&quot;:&quot;C:/Review/Trial.mp4&quot;}}</code></pre></article>
+    <aside class="related"><h2>Continue</h2>
+    <a href="../../#downloads">Download CoreCut</a>
+    <a href="../../docs/api/events/">Track jobs and events</a>
+    <a href="https://github.com/GilboyJohn/CoreCut/tree/main/src/crates/corecut-api/src">API source</a>
+    <a href="../../sitemap/">Browse all resources</a>
+    </aside></div>
+  </main>
+  <footer>
+    <div class="wrap">
+      <a class="brand" href="../../"><img src="../../assets/corecut-symbol.svg" alt="" width="44" height="44">CoreCut</a>
+      <ul class="foot-links">
+        <li><a href="../../capcut-alternative/">CapCut alternative</a></li>
+        <li><a href="../../best-open-source-video-editor/">Compare editors</a></li>
+        <li><a href="../../privacy/">Privacy</a></li>
+        <li><a href="../../sitemap/">Sitemap</a></li>
+        <li><a href="https://github.com/GilboyJohn/CoreCut">GitHub</a></li>
+      </ul>
+      <p>Maintained by <a href="https://github.com/GilboyJohn">Gilbert John Maskarino</a>.</p>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,21 +1,86 @@
 'use strict';
 
 const controls = document.querySelector('.views');
-const screenshot = document.getElementById('stage');
-const caption = document.getElementById('view-copy');
+const stage = document.querySelector('#stage');
+const caption = document.querySelector('#view-copy');
 const notes = {
   full: caption.textContent,
-  filters: 'Compare Fresh, Vivid and other filters on thumbnails of the selected clip.',
-  color: 'Use Adjust to change the temperature, saturation and exposure of the selected clip.',
-  timeline: 'Two audio tracks sit below the picture. The vertical playhead marks the frame in the player.'
+  effects: 'Choose a look from the effects library. Each thumbnail previews the selected clip.',
+  color: 'Use Adjust to change temperature, saturation and exposure.',
+  timeline: 'Line up the two audio waveforms with the picture. The playhead marks the preview frame.'
 };
+
+const fullMotion = matchMedia('(prefers-reduced-motion: no-preference)');
+const autoplay = () => fullMotion.matches && !navigator.connection?.saveData && 'IntersectionObserver' in window;
+
+// A GIF has no native pause control. Stop restores the original still. Loading
+// only visible walkthroughs also keeps closed questions out of the network.
+function walkthrough(button) {
+  const images = button.getAttribute('aria-controls').split(' ').map(id => document.getElementById(id));
+  const frames = images.map(image => ({ image, still: image.getAttribute('src') }));
+  const noun = images.length > 1 ? ' demos' : ' demo';
+  let enabled = autoplay();
+  let visible = !('IntersectionObserver' in window);
+  let overview = true;
+  let playing = false;
+
+  function sync() {
+    playing = enabled && overview && visible && !document.hidden;
+    for (const {image, still} of frames) {
+      const src = playing ? image.dataset.gif : still;
+      if (image.getAttribute('src') !== src) image.src = src;
+    }
+    button.textContent = (playing ? 'Stop' : 'Play') + noun;
+    button.dataset.action = playing ? 'stop' : 'play';
+    button.hidden = !overview;
+  }
+  for (const {image} of frames) {
+    image.addEventListener('error', () => {
+      if (image.getAttribute('src') !== image.dataset.gif) return;
+      enabled = false;
+      sync();
+      button.textContent = 'Retry' + noun;
+    });
+  }
+  button.addEventListener('click', () => {
+    enabled = !playing;
+    sync();
+  });
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      sync();
+    });
+    observer.observe(images[0]);
+  }
+  fullMotion.addEventListener('change', () => {
+    if (!fullMotion.matches) enabled = false;
+    sync();
+  });
+  document.addEventListener('visibilitychange', sync);
+  sync();
+  return active => { overview = active; sync(); };
+}
+
+let showOverview;
+for (const button of document.querySelectorAll('.playback')) {
+  const show = walkthrough(button);
+  if (button.closest('.tour')) showOverview = show;
+}
 const views = controls.querySelectorAll('button');
 for (const view of views) {
   view.addEventListener('click', () => {
+    if (view.getAttribute('aria-pressed') === 'true') return;
     const selected = view.dataset.view;
     for (const item of views) item.setAttribute('aria-pressed', String(item === view));
-    screenshot.dataset.view = selected;
+    showOverview(selected === 'full');
+    stage.dataset.view = selected;
     caption.textContent = notes[selected];
+    if (fullMotion.matches && caption.animate) {
+      caption.getAnimations().forEach(animation => animation.cancel());
+      caption.animate([{opacity: .36, transform: 'translateY(.3em)'}, {opacity: 1, transform: 'none'}],
+        {duration: 210, easing: 'ease-out'});
+    }
   });
 }
 controls.hidden = false;

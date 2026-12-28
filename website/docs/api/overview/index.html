@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' blob:; font-src 'self'; style-src 'self'; script-src 'self'; media-src blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>CoreCut API overview</title>
+  <meta name="description" content="Learn the request, reply and event model used by the Rust editor before writing a script that changes a project.">
+  <link rel="canonical" href="https://corecut.org/docs/api/overview/">
+  <meta name="theme-color" content="#0c141b">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="CoreCut">
+  <meta property="og:title" content="CoreCut API overview">
+  <meta property="og:description" content="Learn the request, reply and event model used by the Rust editor before writing a script that changes a project.">
+  <meta property="og:url" content="https://corecut.org/docs/api/overview/">
+  <meta property="og:image" content="https://corecut.org/assets/windows-editor.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../../../assets/corecut_logo_256.png">
+  <link rel="stylesheet" href="../../../style.css">
+  <link rel="stylesheet" href="../../../resources.css">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "name": "CoreCut API overview", "url": "https://corecut.org/docs/api/overview/", "description": "Learn the request, reply and event model used by the Rust editor before writing a script that changes a project.", "inLanguage": "en", "headline": "CoreCut API overview", "author": {"@type": "Organization", "name": "CoreCut", "url": "https://corecut.org/"}, "mainEntityOfPage": "https://corecut.org/docs/api/overview/", "image": "https://corecut.org/assets/windows-editor.png"}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "CoreCut", "item": "https://corecut.org/"}, {"@type": "ListItem", "position": 2, "name": "API", "item": "https://corecut.org/docs/"}, {"@type": "ListItem", "position": 3, "name": "CoreCut API overview", "item": "https://corecut.org/docs/api/overview/"}]}</script>
+
+</head>
+<body class="resource">
+  <header>
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="wrap topbar">
+      <a class="brand" href="../../../"><img src="../../../assets/corecut-symbol.svg" alt="" width="44" height="44">CoreCut</a>
+      <nav aria-label="Main"><ul><li><a href="../../../guides/">Guides</a></li><li><a href="../../../tools/">Tools</a></li><li><a href="../../../docs/">API</a></li><li><a href="../../../blog/">Blog</a></li></ul></nav>
+      <a class="button compact" href="../../../#downloads">Downloads</a>
+    </div>
+  </header>
+  <main id="main" tabindex="-1" class="wrap">
+    <div class="trail"><a href="../../../">CoreCut</a><span aria-hidden="true"> / </span><a href="../../../docs/">API</a><span aria-hidden="true"> / </span><span aria-current="page">CoreCut API overview</span></div>
+    <h1>CoreCut API overview</h1>
+    <p class="lede">Learn the request, reply and event model used by the Rust editor before writing a script that changes a project.</p>
+    <div class="reader"><article><h2>Ask the build first</h2><p>Send version over a JSON-RPC transport. Read the API version and capabilities rather than assuming the desktop version determines support. Generate the exact schema with CoreCut.exe --schema when the build includes schema support.</p>
+<h2>Open one folder</h2><p>Use project.open with a disposable project directory. Keep its path as the identity for later requests. Read project.get to check state before applying a change. Some requests require an open project.</p>
+<h2>Separate replies from work</h2><p>A reply can return immediately with a job identifier. Export progress and completion arrive later. Route notifications by job and project so two exports cannot update the same progress display.</p>
+<h2>Example</h2><pre tabindex="0"><code>{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:1,&quot;method&quot;:&quot;version&quot;}</code></pre></article>
+    <aside class="related"><h2>Continue</h2>
+    <a href="../../../#downloads">Download CoreCut</a>
+    <a href="../../../docs/api/methods/">Desktop API methods</a>
+    <a href="https://github.com/GilboyJohn/CoreCut/tree/main/src/crates/corecut-api/src">API source</a>
+    <a href="../../../sitemap/">Browse all resources</a>
+    </aside></div>
+  </main>
+  <footer>
+    <div class="wrap">
+      <a class="brand" href="../../../"><img src="../../../assets/corecut-symbol.svg" alt="" width="44" height="44">CoreCut</a>
+      <ul class="foot-links">
+        <li><a href="../../../capcut-alternative/">CapCut alternative</a></li>
+        <li><a href="../../../best-open-source-video-editor/">Compare editors</a></li>
+        <li><a href="../../../privacy/">Privacy</a></li>
+        <li><a href="../../../sitemap/">Sitemap</a></li>
+        <li><a href="https://github.com/GilboyJohn/CoreCut">GitHub</a></li>
+      </ul>
+      <p>Maintained by <a href="https://github.com/GilboyJohn">Gilbert John Maskarino</a>.</p>
+    </div>
+  </footer>
+</body>
+</html>

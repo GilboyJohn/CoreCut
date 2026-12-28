@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' blob:; font-src 'self'; style-src 'self'; script-src 'self'; media-src blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Send JSON-RPC over standard input | CoreCut</title>
+  <meta name="description" content="Start a local CoreCut CLI process and exchange one JSON object per line with a script.">
+  <link rel="canonical" href="https://corecut.org/docs/transports/json-rpc/">
+  <meta name="theme-color" content="#0c141b">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="CoreCut">
+  <meta property="og:title" content="Send JSON-RPC over standard input | CoreCut">
+  <meta property="og:description" content="Start a local CoreCut CLI process and exchange one JSON object per line with a script.">
+  <meta property="og:url" content="https://corecut.org/docs/transports/json-rpc/">
+  <meta property="og:image" content="https://corecut.org/assets/windows-editor.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../../../assets/corecut_logo_256.png">
+  <link rel="stylesheet" href="../../../style.css">
+  <link rel="stylesheet" href="../../../resources.css">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "name": "Send JSON-RPC over standard input", "url": "https://corecut.org/docs/transports/json-rpc/", "description": "Start a local CoreCut CLI process and exchange one JSON object per line with a script.", "inLanguage": "en", "headline": "Send JSON-RPC over standard input", "author": {"@type": "Organization", "name": "CoreCut", "url": "https://corecut.org/"}, "mainEntityOfPage": "https://corecut.org/docs/transports/json-rpc/", "image": "https://corecut.org/assets/windows-editor.png"}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "CoreCut", "item": "https://corecut.org/"}, {"@type": "ListItem", "position": 2, "name": "API", "item": "https://corecut.org/docs/"}, {"@type": "ListItem", "position": 3, "name": "Send JSON-RPC over standard input", "item": "https://corecut.org/docs/transports/json-rpc/"}]}</script>
+
+</head>
+<body class="resource">
+  <header>
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="wrap topbar">
+      <a class="brand" href="../../../"><img src="../../../assets/corecut-symbol.svg" alt="" width="44" height="44">CoreCut</a>
+      <nav aria-label="Main"><ul><li><a href="../../../guides/">Guides</a></li><li><a href="../../../tools/">Tools</a></li><li><a href="../../../docs/">API</a></li><li><a href="../../../blog/">Blog</a></li></ul></nav>
+      <a class="button compact" href="../../../#downloads">Downloads</a>
+    </div>
+  </header>
+  <main id="main" tabindex="-1" class="wrap">
+    <div class="trail"><a href="../../../">CoreCut</a><span aria-hidden="true"> / </span><a href="../../../docs/">API</a><span aria-hidden="true"> / </span><span aria-current="page">Send JSON-RPC over standard input</span></div>
+    <h1>Send JSON-RPC over standard input</h1>
+    <p class="lede">Start a local CoreCut CLI process and exchange one JSON object per line with a script.</p>
+    <div class="reader"><article><h2>Start the CLI</h2><p>Build the corecut-cli binary with the project’s native dependencies. Start corecut-cli api and keep its standard input open. Write the version request below on a single line and flush it.</p>
+<h2>Read the reply</h2><p>Parse one complete line at a time. Match the id to the call and handle result or error. Notifications can arrive between replies and do not have a request id.</p>
+<h2>Keep access local</h2><p>The separate serve command uses a socket and requires authentication. Its transport does not encrypt traffic. Prefer standard input for a single local client and keep any access token out of shell history and logs.</p>
+<h2>Example</h2><pre tabindex="0"><code>{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:1,&quot;method&quot;:&quot;version&quot;}
+{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:2,&quot;method&quot;:&quot;project.open&quot;,&quot;params&quot;:{&quot;path&quot;:&quot;C:/Edits/Trial&quot;}}</code></pre></article>
+    <aside class="related"><h2>Continue</h2>
+    <a href="../../../#downloads">Download CoreCut</a>
+    <a href="../../../docs/api/overview/">CoreCut API overview</a>
+    <a href="https://github.com/GilboyJohn/CoreCut/tree/main/src/crates/corecut-api/src">API source</a>
+    <a href="../../../sitemap/">Browse all resources</a>
+    </aside></div>
+  </main>
+  <footer>
+    <div class="wrap">
+      <a class="brand" href="../../../"><img src="../../../assets/corecut-symbol.svg" alt="" width="44" height="44">CoreCut</a>
+      <ul class="foot-links">
+        <li><a href="../../../capcut-alternative/">CapCut alternative</a></li>
+        <li><a href="../../../best-open-source-video-editor/">Compare editors</a></li>
+        <li><a href="../../../privacy/">Privacy</a></li>
+        <li><a href="../../../sitemap/">Sitemap</a></li>
+        <li><a href="https://github.com/GilboyJohn/CoreCut">GitHub</a></li>
+      </ul>
+      <p>Maintained by <a href="https://github.com/GilboyJohn">Gilbert John Maskarino</a>.</p>
+    </div>
+  </footer>
+</body>
+</html>

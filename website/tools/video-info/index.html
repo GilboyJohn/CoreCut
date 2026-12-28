@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' blob:; font-src 'self'; style-src 'self'; script-src 'self'; media-src blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Inspect a video file | CoreCut</title>
+  <meta name="description" content="Read the dimensions, duration, aspect ratio and average total bitrate exposed by your browser for a local file.">
+  <link rel="canonical" href="https://corecut.org/tools/video-info/">
+  <meta name="theme-color" content="#0c141b">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="CoreCut">
+  <meta property="og:title" content="Inspect a video file | CoreCut">
+  <meta property="og:description" content="Read the dimensions, duration, aspect ratio and average total bitrate exposed by your browser for a local file.">
+  <meta property="og:url" content="https://corecut.org/tools/video-info/">
+  <meta property="og:image" content="https://corecut.org/assets/windows-editor.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../../assets/corecut_logo_256.png">
+  <link rel="stylesheet" href="../../style.css">
+  <link rel="stylesheet" href="../../resources.css">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Inspect a video file", "url": "https://corecut.org/tools/video-info/", "description": "Read the dimensions, duration, aspect ratio and average total bitrate exposed by your browser for a local file.", "inLanguage": "en", "applicationCategory": "MultimediaApplication", "operatingSystem": "Web browser", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "image": "https://corecut.org/assets/windows-editor.png"}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "CoreCut", "item": "https://corecut.org/"}, {"@type": "ListItem", "position": 2, "name": "Tools", "item": "https://corecut.org/tools/"}, {"@type": "ListItem", "position": 3, "name": "Inspect a video file", "item": "https://corecut.org/tools/video-info/"}]}</script>
+<script type="module" src="../../tools.js"></script>
+</head>
+<body class="resource">
+  <header>
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="wrap topbar">
+      <a class="brand" href="../../"><img src="../../assets/corecut-symbol.svg" alt="" width="44" height="44">CoreCut</a>
+      <nav aria-label="Main"><ul><li><a href="../../guides/">Guides</a></li><li><a href="../../tools/">Tools</a></li><li><a href="../../docs/">API</a></li><li><a href="../../blog/">Blog</a></li></ul></nav>
+      <a class="button compact" href="../../#downloads">Downloads</a>
+    </div>
+  </header>
+  <main id="main" tabindex="-1" class="wrap">
+    <div class="trail"><a href="../../">CoreCut</a><span aria-hidden="true"> / </span><a href="../../tools/">Tools</a><span aria-hidden="true"> / </span><span aria-current="page">Inspect a video file</span></div>
+    <h1>Inspect a video file</h1>
+    <p class="lede">Read the dimensions, duration, aspect ratio and average total bitrate exposed by your browser for a local file.</p>
+    <div class="reader"><article><section class="workbench" data-tool="video-info" aria-label="Interactive tool">
+        <noscript>Enable JavaScript to use this tool. Processing takes place on your device.</noscript></section>
+        <h2>How to use it</h2><p>Choose a video and wait for the first frame. Compare the reported display dimensions with your project. The bitrate estimate divides the file size in bits by its playing time.</p><h2>Limits</h2><p>Browser metadata does not reliably identify the codec, frame rate or color profile. A file’s MIME type can be missing. For stream-level details, use a local media probe.</p><h2>Another way on a computer</h2><p>If your browser cannot read or encode the clip, run this example in a folder with a three-second video named sample.mp4. Use a local <a href="https://ffmpeg.org/download.html">FFmpeg build</a> with the listed codecs. Choose an unused output name when saving a file.</p><pre tabindex="0"><code>ffprobe -v error -show_format -show_streams &quot;sample.mp4&quot;</code></pre></article>
+    <aside class="related"><h2>Continue</h2>
+    <a href="../../#downloads">Download CoreCut</a>
+    <a href="../../guides/system-requirements/">Check your computer before installing</a>
+    <a href="../../tools/">All tools</a>
+    <a href="../../sitemap/">Browse all resources</a>
+    </aside></div>
+  </main>
+  <footer>
+    <div class="wrap">
+      <a class="brand" href="../../"><img src="../../assets/corecut-symbol.svg" alt="" width="44" height="44">CoreCut</a>
+      <ul class="foot-links">
+        <li><a href="../../capcut-alternative/">CapCut alternative</a></li>
+        <li><a href="../../best-open-source-video-editor/">Compare editors</a></li>
+        <li><a href="../../privacy/">Privacy</a></li>
+        <li><a href="../../sitemap/">Sitemap</a></li>
+        <li><a href="https://github.com/GilboyJohn/CoreCut">GitHub</a></li>
+      </ul>
+      <p>Maintained by <a href="https://github.com/GilboyJohn">Gilbert John Maskarino</a>.</p>
+    </div>
+  </footer>
+</body>
+</html>
