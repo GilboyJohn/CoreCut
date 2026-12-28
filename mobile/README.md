@@ -3,7 +3,7 @@
 <h1 align="center">CoreCut Mobile</h1>
 
 <p align="center"><strong>Edit a short video on your phone and move the editable draft to another device.</strong></p>
-<p align="center"><a href="https://gilboyjohn.github.io/CoreCut/">Open the editor</a> · <a href="https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.6">0.1.6 preview downloads</a> · <a href="#move-an-edit-between-devices">Move a project</a> · <a href="#try-a-four-second-edit">Try a sample</a> · <a href="#run-locally">Run locally</a> · <a href="../CONTRIBUTING.md">Contribute</a></p>
+<p align="center"><a href="https://gilboyjohn.github.io/CoreCut/">Open the editor</a> · <a href="https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.7">0.1.7 preview downloads</a> · <a href="#move-an-edit-between-devices">Move a project</a> · <a href="#try-a-four-second-edit">Try a sample</a> · <a href="#run-locally">Run locally</a> · <a href="../CONTRIBUTING.md">Contribute</a></p>
 
 <p align="center">
   <a href="../assets/touch-home.png"><img src="../assets/touch-home.png" width="300" alt="The Edit tab shows New video, Edit photo, recent drafts and quick tools below the tram banner." /></a>
@@ -22,13 +22,34 @@ To recreate the five-second edit above without choosing any personal files, foll
 3. Tap **Export** or the resolution beside it. Choose a size and frame rate, then **Export MP4** or **Export WebM**, whichever your device offers. Keep the window visible and the screen unlocked until **Ready to save** appears. Choose **Save to device**.
 
 <p align="center">
-  <a href="assets/templates.png"><img src="assets/templates.png" width="260" alt="The Templates gallery shows Travel, Dance and Lifestyle categories, with filters for clip count and duration." /></a>
+  <a href="assets/templates.png"><img src="assets/templates.png" width="260" alt="The Templates gallery shows clip and duration filters, Split screen, Saved and the CapCut layout picker." /></a>
   <a href="assets/progress.png"><img src="assets/progress.png" width="260" alt="The 720p export shows its percentage and a progress border around a still from Sunset drive." /></a>
   <a href="assets/library.png"><img src="assets/library.png" width="260" alt="The Library lists five saved projects with covers, edit dates, media sizes and running times." /></a><br />
   <sub>Find a template, follow the export and reopen your editable draft from Library.</sub>
 </p>
 
-**Use your own footage.** Choose **Use my media** on any of the six templates. Select the exact number of files shown, in playback order. Short videos keep their duration. Longer ones are trimmed to fit. For a quick sequence of your own, **Montage** takes up to two seconds from each selection and adds a smooth zoom and wipe transitions.
+**Use your own footage.** Choose **Use my media** and select the number of files shown in playback order. Short videos keep their duration. Longer ones are trimmed to fit. For a quick sequence of your own, **Montage** takes up to two seconds from each selection and adds a smooth zoom and wipe transitions.
+
+### Make a split screen or save a reusable layout
+
+Choose from 24 sequences, eight split screens and 24 filter presets. The brief CoreCut Mobile animation on launch is skipped when your device requests reduced motion. Tap anywhere to dismiss it.
+
+<p align="center">
+  <a href="assets/splash.png"><img src="assets/splash.png" width="245" alt="The CoreCut Mobile launch mark centered on a dark screen." /></a>
+  <a href="assets/split-templates.png"><img src="assets/split-templates.png" width="245" alt="Split screen gallery showing layouts with two, three, four and five photos." /></a>
+  <a href="assets/split-editor.png"><img src="assets/split-editor.png" width="245" alt="A square four-photo split screen in the editor with a four-second timeline." /></a><br />
+  <sub>Open Templates, choose Split screen and try the four-photo layout.</sub>
+</p>
+
+1. Choose **Templates → Split screen → Split screen · 4 → Try template**. Four photos share a square frame for four seconds. Tap the clip and choose **Replace photo**, select **Photo 2** and choose a new picture. Try **Undo**. You can also choose **Edit → Replace a photo** from the main toolbar. Grid templates take two to nine still photos. Use a sequence for videos.
+2. Choose **Filters** in the editor for a single-clip look. Try **Silver** or **Lush**. The filter applies to the full composition. **Original** removes the grade.
+3. For your own template, choose **Templates → Import CapCut layout** and select a readable local preset or draft JSON under 12 MB. Name it, choose **Save layout** and find it under **Saved**. Use **Remove layout** to remove the layout while keeping projects made with it.
+
+The importer keeps timing for up to 32 adjoining picture slots of 0.1 to 60 seconds each, a supported aspect ratio and up to 64 text positions. A set of two to nine simultaneous picture tracks of equal duration becomes a photo grid. Original words become **Your text**. Titles and framing are approximate. Masking, privacy blurs, audio, stickers, special fonts, effects, keyframed motion, encrypted files and online template links do not carry over. Inspect the result before sharing. Keep source files and use only media you have permission to use.
+
+Saved layouts are local to this site and device. A project backup includes all photos in its split screens. Restore these projects with a build that supports grids. Clearing app or site data can erase local layouts.
+
+The mobile catalogue is generated from the [shared template definitions](../src/crates/corecut-host/src/templates/catalog.json). After changing the catalogue, run `python scripts/sync_templates.py` and `python mobile/version.py` at the repository root. Check the generated files with `python scripts/sync_templates.py --check` and `python mobile/version.py --check`.
 
 **Find a tool.** The **Tools** tab opens editing shortcuts and the Story, Post and Film formats. Inside an edit, tap the magnifying glass to search for tools, or swipe along the bottom toolbar. Use the plus button at the end of the filmstrip to append footage.
 
@@ -70,7 +91,7 @@ Use a **.cctouch** backup to keep the timeline editable. Try this with **Edit �
   <sub>Save an encrypted copy on one device, then choose that file on the other device to resume editing.</sub>
 </p>
 
-**Each copy is independent.** CoreCut Mobile has no automatic cloud sync. Make a new backup to move later edits. The file includes the current edit, titles, audio bed, overlay and **full original media**, including trimmed footage. Undo history, Library favorites and device settings stay behind. Share a rendered video instead if someone should only see the finished cut.
+**Each copy is independent.** CoreCut Mobile has no automatic cloud sync. Make a new backup to move later edits. The file includes the current edit, titles, audio bed, overlay and **full original media**, including trimmed footage. Undo history, Library favorites, saved layout presets and device settings stay behind. Share a rendered video instead if someone should only see the finished cut.
 
 Backups support up to 32 clips, 4,000 text or caption items and 128 MB for the project and media combined. Trimming clips leaves their original file sizes unchanged. Use HTTPS, the local server below or the Android app. The receiving device needs enough space for another copy and support for the original media formats. For larger edits, keep the source files and export a viewing copy.
 
@@ -111,7 +132,7 @@ Use **Keyframe** for linear, smooth or eased pan and zoom. Splitting an animated
 | iPhone and iPad | Open [CoreCut Mobile](https://gilboyjohn.github.io/CoreCut/) in Safari, tap Share and choose **Add to Home Screen**. Enable **Open as Web App** if offered. |
 | Mac | Open the same link. In a supported Safari version use **File → Add to Dock**, or install from Chrome. |
 | Linux | Open the same link in a current browser. Chrome and Chromium can install it through their app menu on supported distributions. |
-| Android | Install from Chrome, or get the [signed Android preview](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.6/CoreCut-Mobile-0.1.6-Android.apk) for Android 10 or later. Use an up-to-date Android System WebView. |
+| Android | Install from Chrome, or get the [signed Android preview](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.7/CoreCut-Mobile-0.1.7-Android.apk) for Android 10 or later. Use an up-to-date Android System WebView. |
 | Windows | Open the web editor or build the [Rust desktop editor](../README.md#build-on-windows). |
 
 Install before importing important footage. Browsers, installed web apps and the Android package can use separate storage. The Android app uses the system file picker and requests no Internet, camera, microphone or broad media-library permissions. **Save to device** writes completed exports and backups to **Downloads → CoreCut**. Wait for the saved message before closing the app. If a save times out, check Downloads before trying again.
@@ -122,11 +143,11 @@ The APK signature identifies Android updates. Windows checks publisher identity 
 
 ### Update CoreCut Mobile
 
-CoreCut Touch is now CoreCut Mobile. The name changes in 0.1.6 while the Android package and browser storage identifiers stay the same. Keep the app installed and use the same browser profile and site address to access existing drafts. Your `.cctouch` backups still work.
+CoreCut Touch became CoreCut Mobile in 0.1.6. The Android package and browser storage identifiers stay the same in 0.1.7. Keep the app installed and use the same browser profile and site address to access existing drafts. Your `.cctouch` backups still work.
 
 The hosted editor works offline after its first successful download. **Coming from 0.1.1 or earlier?** Open CoreCut online, allow the update to download, then close all its windows and reopen it once. The prompt is available from 0.1.2 onward.
 
-When you return to the editor or reconnect, CoreCut checks for a new release. It waits for the complete download, a saved draft and an idle editor before showing the prompt. Finish playback or export and close any open tool first. Save your work and close older tabs before opening the same project in 0.1.6. Tabs running builds older than 0.1.5 lack conflict checks.
+When you return to the editor or reconnect, CoreCut checks for a new release. It waits for the complete download, a saved draft and an idle editor before showing the prompt. Finish playback or export and close any open tool first. Save your work and close older tabs before opening the same project in 0.1.7. Tabs running builds older than 0.1.5 lack conflict checks.
 
 - **Update now** reloads the editor. Close other CoreCut windows if prompted, then try again. CoreCut reopens your saved project when session storage is available. Undo history resets on reload.
 - **Later** or Escape lets you keep editing. To bring the prompt back, choose **Me → Settings → Check for updates**. The browser can also apply a waiting release after all CoreCut windows close.
@@ -200,7 +221,7 @@ python -I -B mobile/version.py --check
 python -I -B -m http.server 49627 --directory mobile/www --bind 127.0.0.1
 ```
 
-Open [the local editor](http://127.0.0.1:49627/) in a current browser. Use HTTPS for any non-loopback host. For the [offline ZIP](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.6/CoreCut-Mobile-0.1.6-Web.zip), extract it, open a terminal in the folder containing `www` and run the server command with `--directory www`.
+Open [the local editor](http://127.0.0.1:49627/) in a current browser. Use HTTPS for any non-loopback host. For the [offline ZIP](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.7/CoreCut-Mobile-0.1.7-Web.zip), extract it, open a terminal in the folder containing `www` and run the server command with `--directory www`.
 
 ### Tests and Android builds
 
@@ -208,6 +229,7 @@ Use Node 24. Run the model tests from the repository root. For the browser tests
 
 ~~~sh
 node --test mobile/tests/*.test.mjs
+node mobile/tests/templates.cjs
 node mobile/tests/clip-tools.cjs
 node mobile/tests/conflicts.cjs
 node mobile/tests/recovery.cjs
@@ -216,6 +238,7 @@ node mobile/tests/migration.cjs
 node mobile/tests/updates.cjs
 ~~~
 
+- [Templates](tests/templates.cjs) checks launch, reduced motion, grid edits, undo, reopening, layout import and removal. It uses local samples only. Set `TOUCH_WEBKIT=1` to run it in WebKit.
 - [Conflicts](tests/conflicts.cjs) opens a legacy draft in two isolated WebKit tabs sharing a temporary profile. It checks concurrent saves, copy recovery, undo and redo, bulk rollback, Trash, restore and permanent deletion. It serves app files from the checkout and uses no personal drafts.
 - [Recovery](tests/recovery.cjs) compares the enhanced sample with its original, tests undo and redo, downloads an encrypted backup, retries a wrong passphrase and reopens the restored edit in a second browser profile. This checks the file workflow independently of a physical device or cloud provider.
 - [Browse](tests/browse.cjs) creates five template drafts, checks search, favorites, restore and permanent deletion, then verifies the five tabs at six viewport widths. [Migration](tests/migration.cjs) checks local linking, ambiguous filenames and the slow-loading Library. Set `TOUCH_WEBKIT=1` to run Recovery, Browse and Migration in WebKit. The export progress check in Browse runs in Chromium.

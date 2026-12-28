@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // User-selected backups. No network, persistent password or remote file references.
+import {mediaKeys} from './layouts.js'
 const magic=new TextEncoder().encode('CCTOUCH1')
 const block=1024*1024,max=128*block,headerSize=36
 const invalid=()=>{throw Error('Choose an intact .cctouch file from CoreCut Mobile.')}
@@ -45,7 +46,8 @@ function validate(m){
   check(Array.isArray(m.clips)&&m.clips.length>0&&m.clips.length<=32)
   check(Array.isArray(m.titles)&&m.titles.length<=4000)
   for(const c of m.clips){
-    fields(c,'key start end angle fit flip curve curveStart curveEnd effect strength transition entrance '+Object.keys(clipLimits).join(' '))
+    fields(c,'key tiles start end angle fit flip curve curveStart curveEnd effect strength transition entrance '+Object.keys(clipLimits).join(' '))
+    if(c.tiles!==undefined)check(Array.isArray(c.tiles)&&c.tiles.length>=1&&c.tiles.length<=8&&c.tiles.every(k=>text(k,80)))
     span(c);numbers(c,clipLimits)
     check(text(c.key,80)&&[0,90,180,270].includes(c.angle)&&typeof c.flip==='boolean'&&['Fit','Fill'].includes(c.fit))
     check(['Cut','Fade','Flash','Slide','Wipe','Iris','Rise','Push in','Blinds'].includes(c.transition))
@@ -69,7 +71,7 @@ function validate(m){
     fields(m.sound,'key loop volume')
     check(text(m.sound.key,80)&&typeof m.sound.loop==='boolean'&&inRange(m.sound.volume,0,150))
   }
-  return [...new Set([...m.clips.map(c=>c.key),m.sound?.key,m.overlay?.key].filter(Boolean))]
+  return mediaKeys(m)
 }
 
 const allowedType=t=>typeof t==='string'&&/^(?:image\/(?:jpeg|png|avif|gif|webp|heic|heif|bmp)|(?:audio|video)\/[a-z\d.+-]{1,48})$/i.test(t)

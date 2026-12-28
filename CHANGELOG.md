@@ -1,5 +1,11 @@
 # CoreCut changes
 
+## [CoreCut Mobile 0.1.7 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.7)
+
+- Browse 24 editable sequences and eight split screens. Choose two to nine photos for a grid and replace individual panes. Undo, reopen and back up the new projects.
+- Filter the gallery, save a layout or import a compatible local title layout. Review the timing and position of the placeholder text before exporting. Choose from 24 color looks.
+- Tap to skip the new launch animation. It also respects the device’s reduced motion setting.
+
 ## [CoreCut Mobile 0.1.6 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.6)
 
 - Tap a timeline clip to trim, split, change speed, duplicate or delete it. Swipe for adjustments and video volume. Press Escape or choose Back to return to project tools.

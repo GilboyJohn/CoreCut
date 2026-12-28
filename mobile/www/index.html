@@ -21,6 +21,9 @@
 <script type="module" src="studio.js"></script>
 </head>
 <body>
+<div id="splash" aria-hidden="true">
+  <div><img src="small.png" width="96" height="96" alt=""><strong>CoreCut Mobile</strong></div>
+</div>
 <main>
 <section id="home" aria-label="CoreCut Mobile">
   <section id="create" aria-label="Edit">
@@ -51,9 +54,10 @@
     <div id="topics" aria-label="Template categories" role="group"></div>
     <div id="filters">
       <button id="clearFilters" aria-label="Reset filters" data-icon="adjust"></button>
-      <select id="amount" aria-label="Number of clips"><option value="">Clips</option><option value="1">1 clip</option><option value="2">2 clips</option><option value="3">3 clips</option></select>
+      <select id="amount" aria-label="Number of clips"><option value="">Clips</option><option value="1">1 clip</option><option value="2">2 clips</option><option value="3">3 clips</option><option value="4">4 clips</option><option value="5">5 clips</option><option value="6">6 clips</option><option value="7">7 clips</option><option value="8">8 clips</option><option value="9">9 clips</option><option value="10">10+ clips</option></select>
       <select id="times" aria-label="Duration"><option value="">Duration</option><option value="short">Under 6s</option><option value="long">6s or more</option></select>
     </div>
+    <button id="layoutImport" data-icon="import">Import CapCut layout</button>
     <div id="gallery" aria-live="polite"></div>
   </section>
   <section id="lab" aria-label="Tools" hidden><h1>Tools</h1><div id="actions"></div><h2>Start with a format</h2><div id="formats"></div></section>

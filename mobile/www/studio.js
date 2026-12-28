@@ -9,7 +9,13 @@ import {inspect} from './enhance.js'
 import {watchUpdates} from './updates.js'
 
 let model,index=0,sec=0,zoom=1,serial=Promise.resolve(),unsaved=false,busy=false,record=false
-const past=[],future=[],filters={Original:[100,100,100,0,0],Cinema:[96,125,78,0,12],Sunset:[107,108,143,0,30],Mono:[106,124,100,100,0],Paper:[117,85,75,0,24],Vivid:[104,119,160,0,0]}
+import {looks as filters} from './catalog.js'
+const past=[],future=[]
+const splash=$('splash')
+const dismissLaunch=()=>splash.remove()
+splash.addEventListener('animationend',e=>{if(e.target===splash)dismissLaunch()})
+for(const event of ['pointerdown','keydown'])window.addEventListener(event,dismissLaunch,{once:true,capture:true})
+if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)dismissLaunch()
 const clip=()=>model.clips[index],duration=()=>total(model.clips)
 const offset=i=>total(model.clips.slice(0,i))
 const snapshot=()=>JSON.parse(JSON.stringify(model))
@@ -200,7 +206,7 @@ const browse=createBrowser({
   tools:{trim,adjust,transform,motion,filter,transitions,captions,speed,labels,overlay,sound,stickers,enhance}
 })
 const android=location.hostname==='appassets.androidplatform.net'
-const source='https://github.com/GilboyJohn/CoreCut/tree/touch-v0.1.6/mobile'
+const source='https://github.com/GilboyJohn/CoreCut/tree/touch-v0.1.7/mobile'
 function linkTo(text,url){
   const link=el('a',text,'link')
   link.href=url;link.rel='noreferrer'
@@ -463,8 +469,27 @@ window.addEventListener('keydown',e=>{
     else leave()
   }
 })
+function changePane(){
+  const current=clip(),keys=[current.key,...current.tiles]
+  const buttons=keys.map((key,i)=>{
+    const button=btn('Photo '+(i+1),()=>choose('image/*',false,async files=>{
+      if(current!==clip())return
+      const a=await media.load(files[0])
+      if(a.kind!=='img'){media.dispose(a.key);throw Error('Choose a photo.')}
+      change(()=>{
+        keys[i]=a.key
+        current.key=keys[0];current.tiles=keys.slice(1)
+      })
+    }))
+    const img=el('img')
+    img.src=media.assets.get(key).thumb;img.width=54;img.height=36;img.alt=''
+    button.prepend(img)
+    return button
+  })
+  open('Replace a photo',note('Choose a pane, in reading order.'),group(...buttons))
+}
 function edit(){
-  open('Edit clip',group(btn('Trim',trim,'edit'),btn('Split',cut),btn('Speed',speed,'speed'),
+  open('Edit clip',...(clip().tiles?[primary('Replace a photo',changePane)]:[]),group(btn('Trim',trim,'edit'),btn('Split',cut),btn('Speed',speed,'speed'),
     btn('Duplicate',duplicate),
     btn('Move left',()=>move(-1)),btn('Move right',()=>move(1))),
     btn('Delete clip',deleteClip,null,'danger'))
@@ -524,7 +549,7 @@ function adjust(){
     primary('Apply',()=>change(()=>Object.assign(clip(),c))))
 }
 function enhance(){
-  const source=media.assets.get(clip().key).el
+  const source=media.picture(clip())
   let levels
   try{levels=inspect(source)}catch(e){error(e);return}
   const canvas=el('canvas',null,'compare-frame')
@@ -636,7 +661,7 @@ const clipActions=[
   ['Trim',trim,'trim'],['Split',cut,'edit'],['Speed',speed,'speed'],
   ['Duplicate',duplicate,'copy',()=>model.clips.length>=32,'duplicate'],
   ['Delete',deleteClip,'trash',()=>model.clips.length===1,'remove'],
-  ['Volume',volume,'volume'],['Transform',transform,'transform'],
+  ['Replace photo',changePane,'photo'],['Volume',volume,'volume'],['Transform',transform,'transform'],
   ['Adjust',adjust,'adjust'],['Filters',filter,'filter'],['Effects',effects,'fx'],
   ['Transitions',transitions,'transition'],['Keyframe',motion,'frame'],
   ['Move left',()=>move(-1),'left',()=>index===0],
@@ -653,6 +678,7 @@ const nativeFocus='focusGroup' in HTMLElement.prototype
 function syncClipTools(){
   clipBar.setAttribute('aria-label','Edit clip '+(index+1)+' of '+model.clips.length)
   for(const {b,fn,unavailable} of clipButtons){
+    if(fn===changePane)b.hidden=!clip().tiles
     if(fn===volume)b.hidden=media.assets.get(clip().key).kind!=='video'
     if(unavailable)b.setAttribute('aria-disabled',unavailable())
   }
