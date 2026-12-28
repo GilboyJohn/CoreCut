@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' blob:; font-src 'self'; style-src 'self'; script-src 'self'; media-src blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Playback, masks and exports in Windows 0.2.19 | CoreCut</title>
+  <meta name="description" content="Resize a playing timeline, bring a detached player back into view and check an imported mask before sharing your video.">
+  <link rel="canonical" href="https://corecut.org/blog/windows-0-2-19/">
+  <meta name="theme-color" content="#0c141b">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="CoreCut">
+  <meta property="og:title" content="Playback, masks and exports in Windows 0.2.19 | CoreCut">
+  <meta property="og:description" content="Resize a playing timeline, bring a detached player back into view and check an imported mask before sharing your video.">
+  <meta property="og:url" content="https://corecut.org/blog/windows-0-2-19/">
+  <meta property="og:image" content="https://corecut.org/assets/windows-editor.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../../assets/corecut_logo_256.png">
+  <link rel="stylesheet" href="../../style.css">
+  <link rel="stylesheet" href="../../resources.css">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "name": "Playback, masks and exports in Windows 0.2.19", "url": "https://corecut.org/blog/windows-0-2-19/", "description": "Resize a playing timeline, bring a detached player back into view and check an imported mask before sharing your video.", "inLanguage": "en", "headline": "Playback, masks and exports in Windows 0.2.19", "author": {"@type": "Organization", "name": "CoreCut", "url": "https://corecut.org/"}, "mainEntityOfPage": "https://corecut.org/blog/windows-0-2-19/", "image": "https://corecut.org/assets/windows-editor.png"}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "CoreCut", "item": "https://corecut.org/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://corecut.org/blog/"}, {"@type": "ListItem", "position": 3, "name": "Playback, masks and exports in Windows 0.2.19", "item": "https://corecut.org/blog/windows-0-2-19/"}]}</script>
+
+</head>
+<body class="resource">
+  <header>
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="wrap topbar">
+      <a class="brand" href="../../"><img src="../../assets/corecut-symbol.svg" alt="" width="44" height="44">CoreCut</a>
+      <nav aria-label="Main"><ul><li><a href="../../guides/">Guides</a></li><li><a href="../../tools/">Tools</a></li><li><a href="../../docs/">API</a></li><li><a href="../../blog/">Blog</a></li></ul></nav>
+      <a class="button compact" href="../../#downloads">Downloads</a>
+    </div>
+  </header>
+  <main id="main" tabindex="-1" class="wrap">
+    <div class="trail"><a href="../../">CoreCut</a><span aria-hidden="true"> / </span><a href="../../blog/">Blog</a><span aria-hidden="true"> / </span><span aria-current="page">Playback, masks and exports in Windows 0.2.19</span></div>
+    <h1>Playback, masks and exports in Windows 0.2.19</h1>
+    <p class="lede">Resize a playing timeline, bring a detached player back into view and check an imported mask before sharing your video.</p>
+    <div class="reader"><article><h2>Resize the editor during playback</h2><p>Start playback and drag a window edge. CoreCut groups timeline updates during the drag and applies the latest display size before drawing the next frame. Missing effect previews wait until playback stops. If your video still skips frames, try Half or Quarter in the player. Preview quality leaves the export dimensions unchanged.</p>
+<h2>Bring a detached player back</h2><p>Use the diagonal arrow in the player header to open a separate window. After a monitor disconnects or display scaling changes, CoreCut checks whether its title bar is still reachable. If the title bar is out of reach, CoreCut moves the player back into view.</p>
+<h2>Check a moving mask</h2><p>Import a copy of a readable local CapCut draft. CoreCut reads more keyframes for mask width, height, rotation, corner rounding, feather and opacity. Read the import report for approximations. Inspect the first, middle and last frames of each movement and review every privacy blur in the finished video.</p>
+<h2>Play the file you saved</h2><p>Choose a new filename and export a short section. CoreCut checks the destination and file size after the export finishes writing. The export process can finish closing in the background. Open the file in your player and check the picture and sound.</p>
+<h2>Install manually</h2><p>Setup and CoreCut.exe are unsigned. Windows may show “Unknown publisher”. Verify the SHA-256 checksum of your download before running it. Keep a backup of your projects and install into a new folder. Automatic installation requires matching trusted publishers.</p>
+<p><a href="https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.19">Read the original v0.2.19 release notes</a> · <a href="https://github.com/GilboyJohn/CoreCut/blob/v0.2.19/README.md#what-carries-over">Review desktop import compatibility</a> · <a href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.19/SHA256SUMS.txt">Windows 0.2.19 checksums</a></p></article>
+    <aside class="related"><h2>Continue</h2>
+    <a href="../../#downloads">Download CoreCut</a>
+    <a href="../../guides/update/">Update CoreCut without losing your work</a>
+    <a href="https://github.com/GilboyJohn/CoreCut/releases">All releases</a>
+    <a href="../../sitemap/">Browse all resources</a>
+    </aside></div>
+  </main>
+  <footer>
+    <div class="wrap">
+      <a class="brand" href="../../"><img src="../../assets/corecut-symbol.svg" alt="" width="44" height="44">CoreCut</a>
+      <ul class="foot-links">
+        <li><a href="../../capcut-alternative/">CapCut alternative</a></li>
+        <li><a href="../../best-open-source-video-editor/">Compare editors</a></li>
+        <li><a href="../../privacy/">Privacy</a></li>
+        <li><a href="../../sitemap/">Sitemap</a></li>
+        <li><a href="https://github.com/GilboyJohn/CoreCut">GitHub</a></li>
+      </ul>
+      <p>Maintained by <a href="https://github.com/GilboyJohn">Gilbert John Maskarino</a>.</p>
+    </div>
+  </footer>
+</body>
+</html>

@@ -19,6 +19,9 @@ use crate::SkiaSharedContext;
 
 #[cfg(target_family = "windows")]
 mod dx12;
+// CoreCut: defer only the on-screen swapchain resize, never Slint's layout.
+#[cfg(target_family = "windows")]
+mod resize;
 #[cfg(target_vendor = "apple")]
 mod metal;
 #[cfg(skia_wgpu_vulkan)]
@@ -46,6 +49,8 @@ pub struct WGPUSurface {
     wgpu: Rc<SharedWgpuState>,
     surface_config: RefCell<Option<wgpu::SurfaceConfiguration>>,
     surface: Option<wgpu::Surface<'static>>,
+    #[cfg(target_family = "windows")]
+    pending_resize: resize::Pending,
     textures_to_transition_for_sampling: RefCell<Vec<wgpu::Texture>>,
     pub(crate) backend: Backend,
     alpha_modes: Vec<wgpu::CompositeAlphaMode>,
@@ -65,6 +70,55 @@ fn composite_alpha_mode(
 }
 
 impl WGPUSurface {
+    // CoreCut: apply the requested dimensions before acquiring a frame.
+    // Keep the original fence, including on a resize following a DPI change.
+    fn resize_surface(
+        &self,
+        size: PhysicalWindowSize,
+        _requests: u32,
+    ) -> Result<(), PlatformError> {
+        let mut surface_config_opt = self.surface_config.borrow_mut();
+        let (Some(surface_config), Some(surface)) = (surface_config_opt.as_mut(), &self.surface)
+        else {
+            return Ok(());
+        };
+
+        // Skip reconfigure if size hasn't changed — DRM/KMS surfaces don't
+        // support being reconfigured.
+        if surface_config.width == size.width && surface_config.height == size.height {
+            return Ok(());
+        }
+
+        #[cfg(target_family = "windows")]
+        let start = log::log_enabled!(target: "corecut::gpu", log::Level::Debug)
+            .then(std::time::Instant::now);
+        {
+            let gr_context = &mut self.gr_context.borrow_mut();
+            // This is brute force, but for the lack of access to the fences this seems to work: Avoid any pending work so that
+            // IDXGISwapChain::ResizeBuffers doesn't complain that the surface is still in use.
+            gr_context
+                .flush_submit_and_sync_cpu()
+                .map_err(|err| format!("Skia renderer: {err}"))?;
+        }
+
+        surface_config.width = size.width;
+        surface_config.height = size.height;
+
+        #[cfg(target_family = "windows")]
+        let fence = start.map(|t| t.elapsed());
+        surface.configure(&self.wgpu.device, surface_config);
+        #[cfg(target_family = "windows")]
+        if let (Some(start), Some(fence)) = (start, fence) {
+            let configure = start.elapsed().saturating_sub(fence);
+            log::debug!(
+                target: "corecut::gpu",
+                "gpu: resize {}x{}, {} requests, fence {} us, configure {} us",
+                size.width, size.height, _requests, fence.as_micros(), configure.as_micros(),
+            );
+        }
+        Ok(())
+    }
+
     pub fn new_with_surface(
         surface_target: impl Into<i_slint_core::graphics::wgpu_30::SurfaceTarget>,
         size: PhysicalWindowSize,
@@ -141,6 +195,8 @@ impl WGPUSurface {
             wgpu,
             surface_config: Some(surface_config).into(),
             surface: Some(surface),
+            #[cfg(target_family = "windows")]
+            pending_resize: resize::Pending::default(),
             textures_to_transition_for_sampling: RefCell::new(Vec::new()),
             backend,
             alpha_modes: swapchain_capabilities.alpha_modes,
@@ -160,6 +216,8 @@ impl WGPUSurface {
             wgpu: Rc::new(SharedWgpuState { instance, adapter, device, queue }),
             surface_config: None.into(),
             surface: None,
+            #[cfg(target_family = "windows")]
+            pending_resize: resize::Pending::default(),
             textures_to_transition_for_sampling: RefCell::new(Vec::new()),
             backend,
             alpha_modes: vec![],
@@ -382,32 +440,18 @@ impl crate::Surface for WGPUSurface {
     }
 
     fn resize_event(&self, size: PhysicalWindowSize) -> Result<(), PlatformError> {
-        let mut surface_config_opt = self.surface_config.borrow_mut();
-        let (Some(surface_config), Some(surface)) = (surface_config_opt.as_mut(), &self.surface)
-        else {
-            return Ok(());
-        };
-
-        // Skip reconfigure if size hasn't changed — DRM/KMS surfaces don't
-        // support being reconfigured.
-        if surface_config.width == size.width && surface_config.height == size.height {
-            return Ok(());
-        }
-
+        // CoreCut: Windows may dispatch many WM_SIZE events before a paint.
+        // Only the last usable size needs a DXGI allocation. Do not defer
+        // the initial surface, a stale-texture retry or any other platform.
+        #[cfg(target_family = "windows")]
         {
-            let gr_context = &mut self.gr_context.borrow_mut();
-            // This is brute force, but for the lack of access to the fences this seems to work: Avoid any pending work so that
-            // IDXGISwapChain::ResizeBuffers doesn't complain that the surface is still in use.
-            gr_context
-                .flush_submit_and_sync_cpu()
-                .map_err(|err| format!("Skia renderer: {err}"))?;
+            if self.surface.is_some() {
+                self.pending_resize.request(size.width, size.height);
+            }
+            Ok(())
         }
-
-        surface_config.width = size.width;
-        surface_config.height = size.height;
-
-        surface.configure(&self.wgpu.device, surface_config);
-        Ok(())
+        #[cfg(not(target_family = "windows"))]
+        self.resize_surface(size, 1)
     }
 
     fn render(
@@ -421,6 +465,12 @@ impl crate::Surface for WGPUSurface {
         ) -> Result<Option<DirtyRegion>, PlatformError>,
         pre_present_callback: &RefCell<Option<Box<dyn FnMut()>>>,
     ) -> Result<DrawOutcome, PlatformError> {
+        // CoreCut: before borrowing the live configuration or texture.
+        #[cfg(target_family = "windows")]
+        self.pending_resize.apply(|width, height, requests| {
+            self.resize_surface(PhysicalWindowSize::new(width, height), requests)
+        })?;
+
         let (Some(surface), Some(surface_config)) = (&self.surface, &*self.surface_config.borrow())
         else {
             return Err("WGPUSurface::render() called on offscreen surface".into());

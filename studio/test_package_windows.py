@@ -33,6 +33,10 @@ class PackagingTests(unittest.TestCase):
                     patch.object(setup, 'reviewed_cards', return_value=previews):
                 assemble(libs / 'app.exe', libs, base, dest, cards=cards)
             self.assertEqual((dest / 'portable/cards/card.jpg').read_bytes(), b'factory')
+            instructions = (dest / 'README.txt').read_text(encoding='utf-8')
+            self.assertIn(f'CoreCut {setup.workspace_version()} | Windows x64', instructions)
+            self.assertIn('Unknown publisher', instructions)
+            self.assertIn('require a trusted signature', instructions)
 
     def test_factory_images_only(self):
         self.assertEqual(len(setup.reviewed_cards()), 233)

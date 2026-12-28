@@ -432,7 +432,13 @@ impl CustomApplicationHandler for DropHandler {
                 #[cfg(windows)]
                 if !self.cards_queued {
                     self.cards_queued = true;
-                    crate::host::on_ui(|studio, _, _| studio.start_window_cards());
+                    // Starting a background job changes no visible model.
+                    // Only arriving cards need to republish the window.
+                    let _ = slint::invoke_from_event_loop(|| {
+                        crate::host::Shell::with(|shell, _| {
+                            shell.studio.borrow_mut().start_window_cards();
+                        });
+                    });
                 }
             }
             WindowEvent::MouseInput {

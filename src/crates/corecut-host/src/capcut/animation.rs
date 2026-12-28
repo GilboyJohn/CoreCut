@@ -88,7 +88,12 @@ pub(super) fn keys(
         {
             note("nonlinear keyframe easing approximated with linear interpolation");
         }
-        points.push((at, map(v)));
+        let value = map(v);
+        if !value.is_finite() {
+            note("out-of-range keyframe excluded");
+            continue;
+        }
+        points.push((at, value));
     }
     points.sort_by_key(|p| p.0);
     let Some(&(first, _)) = points.first() else {
@@ -172,7 +177,7 @@ fn geometry(
             "KFTypeScaleX" if !stretch => (&mut p.scale, 1.),
             "KFTypeScaleX" => (&mut p.stretch_x, 1.),
             "KFTypeScaleY" => (&mut p.stretch_y, 1.),
-            "KFTypeCommonMaskPositionX" | "KFTypeCommonMaskPositionY" => continue,
+            p if p.starts_with("KFTypeCommonMask") => continue,
             _ => {
                 note("unsupported keyframe properties");
                 continue;

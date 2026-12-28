@@ -59,6 +59,11 @@ const NO_PULSE: Duration = Duration::from_secs(30);
 pub trait Job {
     /// The name after [`FLAG`], and in the log.
     const NAME: &'static str;
+
+    /// Opt in only when a successful reply commits the complete result.
+    /// A worker with any work left to finish on exit must keep waiting.
+    const COMMITTED_ON_REPLY: bool = false;
+
     /// What the job is asked.
     type Request: Serialize + DeserializeOwned;
     /// What it says as it goes.
@@ -581,6 +586,38 @@ pub fn once<J: Job>(
     )
 }
 
+/// A finished worker can spend seconds in graphics driver teardown. Give
+/// it a short grace period, then stop it if necessary and always reap it.
+/// Owning the child in a guard also covers thread creation failure: dropping
+/// the unstarted closure cleans up here instead of losing the child handle.
+struct FinishedWorker {
+    child: std::process::Child,
+    grace: Duration,
+}
+
+impl Drop for FinishedWorker {
+    fn drop(&mut self) {
+        reap(&mut self.child, self.grace);
+    }
+}
+
+fn reap(child: &mut std::process::Child, grace: Duration) {
+    let started = Instant::now();
+    loop {
+        match child.try_wait() {
+            Ok(Some(_)) => return,
+            Ok(None) if started.elapsed() < grace => {
+                std::thread::sleep(Duration::from_millis(25));
+            }
+            _ => break,
+        }
+    }
+    // Windows can still be releasing the process after kill. Keep
+    // ownership until the OS finishes, off the caller's critical path.
+    let _ = child.kill();
+    let _ = child.wait();
+}
+
 /// [`once`] with the command that starts the worker given.
 fn once_with<J: Job>(
     make: &dyn Fn() -> Command,
@@ -619,6 +656,7 @@ fn once_with<J: Job>(
         (child.stdin.take(), child.stdout.take(), child.stderr.take())
     else {
         let _ = child.kill();
+        let _ = child.wait();
         return None;
     };
     let name = J::NAME;
@@ -648,7 +686,13 @@ fn once_with<J: Job>(
     let reader = std::thread::Builder::new()
         .name("corecut worker answers".into())
         .spawn(move || {
-            for line in BufReader::new(stdout).lines().map_while(Result::ok) {
+            let mut stream = BufReader::new(stdout);
+            loop {
+                let mut line = String::new();
+                // A partial line left by a crash is never a commit.
+                if stream.read_line(&mut line).is_err() || !line.ends_with('\n') {
+                    break;
+                }
                 if lines_tx.send(line).is_err() {
                     break;
                 }
@@ -734,7 +778,18 @@ fn once_with<J: Job>(
                         heard = Instant::now();
                         progress_and_keep::<J>(report, &mut last, progress);
                     }
-                    Line::Done(output) => break Ended::Said(Ok(output)),
+                    Line::Done(output) => {
+                        if !greeted {
+                            kill(&mut child);
+                            break Ended::Said(Err(Halt::Failed(
+                                "Worker replied before identifying its protocol.".into(),
+                            )));
+                        }
+                        if cancel.load(Ordering::Relaxed) {
+                            break Ended::Said(Err(Halt::Cancelled));
+                        }
+                        break Ended::Said(Ok(output));
+                    }
                     Line::Failed(why) => break Ended::Said(Err(Halt::Failed(why))),
                     Line::Cancelled => break Ended::Said(Err(Halt::Cancelled)),
                 }
@@ -761,6 +816,21 @@ fn once_with<J: Job>(
         }
     };
     drop(stdin);
+    if J::COMMITTED_ON_REPLY && greeted && matches!(ended, Ended::Said(_)) {
+        // Output readers own their pipes and drain to EOF independently.
+        // Only a death below needs their crash log before choosing a retry.
+        let finished = FinishedWorker {
+            child,
+            grace: policy.stop_grace.min(Duration::from_secs(10)),
+        };
+        if let Err(error) = std::thread::Builder::new()
+            .name("corecut worker shutdown".into())
+            .spawn(move || drop(finished))
+        {
+            log::warn!("worker: could not start background cleanup ({error})");
+        }
+        return Some(ended);
+    }
     let _ = child.wait();
     if let Some(reader) = reader {
         let _ = reader.join();
@@ -933,6 +1003,7 @@ mod tests {
 
     impl Job for Play {
         const NAME: &'static str = "play";
+        const COMMITTED_ON_REPLY: bool = true;
         type Request = u32;
         type Progress = u32;
         type Output = String;
@@ -985,7 +1056,44 @@ mod tests {
         if std::env::var_os(PLAY).is_none() {
             return;
         }
-        std::process::exit(serve_job::<Play>());
+        let mode = std::env::var(PLAY).expect("test mode");
+        if mode == "never-exit" {
+            std::thread::sleep(Duration::from_secs(30));
+            return;
+        }
+        if let Some(mode) = mode.strip_prefix("wire-") {
+            // Read the request before exiting so the parent can deliver it.
+            let mut request = String::new();
+            std::io::stdin().read_line(&mut request).expect("request");
+            if mode != "unidentified" {
+                say::<(), ()>(&Line::Hello(PROTOCOL));
+            }
+            say::<u32, ()>(&Line::Progress(5));
+            match mode {
+                "partial" => {
+                    print!(r#"{{"done":"cut short"}}"#);
+                    std::io::stdout().flush().expect("partial response");
+                }
+                "eof" => {}
+                "cancelled" => say::<(), ()>(&Line::Cancelled),
+                _ => say::<(), &str>(&Line::Done("written")),
+            }
+            std::process::exit(0);
+        }
+        let status = serve_job::<Play>();
+        if let Some(marker) = std::env::var_os("CORECUT_WORKER_TEST_MARKER") {
+            // A delay after the terminal reply. Only the caller receiving
+            // the result can acknowledge it, so a synchronous wait fails.
+            let marker = std::path::PathBuf::from(marker);
+            let started = Instant::now();
+            while !marker.exists() && started.elapsed() < Duration::from_secs(5) {
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            if marker.exists() {
+                std::fs::File::create_new(marker.with_extension("released")).expect("reply");
+            }
+        }
+        std::process::exit(status);
     }
 
     /// Runs the stand-in as `play`, counting to 5; what was heard and how
@@ -1022,6 +1130,75 @@ mod tests {
             });
         });
         (heard, ended)
+    }
+
+    #[test]
+    fn a_committed_reply_reaches_the_parent_before_worker_shutdown() {
+        let marker = std::env::temp_dir().join(format!("corecut-reply-{}", std::process::id()));
+        let released = marker.with_extension("released");
+        assert!(!marker.exists() && !released.exists());
+        let make = || {
+            let mut command = Command::new(std::env::current_exe().expect("test binary"));
+            command
+                .args(["--exact", "tests::stand_in_worker", "--nocapture"])
+                .env(PLAY, "well")
+                .env("CORECUT_WORKER_TEST_MARKER", &marker);
+            command
+        };
+        let result = run_with::<Play>(&make, &1, &Policy::once(), &AtomicBool::new(false), |_| {});
+        assert_eq!(result, Some(Ok("counted to 1".into())));
+        std::fs::File::create_new(&marker).expect("signal receipt");
+        let started = Instant::now();
+        while !released.exists() && started.elapsed() < Duration::from_secs(5) {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        let _ = std::fs::remove_file(marker);
+        assert!(released.exists(), "caller waited for process exit");
+        std::fs::remove_file(released).expect("remove test signal");
+    }
+
+    #[test]
+    fn cleanup_reaps_a_worker_that_never_exits_after_its_grace() {
+        let mut child = Command::new(std::env::current_exe().expect("test binary"))
+            .args(["--exact", "tests::stand_in_worker"])
+            .env(PLAY, "never-exit")
+            .stdout(Stdio::null())
+            .spawn()
+            .expect("worker");
+        reap(&mut child, Duration::from_millis(100));
+        let status = child.try_wait().expect("exit status").expect("reaped");
+        assert!(!status.success());
+    }
+
+    #[test]
+    fn only_a_complete_identified_terminal_reply_can_commit() {
+        for mode in ["wire-partial", "wire-eof", "wire-unidentified"] {
+            let (_, ended) = played(mode, None);
+            assert!(
+                matches!(ended, Some(Err(Halt::Failed(_)))),
+                "{mode}: {ended:?}"
+            );
+        }
+        let (_, ended) = played("wire-cancelled", None);
+        assert_eq!(ended, Some(Err(Halt::Cancelled)));
+    }
+
+    #[test]
+    fn a_cancel_requested_at_last_progress_wins_over_a_late_reply() {
+        let make = || {
+            let mut command = Command::new(std::env::current_exe().expect("test binary"));
+            command
+                .args(["--exact", "tests::stand_in_worker", "--nocapture"])
+                .env(PLAY, "wire-late");
+            command
+        };
+        let cancel = AtomicBool::new(false);
+        let ended = run_with::<Play>(&make, &5, &Policy::once(), &cancel, |event| {
+            if matches!(event, Event::Progress(5)) {
+                cancel.store(true, Ordering::Relaxed);
+            }
+        });
+        assert_eq!(ended, Some(Err(Halt::Cancelled)));
     }
 
     #[test]

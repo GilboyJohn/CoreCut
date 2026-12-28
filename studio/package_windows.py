@@ -16,16 +16,16 @@ RUNTIME = ('onnxruntime.dll', 'onnxruntime_providers_shared.dll')
 FFMPEG = ('avcodec-62.dll', 'avdevice-62.dll', 'avfilter-11.dll', 'avformat-62.dll',
           'avutil-60.dll', 'swresample-6.dll', 'swscale-9.dll')
 NOTICE = ('LICENSE', 'NOTICE.md', 'THIRD_PARTY_NOTICES.md')
-README = """CoreCut 0.2.18 | Windows x64
+README = """CoreCut {version} | Windows x64
 
 Double-click CoreCut.exe. Keep the portable folder and all nine
 runtime DLLs beside the program. The folder must be writable.
-This 0.2.18 build targets processors with AVX2.
+This {version} build targets processors with AVX2.
 If Windows reports a missing Visual C++ runtime, get the x64 package
 from Microsoft at https://aka.ms/vc14/vc_redist.x64.exe
 
-The manual 0.2.18 release has an unsigned editor and installer. Windows
-may display Unknown publisher. Before opening either download, compare
+Check the release notes for signing status. For an unsigned manual
+build, Windows may show Unknown publisher. Before running a file, compare
 its SHA-256 with SHA256SUMS.txt on the matching GitHub release. For an
 upgrade, install to a new folder and choose Copy my settings and portable
 projects. Keep the old folder until you have checked your projects.
@@ -165,7 +165,8 @@ def assemble(engine: Path, onnx: Path, ffmpeg: Path, output: Path,
     if cards is not None:
         card_files(output / 'portable/cards')
     with (output / 'README.txt').open('x', encoding='utf-8') as note:
-        note.write(README)
+        from windows.setup import workspace_version
+        note.write(README.format(version=workspace_version()))
     print(f'Verified {len(files)} inputs and {len(items)} library entries in {output}')
 
 

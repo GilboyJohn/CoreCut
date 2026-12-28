@@ -25,6 +25,12 @@ a Windows update launcher and desktop performance defaults. The sample
 image and app icon come from the desktop project. See the
 [CoreCut Mobile credits](mobile/README.md#help-attribution-and-licensing).
 
+## Windows changes dated 29 December 2026
+
+CoreCut 0.2.19 changes how the Windows editor resizes its timeline and
+rendering surface, schedules effect previews, recovers a detached player,
+imports shape-mask keyframes and confirms completed exports.
+
 ## Copying and source
 
 The editor is free software under the [GNU Affero General Public License,

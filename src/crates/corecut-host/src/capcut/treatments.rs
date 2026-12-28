@@ -78,6 +78,7 @@ fn mask(
     mask.x.value = c["centerX"].as_f64().unwrap_or_default();
     mask.y.value = -c["centerY"].as_f64().unwrap_or_default();
     mask.rotation.value = c["rotation"].as_f64().unwrap_or_default();
+    mask.opacity.value = c["opacity"].as_f64().unwrap_or(1.).clamp(0., 1.);
     mask.invert = c["invert"].as_bool().unwrap_or(false);
     mask.feather.value = c["feather"].as_f64().unwrap_or_default().clamp(0., 1.);
     for k in layer.segment["common_keyframes"]
@@ -91,15 +92,49 @@ fn mask(
         {
             continue;
         }
-        match k["property_type"].as_str() {
-            Some("KFTypeCommonMaskPositionX") => {
-                animation::keys(&mut mask.x, k, layer, clip, |v| v, note)
+        let MaskSource::Shape {
+            width,
+            height,
+            roundness,
+            ..
+        } = &mut mask.source
+        else {
+            continue;
+        };
+        let Some(property) = k["property_type"]
+            .as_str()
+            .and_then(|p| p.strip_prefix("KFTypeCommonMask"))
+        else {
+            continue;
+        };
+        let target = match property {
+            "PositionX" => &mut mask.x,
+            "PositionY" => &mut mask.y,
+            "Width" => width,
+            "Height" => height,
+            "Rotation" => &mut mask.rotation,
+            "Feather" => &mut mask.feather,
+            "Opacity" => &mut mask.opacity,
+            "RoundCorner" => roundness,
+            _ => {
+                note("unsupported mask keyframe property");
+                continue;
             }
-            Some("KFTypeCommonMaskPositionY") => {
-                animation::keys(&mut mask.y, k, layer, clip, |v| -v, note)
-            }
-            _ => {}
-        }
+        };
+        animation::keys(
+            target,
+            k,
+            layer,
+            clip,
+            |v| match property {
+                "PositionY" => -v,
+                "Width" => v.max(0.) * aspect.max(1.),
+                "Height" => v.max(0.) / aspect.min(1.),
+                "Feather" | "Opacity" | "RoundCorner" => v.clamp(0., 1.),
+                _ => v,
+            },
+            note,
+        );
     }
     Some(mask)
 }

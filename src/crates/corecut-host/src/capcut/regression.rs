@@ -169,6 +169,65 @@ fn split_volume_keys_and_animated_mask_keep_editable_values() {
 }
 
 #[test]
+fn mask_curves_follow_their_own_material_and_portrait_canvas() {
+    let mut layer = segment("fx", 0, 1_000_000);
+    let key = |id: &str, kind: &str, value: f64| {
+        json!({
+            "property_type":format!("KFTypeCommonMask{kind}"), "material_id":id,
+            "keyframe_list":[{"time_offset":500_000,"values":[value]}]
+        })
+    };
+    layer["common_keyframes"] = json!([
+        key("first", "Width", 0.5),
+        key("first", "Height", 0.25),
+        key("first", "Rotation", 45.),
+        key("first", "RoundCorner", -1.),
+        key("first", "Feather", 1.2),
+        key("first", "Opacity", 0.75),
+        key("second", "Rotation", 90.),
+        key("first", "Unknown", 1.)
+    ]);
+    let mask = |name: &str| {
+        json!({"constant_material_id":name,"resource_type":"rectangle",
+        "config":{"width":0.2,"height":0.4,"opacity":0.8}})
+    };
+    let root = json!({"canvas_config":{"width":720,"height":1440},
+        "materials":{"video_effects":[{"id":"fx","name":"Blur","enable_mask":true,
+         "effect_mask":[mask("first"),mask("second")]}]},
+        "tracks":[{"type":"effect","segments":[layer]}]});
+    let result = imported(vec![root]);
+    let masks = &result.document.items.iter().next().unwrap().1.masks;
+    let [Entry::Known(first), Entry::Known(second)] = &masks[..] else {
+        panic!("expected both masks")
+    };
+    let corecut_doc::model::MaskSource::Shape {
+        width,
+        height,
+        roundness,
+        ..
+    } = &first.source
+    else {
+        panic!("expected shape")
+    };
+    assert_eq!(width.keys[0].value, 0.5);
+    assert_eq!(height.keys[0].value, 0.5);
+    assert_eq!(roundness.keys[0].value, 0.);
+    assert_eq!(first.rotation.keys[0].value, 45.);
+    assert_eq!(first.feather.keys[0].value, 1.);
+    assert_eq!(first.opacity.keys[0].value, 0.75);
+    assert_eq!(first.opacity.keys[0].at, Tick::new(SECOND / 2));
+    assert_eq!(second.opacity.value, 0.8);
+    assert!(second.feather.keys.is_empty());
+    assert_eq!(second.rotation.keys[0].value, 90.);
+    assert!(
+        result
+            .notes
+            .iter()
+            .any(|n| n.contains("unsupported mask keyframe"))
+    );
+}
+
+#[test]
 fn direct_paths_distinguish_offline_media_from_directories_and_devices() {
     let root = tempfile::tempdir().unwrap();
     let file = root.path().join("sample.mov");

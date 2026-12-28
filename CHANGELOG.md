@@ -1,5 +1,13 @@
 # CoreCut changes
 
+## [Windows 0.2.19](https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.19)
+
+- Group timeline and display size changes during a resize. Defer missing effect previews during playback.
+- Recover a detached player when its title bar moves out of reach after a display change.
+- Import more numeric shape-mask keyframes and keep each curve assigned to its own mask. Read the import report and check every privacy mask in the exported video.
+- Confirm that an export reached the requested destination and contains data. Let the worker finish closing in the background.
+- [Verify the checksum and install manually](README.md#get-started-on-windows). Setup and CoreCut.exe are unsigned. Windows may show **Unknown publisher**. Automatic installation requires matching trusted publishers.
+
 ## [CoreCut Mobile 0.1.9 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.9)
 
 - Use photos and video together in [split screens](mobile/README.md#make-a-split-screen-or-save-a-reusable-layout). Replace one pane, undo the change or restore the composition from an encrypted project backup.
