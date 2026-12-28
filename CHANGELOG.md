@@ -1,5 +1,12 @@
 # CoreCut changes
 
+## [CoreCut Touch 0.1.5 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.5)
+
+- Back up an editable project and its original media to an encrypted .cctouch file. Restore a copy through Me on another device. Backups support up to 128 MB.
+- Compare Auto enhance with your original frame. Adjust brightness, contrast and saturation locally and undo the result.
+- Conflicting saves offer a separate copy. Stale Library actions no longer remove newer edits. Close older editor tabs before updating.
+- Recover from interrupted Android saves. A failed transfer discards incomplete files and offers another attempt. Large real-time recordings stop at a memory limit with a clear error.
+
 ## [CoreCut Touch 0.1.4 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.4)
 
 - Start on Edit with recent drafts, quick tools, a photo editor and six offline templates. Use the sample images or supply your own media.

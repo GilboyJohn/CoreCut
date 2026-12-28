@@ -93,7 +93,7 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
     ['Captions','title',()=>start(null,tools.captions)],['Transitions','transition',()=>start(null,tools.transitions)],
     ['Audio','audio',()=>start(null,tools.sound)],['Overlay','overlay',()=>start(null,tools.overlay)],
     ['Speed','speed',()=>start(null,tools.speed,'video/*')],['Stickers','sticker',()=>start(null,tools.stickers)],
-    ['Text','text',()=>start(null,tools.labels)],
+    ['Text','text',()=>start(null,tools.labels)],['Auto enhance','wand',()=>start(null,tools.enhance)],
   ]
   const make=([name,ico,action])=>btn(name,action,ico)
   $('quick').prepend(...shortcuts.slice(0,8).map(make))

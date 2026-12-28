@@ -15,8 +15,9 @@ import android.util.Base64;
 import android.view.WindowInsets;
 import android.webkit.*;
 import java.io.*;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 
 /** Offline shell. Only shipped resources are visible to the renderer.
  * Pick input documents explicitly. Export to a new scoped Downloads item. */
@@ -28,16 +29,18 @@ public final class Editor extends Activity {
     private ValueCallback<Uri[]> chooser;
     private WebMessagePort port;
     private AlertDialog recovery;
-    private final ExecutorService io=Executors.newSingleThreadExecutor();
+    // The same worker owns all transfer state, including cleanup and timeouts.
+    private final ScheduledThreadPoolExecutor io=new ScheduledThreadPoolExecutor(1);
+    private ScheduledFuture<?> expiry;
+    private String transfer;
     private OutputStream stream;
     private Uri item;
     private long remaining;
-    private volatile boolean saving;
-    private boolean awaiting;
     private static final int OPEN=11;
 
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
+        io.setRemoveOnCancelPolicy(true);
         view=new WebView(this);
         FrameLayout frame=new FrameLayout(this);
         frame.setBackgroundColor(0xff0e1014);
@@ -121,7 +124,7 @@ public final class Editor extends Activity {
                 chooser=cb;
                 Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
                 String allowed=String.join(",",args.getAcceptTypes());
-                if(!allowed.contains("srt")&&!allowed.contains("text/")&&!allowed.isEmpty())
+                if(!allowed.contains("*/*")&&!allowed.contains("srt")&&!allowed.contains("text/")&&!allowed.isEmpty())
                     intent.putExtra(Intent.EXTRA_MIME_TYPES,allowed.split(","));
                 intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,args.getMode()==FileChooserParams.MODE_OPEN_MULTIPLE);
                 try{startActivityForResult(intent,OPEN);}
@@ -135,16 +138,37 @@ public final class Editor extends Activity {
     private void send(String text){
         runOnUiThread(()->{
             if(port==null)return;
-            awaiting=text.equals("ready");
-            port.postMessage(new WebMessage(text));
+            try{port.postMessage(new WebMessage(text));}
+            catch(IllegalStateException ignored){} // Detached renderer. Expiry cleans up.
         });
+    }
+    private void ready(){
+        if(expiry!=null)expiry.cancel(false);
+        expiry=io.schedule(()->end("Save timed out. Try again."),45,TimeUnit.SECONDS);
+        send("ready:"+transfer+":"+remaining);
     }
     // Keep the renderer in the foreground during export. The old document
     // chooser could evict it on phones with little free memory.
-    private void begin(String type){
+    private void begin(String id,String request){
+        if(transfer!=null){
+            if(!transfer.equals(id))send("done:"+id+":A file is already being saved.");
+            return;
+        }
+        String[] fields=request.split(":",-1);
+        if(fields.length!=2||!fields[1].matches("[0-9]{1,10}")
+                ||!fields[0].matches("video/(mp4|webm)|image/png|application/octet-stream")){
+            send("done:"+id+":Unsupported file.");
+            return;
+        }
+        long size=Long.parseLong(fields[1]);
+        if(size<1||size>2147483647L){send("done:"+id+":Invalid file size.");return;}
+        transfer=id;
+        remaining=size;
+        String type=fields[0];
+        String extension=type.equals("application/octet-stream")?"cctouch":type.split("/")[1];
         try{
             ContentValues values=new ContentValues();
-            values.put(MediaStore.MediaColumns.DISPLAY_NAME,"CoreCut-"+System.currentTimeMillis()+"."+type.split("/")[1]);
+            values.put(MediaStore.MediaColumns.DISPLAY_NAME,"CoreCut-"+System.currentTimeMillis()+"."+extension);
             values.put(MediaStore.MediaColumns.MIME_TYPE,type);
             values.put(MediaStore.MediaColumns.RELATIVE_PATH,"Download/CoreCut");
             values.put(MediaStore.MediaColumns.IS_PENDING,1);
@@ -152,10 +176,12 @@ public final class Editor extends Activity {
             if(item==null)throw new IOException();
             stream=getContentResolver().openOutputStream(item,"w");
             if(stream==null)throw new IOException();
-            send("ready");
+            ready();
         }catch(Exception e){end("Cannot write to Downloads.");}
     }
     private void end(String result){
+        if(transfer==null)return;
+        if(expiry!=null){expiry.cancel(false);expiry=null;}
         boolean success=false;
         try{
             if(stream!=null)stream.close();
@@ -168,32 +194,28 @@ public final class Editor extends Activity {
         if(item!=null&&!success){
             try{getContentResolver().delete(item,null,null);}catch(RuntimeException ignored){}
         }
-        item=null;stream=null;saving=false;
-        send(success?"Saved to Downloads / CoreCut":result!=null?result:"Incomplete file.");
+        String message=success?"Saved to Downloads / CoreCut":result!=null?result:"Incomplete file.";
+        send("done:"+transfer+":"+message);
+        item=null;stream=null;transfer=null;remaining=0;
     }
     private void receive(String msg){
         if(msg==null||msg.length()>66000||!HOME.equals(view.getUrl()))return;
-        if(msg.startsWith("save:")&&!saving){
-            String[] fields=msg.split(":");
-            if(fields.length!=3||!fields[2].matches("[0-9]{1,10}"))return;
-            String type=fields[1];
-            if(!type.matches("video/(mp4|webm)|image/png"))return;
-            remaining=Long.parseLong(fields[2]);
-            if(remaining<1||remaining>2147483647L){send("Choose a smaller export.");return;}
-            saving=true;
-            io.execute(()->begin(type));
-        }else if(awaiting){
-            awaiting=false;
-            io.execute(()->{
-                if("finish".equals(msg)){end(null);return;}
-                try{
-                    if(!msg.startsWith("chunk:"))throw new IOException();
-                    byte[] chunk=Base64.decode(msg.substring(6),Base64.NO_WRAP);
-                    if(chunk.length>remaining||chunk.length==0||stream==null)throw new IOException();
-                    stream.write(chunk);remaining-=chunk.length;send("ready");
-                }catch(Exception ex){end("Save failed. Check available storage.");}
-            });
-        }
+        io.execute(()->writeMessage(msg));
+    }
+    private void writeMessage(String msg){
+        String[] fields=msg.split(":",3);
+        if(fields.length<2||!fields[1].matches("[0-9]{1,10}"))return;
+        String action=fields[0],id=fields[1];
+        if(action.equals("save")&&fields.length==3){begin(id,fields[2]);return;}
+        if(!id.equals(transfer))return;
+        if(action.equals("cancel")){end("Save cancelled.");return;}
+        if(action.equals("finish")&&fields.length==2){end(null);return;}
+        try{
+            if(!action.equals("chunk")||fields.length!=3)throw new IOException();
+            byte[] chunk=Base64.decode(fields[2],Base64.NO_WRAP);
+            if(chunk.length>49152||chunk.length>remaining||chunk.length==0||stream==null)throw new IOException();
+            stream.write(chunk);remaining-=chunk.length;ready();
+        }catch(Exception ex){end("Save failed. Check available storage.");}
     }
     private boolean allowed(Uri u){
         return u!=null&&"content".equals(u.getScheme())&&u.getAuthority()!=null
@@ -219,7 +241,7 @@ public final class Editor extends Activity {
     private void releaseView(){
         if(view==null)return;
         if(port!=null){port.close();port=null;}
-        io.execute(()->end("Closed"));io.shutdown();
+        io.execute(()->{end("Closed");io.shutdown();});
         android.view.ViewParent parent=view.getParent();
         if(parent instanceof FrameLayout)((FrameLayout)parent).removeView(view);
         view.destroy();

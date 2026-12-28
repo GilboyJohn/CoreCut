@@ -124,24 +124,28 @@ export function createLibrary(root,handlers){
   }
   function rename(card){
     const [label,field]=input('Project name',card.name)
-    const save=primary('Save',()=>{if(field.value.trim())handlers.rename(card.id,field.value.trim())})
+    const save=primary('Save',()=>{if(field.value.trim())handlers.rename(card,field.value.trim())})
     field.oninput=()=>{save.disabled=!field.value.trim()}
     field.onkeydown=event=>{if(event.key==='Enter'&&!event.isComposing)save.click()}
     open('Rename project',label,save,btn('Cancel',close))
     field.focus();field.select()
   }
   function allFavorites(ids){return visible.every(c=>!ids.has(c.id)||c.favorite)}
-  function favorite(ids){if(ids.length)handlers.update(ids,{favorite:!allFavorites(new Set(ids))})}
-  function restore(ids){if(ids.length)handlers.update(ids,{trashed:false})}
+  function selection(ids){
+    const chosen=new Set(ids)
+    return visible.filter(card=>chosen.has(card.id))
+  }
+  function favorite(ids){if(ids.length)handlers.update(selection(ids),{favorite:!allFavorites(new Set(ids))})}
+  function restore(ids){if(ids.length)handlers.update(selection(ids),{trashed:false})}
   function confirm(ids){
     if(!ids.length)return
-    const trash=collection==='Trash'
-    const project=ids.length===1?'“'+visible.find(c=>c.id===ids[0]).name+'”':count(ids.length)
+    const trash=collection==='Trash',chosen=selection(ids)
+    const project=ids.length===1?'“'+chosen[0].name+'”':count(ids.length)
     const text=trash?'Permanently delete '+project+' and the local media copies? This cannot be undone. Original files stay on your device.'
       :'Move '+project+' to Trash? You can restore it later. The files will still use storage on this device.'
     const cancel=btn('Cancel',close)
     open(trash?'Delete permanently?':'Move to Trash?',note(text),
-      btn(trash?'Delete permanently':'Move to Trash',()=>trash?handlers.remove(ids):handlers.update(ids,{trashed:true}),null,'danger'),cancel)
+      btn(trash?'Delete permanently':'Move to Trash',()=>trash?handlers.remove(chosen):handlers.update(chosen,{trashed:true}),null,'danger'),cancel)
     cancel.focus()
   }
   function more(card){

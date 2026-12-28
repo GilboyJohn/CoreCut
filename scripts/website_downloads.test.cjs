@@ -132,18 +132,18 @@ test('refresh, visibility, older page, partial release, outage, poisoned storage
 
 test('the current Touch fallback is usable without an API and accepts the next complete preview',async()=>{
   const s=await page([release('0.1.3',true)]);
-  assert.equal(s.href('web'),root+'download/touch-v0.1.4/CoreCut-Touch-0.1.4-Web.zip');
-  assert.equal(s.href('apk'),root+'download/touch-v0.1.4/CoreCut-Touch-0.1.4-Android.apk');
-  assert.equal(s.href('touchChecksums'),root+'download/touch-v0.1.4/SHA256SUMS.txt');
+  assert.equal(s.href('web'),root+'download/touch-v0.1.5/CoreCut-Touch-0.1.5-Web.zip');
+  assert.equal(s.href('apk'),root+'download/touch-v0.1.5/CoreCut-Touch-0.1.5-Android.apk');
+  assert.equal(s.href('touchChecksums'),root+'download/touch-v0.1.5/SHA256SUMS.txt');
   assert.match(s.ids['android-build'].textContent,/signed preview/);
-  const preview=release('0.1.5',true);
+  const preview=release('0.1.6',true);
   await s.refresh([{...preview,assets:preview.assets.slice(0,2)}]);
-  assert.equal(s.href('touchNotes'),root+'tag/touch-v0.1.4');
+  assert.equal(s.href('touchNotes'),root+'tag/touch-v0.1.5');
   const desktop=s.href('setup');
   await s.refresh([preview]);
-  assert.equal(s.href('touchNotes'),root+'tag/touch-v0.1.5');
-  assert.equal(s.href('touchChecksums'),root+'download/touch-v0.1.5/SHA256SUMS.txt');
-  assert.equal(s.href('apk'),root+'download/touch-v0.1.5/CoreCut-Touch-0.1.5-Android.apk');
-  assert.equal(s.href('web'),root+'download/touch-v0.1.5/CoreCut-Touch-0.1.5-Web.zip');
+  assert.equal(s.href('touchNotes'),root+'tag/touch-v0.1.6');
+  assert.equal(s.href('touchChecksums'),root+'download/touch-v0.1.6/SHA256SUMS.txt');
+  assert.equal(s.href('apk'),root+'download/touch-v0.1.6/CoreCut-Touch-0.1.6-Android.apk');
+  assert.equal(s.href('web'),root+'download/touch-v0.1.6/CoreCut-Touch-0.1.6-Web.zip');
   assert.equal(s.href('setup'),desktop);
 });

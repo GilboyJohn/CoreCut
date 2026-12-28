@@ -1,4 +1,15 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
+.compare-frame {
+  display: block;
+  justify-self: center;
+  max-height: 34vh;
+  max-height: 34dvh;
+  max-width: 100%;
+  object-fit: contain;
+  border-radius: 8px;
+}
+#fields [role=alert] { color: var(--red); }
+#fields input[type=password] { min-width: 0; }
 .output-details {
   color: var(--muted);
   font-size: .875rem;

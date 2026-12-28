@@ -1,44 +1,104 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import {open,close,btn,primary,note,toast,fields,sheet,error} from './controls.js'
 
-let port
+const origin='https://appassets.androidplatform.net'
+const android=location.origin===origin
+let port,pending,serial=0
 window.addEventListener('message',event=>{
-  if(location.hostname==='appassets.androidplatform.net'&&event.data==='corecut-save'&&event.ports.length===1){
-    port=event.ports[0]
-    port.onmessage=e=>{
-      if(e.data==='ready')sendNext()
-      else{pending=null;toast(e.data)}
-    }
+  // Android posts directly to the offline document, with no source window.
+  if(!android||port||event.source!=null||!['','null',origin].includes(event.origin)
+      ||event.data!=='corecut-save'||event.ports.length!==1)return
+  port=event.ports[0]
+  port.onmessage=({data})=>{
+    const job=pending
+    if(!job||typeof data!=='string')return
+    const [kind,id,value]=data.split(':',3)
+    if(id!==job.id)return
+    if(kind==='done')settle(job,value||'Save failed.')
+    else if(kind==='ready'&&!job.reading&&!job.finishing&&value===String(job.blob.size-job.offset))return sendNext(job)
   }
 })
-let pending
-async function sendNext(){
-  if(!pending)return
-  const {blob,offset}=pending
-  if(offset===blob.size){port.postMessage('finish');return}
-  const bytes=new Uint8Array(await blob.slice(offset,offset+49152).arrayBuffer())
-  if(!pending)return
-  pending.offset+=bytes.length
-  port.postMessage('chunk:'+btoa(String.fromCharCode(...bytes)))
+function settle(job,message){
+  if(job!==pending)return
+  clearTimeout(job.timer)
+  pending=null
+  job.reset()
+  toast(message)
+}
+function abort(job,message='Save cancelled.'){
+  if(job!==pending)return
+  try{port.postMessage('cancel:'+job.id)}catch{} // Native idle timeout also discards partial files.
+  settle(job,message)
+}
+sheet.addEventListener('close',()=>{
+  if(!sheet.open&&pending&&!pending.finishing)abort(pending)
+})
+function post(job,message){
+  clearTimeout(job.timer)
+  job.timer=setTimeout(()=>abort(job,'Save timed out. Check Downloads before retrying.'),60000)
+  try{port.postMessage(message)}catch{abort(job,'Android save service interrupted. Try again.')}
+}
+async function sendNext(job){
+  const {blob,offset,id}=job
+  if(offset===blob.size){
+    job.finishing=true
+    job.progress('Finishing…')
+    post(job,'finish:'+id)
+    return
+  }
+  job.reading=true
+  job.progress('Saving… '+Math.floor(100*offset/blob.size)+'%')
+  try{
+    const bytes=new Uint8Array(await blob.slice(offset,offset+49152).arrayBuffer())
+    if(job!==pending)return
+    if(!bytes.length)throw new Error()
+    let data=''
+    if(bytes.toBase64)data=bytes.toBase64()
+    else{
+      // Bound the argument count on older WebViews.
+      for(let i=0;i<bytes.length;i+=8192)data+=String.fromCharCode(...bytes.subarray(i,i+8192))
+      data=btoa(data)
+    }
+    job.offset+=bytes.length
+    job.reading=false
+    post(job,'chunk:'+id+':'+data)
+  }catch{abort(job,'Could not read this file. Try again.')}
 }
 export function deliver(blob,name){
   const file=new File([blob],name,{type:blob.type})
-  open('Ready to save',note(name+' • '+(file.size/1048576).toFixed(2)+' MB'),
-    primary('Save to device',()=>{
-      if(location.hostname==='appassets.androidplatform.net'){
-        if(!port)return toast('Android save service unavailable. Reopen the editor.')
-        if(pending)return toast('A file is already being saved.')
-        pending={blob,offset:0}
-        port.postMessage('save:'+blob.type+':'+file.size)
-      }else{
-        const a=document.createElement('a')
-        a.href=URL.createObjectURL(file);a.download=name
-        document.body.append(a);a.click();a.remove()
-        setTimeout(()=>URL.revokeObjectURL(a.href),60000)
-      }
-    }))
-  if(navigator.canShare?.({files:[file]}))fields.append(btn('Share…',async()=>{
+  const back=file.type==='application/octet-stream'?'Done':'Back to editor'
+  const leave=btn(back,close)
+  const share=btn('Share…',async()=>{
     try{await navigator.share({files:[file]})}catch(e){if(e.name!=='AbortError')error(e)}
-  }))
-  fields.append(btn('Back to editor',close))
+  })
+  const save=primary('Save to device',()=>{
+    if(!android){
+      const a=document.createElement('a')
+      a.href=URL.createObjectURL(file);a.download=name
+      document.body.append(a);a.click();a.remove()
+      setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+      return
+    }
+    if(!port)return toast('Android save service unavailable. Reopen the editor.')
+    if(pending)return toast('A file is already being saved.')
+    if(!file.size||file.size>2147483647)return toast('Invalid file size.')
+    const job={id:String(++serial),blob,offset:0,
+      progress(label){
+        if(save.textContent!==label)save.textContent=label
+        leave.disabled=!!job.finishing
+      },
+      reset(){
+        save.textContent='Save to device'
+        save.disabled=share.disabled=leave.disabled=false
+        leave.textContent=back;leave.onclick=close
+      }}
+    pending=job
+    save.disabled=share.disabled=true
+    leave.textContent='Cancel save';leave.onclick=()=>abort(job)
+    job.progress('Saving…')
+    post(job,'save:'+job.id+':'+blob.type+':'+file.size)
+  })
+  open('Ready to save',note(name+' • '+(file.size/1048576).toFixed(2)+' MB'),save)
+  if(navigator.canShare?.({files:[file]}))fields.append(share)
+  fields.append(leave)
 }
