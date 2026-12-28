@@ -8,3 +8,6 @@ src/patches/** linguist-vendored
 # Keep interpreters usable on Windows and Unix checkouts.
 *.sh text eol=lf
 *.py text eol=lf
+
+# Serve the same static site bytes on Windows and Unix.
+website/** text=auto eol=lf

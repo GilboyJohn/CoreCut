@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src 'self'; style-src 'self'; font-src 'self'; script-src 'self'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>CoreCut — Free, open-source video editor for Windows and the web</title>
+  <meta name="description" content="Edit video on your device with CoreCut. Get the Windows desktop editor, try CoreCut Touch on Android or install the web editor on macOS and Linux.">
+  <meta name="theme-color" content="#0c141b">
+  <link rel="canonical" href="https://corecut.org/">
+  <link rel="icon" type="image/png" sizes="256x256" href="assets/corecut_logo_256.png">
+  <link rel="apple-touch-icon" href="assets/corecut_logo_256.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="CoreCut">
+  <meta property="og:title" content="CoreCut — Edit video. Keep it local.">
+  <meta property="og:description" content="A free, open-source video editor for Windows, plus CoreCut Touch for Android and the web.">
+  <meta property="og:url" content="https://corecut.org/">
+  <meta property="og:image" content="https://corecut.org/assets/editor.jpg">
+  <meta property="og:image:width" content="1400">
+  <meta property="og:image:height" content="900">
+  <meta property="og:image:alt" content="CoreCut on Windows with a portrait video, effects, color controls and two audio clips on a timeline.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preload" as="font" type="font/ttf" href="assets/HankenGrotesk-Bold.ttf" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script src="tour.js" defer></script>
+</head>
+<body>
+  <header id="top">
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="wrap topbar">
+      <a class="brand" href="#top" aria-current="page"><img src="assets/corecut-symbol.svg" alt="" width="44" height="44">CoreCut</a>
+      <nav aria-label="Main">
+        <ul>
+          <li><a href="#editor">Editor tour</a></li>
+          <li><a href="#touch">Touch</a></li>
+          <li><a href="#help">Help</a></li>
+          <li><a class="github" href="https://github.com/GilboyJohn/CoreCut"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1a11 11 0 0 0-3.48 21.43c.55.1.75-.24.75-.53v-2.05c-3.06.67-3.7-1.29-3.7-1.29-.5-1.28-1.23-1.62-1.23-1.62-1.01-.69.08-.67.08-.67 1.11.08 1.69 1.14 1.69 1.14.99 1.68 2.59 1.2 3.22.91.1-.71.39-1.2.71-1.48-2.44-.28-5.01-1.22-5.01-5.44 0-1.2.43-2.18 1.13-2.95-.12-.28-.49-1.4.11-2.91 0 0 .92-.29 3.03 1.13A10.5 10.5 0 0 1 12 6.3c.93 0 1.86.12 2.74.37 2.1-1.42 3.02-1.13 3.02-1.13.6 1.51.23 2.63.11 2.91.71.77 1.13 1.75 1.13 2.95 0 4.23-2.57 5.16-5.02 5.43.4.34.75 1.01.75 2.04v3.03c0 .3.2.64.76.53A11 11 0 0 0 12 1Z"/></svg>GitHub</a></li>
+        </ul>
+      </nav>
+      <a class="button compact" href="#downloads">Downloads</a>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="intro">
+      <div class="wrap">
+        <h1>Edit video. Keep it local.</h1>
+        <p>CoreCut is a free, open-source video editor. Cut clips, mix sound and add captions without uploading your footage.</p>
+        <div class="actions">
+          <a class="button primary" href="#downloads"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Download CoreCut</a>
+          <a class="button" href="https://gilboyjohn.github.io/CoreCut/"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m7 4 13 8-13 8Z"/></svg>Try Touch in your browser</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="tour" id="editor">
+      <h2 class="visually-hidden">Tour the Windows editor</h2>
+      <figure class="wrap">
+        <div class="viewport" id="stage">
+          <img src="assets/editor.jpg" width="1400" height="900" fetchpriority="high"
+            alt="The Windows editor shows a selected portrait clip between the effects library and color controls. Two waveforms sit above the clip on the timeline.">
+        </div>
+        <figcaption>
+          <div class="views" role="group" aria-label="Explore the screenshot" hidden>
+            <button type="button" aria-controls="stage" data-view="full" aria-pressed="true">Overview</button>
+            <button type="button" aria-controls="stage" data-view="effects" aria-pressed="false">Effects</button>
+            <button type="button" aria-controls="stage" data-view="color" aria-pressed="false">Color</button>
+            <button type="button" aria-controls="stage" data-view="timeline" aria-pressed="false">Timeline</button>
+          </div>
+          <p id="view-copy" aria-live="polite">Preview the selected clip as you edit it on the Windows timeline.</p>
+          <a class="small-link" href="assets/editor.jpg">View full screenshot</a>
+        </figcaption>
+      </figure>
+    </section>
+
+    <section id="downloads" class="wrap section">
+      <h2>Get CoreCut</h2>
+      <p class="lede">Choose the desktop editor for Windows or the lighter Touch preview for Android and the web.</p>
+      <ul class="platforms" role="list">
+        <li id="windows">
+          <h3><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2 4.4 10.6 3v8.2H2Zm0 8.2h8.6V21L2 19.6ZM12 2.8 22 1v10.2H12Zm0 9.8h10V23l-10-1.8Z"/></svg>Windows</h3>
+          <div><p id="windows-requirements">CoreCut 0.2.15 for Windows x64 requires an AVX2 processor. These files are unsigned, so Windows may show an unknown publisher warning.</p>
+          <p class="links"><a aria-describedby="windows-requirements" href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.15/CoreCut-0.2.15-Windows-x64-Portable.zip">Portable ZIP</a><a href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.15/SHA256SUMS.txt">SHA-256 checksums</a><a href="https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.15">Windows release notes</a></p></div>
+          <a class="button primary" aria-describedby="windows-requirements" href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.15/CoreCut-0.2.15-Windows-x64-Setup.exe">Download setup EXE</a>
+        </li>
+        <li id="macos">
+          <h3><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-5 0h10M2 14h20"/></svg>macOS</h3>
+          <div><p>Open CoreCut Touch in Safari and choose <strong>File → Add to Dock</strong> if available. You can also install the web app from Chrome.</p>
+          <p class="links"><a href="https://gilboyjohn.github.io/CoreCut/">Open the web app on macOS</a></p></div>
+          <a class="button" href="https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.3/CoreCut-Touch-0.1.3-Web.zip">Download web ZIP<span class="visually-hidden"> for macOS</span></a>
+        </li>
+        <li id="linux">
+          <h3><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="3"/><path d="m6 8 4 4-4 4m7 0h5"/></svg>Linux</h3>
+          <div><p>Use CoreCut Touch in a current browser. For a launcher shortcut, choose the install option in Chrome or Chromium where supported.</p>
+          <p class="links"><a href="https://gilboyjohn.github.io/CoreCut/">Open the web app on Linux</a></p></div>
+          <a class="button" href="https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.3/CoreCut-Touch-0.1.3-Web.zip">Download web ZIP<span class="visually-hidden"> for Linux</span></a>
+        </li>
+        <li id="android">
+          <h3><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="1.5" width="14" height="21" rx="2.5"/><path d="M10 19h4"/></svg>Android</h3>
+          <div><p id="android-requirements">CoreCut Touch 0.1.3 is a signed preview for Android 10 or later. Keep Android System WebView up to date.</p>
+          <p class="links"><a href="https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.3">Android release notes</a></p></div>
+          <a class="button" aria-describedby="android-requirements" href="https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.3/CoreCut-Touch-0.1.3-Android.apk">Download APK</a>
+        </li>
+      </ul>
+      <p class="note">The macOS and Linux downloads contain the same Touch 0.1.3 web app. Extract the ZIP and serve the <code>www</code> folder using the <a href="https://github.com/GilboyJohn/CoreCut/blob/touch-v0.1.3/mobile/README.md#run-locally">local server guide</a>. <a href="https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.3/SHA256SUMS.txt">Get SHA-256 checksums for the APK and web ZIP</a>.</p>
+    </section>
+
+    <section class="touch" id="touch">
+      <div class="wrap split">
+        <div>
+          <h2>Make a quick cut in your browser.</h2>
+          <p class="lede">Open the CoreCut Touch preview and choose <strong>Try a sample</strong>. Pause where you want the cut, then choose <strong>Edit → Split</strong>. Select one segment to trim it or change its look.</p>
+          <p>Try a timed title, add an audio track, or bring in an SRT file for captions. Choose <strong>Export</strong> and keep the editor open until your file is ready.</p>
+          <div class="actions">
+            <a class="button primary" href="https://gilboyjohn.github.io/CoreCut/">Open CoreCut Touch</a>
+            <a href="https://github.com/GilboyJohn/CoreCut/blob/touch-v0.1.3/mobile/README.md">Touch guide</a>
+          </div>
+        </div>
+        <figure class="phones">
+          <a href="assets/touch-home.png"><img src="assets/touch-home.png" width="390" height="844" loading="lazy" alt="View the full Touch home screen with Import from CapCut, Try a sample and a saved Golden hour project."></a>
+          <a href="assets/touch-editor.png"><img src="assets/touch-editor.png" width="390" height="844" loading="lazy" alt="View the full Touch editor showing the Golden hour sample with a title layer, timeline and Export button."></a>
+        </figure>
+      </div>
+    </section>
+
+    <section class="wrap section split desktop">
+      <div>
+        <h2>Start a Windows project</h2>
+        <ol class="steps">
+          <li>Create a project, choose a frame size and import a clip. Drag it from Media to the timeline.</li>
+          <li>Press <kbd>Space</kbd> to play. Add a second track for sound and use the waveform to line it up with the picture.</li>
+          <li>Choose <strong>Export</strong>, pick an output size and save a copy. Play it back to check the final frame and audio.</li>
+        </ol>
+        <a href="https://github.com/GilboyJohn/CoreCut/blob/v0.2.15/README.md#first-edit">Follow the desktop guide</a>
+      </div>
+      <figure>
+        <a class="screenshot" href="assets/home.jpg"><img src="assets/home.jpg" width="1400" height="900" loading="lazy" alt="Open the full Windows Home screenshot showing Create project and the recent project library."></a>
+        <figcaption>Create a project or reopen a recent edit from Home.</figcaption>
+      </figure>
+    </section>
+
+    <section class="wrap section answers" id="help" aria-labelledby="questions">
+      <h2 id="questions">Questions about CoreCut</h2>
+      <details>
+        <summary>Where does my footage go?</summary>
+        <p>Both editors process your media on your device. Desktop projects link to the original files, so keep the footage with your project backups. The Windows editor can check GitHub for updates and download optional models.</p>
+      </details>
+      <details>
+        <summary>Can I edit without an internet connection?</summary>
+        <p>Windows runs locally after installation. Download any optional speech or vision models before going offline. The signed Android app works offline. Open the hosted Touch editor online once so it can cache its files.</p>
+      </details>
+      <details>
+        <summary>Can I move a project between devices?</summary>
+        <p>On a trusted private network, use <strong>Share → Send</strong> in the Windows editor and <strong>Share → Receive</strong> on the other PC. Keep the invite private. It grants access to the saved edit and linked media, including unused clips. <a href="https://github.com/GilboyJohn/CoreCut/blob/v0.2.15/src/crates/corecut-sync/README.md">Read the sharing guide</a>.</p>
+        <p>CoreCut Touch uses a separate project format. Its drafts stay in the browser or app where you created them.</p>
+        <img src="assets/sharing.png" width="1312" height="920" loading="lazy" alt="The Receive tab accepts a private invite and offers a destination folder and a Keep in sync switch.">
+      </details>
+      <details>
+        <summary>What should I check before using the Touch preview?</summary>
+        <p>Install the app before starting an important edit. Browser and installed app storage may differ. Keep the editor visible during export. Video clips and soundtracks use real-time recording, which can drop frames. Keep your original media and check each export.</p>
+        <img src="assets/touch-landscape.png" width="844" height="390" loading="lazy" alt="CoreCut Touch in a landscape window shows the video preview beside two segments of the sample clip.">
+      </details>
+      <details>
+        <summary>How do I verify a Windows download?</summary>
+        <p>Open PowerShell in the download folder. For the installer, run the command below and compare the result with the hash for that filename in the <a href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.15/SHA256SUMS.txt">published checksum list</a>.</p>
+        <pre><code>Get-FileHash -Algorithm SHA256 -LiteralPath .\CoreCut-0.2.15-Windows-x64-Setup.exe</code></pre>
+      </details>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <div class="footer-main">
+        <div>
+          <a class="brand" href="#top"><img src="assets/corecut-symbol.svg" width="44" height="44" alt="">CoreCut</a>
+          <p>Maintained by <a href="https://github.com/GilboyJohn">Gilbert John Maskarino</a>.</p>
+        </div>
+        <div>
+          <h2>Community</h2>
+          <ul role="list">
+            <li><a href="https://github.com/GilboyJohn/CoreCut/discussions">Ask a question</a></li>
+            <li><a href="https://github.com/GilboyJohn/CoreCut/issues">Report an issue</a></li>
+            <li><a href="https://github.com/GilboyJohn/CoreCut/blob/main/CONTRIBUTING.md">Contribute</a></li>
+            <li><a href="https://github.com/GilboyJohn/CoreCut/blob/main/SECURITY.md">Report a security concern</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2>Project</h2>
+          <ul role="list">
+            <li><a href="https://github.com/GilboyJohn/CoreCut">Source code</a></li>
+            <li><a href="https://github.com/GilboyJohn/CoreCut/releases">All releases</a></li>
+            <li><a href="https://github.com/GilboyJohn/CoreCut/blob/main/LICENSE">AGPL 3.0 or later</a></li>
+            <li><a href="https://github.com/GilboyJohn/CoreCut/blob/main/NOTICE.md">Credits and notices</a></li>
+          </ul>
+        </div>
+      </div>
+      <p class="credits">Sample photograph by <a href="https://github.com/GilboyJohn/CoreCut/blob/v0.2.15/README.md#license">Sou Jest</a>. <a href="assets/LICENSE-HankenGrotesk.txt">Hanken Grotesk font license</a>.</p>
+    </div>
+  </footer>
+</body>
+</html>

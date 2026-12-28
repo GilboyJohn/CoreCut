@@ -13,6 +13,7 @@ someone else can check a fix without needing your footage.
 | I want to… | Start here |
 | --- | --- |
 | Try the editor | Follow the [setup guide](README.md) and try the small edit below. |
+| Update the download page | [Preview the website](README.md#preview-the-website) and [verify the downloads](#update-the-download-page). |
 | Report a problem | [Search existing issues](https://github.com/GilboyJohn/CoreCut/issues) or [file a bug](https://github.com/GilboyJohn/CoreCut/issues/new?template=bug_report.yml). |
 | Suggest a tool | [Describe the edit you want to make](https://github.com/GilboyJohn/CoreCut/issues/new?template=feature_request.yml) and what gets in the way. |
 | Improve a translation | Check the wording in the editor and edit the corresponding [language file](src/crates/corecut/locales). |
@@ -50,6 +51,20 @@ ffmpeg -n -f lavfi -i testsrc2=size=1280x720:rate=30 -f lavfi -i sine=frequency=
 
 For a different problem, change the fewest steps needed to make it happen.
 Strip personal paths, faces, tokens and client details from anything you share.
+
+## Update the download page
+
+Edit [the static site](website) independently of the [Touch editor](mobile/www).
+Use the [local preview](README.md#preview-the-website) to try the editor tour
+and the platform links with a keyboard and at phone width. Keep download
+links usable with JavaScript disabled.
+
+For a new release, match the [README](README.md) and site links to the
+published GitHub tag. Check each filename and compare its SHA-256 with the
+published checksum list. Keep the Windows publisher status and the web
+app requirements accurate. Refresh the [download screenshot](assets/website-downloads.png)
+from the preview when the page changes. Include the viewports and checks
+in your pull request.
 
 ## Before you write code
 
