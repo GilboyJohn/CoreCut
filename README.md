@@ -147,6 +147,14 @@ The 0.2.18 download installs `v0.2.18\CoreCut.exe` there. A repeat run checks
 the executable and runtime DLLs before reusing that folder.
 Optional speech and vision models download separately.
 
+### Windows 0.2.19 in development
+
+Try this on a project copy with the development build. The Windows downloads above still install 0.2.18.
+
+1. Play a clip while dragging the window edge. The timeline updates at intervals during the drag and catches up at the final width. Missing effect thumbnails wait while the clip plays.
+2. Detach the player. If a screen becomes unavailable, the editor checks whether you can still reach the title bar, including on displays with different scaling.
+3. Export a short clip to a new file. After the export worker commits the file, the editor checks the destination and file size before reporting success. Windows can finish closing the worker in the background.
+
 ### Windows 0.2.18
 
 The [timeline toolbar](#edit-from-the-timeline-toolbar) puts clip tools on the left and recording, snapping and zoom on the right. Narrow panes move overflow commands into **More**. Text and audio tracks take less room by default, so more layers fit beside the preview.
@@ -258,9 +266,11 @@ Use the diagonal arrow in the player header to open a separate window with the s
 | Adjustments | Common normalized color, exposure, sharpness, fade and vignette controls | Values are approximate. |
 | Templates | Replaceable media slots and compatible local title layouts | Review the generic text and its placement, then use **Save as template** to reuse the result. |
 
+The Windows development build recognizes additional numeric mask keyframes for width, height, corner rounding, rotation, feather and opacity in readable local drafts. After import, scrub through a moving mask at the start, middle and end. Check its edges in a short export. Unknown properties and approximate mask geometry appear in the import report.
+
 When a cached file is missing, CoreCut looks for its generated filename in the draft’s material folders. If several copies disagree, the file stays offline for you to relink. Move media out of linked or cloud-only folders if it will not load. Compare every privacy mask and blur against the intended result before sharing a video.
 
-CoreCut reads editable draft JSON files up to 128 MiB each (256 MiB combined) and accepts canvas sides up to 8,192 pixels. Keep the destination outside the source folder. It cannot import encrypted drafts, download a subscription catalog or guarantee a frame-for-frame match. Masks, advanced keyframes and vendor-specific packages can need manual work. Only use media you have permission to edit.
+CoreCut reads editable draft JSON files up to 128 MiB each (256 MiB combined) and accepts canvas sides up to 8,192 pixels. Keep the destination outside the source folder. It cannot import encrypted drafts, download a subscription catalog or guarantee a frame-for-frame match. Masks, advanced keyframes and vendor-specific packages can need manual work. For a protected draft, export your own video and subtitles in the original editor, then import the video and subtitle file separately. The picture and sound in that video remain combined. Only use media you have permission to edit.
 
 ### Review an export
 

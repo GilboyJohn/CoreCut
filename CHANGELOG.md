@@ -1,5 +1,11 @@
 # CoreCut changes
 
+## Windows 0.2.19 in development
+
+- Keep playback responsive during resizing by coalescing timeline updates and pausing background thumbnail work. Recover detached players whose title bars are out of reach after a display change.
+- Report a completed export once the worker has committed a nonempty file at the requested path. Reap the worker in the background.
+- Import additional numeric shape-mask curves, preserve their material assignments and warn about unknown mask properties. Check privacy masks before publishing.
+
 ## [CoreCut Mobile 0.1.9 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.9)
 
 - Use photos and video together in [split screens](mobile/README.md#make-a-split-screen-or-save-a-reusable-layout). Replace one pane, undo the change or restore the composition from an encrypted project backup.
