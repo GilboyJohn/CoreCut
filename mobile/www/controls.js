@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 export const $=id=>document.getElementById(id)
 const paths={
+ trim:'M5 4v16M19 4v16M5 12h14M9 9l-3 3 3 3m6-6 3 3-3 3',
+ copy:'M9 4h10a2 2 0 0 1 2 2v10M5 8h10a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2M7 14.5h6m-3-3v6',
+ trash:'M3 6h18M9 6V3h6v3M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7',
+ volume:'M3 9h4l5-5v16l-5-5H3zM16 9q2 3 0 6m3-9q5 6 0 12',
+ left:'M20 12H4m7-7-7 7 7 7',
+ right:'M4 12h16m-7-7 7 7-7 7',
  find:'M19 10.5a8 8 0 1 1-16 0 8 8 0 1 1 16 0M17 16.5l5 5',
  templates:'M4 5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM20 5v14',
  orbit:'M7 8C-2 10 0 16 12 16S25 9 16 8M9 18c1 5 6 5 7-5M8 13C7 5 12-1 15 5M19 2v4m-2-2h4',

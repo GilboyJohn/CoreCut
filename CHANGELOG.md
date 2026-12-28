@@ -7,6 +7,13 @@
 - Setup now checks the usual 0.2.17 installation folders. Choose **Copy my settings and portable projects** to transfer your data into a new folder. Verify your projects before retiring the previous installation.
 - The installer and editor are unsigned. Windows may show **Unknown publisher**. [Verify the SHA-256 and install manually](README.md#get-started-on-windows). Automatic installation still requires matching trusted publishers.
 
+## [CoreCut Mobile 0.1.6 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.6)
+
+- Tap a timeline clip to trim, split, change speed, duplicate or delete it. Swipe for adjustments and video volume. Press Escape or choose Back to return to project tools.
+- The selected clip has a cyan outline. Tapping the current clip preserves the exact frame for Split. Keyboard users can move between tools with the arrow keys.
+- Android now leaves room for the system bars and display cutout only once. Web and Android keep the same draft storage and update identifiers.
+- Renamed CoreCut Touch to CoreCut Mobile. Existing drafts and `.cctouch` backups keep working under the new name.
+
 ## [CoreCut Touch 0.1.5 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.5)
 
 - Back up an editable project and its original media to an encrypted .cctouch file. Restore a copy through Me on another device. Backups support up to 128 MB.
@@ -25,7 +32,7 @@
 ## [CoreCut Touch 0.1.3 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.3)
 
 - Import a local CapCut draft as a new project after checking warnings and selecting its media. Touch rejects ambiguous filenames. Review every edit before sharing because masks, privacy blurs and some tracks do not transfer.
-- Try the [Bay walk example](mobile/README.md#move-a-capcut-edit-into-touch) to explore adjustable effects, transitions and motion curves. Split an animated clip without resetting its position.
+- Try the [Bay walk example](mobile/README.md#move-a-capcut-edit-into-corecut-mobile) to explore adjustable effects, transitions and motion curves. Split an animated clip without resetting its position.
 - Preview quality adapts to the device. Editor animations respect reduced motion. Exports and update checks recover from more interruptions.
 
 ## [CoreCut Touch 0.1.2 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.2)

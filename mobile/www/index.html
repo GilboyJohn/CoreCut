@@ -3,10 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#ffffff">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; manifest-src 'self'; style-src 'self'; img-src 'self' blob: data:; media-src blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
-<title>CoreCut Touch</title>
+<title>CoreCut Mobile</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
@@ -19,7 +22,7 @@
 </head>
 <body>
 <main>
-<section id="home" aria-label="CoreCut Touch">
+<section id="home" aria-label="CoreCut Mobile">
   <section id="create" aria-label="Edit">
     <div class="feature">
       <header>
@@ -57,7 +60,7 @@
   <section id="library" aria-label="Library" hidden></section>
   <section id="profile" aria-label="Me" hidden>
     <h1>Me</h1>
-    <div class="identity"><img src="icon.png" width="56" height="56" alt=""><div><strong>CoreCut Touch</strong><p>On this device</p></div></div>
+    <div class="identity"><img src="icon.png" width="56" height="56" alt=""><div><strong>CoreCut Mobile</strong><p>On this device</p></div></div>
     <button id="myProjects" data-icon="folder">My projects<span id="myCount"></span></button>
     <button id="restoreProject" data-icon="import">Restore backup</button>
     <button id="settings" data-icon="cog">Settings</button>
@@ -120,6 +123,9 @@
   <button id="append" aria-label="Add media" data-icon="plus"></button>
 </section>
 <nav id="tools" aria-label="Editing tools"></nav>
+<div id="clipTools" role="toolbar" aria-label="Clip tools" aria-controls="clips" focusgroup="toolbar wrap" hidden>
+  <button type="button" id="exitClip" data-icon="back" aria-label="Back to editing tools">Back</button>
+</div>
 </section>
 </main>
 <dialog id="sheet" aria-labelledby="heading"><header class="bar"><h2 id="heading"></h2><button id="dismiss" data-icon="close" aria-label="Close"></button></header><div id="fields"></div></dialog>

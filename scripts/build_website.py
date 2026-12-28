@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Build the static site only. The hosted Touch app and source ship separately."""
+"""Build the static site only. The hosted CoreCut Mobile app and source ship separately."""
 import argparse
 from hashlib import sha256
 from pathlib import Path
@@ -37,7 +37,7 @@ def build(out):
         raise SystemExit("Choose a new directory outside the repository.")
     subprocess.run([sys.executable, "-I", "-B", ROOT / "scripts/check_website.py"], check=True)
     # Use the checked sitemap and named assets only. Never recursively copy
-    # hosting files, development helpers or the independent Touch deployment.
+    # hosting files, development helpers or the independent CoreCut Mobile deployment.
     pages = []
     for loc in ElementTree.fromstring(read("sitemap.xml")).iterfind(".//{*}loc"):
         match = re.fullmatch(r"https://corecut\.org/((?:[a-z0-9-]+/)*)", loc.text)
@@ -64,7 +64,7 @@ def build(out):
         target = out / name
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
-    print(f"Built {len(pages)} site pages at {out}, excluding Touch and its source archive")
+    print(f"Built {len(pages)} site pages at {out}, excluding CoreCut Mobile and its source archive")
 
 
 if __name__ == "__main__":

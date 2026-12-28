@@ -35,4 +35,4 @@ if "--check" in sys.argv:
         raise SystemExit("Update the cache by running python mobile/version.py")
 else:
     worker.write_text(new, encoding="utf8", newline="\n")
-print(f"CoreCut Touch {revision}")
+print(f"CoreCut Mobile {revision}")

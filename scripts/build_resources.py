@@ -18,7 +18,7 @@ HUBS = {
     "guides": ("Editing guides", "Learn CoreCut with short projects. Start with a first cut, then work on pictures, voices, captions and delivery."),
     "tools": ("Free video tools", "Plan an edit, check a file or make a short cut. The tools work locally in your browser and keep selected files on your device."),
     "docs": ("Developer documentation", "Control the desktop editor from another program. Start with the API contract, choose a local transport and try a small project."),
-    "blog": ("Release notes and editing tips", "Follow the changes in CoreCut for Windows and CoreCut Touch. Each article includes something to try in your own edit."),
+    "blog": ("Release notes and editing tips", "Follow the changes in CoreCut for Windows and CoreCut Mobile. Each article includes something to try in your own edit."),
     "sitemap": ("CoreCut sitemap", "Browse every guide, tool, developer reference and release article. Start here if you know the task but not the name of the feature."),
 }
 NAV = {"guides": "Guides", "tools": "Tools", "docs": "API", "blog": "Blog"}
@@ -125,7 +125,7 @@ def supplement(path, back):
     if path in ("docs/api/methods", "docs/api/events"):
         return contract("Request" if path.endswith("methods") else "Event")
     if path == "privacy":
-        return '<p>' + link(REPO + "/blob/main/mobile/PRIVACY.md", "Touch privacy policy") + " · " + link(REPO + "/blob/main/SECURITY.md", "Private security reporting") + "</p>"
+        return '<p>' + link(REPO + "/blob/main/mobile/PRIVACY.md", "CoreCut Mobile privacy policy") + " · " + link(REPO + "/blob/main/SECURITY.md", "Private security reporting") + "</p>"
     if path == "guides/report-a-problem":
         return "<p>" + link(REPO + "/issues", "Search and report issues") + "</p>"
     if path.startswith("blog/") and path != "blog/preview-performance":
@@ -145,7 +145,7 @@ def supplement(path, back):
     if path == "best-open-source-video-editor":
         return f"""<h2>Three starting points</h2>
         <dl class="compare">
-        <dt>{link(back + "#downloads", "CoreCut")}</dt><dd>Test a local Windows edit, draft conversion and scriptable timeline. Use Touch for a lighter browser workflow.</dd>
+        <dt>{link(back + "#downloads", "CoreCut")}</dt><dd>Test a local Windows edit, draft conversion and scriptable timeline. Use CoreCut Mobile for a lighter browser workflow.</dd>
         <dt>{link("https://www.shotcut.org/features/", "Shotcut")}</dt><dd>Try native timeline editing without a separate import step and keyframed filter parameters.</dd>
         <dt>{link("https://www.openshot.org/features/", "OpenShot")}</dt><dd>Try an overlap transition and an animated title on a desktop timeline.</dd></dl>
         <p class="caption">This is a selection guide by the CoreCut project. Follow the product links to review features before deciding.</p>"""
@@ -199,7 +199,7 @@ def content(p, pages, back):
         "blog": (REPO + "/releases", "All releases"),
         "tools": (back + "tools/", "All tools"),
         "docs": (REPO + "/tree/main/src/crates/corecut-api/src", "API source"),
-    }.get(p.section, (TOUCH, "Try CoreCut Touch"))
+    }.get(p.section, (TOUCH, "Try CoreCut Mobile"))
     return f"""<div class="reader"><article>{body}</article>
     <aside class="related"><h2>Continue</h2>
     {link(back + "#downloads", "Download CoreCut")}

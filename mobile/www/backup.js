@@ -2,8 +2,8 @@
 // User-selected backups. No network, persistent password or remote file references.
 const magic=new TextEncoder().encode('CCTOUCH1')
 const block=1024*1024,max=128*block,headerSize=36
-const invalid=()=>{throw Error('Choose an intact .cctouch file from CoreCut Touch.')}
-const secured=()=>{if(!globalThis.crypto?.subtle)throw Error('Open Touch over HTTPS or in the Android app to use backups.')}
+const invalid=()=>{throw Error('Choose an intact .cctouch file from CoreCut Mobile.')}
+const secured=()=>{if(!globalThis.crypto?.subtle)throw Error('Open CoreCut Mobile over HTTPS or in the Android app to use backups.')}
 const uint=n=>{const a=new Uint8Array(4);new DataView(a.buffer).setUint32(0,n);return a}
 const read=a=>new DataView(a.buffer,a.byteOffset,4).getUint32(0)
 const bytes=async(blob,start,end)=>new Uint8Array(await blob.slice(start,end).arrayBuffer())

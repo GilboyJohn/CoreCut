@@ -91,6 +91,10 @@ async function check(){
     assert.equal(await a.locator('#rename').textContent(),'Golden hour')
     assert.deepEqual(errors,[])
     console.log('PASS enhancement, undo, encrypted backup, wrong passphrase retry, separate profiles, reopen and adjustments')
-  }finally{await browser.close()}
+  }finally{
+    // Bound shutdown after the assertions. Some Windows runners stall
+    // closing a headless Chrome session after a file download.
+    await Promise.race([browser.close(),new Promise(resolve=>setTimeout(resolve,5000))])
+  }
 }
-check().catch(e=>{console.error(e);process.exitCode=1})
+check().then(()=>process.exit(0)).catch(e=>{console.error(e);process.exit(1)})

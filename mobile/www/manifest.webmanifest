@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "CoreCut Touch",
-  "short_name": "CoreCut",
+  "name": "CoreCut Mobile",
+  "short_name": "CoreCut Mobile",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

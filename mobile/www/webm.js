@@ -21,7 +21,7 @@ export function photoTrack(width,height,seconds,fps){
   duration.setFloat64(0,seconds*1000)
   const ebml=element(0x1a45dfa3,element(0x4282,'webm'),element(0x4287,2),element(0x4285,2))
   const info=element(0x1549a966,element(0x2ad7b1,1000000),element(0x4489,duration),
-    element(0x4d80,'CoreCut Touch'),element(0x5741,'CoreCut Touch'))
+    element(0x4d80,'CoreCut Mobile'),element(0x5741,'CoreCut Mobile'))
   const tracks=element(0x1654ae6b,element(0xae,element(0xd7,1),element(0x73c5,1),element(0x83,1),
     element(0x86,'V_VP8'),element(0x23e383,Math.round(1e9/fps)),
     element(0xe0,element(0xb0,width),element(0xba,height))))

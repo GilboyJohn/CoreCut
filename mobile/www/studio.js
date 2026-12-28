@@ -200,7 +200,7 @@ const browse=createBrowser({
   tools:{trim,adjust,transform,motion,filter,transitions,captions,speed,labels,overlay,sound,stickers,enhance}
 })
 const android=location.hostname==='appassets.androidplatform.net'
-const source='https://github.com/GilboyJohn/CoreCut/tree/touch-v0.1.5/mobile'
+const source='https://github.com/GilboyJohn/CoreCut/tree/touch-v0.1.6/mobile'
 function linkTo(text,url){
   const link=el('a',text,'link')
   link.href=url;link.rel='noreferrer'
@@ -210,25 +210,27 @@ function linkTo(text,url){
 $('settings').onclick=()=>{
   const settings={tier:media.quality()}
   const save=()=>{try{localStorage.setItem('corecut-quality',settings.tier);close()}catch{toast('Storage is unavailable. Allow site storage to save settings.')}}
-  open('Settings',el('strong',android?'Android · local preview':'CoreCut Touch · local preview'),
-    android?linkTo('View Touch releases on GitHub','https://github.com/GilboyJohn/CoreCut/releases?q=touch-v'):
+  open('Settings',el('strong',android?'Android · local preview':'CoreCut Mobile · local preview'),
+    android?linkTo('View CoreCut Mobile releases on GitHub','https://github.com/GilboyJohn/CoreCut/releases?q=touch-v'):
       checkUpdates?btn('Check for updates',()=>{save();checkUpdates()}):note('Reopen the app online to check for updates.'),
     el('strong','Preview quality'),choices(settings,'tier',['Auto','Economy','Balanced','Sharp']),
     note('Auto adapts resolution and frame rate to this device. Export quality is separate.'),
     el('strong','Privacy and storage'),note('Media and drafts stay on this device. Move projects to Trash in Library. Delete them there to free space. Clearing app data removes all drafts.'),
-    note('CoreCut Touch is free software under AGPL-3.0-or-later. Sample photograph by Sou Jest on Unsplash.'),
+    note('CoreCut Mobile is free software under AGPL-3.0-or-later. Sample photograph by Sou Jest on Unsplash.'),
     android?note(source):linkTo('Source and license',source),
     primary('Save',save))
 }
 function enter(m,revision=null){
-  document.querySelector('meta[name="theme-color"]').content='#151515'
+  document.querySelector('meta[name="theme-color"]').content='#141414'
   savedRevision=revision;conflict=false
   model=m;unsaved=false;index=sec=0;zoom=1;past.length=future.length=0
   $('home').hidden=true;$('editor').hidden=false
   $('editor').classList.remove('expanded')
   $('expand').setAttribute('aria-pressed','false')
+  showClipTools(false)
   $('tools').scrollLeft=0
-  render();$('play').focus()
+  window.scrollTo(0,0)
+  render();$('play').focus({preventScroll:true})
 }
 function halt(){
   media.stop(record);record=false
@@ -285,6 +287,7 @@ function updateClip(){
   $('photoTime').hidden=video
   $('mute').setAttribute('aria-pressed',muted)
   $('mute').querySelector('span').textContent=muted?'Unmute':'Mute clip'
+  if(!$('clipTools').hidden)syncClipTools()
 }
 // Fill filmstrip tiles from frames the player has already decoded. Never
 // start a second decoder or scan an entire long video to build thumbnails.
@@ -316,14 +319,27 @@ function render(){
   $('effectTrack').replaceChildren(icon('fx'))
   tiles.clear()
   model.clips.forEach((c,i)=>{
-    const select=()=>{halt();seek(offset(i))}
-    const b=btn('',select)
-    b.setAttribute('aria-label','Clip '+(i+1));b.setAttribute('aria-pressed',i===index)
+    const b=btn('',e=>{
+      halt()
+      // Keep an exact scrubbed frame for Split. A tap on another clip
+      // previews the tapped frame instead of the start of its transition.
+      if(i!==index){
+        const rect=b.getBoundingClientRect()
+        const part=e.detail&&rect.width?clamp((e.clientX-rect.left)/rect.width,0,.999):.5
+        seek(offset(i)+length(c)*part)
+      }
+      showClipTools(true)
+      if(!e.detail)$('clipTools').children[1].focus()
+    })
+    b.setAttribute('aria-label','Clip '+(i+1))
+    b.setAttribute('aria-controls','clipTools')
+    b.setAttribute('aria-current',i===index)
+    b.setAttribute('aria-pressed',i===index&&!$('clipTools').hidden)
     b.style.width=length(c)/duration()*100+'%'
     b.style.backgroundImage='url("'+media.assets.get(c.key).thumb+'")'
     b.append(el('span',Number(length(c).toFixed(2))+'s'));$('clips').append(b)
     const active=c.effect&&c.effect!=='None'
-    const action=btn('',()=>{if(index!==i)select();else halt();effects()})
+    const action=btn('',()=>{halt();if(index!==i)seek(offset(i));effects()})
     action.style.width=b.style.width
     action.classList.toggle('loaded',!!active)
     action.setAttribute('aria-label',(active?'Adjust '+c.effect:'Add effect')+' on clip '+(i+1))
@@ -350,8 +366,9 @@ function tick(t,scroll=true){
   const pos=at(model.clips,t)
   sampleTile(pos)
   if(index!==pos.i){
-    $('clips').children[index]?.setAttribute('aria-pressed',false)
-    index=pos.i;$('clips').children[index].setAttribute('aria-pressed',true)
+    showClipTools(false)
+    $('clips').children[index]?.setAttribute('aria-current',false)
+    index=pos.i;$('clips').children[index].setAttribute('aria-current',true)
     updateClip()
   }
   if(scroll)$('scroll').scrollLeft=span*t/d
@@ -432,6 +449,7 @@ $('ratio').onclick=()=>{
 }
 $('play').onclick=()=>{
   if(media.running()){halt();return}
+  showClipTools(false)
   $('play').replaceChildren(icon('pause'));$('play').setAttribute('aria-label','Pause')
   media.play(model,sec,{tick,end:halt,error:e=>{halt();error(e)}})
 }
@@ -441,21 +459,35 @@ window.addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}
   if(e.key==='Escape'){
     if($('editor').classList.contains('expanded'))$('expand').click()
+    else if(!$('clipTools').hidden)exitClip()
     else leave()
   }
 })
 function edit(){
   open('Edit clip',group(btn('Trim',trim,'edit'),btn('Split',cut),btn('Speed',speed,'speed'),
-    btn('Duplicate',()=>model.clips.length>=32?toast('Use up to 32 clips per project.'):change(()=>model.clips.splice(index+1,0,{...clip()}),index+1)),
+    btn('Duplicate',duplicate),
     btn('Move left',()=>move(-1)),btn('Move right',()=>move(1))),
-    btn('Delete clip',()=>model.clips.length>1?change(()=>model.clips.splice(index,1),index):toast('Add another clip before removing this one.'),null,'danger'))
+    btn('Delete clip',deleteClip,null,'danger'))
+}
+function duplicate(){
+  if(model.clips.length>=32)return toast('Use up to 32 clips per project.')
+  change(()=>model.clips.splice(index+1,0,{...clip()}),index+1)
+}
+function deleteClip(){
+  if(model.clips.length===1)return toast('Add another clip before removing this one.')
+  change(()=>model.clips.splice(index,1),index)
+}
+function volume(){
+  const c={...clip()}
+  open('Clip volume',range('Volume',c,'volume',0,150,1,'%'),
+    primary('Apply',()=>change(()=>clip().volume=c.volume)))
 }
 function move(by){
   const dest=index+by,clips=model.clips
   if(dest<0||dest>=clips.length)return toast('This clip is already at the edge.')
   change(()=>clips.splice(dest,0,...clips.splice(index,1)),dest)
 }
-function cut(){halt();change(()=>split(model.clips,sec))}
+function cut(){halt();change(()=>{index=split(model.clips,sec)})}
 function trim(){
   const c={...clip()},asset=media.assets.get(c.key),limit=asset.kind==='img'?60:asset.length
   const from=range('Start',c,'start',0,limit-.1,.01,'s'),end=range('End',c,'end',.1,limit,.01,'s')
@@ -596,6 +628,69 @@ const editTools=[
   ['Auto enhance',enhance,'wand'],['Back up project',()=>backUp(snapshot()),'up']
 ]
 for(const [label,fn,ico] of editTools)$('tools').append(btn(label,()=>{halt();fn()},ico))
+
+// Playback follows the playhead. Only a deliberate clip activation opens
+// this row, so scrolling or playing across a cut never starts editing it.
+const clipBar=$('clipTools')
+const clipActions=[
+  ['Trim',trim,'trim'],['Split',cut,'edit'],['Speed',speed,'speed'],
+  ['Duplicate',duplicate,'copy',()=>model.clips.length>=32,'duplicate'],
+  ['Delete',deleteClip,'trash',()=>model.clips.length===1,'remove'],
+  ['Volume',volume,'volume'],['Transform',transform,'transform'],
+  ['Adjust',adjust,'adjust'],['Filters',filter,'filter'],['Effects',effects,'fx'],
+  ['Transitions',transitions,'transition'],['Keyframe',motion,'frame'],
+  ['Move left',()=>move(-1),'left',()=>index===0],
+  ['Move right',()=>move(1),'right',()=>index===model.clips.length-1],
+  ['Auto enhance',enhance,'wand']
+]
+const clipButtons=clipActions.map(([label,fn,ico,unavailable,cls])=>{
+  const b=btn(label,()=>{if(!unavailable?.()){halt();fn()}},ico,cls)
+  b.type='button'
+  clipBar.append(b)
+  return {b,fn,unavailable}
+})
+const nativeFocus='focusGroup' in HTMLElement.prototype
+function syncClipTools(){
+  clipBar.setAttribute('aria-label','Edit clip '+(index+1)+' of '+model.clips.length)
+  for(const {b,fn,unavailable} of clipButtons){
+    if(fn===volume)b.hidden=media.assets.get(clip().key).kind!=='video'
+    if(unavailable)b.setAttribute('aria-disabled',unavailable())
+  }
+}
+function showClipTools(show){
+  if(!show&&clipBar.hidden)return
+  clipBar.hidden=!show
+  $('tools').hidden=show
+  $('clips').children[index]?.setAttribute('aria-pressed',show)
+  if(!show)return
+  syncClipTools()
+  clipBar.scrollLeft=0
+  if(!nativeFocus)roving($('exitClip'))
+}
+function exitClip(){
+  showClipTools(false)
+  $('clips').children[index].focus({preventScroll:true})
+}
+$('exitClip').onclick=exitClip
+$('screen').onclick=()=>showClipTools(false)
+reel.addEventListener('click',e=>{
+  if(e.target===reel||e.target===$('strip'))showClipTools(false)
+})
+function roving(active){
+  for(const item of clipBar.children)item.tabIndex=item===active?0:-1
+}
+if(!nativeFocus){
+  clipBar.addEventListener('focusin',e=>roving(e.target))
+  clipBar.addEventListener('keydown',e=>{
+    const items=[...clipBar.children].filter(b=>!b.hidden)
+    const step=getComputedStyle(clipBar).direction==='rtl'?-1:1
+    const i=items.indexOf(e.target)
+    const next={Home:0,End:items.length-1,ArrowRight:i+step,ArrowLeft:i-step}[e.key]
+    if(typeof next!=='number')return
+    e.preventDefault()
+    items[(next+items.length)%items.length].focus()
+  })
+}
 $('findTool').onclick=()=>{
   halt()
   const [field,query]=input('Tool name','','search'),results=group()

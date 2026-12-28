@@ -8,7 +8,7 @@ The Windows editor and installer are unsigned in this release. Windows may show 
 
 ## Windows in-app updates from 0.2.17
 
-When a newer stable release is ready, CoreCut waits for an available moment to show the update dialog. **Later** and **Esc** leave your project open and defer that version for the session. You can also choose **Settings → General → Version → Check for updates**. An existing startup opt-out stays in effect. Touch previews, drafts and other prereleases do not trigger a stable update offer.
+When a newer stable release is ready, CoreCut waits for an available moment to show the update dialog. **Later** and **Esc** leave your project open and defer that version for the session. You can also choose **Settings → General → Version → Check for updates**. An existing startup opt-out stays in effect. CoreCut Mobile previews, drafts and other prereleases do not trigger a stable update offer.
 
 Choose **Update now** in a signed Windows x64 edition to download the newer installer. Watch the transfer in Settings or choose **Cancel**. Finish exports, voice recordings and server jobs first. Save any changes to Settings. CoreCut saves the current project before handing off the installation. A failed save leaves the editor open.
 
@@ -48,4 +48,4 @@ The updater runs only when invoked. If you are offline, open a previously verifi
 
 The Rust desktop editor picks initial preview settings on first run. With up to four logical processors or up to 4 GiB RAM, it selects quarter resolution and a 540p proxy target. With up to eight logical processors or up to 8 GiB RAM, it selects half resolution and 720p proxies. Otherwise it uses half resolution without proxies. Proxy generation uses local disk space. Adjust settings for your hardware. The desktop editor respects a saved software decoding preference. None of these preview settings change the output dimensions.
 
-The [Touch editor](../mobile/README.md) uses a different renderer and update mechanism. See its device and storage limits before a long edit.
+The [CoreCut Mobile editor](../mobile/README.md) uses a different renderer and update mechanism. See its device and storage limits before a long edit.
