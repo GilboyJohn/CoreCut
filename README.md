@@ -27,6 +27,11 @@
 </p>
 
 <p align="center">
+  <a href="assets/corecut-tour.gif"><img src="assets/corecut-tour.gif" width="640" alt="CoreCut tour showing desktop audio and video tracks, color controls, and a mobile edit from template to MP4 export." /></a><br />
+  <sub>CoreCut in 30 seconds. Import a local draft and adjust its color on Windows, then see how to split clips and export an MP4 on mobile.</sub>
+</p>
+
+<p align="center">
   <a href="assets/windows-home.png"><img src="assets/windows-home.png" width="1000" alt="CoreCut Home with the latest draft importer and the four-second Harbor project in the recent projects grid." /></a><br />
   <sub>On Windows, choose Import latest draft to open a local CapCut edit or select a project to resume editing.</sub>
 </p>
