@@ -313,8 +313,8 @@ fn import_draft(draft: &Draft) -> Result<Imported, String> {
                             note("cloud or missing media");
                             continue;
                         };
-                        // Repeated placements reuse an already checked link. No
-                        // decoder or file handle is opened from this path here.
+                        // Repeated placements reuse the resolved path and media
+                        // entry, including any inferred audio stream flag.
                         let path = if let Some(previous) = resolved.get(&path) {
                             previous.clone()
                         } else {
@@ -359,6 +359,12 @@ fn import_draft(draft: &Draft) -> Result<Imported, String> {
                                 number(material, &["width"]).unwrap_or(0.) as u32,
                                 number(material, &["height"]).unwrap_or(0.) as u32,
                             );
+                            let has_sound = kind == MediaKind::Audio
+                                || (kind == MediaKind::Video
+                                    && material["has_audio"]
+                                        .as_bool()
+                                        .or_else(|| local_video_audio(Path::new(&path)))
+                                        .unwrap_or(true));
                             let media = Media {
                                 name: Path::new(&path)
                                     .file_name()
@@ -373,9 +379,7 @@ fn import_draft(draft: &Draft) -> Result<Imported, String> {
                                         .and_then(|d| expand::ticks(d, leaf.rate))
                                         .and_then(TickLen::new)
                                 },
-                                has_sound: kind == MediaKind::Audio
-                                    || (kind == MediaKind::Video
-                                        && material["has_audio"].as_bool().unwrap_or(true)),
+                                has_sound,
                                 size: if kind == MediaKind::Audio { None } else { size },
                                 kind: kind.clone(),
                                 placeholder: material["is_replaceable"] == true
@@ -578,9 +582,21 @@ fn direct_path(path: &Path, directory: bool) -> bool {
         return false;
     };
     #[cfg(windows)]
-    if !matches!(path.components().next(),Some(Component::Prefix(p)) if matches!(p.kind(),std::path::Prefix::Disk(_)|std::path::Prefix::VerbatimDisk(_)))
     {
-        return false;
+        use std::path::Prefix;
+        use windows_sys::Win32::Storage::FileSystem::GetDriveTypeW;
+        let Some(Component::Prefix(prefix)) = path.components().next() else {
+            return false;
+        };
+        let (Prefix::Disk(letter) | Prefix::VerbatimDisk(letter)) = prefix.kind() else {
+            return false;
+        };
+        let root = [u16::from(letter), u16::from(b':'), u16::from(b'\\'), 0];
+        // SAFETY: root is a NUL-terminated UTF-16 drive root. Reject mapped
+        // network drives, unknown drives and unavailable roots before lookup.
+        if !matches!(unsafe { GetDriveTypeW(root.as_ptr()) }, 2 | 3 | 5 | 6) {
+            return false;
+        }
     }
     let mut current = PathBuf::new();
     let mut missing = false;
@@ -636,6 +652,40 @@ fn direct_path(path: &Path, directory: bool) -> bool {
         }
     }
     directory || missing
+}
+
+/// Older saves can omit the sound flag. Never submit a playlist or arbitrary
+/// draft reference to the decoder. Check the resolved file (which may be an
+/// archive recovery) and its container header before the file-only probe.
+/// Unavailable or unreadable footage retains the legacy relinking default.
+fn local_video_audio(path: &Path) -> Option<bool> {
+    use std::io::Read;
+    let matches_header: fn(&[u8]) -> bool =
+        match path.extension()?.to_str()?.to_ascii_lowercase().as_str() {
+            "mp4" | "m4v" | "mov" | "3gp" => {
+                |h| matches!(h.get(4..8), Some(b"ftyp" | b"moov" | b"mdat" | b"wide"))
+            }
+            "mkv" | "webm" => |h| h.starts_with(b"\x1aE\xdf\xa3"),
+            "avi" => |h| h.starts_with(b"RIFF") && h.get(8..12) == Some(b"AVI "),
+            "ts" | "mts" | "m2ts" | "mpegts" => |h| {
+                [[0, 188, 376], [4, 196, 388]]
+                    .iter()
+                    .any(|row| row.iter().all(|&i| h.get(i) == Some(&0x47)))
+            },
+            "mpg" | "mpeg" => |h| h.starts_with(b"\0\0\x01\xba"),
+            "flv" => |h| h.starts_with(b"FLV\x01"),
+            _ => return None,
+        };
+    if !direct_path(path, false) || !local(path)?.is_file() {
+        return None;
+    }
+    let mut header = [0; 512];
+    let len = std::fs::File::open(path).ok()?.read(&mut header).ok()?;
+    if !matches_header(&header[..len]) {
+        return None;
+    }
+    let info = corecut_media::probe(path).ok()?;
+    info.video.map(|_| info.audio.is_some())
 }
 
 /// Find the newest direct, local draft by the saved edit's timestamp.
@@ -1376,6 +1426,70 @@ mod tests {
             &item.content,
             Content::Title(title) if title.content == "Hello"
         )));
+    }
+
+    #[test]
+    fn missing_sound_flags_follow_local_streams_and_preserve_explicit_choices() {
+        let dir = tempfile::tempdir().unwrap();
+        let silent = include_bytes!("../../corecut-media/fixtures/vfr-still-screen.mp4");
+        let voiced = include_bytes!("../../corecut-media/fixtures/sound-starts-late.mov");
+        std::fs::write(dir.path().join("silent.MP4"), silent).unwrap();
+        std::fs::write(dir.path().join("speech.mov"), voiced).unwrap();
+        std::fs::write(dir.path().join("muted.mov"), voiced).unwrap();
+        std::fs::write(dir.path().join("broken.mp4"), b"not a movie").unwrap();
+        let edit = serde_json::json!({
+            "materials": {"videos": [
+                {"id":"a","type":"video","path":"silent.MP4"},
+                {"id":"b","type":"video","path":"speech.mov"},
+                {"id":"c","type":"video","path":"muted.mov","has_audio":false},
+                {"id":"d","type":"video","path":"broken.mp4"}
+            ]},
+            "tracks": [{"type":"video","segments":[
+                {"material_id":"a","target_timerange":{"start":0,"duration":1000000}},
+                {"material_id":"a","target_timerange":{"start":1000000,"duration":1000000}},
+                {"material_id":"b","target_timerange":{"start":2000000,"duration":1000000}},
+                {"material_id":"c","target_timerange":{"start":3000000,"duration":1000000}},
+                {"material_id":"d","target_timerange":{"start":4000000,"duration":1000000}}
+            ]}]
+        });
+        let imported = import_draft(&Draft {
+            name: "Audio check".into(),
+            folder: dir.path().to_string_lossy().into_owned(),
+            timelines: vec![DraftTimeline {
+                name: String::new(),
+                edit,
+            }],
+        })
+        .unwrap();
+        let flags: HashMap<_, _> = imported
+            .document
+            .media
+            .iter()
+            .map(|(_, m)| (m.name.as_str(), m.has_sound))
+            .collect();
+        assert_eq!(imported.document.items.len(), 5);
+        assert_eq!(imported.document.media.len(), 4);
+        assert!(!flags["silent.MP4"] && !flags["muted.mov"]);
+        assert!(flags["speech.mov"] && flags["broken.mp4"]);
+        assert_eq!(
+            std::fs::read(dir.path().join("silent.MP4")).unwrap(),
+            silent
+        );
+    }
+
+    #[test]
+    fn never_probe_playlists_or_mislabeled_media_on_import() {
+        let dir = tempfile::tempdir().unwrap();
+        let media = dir.path().join("list.mp4");
+        std::fs::write(&media, b"#EXTM3U\nclip.mp4\n").unwrap();
+        assert_eq!(local_video_audio(&media), None);
+        let playlist = dir.path().join("list.m3u8");
+        std::fs::write(
+            &playlist,
+            include_bytes!("../../corecut-media/fixtures/vfr-still-screen.mp4"),
+        )
+        .unwrap();
+        assert_eq!(local_video_audio(&playlist), None);
     }
 
     #[test]
