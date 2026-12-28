@@ -1,5 +1,9 @@
 # CoreCut changes
 
+## [CoreCut Mobile 0.1.8 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.8)
+
+- Fix the unresponsive Android home screen in 0.1.7. The bundled editor can now load the saved-layouts module and checks every asset name during packaging. Install over 0.1.7 to keep local drafts.
+
 ## [CoreCut Mobile 0.1.7 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.7)
 
 - Browse 24 editable sequences and eight split screens. Choose two to nine photos for a grid and replace individual panes. Undo, reopen and back up the new projects.

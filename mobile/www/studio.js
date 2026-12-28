@@ -206,7 +206,7 @@ const browse=createBrowser({
   tools:{trim,adjust,transform,motion,filter,transitions,captions,speed,labels,overlay,sound,stickers,enhance}
 })
 const android=location.hostname==='appassets.androidplatform.net'
-const source='https://github.com/GilboyJohn/CoreCut/tree/touch-v0.1.7/mobile'
+const source='https://github.com/GilboyJohn/CoreCut/tree/touch-v0.1.8/mobile'
 function linkTo(text,url){
   const link=el('a',text,'link')
   link.href=url;link.rel='noreferrer'

@@ -18,10 +18,13 @@ import java.io.*;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
 
 /** Offline shell. Only shipped resources are visible to the renderer.
  * Pick input documents explicitly. Export to a new scoped Downloads item. */
 public final class Editor extends Activity {
+    // build.py checks the bundle against this same portable pattern.
+    private static final Pattern ASSET_NAME=Pattern.compile("[a-z]+(?:-[a-z]+)*[.](?:html|css|png|jpg|webmanifest|js)");
     private static final String ORIGIN="https://appassets.androidplatform.net";
     private static final String HOME=ORIGIN+"/index.html";
     private static final String RELEASES="https://github.com/GilboyJohn/CoreCut/releases?q=touch-v";
@@ -98,7 +101,7 @@ public final class Editor extends Activity {
                 String url=req.getUrl().toString();
                 if(url.startsWith(ORIGIN+"/") && req.getMethod().equals("GET")){
                     String name=url.substring(ORIGIN.length()+1);
-                    if(name.matches("[a-z]+\\.(html|css|png|jpg|webmanifest|js)")){
+                    if(ASSET_NAME.matcher(name).matches()){
                         String type=name.endsWith(".js")?"text/javascript":name.endsWith(".html")?"text/html":
                             name.endsWith(".css")?"text/css":name.endsWith(".jpg")?"image/jpeg":
                             name.endsWith(".png")?"image/png":"application/manifest+json";
