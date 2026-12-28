@@ -14,7 +14,7 @@
 
 use std::path::Path;
 
-use corecut_core::animate::Track;
+use corecut_core::animate::{Key, Track};
 use corecut_core::time::Rational;
 use ffmpeg_the_third as ffmpeg;
 use ffmpeg_the_third::codec::encoder;
@@ -228,7 +228,6 @@ impl AudioBus {
     }
 }
 
-/// An FFmpeg `volume` expression for a gain that changes over a clip, or
 /// Straight segments per eased one, when a gain ride is flattened for the
 /// filtergraph.
 ///
@@ -240,12 +239,44 @@ impl AudioBus {
 /// four times the accuracy nobody can hear, at twice the length.
 const EASE_STEPS: usize = 12;
 
-/// None when the track is empty and the scalar gain will do.
+/// Write the interpolation between the keys in this slice. Both halves
+/// share the middle key so every original segment appears exactly once.
+/// FFmpeg limits expression nesting. Splitting in half keeps the depth
+/// logarithmic even for an imported gain change on every video frame.
+fn volume_segments(out: &mut String, keys: &[Key], x: &str) {
+    use std::fmt::Write;
+
+    if let [a, b] = keys {
+        let start = a.value.max(0.0);
+        let end = b.value.max(0.0);
+        let span = b.at - a.at;
+        if span <= 0.0 || start == end {
+            write!(out, "{end}").unwrap();
+        } else {
+            // Round-trippable times keep closely spaced keys distinct.
+            write!(
+                out,
+                "({start}+({})*clip(({x}-{})/{span},0,1))",
+                end - start,
+                a.at
+            )
+            .unwrap();
+        }
+        return;
+    }
+    let mid = keys.len() / 2;
+    write!(out, "if(lte({x},{}),", keys[mid].at).unwrap();
+    volume_segments(out, &keys[..=mid], x);
+    out.push(',');
+    volume_segments(out, &keys[mid..], x);
+    out.push(')');
+}
+
+/// An FFmpeg volume expression, or None for an empty track with scalar gain.
 ///
 /// The shape is `Track::value_at` written out: hold the first key's value
 /// before it, hold the last key's after it, and run straight between
-/// neighbours. Nested `if`s rather than anything cleverer, because that is
-/// what the expression language has.
+/// neighbours. A tie at a shared endpoint belongs to the earlier segment.
 ///
 /// Straight, and never eased, because an ease is a cubic bezier and solving
 /// one for y at a given x takes a loop the expression language does not
@@ -260,35 +291,14 @@ fn volume_expr(track: &Track, duration: f64) -> Option<String> {
     let flat = track.resample(EASE_STEPS);
     let keys = flat.keys();
     let first = keys.first()?;
-    if duration <= 0.0 {
+    if duration <= 0.0 || keys.len() == 1 {
         return Some(format!("{:.6}", first.value.max(0.0)));
     }
-    let gain = |value: f64| format!("{:.6}", value.max(0.0));
-    let x = format!("(t/{duration:.6})");
-
-    // From the tail back: each step wraps what it has in "before this key,
-    // ride this segment".
-    let mut expr = gain(keys[keys.len() - 1].value);
-    for pair in keys.windows(2).rev() {
-        let (a, b) = (pair[0], pair[1]);
-        let span = b.at - a.at;
-        let segment = if span <= 0.0 {
-            gain(b.value)
-        } else {
-            format!(
-                "({}+({})*clip(({x}-{:.6})/{span:.6},0,1))",
-                gain(a.value),
-                format_args!("{:.6}", b.value.max(0.0) - a.value.max(0.0)),
-                a.at
-            )
-        };
-        expr = format!("if(lte({x},{:.6}),{segment},{expr})", b.at);
-    }
-    Some(format!(
-        "if(lte({x},{:.6}),{},{expr})",
-        first.at,
-        gain(first.value)
-    ))
+    let x = format!("(t/{duration})");
+    let mut expr = format!("if(lte({x},{}),{},", first.at, first.value.max(0.0));
+    volume_segments(&mut expr, keys, &x);
+    expr.push(')');
+    Some(expr)
 }
 
 /// Refuses a filter chain that could break out of its slot in the graph.
@@ -2590,6 +2600,37 @@ mod tests {
             .map(|index| (i32::from(a[index]) - i32::from(b[index])).abs())
             .max()
             .unwrap_or(0)
+    }
+
+    #[test]
+    fn dense_volume_keys_mix_like_the_same_ramp_with_two_keys() {
+        let source = std::env::temp_dir().join(format!("corecut-ride-{}.wav", std::process::id()));
+        tone_wav(&source, 2.0);
+        let mut piece = clip("gain.wav");
+        piece.path = source.clone();
+        let ramp = |count: u32| {
+            Track::new(
+                (0..=count)
+                    .map(|i| {
+                        let fraction = f64::from(i) / f64::from(count);
+                        Key {
+                            at: 0.25 + 0.5 * fraction,
+                            value: 0.25 + 0.5 * fraction,
+                            ease: Default::default(),
+                        }
+                    })
+                    .collect(),
+            )
+        };
+        piece.volume_curve = ramp(1);
+        let sparse = left(std::slice::from_ref(&piece), &[], 0.0, 2.0);
+        piece.volume_curve = ramp(2048);
+        let dense = left(&[piece], &[], 0.0, 2.0);
+        std::fs::remove_file(source).expect("remove test tone");
+        assert_eq!(dense.len(), 2 * MIX_RATE as usize);
+        assert_eq!(dense.len(), sparse.len());
+        assert!(worst(&dense, &sparse, 0.0, 2.0) <= 1);
+        assert!(dense.iter().any(|sample| sample.unsigned_abs() > 10_000));
     }
 
     /// A sound layer changes the mix over its span and nowhere else, and a
