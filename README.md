@@ -172,7 +172,7 @@ Choose **Full**, **Half** or **Quarter** in the player to adjust preview resolut
   <sub>Set playback to Half for a lighter preview. The project stays at 1920 × 1080.</sub>
 </p>
 
-Use the diagonal arrow in the player header to open a separate window. It shows the same frame as the main player and opens on another display when available. Drag the title bar to move it. Double-click the picture or press **F11** for full screen, press **Space** to play or pause, and press **Esc** to return to a window. If a disconnected monitor leaves the title bar out of reach, CoreCut checks the remaining displays every two seconds and moves the player back into view.
+Use the diagonal arrow in the player header to open a separate window with the same frame as the main player. The unreleased Windows build briefly retries placement on another display while the new window opens. If both windows appear on one screen, drag the player by its title bar. Moving it yourself stops automatic placement. Double-click the picture or press **F11** for full screen, press **Space** to play or pause, and press **Esc** to return to a window. If a disconnected monitor leaves the title bar out of reach, CoreCut checks the remaining displays every two seconds and moves the player back into view.
 
 ### What carries over
 
