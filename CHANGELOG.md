@@ -1,5 +1,13 @@
 # CoreCut changes
 
+## [CoreCut Touch 0.1.4 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.4)
+
+- Start on Edit with recent drafts, quick tools, a photo editor and six offline templates. Use the sample images or supply your own media.
+- Search and sort the local Library, switch to grid view, favorite projects and restore them from Trash. Permanent deletion requires confirmation.
+- Scrub beneath the centered playhead. Preview the edit full screen, find tools by name and open a clip’s effect from the timeline.
+- Choose an output resolution and follow real export progress over a still frame. Confirm before stopping the export.
+- The download page follows complete Windows and Touch releases independently and includes direct links when scripts are unavailable.
+
 ## [CoreCut Touch 0.1.3 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.3)
 
 - Import a local CapCut draft as a new project after checking warnings and selecting its media. Touch rejects ambiguous filenames. Review every edit before sharing because masks, privacy blurs and some tracks do not transfer.

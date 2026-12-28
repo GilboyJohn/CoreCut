@@ -43,6 +43,11 @@ or portable ZIP, the signed Android preview, or the Touch web app. On macOS and
 Linux you can install Touch from a browser or [serve the web ZIP locally](mobile/README.md#run-locally).
 Both platforms use the same web build.
 
+The page checks GitHub for complete Windows and Touch downloads separately.
+It refreshes when opened and every five minutes while visible. A missing file
+keeps the previous installer, ZIP, checksums and release notes together. With
+JavaScript disabled, use the verified links included in the page.
+
 <p align="center">
   <a href="assets/website-downloads.png"><img src="assets/website-downloads.png" width="800" alt="The CoreCut download page lists Windows setup and portable files, the macOS and Linux web ZIP, and the Android APK." /></a><br />
   <sub>Choose your platform and check the requirements and SHA-256 links before installing.</sub>
@@ -57,17 +62,19 @@ Both platforms use the same web build.
   <sub>Check which original media to select before saving an editable copy.</sub>
 </p>
 
-[Open the editor](https://gilboyjohn.github.io/CoreCut/) on iPhone, iPad, Android, macOS, Linux or Windows. Choose **Try a sample**, pause the portrait preview, then use **Edit → Split** and **Export**. The web app installs from your browser. A [signed Android APK](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.3) works offline. See [installation, features and device limits](mobile/README.md).
+[Open the editor](https://gilboyjohn.github.io/CoreCut/) on iPhone, iPad, Android, macOS, Linux or Windows. On **Edit**, choose **New video**, **Edit photo** or **Try a sample**. Open **Templates → Sunset drive → Try template**, then choose **Effects → Vignette → Apply**. Drag the filmstrip under the playhead and use **Export** to save the five-second edit.
 
 <p align="center">
-  <a href="assets/touch-home.png"><img src="assets/touch-home.png" width="285" alt="The Touch home screen shows a saved four-second Golden hour draft." /></a>
-  <a href="assets/touch-editor.png"><img src="assets/touch-editor.png" width="285" alt="The portrait editor shows the sample, its title, playhead, track controls and export button." /></a><br />
-  <sub>Choose the sample to open a local portrait project with an editable title and a slow zoom.</sub>
+  <a href="assets/touch-home.png"><img src="assets/touch-home.png" width="285" alt="CoreCut Touch Edit with New video, Edit photo and recent projects." /></a>
+  <a href="assets/touch-editor.png"><img src="assets/touch-editor.png" width="285" alt="Sunset drive in the portrait editor with a centered playhead and a purple Vignette track." /></a><br />
+  <sub>Resume a draft on Edit or try a template, then adjust the effect on its own timeline row.</sub>
 </p>
+
+Open **Library** to search, favorite, rename or restore projects from Trash. Find playback quality and update checks under **Me → Settings**. See the [Touch walkthrough and device limits](mobile/README.md).
 
 Touch can render silent photo projects one frame at a time on devices with a compatible WebM encoder. The four-second sample produced 120 frames at 30 fps in an Android 15 emulator. Projects with video or audio still record in real time. Android WebView can close under memory pressure, so keep original media and check the duration and smoothness of each export.
 
-The [Touch 0.1.3 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.3) saves drafts locally in its own format. If you’re on 0.1.1 or earlier, open the hosted editor online, let it download the update, close all its tabs and reopen it once. Future web updates offer **Update now** or **Later** when work is saved. Recheck in **Settings**. Reloading clears undo history.
+The [Touch 0.1.4 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.4) saves drafts locally in its own format. If you’re on 0.1.1 or earlier, open the hosted editor online, let it download the update, close all its tabs and reopen it once. Future web updates offer **Update now** or **Later** when work is saved. Recheck in **Settings**. Reloading clears undo history.
 
 <p align="center">
   <a href="mobile/assets/update.png"><img src="mobile/assets/update.png" width="285" alt="The update dialog over the Golden hour sample offers Later and Update now." /></a>

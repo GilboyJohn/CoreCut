@@ -1,6 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 export const $=id=>document.getElementById(id)
 const paths={
+ find:'M19 10.5a8 8 0 1 1-16 0 8 8 0 1 1 16 0M17 16.5l5 5',
+ templates:'M4 5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM20 5v14',
+ orbit:'M7 8C-2 10 0 16 12 16S25 9 16 8M9 18c1 5 6 5 7-5M8 13C7 5 12-1 15 5M19 2v4m-2-2h4',
+ folder:'M3 18V6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 9h18',
+ person:'M17 7a5 5 0 1 1-10 0 5 5 0 1 1 10 0M3 21a9 7 0 0 1 18 0',
+ import:'M20 10V6q0-2-2-2H6Q4 4 4 6v12q0 2 2 2h7M10 9l4 3-4 3ZM19 14v8m-3-3 3 3 3-3',
+ mix:'M20 10V6q0-2-2-2H5Q3 4 3 6v12q0 2 2 2h7M9 9l4 3-4 3ZM20 13l-4 5h5l-4 4',
+ crop:'M3 6h12q3 0 3 3v12M6 3v12q0 3 3 3h12M13 11l7-7m-5 0h5v5',
+ wand:'M3 18 15 6l3 3L6 21ZM11 10l3 3M6 3v5M3.5 5.5h5M19 14v5M16.5 16.5h5',
+ info:'M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 1 1 19 0M12 11v6m0-10v.5',
+ motion:'M20 7l-4-4-4 4M16 4v10a6 6 0 1 1-12 0V9m17 12H10',
+ filter:'M21 14a6 6 0 1 1-12 0 6 6 0 1 1 12 0M15 10a6 6 0 1 1-12 0 6 6 0 0 1 12 0',
+ tone:'M3 3v4M1 5h4M19 17v4m-2-2h4M20 13a8 8 0 1 0-8 8M9 11h.5m5 0h.5m-5.5 4q2.5 2 5 0',
  cog:'M12 3v3m0 12v3M3 12h3m12 0h3M6 6l2 2m8 8 2 2M6 18l2-2m8-8 2-2 M19 12a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
  add:'M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1M7 12h10m-5-5v10',
  plus:'M4 12h16M12 4v16',minus:'M5 12h14',close:'M5 5l14 14M19 5 5 19',back:'M15 4l-8 8 8 8',arrow:'M7 4l8 8-8 8',up:'M6 8l6-6 6 6m-6-6v14M4 14v7h16v-7',
@@ -31,7 +44,11 @@ export function el(name,text,cls){
   return x
 }
 export const sheet=$('sheet'),fields=$('fields')
-export function close(){sheet.close();fields.replaceChildren()}
+export function close(){
+  const n=$('notice')
+  if(sheet.contains(n)){n.hidden=true;document.body.append(n)}
+  sheet.close();fields.replaceChildren()
+}
 $('dismiss').onclick=close
 export function open(title,...kids){
   $('heading').textContent=title;fields.replaceChildren(...kids)

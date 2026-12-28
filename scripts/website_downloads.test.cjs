@@ -1,0 +1,149 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Run with node --test scripts/website_downloads.test.cjs. No network access.
+const assert = require('node:assert/strict');
+const { test } = require('node:test');
+const { readFileSync } = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const read = file => readFileSync(path.join(__dirname, '..', 'website', file), 'utf8');
+const source = new vm.Script(read('downloads.js'), { filename: 'downloads.js' });
+const html = read('index.html');
+const root = 'https://github.com/GilboyJohn/CoreCut/releases/';
+const interval = 300000;
+const settle = () => new Promise(resolve => setImmediate(resolve));
+
+function release(version, touch = false) {
+  const tag = (touch ? 'touch-v' : 'v') + version;
+  const names = touch ? ['Android.apk', 'Web.zip'].map(end => 'CoreCut-Touch-' + version + '-' + end)
+    : ['Setup.exe', 'Portable.zip'].map(end => 'CoreCut-' + version + '-Windows-x64-' + end);
+  names.push('SHA256SUMS.txt');
+  return {
+    tag_name: tag, draft: false, prerelease: touch, published_at: '2026-12-28T00:00:00Z',
+    assets: names.map(name => ({
+      name, size: 100, state: 'uploaded', digest: 'sha256:' + 'a'.repeat(64),
+      browser_download_url: root + 'download/' + tag + '/' + name
+    }))
+  };
+}
+
+async function page(feed, storage = new Map(), start = Date.UTC(2026, 11, 28)) {
+  const links = Array.from(html.matchAll(/data-release="(\w+)" href="([^"]+)"/g),
+    ([,release,href]) => ({dataset:{release},href}));
+  const labels = Array.from(html.matchAll(/data-version="(\w+)">([^<]+)/g),
+    ([,version,textContent]) => ({dataset:{version},textContent}));
+  const ids = Object.fromEntries(Array.from(html.matchAll(/<span id="([\w-]+)">([^<]+)/g),
+    ([,id,textContent]) => [id,{textContent}]));
+  const events = {};
+  const state = {feed, now:start, requests:[], links, labels, ids,
+    href: key => links.find(link => link.dataset.release === key).href};
+  const addEventListener = (type, fn) => { events[type] = fn; };
+  const document = {hidden:false, addEventListener,
+    querySelector: key => labels.find(label => key.includes('"'+label.dataset.version+'"')),
+    querySelectorAll: key => key === '[data-release]' ? links : labels,
+    getElementById: id => ids[id]
+  };
+  const context = {
+    document, window:{addEventListener}, AbortController, AbortSignal,
+    Date: {now:()=>state.now,parse:Date.parse},
+    localStorage:{getItem:key=>storage.get(key) ?? null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
+    setInterval:(fn,ms)=>{state.check=fn;state.interval=ms},clearTimeout,setTimeout,
+    fetch:async (url, options)=>{
+      state.requests.push({url,options});
+      if(state.feed instanceof Error) throw state.feed;
+      if(state.feed === 403) return {ok:false};
+      return {ok:true,json:async()=>state.feed};
+    }
+  };
+  state.refresh = async (next, elapsed=interval, hidden=false) => {
+    state.now += elapsed;
+    document.hidden = hidden;
+    state.feed = next;
+    await events.visibilitychange();
+  };
+  source.runInNewContext(context);
+  await settle();
+  return state;
+}
+
+test('published stable Windows and Touch releases advance independently and update every control', async () => {
+  const page1 = await page([release('1.9.9'), release('1.11.0'), release('1.10.0'), release('2.1.0', true)]);
+  assert.equal(page1.href('setup'),root+'download/v1.11.0/CoreCut-1.11.0-Windows-x64-Setup.exe');
+  assert.equal(page1.href('portable'),root+'download/v1.11.0/CoreCut-1.11.0-Windows-x64-Portable.zip');
+  assert.equal(page1.href('windowsNotes'),root+'tag/v1.11.0');
+  assert.equal(page1.href('touchNotes'),root+'tag/touch-v2.1.0');
+  assert.equal(page1.ids['setup-name'].textContent,'CoreCut-1.11.0-Windows-x64-Setup.exe');
+  assert.doesNotMatch(page1.ids.signing.textContent,/unsigned/);
+  assert.doesNotMatch(page1.ids['android-build'].textContent,/signed/);
+  assert.equal(page1.links.filter(l=>l.dataset.release==='web').length,2);
+  for(const {dataset,href} of page1.links) {
+    const touch = /^(web|apk|touch|server)/.test(dataset.release);
+    assert.ok(href.includes(touch ? '/touch-v2.1.0/' : '/v1.11.0/') || href===root+'tag/'+(touch?'touch-v2.1.0':'v1.11.0'),href);
+  }
+  for(const {dataset,textContent} of page1.labels)assert.equal(textContent,dataset.version==='touch'?'2.1.0':'1.11.0');
+  const {url,options} = page1.requests[0];
+  assert.equal(url,'https://api.github.com/repos/GilboyJohn/CoreCut/releases?per_page=100');
+  assert.equal(options.credentials,'omit');assert.equal(options.redirect,'error');
+  assert.equal(options.referrerPolicy,'no-referrer');assert.equal(options.cache,'no-store');
+});
+
+test('drafts, prerelease Windows, malformed tags, partial uploads and redirected assets are skipped',async()=>{
+  const bad = [
+    r=>r.prerelease=true, r=>r.draft=true, r=>r.published_at=null, r=>r.tag_name+='-rc1',
+    r=>r.tag_name='touch-v4.0.0', r=>r.assets.shift(), r=>r.assets.pop(), r=>r.assets.splice(1,1),
+    r=>r.assets[0].size=0, r=>r.assets[0].state='starter', r=>r.assets[2].digest=null,
+    r=>r.assets.push(r.assets[1]), r=>r.assets[0].browser_download_url='https://example.org/setup.exe',
+    r=>r.assets[1].browser_download_url+='?fake=true', r=>r.assets[1].name='other.zip'
+  ].map(change=>{const r=release('4.0.0');change(r);return r});
+  const touch=release('3.0.0',true);touch.assets.pop();
+  const state=await page([null,{},...bad,touch,release('1.0.0'),release('1.0.0',true)]);
+  assert.ok(state.href('setup').includes('/v1.0.0/'));
+  assert.ok(state.href('web').includes('/touch-v1.0.0/'));
+});
+
+test('refresh, visibility, older page, partial release, outage, poisoned storage and cache expiry',async()=>{
+  const cache=new Map();
+  const s=await page([release('1.0.0'),release('1.0.0',true)],cache);
+  const next=[release('2.0.0'),release('2.0.0',true)];
+  assert.equal(s.interval,interval);
+  await s.refresh(next,interval-1);
+  await s.refresh(next,100,true);
+  assert.equal(s.requests.length,1);
+  await s.refresh(next,0);
+  assert.equal(s.requests.length,2);
+  const incomplete=release('3.0.0');incomplete.assets.pop();
+  await s.refresh([incomplete,release('1.0.0'),release('3.0.0',true)]);
+  assert.ok(s.href('setup').includes('/v2.0.0/'));
+  assert.ok(s.href('web').includes('/touch-v3.0.0/'));
+  for(const failed of [403,new Error('offline'),null,[],{error:'limit'}]){
+    await s.refresh(failed);
+    assert.ok(s.href('setup').includes('/v2.0.0/'));
+  }
+  const cached=await page(403,cache,s.now);
+  assert.ok(cached.href('setup').includes('/v2.0.0/'));
+  await cached.refresh(403,86400000);
+  assert.equal(cached.href('setup'),(await page(403)).href('setup'));
+  assert.match(cached.ids.signing.textContent,/unsigned/);
+  cache.set('corecut.downloads.v1.windows',JSON.stringify({version:'2.3.4/../evil',at:s.now}));
+  const poisoned=await page(403,cache,s.now);
+  assert.equal(poisoned.href('setup'),cached.href('setup'));
+  const restricted=await page(next,null);
+  assert.ok(restricted.href('setup').includes('/v2.0.0/'));
+});
+
+test('the current Touch fallback is usable without an API and accepts the next complete preview',async()=>{
+  const s=await page([release('0.1.3',true)]);
+  assert.equal(s.href('web'),root+'download/touch-v0.1.4/CoreCut-Touch-0.1.4-Web.zip');
+  assert.equal(s.href('apk'),root+'download/touch-v0.1.4/CoreCut-Touch-0.1.4-Android.apk');
+  assert.equal(s.href('touchChecksums'),root+'download/touch-v0.1.4/SHA256SUMS.txt');
+  assert.match(s.ids['android-build'].textContent,/signed preview/);
+  const preview=release('0.1.5',true);
+  await s.refresh([{...preview,assets:preview.assets.slice(0,2)}]);
+  assert.equal(s.href('touchNotes'),root+'tag/touch-v0.1.4');
+  const desktop=s.href('setup');
+  await s.refresh([preview]);
+  assert.equal(s.href('touchNotes'),root+'tag/touch-v0.1.5');
+  assert.equal(s.href('touchChecksums'),root+'download/touch-v0.1.5/SHA256SUMS.txt');
+  assert.equal(s.href('apk'),root+'download/touch-v0.1.5/CoreCut-Touch-0.1.5-Android.apk');
+  assert.equal(s.href('web'),root+'download/touch-v0.1.5/CoreCut-Touch-0.1.5-Web.zip');
+  assert.equal(s.href('setup'),desktop);
+});
