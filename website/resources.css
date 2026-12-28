@@ -1,0 +1,88 @@
+/* CoreCut reading and tool surfaces share the main site's colors, type and shell. */
+.resource main {max-width: 67rem; padding-bottom: var(--space)}
+.resource .trail {margin: clamp(2rem, 5vw, 4rem) 0 1.4rem; font-size: .98rem; color: var(--sub)}
+.trail span[aria-hidden] {margin-inline: .38rem; color: #8ba7b9}
+.trail a {text-decoration: none}
+.trail a:hover {text-decoration: underline}
+.resource h1 {font-size: clamp(2.4rem, 1.5rem + 3.1vw, 4.55rem); max-width: 22ch; line-height: 1.04}
+.resource h2 {font-size: clamp(1.48rem, 1.2rem + 1vw, 2.1rem); letter-spacing: -.025em; line-height: 1.18}
+.resource .lede {font-size: clamp(1.17rem, 1rem + .55vw, 1.45rem); max-width: 53ch; margin: 1.25rem 0 2.6rem}
+.resource nav a[aria-current] {color: var(--ice); text-decoration: underline; text-decoration-thickness: .12em}
+.reader {display: grid; grid-template-columns: minmax(0, 43rem) minmax(12rem, 1fr); gap: clamp(2rem, 7vw, 6rem); align-items: start}
+.reader article {min-width: 0; border-top: 1px solid var(--edge); padding-top: 2.1rem}
+.reader p, .reader li, .reader dd {font-size: 1.15rem; line-height: 1.65; color: #d3dfe7}
+.reader p + p {margin-top: 1.2rem}
+.reader h2 {margin: 2.5rem 0 .7rem}
+.reader h2:first-child {margin-top: 0}
+.reader .caption {font-size: .99rem; color: var(--sub)}
+.related {padding: 1.6rem 0 0; border-top: 2px solid var(--ice)}
+.related h2 {font-size: 1.25rem}
+.related a {display: block; border-bottom: 1px solid var(--edge); padding: .82rem 0; text-decoration: none; font-size: 1.08rem}
+.related a:hover {text-decoration: underline}
+.steps {list-style: none; counter-reset: stage; padding: 0}
+.steps li {counter-increment: stage; padding-left: 3.4rem; position: relative}
+.steps li::before {position: absolute; left: 0; top: -.15rem; content: counter(stage, decimal-leading-zero); font-size: 1.38rem; font-weight: 700; color: var(--ice); font-variant-numeric: tabular-nums}
+.steps li + li {margin-top: 1.6rem}
+.reader .bullets {list-style: disc; padding-left: 1.3rem; margin: 1rem 0 1.35rem}
+.bullets li + li {margin-top: .5rem}
+.compare, .api-list {margin: 1rem 0 1.9rem}
+.reader dt {font-weight: 700; font-size: 1.27rem; margin: 1.2rem 0 .2rem}
+.reader dd {margin-left: 0}
+.api-list dd code, .reader pre {background: var(--surface); font-size: .95rem; line-height: 1.65}
+.api-list dd code {display: inline-block; max-width: 100%; margin-block: .15rem; padding: .12rem .48rem; border-radius: .25rem}
+.reader pre {padding: 1.35rem; border: 1px solid var(--edge); border-radius: .45rem; overflow-x: auto; tab-size: 2}
+.directory {display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 3.8rem clamp(2rem, 7vw, 6rem)}
+.directory h2 {font-size: 1.5rem; color: var(--ice); margin-bottom: 1rem}
+.directory li, .learn-links li {border-top: 1px solid var(--edge)}
+.resource .sample {margin-bottom: 2.6rem}
+.sample img {border-radius: .5rem; border: 1px solid var(--edge)}
+.sample figcaption {font-size: 1rem; padding-top: .75rem; color: var(--sub)}
+@media(min-width: 50.01rem) {
+  .all-pages section:nth-child(2) {grid-column: 2; grid-row: 1 / span 4}
+}
+.directory li:last-child, .learn-links li:last-child {border-bottom: 1px solid var(--edge)}
+.directory a, .learn-links a {display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 3.6rem; padding-block: .85rem; color: var(--text); font-size: 1.15rem; text-decoration: none}
+.directory a::after, .learn-links a::after {content: ""; border: solid var(--sub); border-width: 2px 2px 0 0; transform: rotate(45deg); width: .4rem; height: .4rem; margin-right: .35rem; flex-shrink: 0}
+.directory a:hover, .learn-links a:hover, .resource footer a:hover {color: var(--ice)}
+.foot-links {display: flex; flex-wrap: wrap; gap: 0 1.45rem; margin: .85rem 0}
+.learn {border-block: 1px solid var(--edge); padding-block: clamp(3rem,6vw,5rem)}
+.learn h2 {font-size: clamp(2rem, 1.65rem + 1.5vw, 3rem)}
+.learn p {max-width: 37ch; margin-top: 1rem}
+.learn .split {align-items: start}
+.learn-links {display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 1.6rem}
+.learn-links li:nth-last-child(2) {border-bottom: 1px solid var(--edge)}
+.learn-links a {min-height: 4.3rem}
+.workbench {display: grid; gap: 1.15rem; padding: clamp(1rem, 3vw, 2rem); background: var(--surface); border-radius: 1rem; color-scheme: dark; font-variant-numeric: tabular-nums}
+.workbench label {display: block; font-weight: 700; font-size: 1.05rem}
+.workbench :is(input,select,textarea) {width: 100%; min-width: 0; max-width: 100%; font: inherit; color: var(--text); padding: .7rem; background: var(--page); border: 1px solid #698090; border-radius: .42rem; margin-top: .35rem; caret-color: var(--ice)}
+.workbench > * {min-width: 0}
+.workbench textarea {resize: vertical}
+.workbench .button {justify-self: start; min-height: 2.9rem; height: auto; white-space: normal}
+.workbench input::file-selector-button {background: var(--surface); color: var(--text); font: inherit; padding: .45rem; margin-right: .6rem; border: 1px solid #698090; border-radius: .32rem}
+.workbench :disabled {cursor: default; opacity: .68}
+.workbench output {display: block; white-space: pre-line; font-size: 1.24rem; line-height: 1.45; color: var(--ice)}
+.workbench output:empty {display: none}
+.workbench output[data-error] {color: #ffbb9f}
+.workbench video, .workbench audio {display: block; width: 100%; max-height: 20rem}
+.workbench a {font-size: 1.1rem; font-weight: 700; justify-self: start; padding: .6rem 0}
+@media(max-width: 50rem) {
+  .reader, .directory {grid-template-columns: minmax(0,1fr); gap: 2.5rem}
+  .resource .lede {margin-bottom: 1.9rem}
+  .reader article {padding-top: 1.6rem}
+  .resource .trail {margin-top: 1.6rem}
+}
+@media(max-width: 35rem) {
+  .learn-links {grid-template-columns: minmax(0,1fr)}
+  .learn-links li:nth-last-child(2) {border-bottom: 0}
+  .learn-links a {min-height: 3.4rem}
+  .steps li {padding-left: 2.4rem}
+  .steps li::before {font-size: 1.15rem; top: 0}
+}
+@media(max-width: 45rem) {
+  .resource .topbar {justify-content: space-between}
+  .resource .button.compact {display: flex; font-size: .94rem; min-height: 2.5rem; padding: .45rem .8rem}
+  .resource .topbar nav {order: 1}
+}
+@media(max-width: 21rem) {
+  .resource .topbar nav ul {justify-content: space-between}
+}

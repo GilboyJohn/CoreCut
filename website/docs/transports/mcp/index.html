@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' blob:; font-src 'self'; style-src 'self'; script-src 'self'; media-src blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Connect a local MCP client | CoreCut</title>
+  <meta name="description" content="Use a separate headless desktop process to inspect a disposable project through the Model Context Protocol.">
+  <link rel="canonical" href="https://corecut.org/docs/transports/mcp/">
+  <meta name="theme-color" content="#0c141b">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="CoreCut">
+  <meta property="og:title" content="Connect a local MCP client | CoreCut">
+  <meta property="og:description" content="Use a separate headless desktop process to inspect a disposable project through the Model Context Protocol.">
+  <meta property="og:url" content="https://corecut.org/docs/transports/mcp/">
+  <meta property="og:image" content="https://corecut.org/assets/windows-editor.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../../../assets/corecut_logo_256.png">
+  <link rel="stylesheet" href="../../../style.css">
+  <link rel="stylesheet" href="../../../resources.css">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "name": "Connect a local MCP client", "url": "https://corecut.org/docs/transports/mcp/", "description": "Use a separate headless desktop process to inspect a disposable project through the Model Context Protocol.", "inLanguage": "en", "headline": "Connect a local MCP client", "author": {"@type": "Organization", "name": "CoreCut", "url": "https://corecut.org/"}, "mainEntityOfPage": "https://corecut.org/docs/transports/mcp/", "image": "https://corecut.org/assets/windows-editor.png"}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "CoreCut", "item": "https://corecut.org/"}, {"@type": "ListItem", "position": 2, "name": "API", "item": "https://corecut.org/docs/"}, {"@type": "ListItem", "position": 3, "name": "Connect a local MCP client", "item": "https://corecut.org/docs/transports/mcp/"}]}</script>
+
+</head>
+<body class="resource">
+  <header>
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="wrap topbar">
+      <a class="brand" href="../../../"><img src="../../../assets/corecut-symbol.svg" alt="" width="44" height="44">CoreCut</a>
+      <nav aria-label="Main"><ul><li><a href="../../../guides/">Guides</a></li><li><a href="../../../tools/">Tools</a></li><li><a href="../../../docs/">API</a></li><li><a href="../../../blog/">Blog</a></li></ul></nav>
+      <a class="button compact" href="../../../#downloads">Downloads</a>
+    </div>
+  </header>
+  <main id="main" tabindex="-1" class="wrap">
+    <div class="trail"><a href="../../../">CoreCut</a><span aria-hidden="true"> / </span><a href="../../../docs/">API</a><span aria-hidden="true"> / </span><span aria-current="page">Connect a local MCP client</span></div>
+    <h1>Connect a local MCP client</h1>
+    <p class="lede">Use a separate headless desktop process to inspect a disposable project through the Model Context Protocol.</p>
+    <div class="reader"><article><h2>Limit file access</h2><p>Choose a folder containing only test projects and media. Set CORECUT_MCP_ROOTS in the child environment to that folder before starting the server. Avoid a broad home directory.</p>
+<h2>Connect over standard I/O</h2><p>Configure the client to run the absolute path to CoreCut.exe with --mcp and headless as separate arguments. Keep the process attached to the client and use its normal MCP initialization.</p>
+<h2>Start with a read</h2><p>Inspect tools/list. Use project_open on a test folder and timeline_read to review it. Check the returned track identifiers before approving edits, exports or filesystem actions.</p>
+<h2>Example</h2><pre tabindex="0"><code>{&quot;command&quot;:&quot;C:/Apps/CoreCut/CoreCut.exe&quot;,&quot;args&quot;:[&quot;--mcp&quot;,&quot;headless&quot;],&quot;env&quot;:{&quot;CORECUT_MCP_ROOTS&quot;:&quot;C:/Edits/Trial&quot;}}</code></pre></article>
+    <aside class="related"><h2>Continue</h2>
+    <a href="../../../#downloads">Download CoreCut</a>
+    <a href="../../../docs/recipes/">Inspect a project and export a review copy</a>
+    <a href="https://github.com/GilboyJohn/CoreCut/tree/main/src/crates/corecut-api/src">API source</a>
+    <a href="../../../sitemap/">Browse all resources</a>
+    </aside></div>
+  </main>
+  <footer>
+    <div class="wrap">
+      <a class="brand" href="../../../"><img src="../../../assets/corecut-symbol.svg" alt="" width="44" height="44">CoreCut</a>
+      <ul class="foot-links">
+        <li><a href="../../../capcut-alternative/">CapCut alternative</a></li>
+        <li><a href="../../../best-open-source-video-editor/">Compare editors</a></li>
+        <li><a href="../../../privacy/">Privacy</a></li>
+        <li><a href="../../../sitemap/">Sitemap</a></li>
+        <li><a href="https://github.com/GilboyJohn/CoreCut">GitHub</a></li>
+      </ul>
+      <p>Maintained by <a href="https://github.com/GilboyJohn">Gilbert John Maskarino</a>.</p>
+    </div>
+  </footer>
+</body>
+</html>

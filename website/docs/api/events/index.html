@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' blob:; font-src 'self'; style-src 'self'; script-src 'self'; media-src blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Track jobs and events | CoreCut</title>
+  <meta name="description" content="Distinguish a successful request from a finished export, and associate each notification with the correct job.">
+  <link rel="canonical" href="https://corecut.org/docs/api/events/">
+  <meta name="theme-color" content="#0c141b">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="CoreCut">
+  <meta property="og:title" content="Track jobs and events | CoreCut">
+  <meta property="og:description" content="Distinguish a successful request from a finished export, and associate each notification with the correct job.">
+  <meta property="og:url" content="https://corecut.org/docs/api/events/">
+  <meta property="og:image" content="https://corecut.org/assets/windows-editor.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../../../assets/corecut_logo_256.png">
+  <link rel="stylesheet" href="../../../style.css">
+  <link rel="stylesheet" href="../../../resources.css">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "name": "Track jobs and events", "url": "https://corecut.org/docs/api/events/", "description": "Distinguish a successful request from a finished export, and associate each notification with the correct job.", "inLanguage": "en", "headline": "Track jobs and events", "author": {"@type": "Organization", "name": "CoreCut", "url": "https://corecut.org/"}, "mainEntityOfPage": "https://corecut.org/docs/api/events/", "image": "https://corecut.org/assets/windows-editor.png"}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "CoreCut", "item": "https://corecut.org/"}, {"@type": "ListItem", "position": 2, "name": "API", "item": "https://corecut.org/docs/"}, {"@type": "ListItem", "position": 3, "name": "Track jobs and events", "item": "https://corecut.org/docs/api/events/"}]}</script>
+
+</head>
+<body class="resource">
+  <header>
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="wrap topbar">
+      <a class="brand" href="../../../"><img src="../../../assets/corecut-symbol.svg" alt="" width="44" height="44">CoreCut</a>
+      <nav aria-label="Main"><ul><li><a href="../../../guides/">Guides</a></li><li><a href="../../../tools/">Tools</a></li><li><a href="../../../docs/">API</a></li><li><a href="../../../blog/">Blog</a></li></ul></nav>
+      <a class="button compact" href="../../../#downloads">Downloads</a>
+    </div>
+  </header>
+  <main id="main" tabindex="-1" class="wrap">
+    <div class="trail"><a href="../../../">CoreCut</a><span aria-hidden="true"> / </span><a href="../../../docs/">API</a><span aria-hidden="true"> / </span><span aria-current="page">Track jobs and events</span></div>
+    <h1>Track jobs and events</h1>
+    <p class="lede">Distinguish a successful request from a finished export, and associate each notification with the correct job.</p>
+    <div class="reader"><article><h2>Register the job</h2><p>Record the job field from the start reply. Keep the output path and project folder with that identifier. The request ID only correlates a call and its reply.</p>
+<h2>Listen for changes</h2><p>For export.progress, use frame and total when a total is available. Show the reported stage. Reaching the last video frame can still leave audio mixing and muxing to finish.</p>
+<h2>Wait for the terminal message</h2><p>Treat export.done as the success notification and handle export.failed separately. Use export.status if a progress message is missed. Verify the output file before offering it to another process.</p>
+<h2>Event index</h2><dl class="api-list"><dt>captions</dt><dd><code>captions.done</code> <code>captions.failed</code> <code>captions.progress</code></dd><dt>cutout</dt><dd><code>cutout.progress</code></dd><dt>export</dt><dd><code>export.done</code> <code>export.failed</code> <code>export.progress</code></dd><dt>models</dt><dd><code>models.done</code> <code>models.failed</code> <code>models.progress</code></dd><dt>reverse</dt><dd><code>reverse.done</code> <code>reverse.failed</code> <code>reverse.progress</code></dd><dt>speech</dt><dd><code>speech.done</code> <code>speech.failed</code> <code>speech.progress</code></dd><dt>stabilize</dt><dd><code>stabilize.progress</code></dd></dl></article>
+    <aside class="related"><h2>Continue</h2>
+    <a href="../../../#downloads">Download CoreCut</a>
+    <a href="../../../docs/transports/json-rpc/">Send JSON-RPC over standard input</a>
+    <a href="https://github.com/GilboyJohn/CoreCut/tree/main/src/crates/corecut-api/src">API source</a>
+    <a href="../../../sitemap/">Browse all resources</a>
+    </aside></div>
+  </main>
+  <footer>
+    <div class="wrap">
+      <a class="brand" href="../../../"><img src="../../../assets/corecut-symbol.svg" alt="" width="44" height="44">CoreCut</a>
+      <ul class="foot-links">
+        <li><a href="../../../capcut-alternative/">CapCut alternative</a></li>
+        <li><a href="../../../best-open-source-video-editor/">Compare editors</a></li>
+        <li><a href="../../../privacy/">Privacy</a></li>
+        <li><a href="../../../sitemap/">Sitemap</a></li>
+        <li><a href="https://github.com/GilboyJohn/CoreCut">GitHub</a></li>
+      </ul>
+      <p>Maintained by <a href="https://github.com/GilboyJohn">Gilbert John Maskarino</a>.</p>
+    </div>
+  </footer>
+</body>
+</html>

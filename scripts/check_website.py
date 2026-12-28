@@ -2,12 +2,15 @@
 """Check local site references and platform downloads without a network connection."""
 
 import re
+import subprocess
+import sys
 from html.parser import HTMLParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "website"
-RELEASES = "https://github.com/GilboyJohn/CoreCut/releases"
+REPO = "https://github.com/GilboyJohn/CoreCut"
+RELEASES = REPO + "/releases"
 
 
 class Page(HTMLParser):
@@ -15,6 +18,8 @@ class Page(HTMLParser):
         super().__init__()
         self.ids = set()
         self.refs = set()
+        self.demos = set()
+        self.launches = 0
         self.downloads = {}
         self.release_links = {}
         self.labels = {}
@@ -33,7 +38,11 @@ class Page(HTMLParser):
             self.release_links.setdefault(attrs["data-release"], []).append(attrs.get("href"))
         if tag == "span":
             self.field = attrs.get("data-version") or attrs.get("id")
-        for key in ("src", "href"):
+        if tag == "a" and attrs.get("href") == "touch/":
+            self.launches += 1
+        if tag == "img" and "data-gif" in attrs:
+            self.demos.add(attrs["data-gif"])
+        for key in ("src", "href", "data-gif"):
             if key in attrs:
                 self.refs.add(attrs[key])
 
@@ -83,6 +92,11 @@ def main():
         "apk": [expected["android"]],
         "touchChecksums": [f"{RELEASES}/download/touch-v{touch}/SHA256SUMS.txt"],
         "touchNotes": [f"{RELEASES}/tag/touch-v{touch}"],
+        "touchGuide": [f"{REPO}/blob/touch-v{touch}/mobile/README.md"],
+        "serverGuide": [f"{REPO}/blob/touch-v{touch}/mobile/README.md#run-locally"],
+        "desktopGuide": [f"{REPO}/blob/v{windows}/README.md#first-edit"],
+        "sharingGuide": [f"{REPO}/blob/v{windows}/src/crates/corecut-sync/README.md"],
+        "credits": [f"{REPO}/blob/v{windows}/README.md#license"],
     }.items():
         if page.release_links.get(key) != links:
             raise SystemExit(f"Check static release links for {key}")
@@ -93,10 +107,15 @@ def main():
     }.items():
         if page.labels.get(key) != values:
             raise SystemExit(f"Check static release labels for {key}")
-    if not any(url.partition("?")[0] == "downloads.js" for url in page.refs):
-        raise SystemExit("Missing automatic download updates")
+    required = {"tour.js", "looks.js", "downloads.js", "touch-source.zip", "resources.css"}
+    if required - page.refs or page.launches < 4 or "looks" not in page.ids:
+        raise SystemExit("Check the tour, preview, local editor links and automatic downloads")
+    demos = {"assets/" + name + ".gif" for name in
+             ("editor", "home", "sharing", "touch-home", "touch-editor", "touch-landscape")}
+    if page.demos != demos:
+        raise SystemExit("Check the six homepage demos")
     for ref in page.refs:
-        if ref.startswith("https://"):
+        if ref.startswith("https://") or ref in ("touch/", "touch-source.zip"):
             continue
         if ref.startswith("#"):
             if ref[1:] not in page.ids:
@@ -104,8 +123,12 @@ def main():
             continue
         # Browser cache revisions on local CSS and JS are outside the filename.
         ref = ref.partition("?")[0]
-        if not (SITE / ref).resolve().is_relative_to(SITE) or not (SITE / ref).is_file():
+        target = SITE / ref / "index.html" if ref.endswith("/") else SITE / ref
+        if not target.resolve().is_relative_to(SITE) or not target.is_file():
             raise SystemExit(f"Broken website reference {ref}")
+        if ref in demos and not target.read_bytes().startswith(b"GIF89a"):
+            raise SystemExit(f"Expected GIF demo at {ref}")
+    subprocess.run([sys.executable, "-I", "-B", str(ROOT / "scripts/check_resources.py")], check=True)
     print(f"Website links OK for Windows {windows} and Touch {touch} (4 platforms)")
 
 

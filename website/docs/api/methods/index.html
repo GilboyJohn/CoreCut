@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' blob:; font-src 'self'; style-src 'self'; script-src 'self'; media-src blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Desktop API methods | CoreCut</title>
+  <meta name="description" content="Find the exact JSON-RPC method names accepted by the CoreCut request enum, grouped by the resources they act on.">
+  <link rel="canonical" href="https://corecut.org/docs/api/methods/">
+  <meta name="theme-color" content="#0c141b">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="CoreCut">
+  <meta property="og:title" content="Desktop API methods | CoreCut">
+  <meta property="og:description" content="Find the exact JSON-RPC method names accepted by the CoreCut request enum, grouped by the resources they act on.">
+  <meta property="og:url" content="https://corecut.org/docs/api/methods/">
+  <meta property="og:image" content="https://corecut.org/assets/windows-editor.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../../../assets/corecut_logo_256.png">
+  <link rel="stylesheet" href="../../../style.css">
+  <link rel="stylesheet" href="../../../resources.css">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "name": "Desktop API methods", "url": "https://corecut.org/docs/api/methods/", "description": "Find the exact JSON-RPC method names accepted by the CoreCut request enum, grouped by the resources they act on.", "inLanguage": "en", "headline": "Desktop API methods", "author": {"@type": "Organization", "name": "CoreCut", "url": "https://corecut.org/"}, "mainEntityOfPage": "https://corecut.org/docs/api/methods/", "image": "https://corecut.org/assets/windows-editor.png"}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "CoreCut", "item": "https://corecut.org/"}, {"@type": "ListItem", "position": 2, "name": "API", "item": "https://corecut.org/docs/"}, {"@type": "ListItem", "position": 3, "name": "Desktop API methods", "item": "https://corecut.org/docs/api/methods/"}]}</script>
+
+</head>
+<body class="resource">
+  <header>
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="wrap topbar">
+      <a class="brand" href="../../../"><img src="../../../assets/corecut-symbol.svg" alt="" width="44" height="44">CoreCut</a>
+      <nav aria-label="Main"><ul><li><a href="../../../guides/">Guides</a></li><li><a href="../../../tools/">Tools</a></li><li><a href="../../../docs/">API</a></li><li><a href="../../../blog/">Blog</a></li></ul></nav>
+      <a class="button compact" href="../../../#downloads">Downloads</a>
+    </div>
+  </header>
+  <main id="main" tabindex="-1" class="wrap">
+    <div class="trail"><a href="../../../">CoreCut</a><span aria-hidden="true"> / </span><a href="../../../docs/">API</a><span aria-hidden="true"> / </span><span aria-current="page">Desktop API methods</span></div>
+    <h1>Desktop API methods</h1>
+    <p class="lede">Find the exact JSON-RPC method names accepted by the CoreCut request enum, grouped by the resources they act on.</p>
+    <div class="reader"><article><h2>Read the index</h2><p>Each entry below is a request method. The list comes from the desktop source used to build these pages. Use the schema from your installed version to check required fields and available features.</p>
+<h2>Choose a safe first request</h2><p>Call version before project.open. Use project.get to inspect an open project. Keep an explicit save point before trying an edit. For a render, retain the job identifier returned by export.run.</p>
+<h2>Handle refusals</h2><p>Check error.data.code along with the numeric JSON-RPC code. A notOpen response requires a valid open project. A busy job needs a status check before another attempt.</p>
+<h2>Request index</h2><dl class="api-list"><dt>captions</dt><dd><code>captions.cancel</code> <code>captions.edit</code> <code>captions.import</code> <code>captions.list</code> <code>captions.place</code> <code>captions.styles</code> <code>captions.transcribe</code></dd><dt>catalogue</dt><dd><code>catalogue.list</code></dd><dt>clips</dt><dd><code>clips.bounds</code> <code>clips.freeze</code> <code>clips.replace</code> <code>clips.reverse</code> <code>clips.useReversed</code></dd><dt>edit</dt><dd><code>edit.apply</code> <code>edit.redo</code> <code>edit.undo</code></dd><dt>export</dt><dd><code>export.cancel</code> <code>export.run</code> <code>export.status</code></dd><dt>media</dt><dd><code>media.filmstrip</code> <code>media.import</code> <code>media.peaks</code> <code>media.probe</code></dd><dt>models</dt><dd><code>models.delete</code> <code>models.download</code> <code>models.list</code></dd><dt>preview</dt><dd><code>preview.frame</code></dd><dt>project</dt><dd><code>project.close</code> <code>project.cover</code> <code>project.create</code> <code>project.document</code> <code>project.get</code> <code>project.list</code> <code>project.open</code> <code>project.save</code> <code>project.setVideo</code></dd><dt>reverse</dt><dd><code>reverse.cancel</code></dd><dt>shapes</dt><dd><code>shapes.list</code></dd><dt>speech</dt><dd><code>speech.cancel</code> <code>speech.speak</code></dd><dt>template</dt><dd><code>template.instantiate</code> <code>template.list</code> <code>template.save</code></dd><dt>version</dt><dd><code>version</code></dd></dl></article>
+    <aside class="related"><h2>Continue</h2>
+    <a href="../../../#downloads">Download CoreCut</a>
+    <a href="../../../docs/api/types/">Read the CoreCut API types</a>
+    <a href="https://github.com/GilboyJohn/CoreCut/tree/main/src/crates/corecut-api/src">API source</a>
+    <a href="../../../sitemap/">Browse all resources</a>
+    </aside></div>
+  </main>
+  <footer>
+    <div class="wrap">
+      <a class="brand" href="../../../"><img src="../../../assets/corecut-symbol.svg" alt="" width="44" height="44">CoreCut</a>
+      <ul class="foot-links">
+        <li><a href="../../../capcut-alternative/">CapCut alternative</a></li>
+        <li><a href="../../../best-open-source-video-editor/">Compare editors</a></li>
+        <li><a href="../../../privacy/">Privacy</a></li>
+        <li><a href="../../../sitemap/">Sitemap</a></li>
+        <li><a href="https://github.com/GilboyJohn/CoreCut">GitHub</a></li>
+      </ul>
+      <p>Maintained by <a href="https://github.com/GilboyJohn">Gilbert John Maskarino</a>.</p>
+    </div>
+  </footer>
+</body>
+</html>

@@ -419,11 +419,31 @@ python -I -B -m http.server 8080 --bind 127.0.0.1 --directory website
 ```
 
 Open [the preview](http://127.0.0.1:8080/). Choose **Timeline** to zoom in on
-the editor screenshot. Choose **Filters** to compare looks or **Color** to see
+the editor screenshot. Choose **Effects** to see the library or **Color** to see
 the adjustment controls. Choose **Download CoreCut** to see all four platforms.
 The offline check compares the download targets with the release tags in
 this README. [Check the public files separately](CONTRIBUTING.md#update-the-download-page)
 when changing a release. Stop the server with **Ctrl+C**.
+The interactive style preview, hosted editor and Touch source link require
+the separate `/touch/` and `/touch-source.zip` deployment on [corecut.org](https://corecut.org/).
+
+### Browse the guides and test a video tool
+
+From the [local preview](http://127.0.0.1:8080/), open **All resources** for
+the [HTML directory](website/sitemap/index.html), then choose **Video aspect
+ratio calculator**. Enter 1920 × 1080 and a target width of 1280. The
+result should be 16:9 and 1280 × 720 pixels. The [comparison guide](website/capcut-alternative/index.html)
+also explains how to try the Harbor sample before moving a real project.
+
+<p align="center">
+  <a href="assets/website-tools.png"><img src="assets/website-tools.png" width="800" alt="The CoreCut ratio calculator shows a 1280 by 720 output for a 1920 by 1080 source." /></a><br />
+  <sub>Change the target width to recalculate the matching height locally.</sub>
+</p>
+
+The [XML sitemap](website/sitemap.xml) and the HTML directory are generated
+from the same catalog. See [maintaining resource pages](CONTRIBUTING.md#maintain-the-resource-pages)
+for the rebuild and verification commands. The website source is separate
+from the hosted app and desktop downloads.
 
 ## API schema
 

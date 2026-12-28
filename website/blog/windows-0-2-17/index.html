@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' blob:; font-src 'self'; style-src 'self'; script-src 'self'; media-src blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Windows 0.2.17 keeps long volume rides editable | CoreCut</title>
+  <meta name="description" content="An audio curve with thousands of keys could stop a render after the picture was complete. This release changes how the mixer reads those keys.">
+  <link rel="canonical" href="https://corecut.org/blog/windows-0-2-17/">
+  <meta name="theme-color" content="#0c141b">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="CoreCut">
+  <meta property="og:title" content="Windows 0.2.17 keeps long volume rides editable | CoreCut">
+  <meta property="og:description" content="An audio curve with thousands of keys could stop a render after the picture was complete. This release changes how the mixer reads those keys.">
+  <meta property="og:url" content="https://corecut.org/blog/windows-0-2-17/">
+  <meta property="og:image" content="https://corecut.org/assets/windows-editor.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../../assets/corecut_logo_256.png">
+  <link rel="stylesheet" href="../../style.css">
+  <link rel="stylesheet" href="../../resources.css">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "name": "Windows 0.2.17 keeps long volume rides editable", "url": "https://corecut.org/blog/windows-0-2-17/", "description": "An audio curve with thousands of keys could stop a render after the picture was complete. This release changes how the mixer reads those keys.", "inLanguage": "en", "headline": "Windows 0.2.17 keeps long volume rides editable", "author": {"@type": "Organization", "name": "CoreCut", "url": "https://corecut.org/"}, "mainEntityOfPage": "https://corecut.org/blog/windows-0-2-17/", "image": "https://corecut.org/assets/windows-editor.png"}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "CoreCut", "item": "https://corecut.org/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://corecut.org/blog/"}, {"@type": "ListItem", "position": 3, "name": "Windows 0.2.17 keeps long volume rides editable", "item": "https://corecut.org/blog/windows-0-2-17/"}]}</script>
+
+</head>
+<body class="resource">
+  <header>
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="wrap topbar">
+      <a class="brand" href="../../"><img src="../../assets/corecut-symbol.svg" alt="" width="44" height="44">CoreCut</a>
+      <nav aria-label="Main"><ul><li><a href="../../guides/">Guides</a></li><li><a href="../../tools/">Tools</a></li><li><a href="../../docs/">API</a></li><li><a href="../../blog/">Blog</a></li></ul></nav>
+      <a class="button compact" href="../../#downloads">Downloads</a>
+    </div>
+  </header>
+  <main id="main" tabindex="-1" class="wrap">
+    <div class="trail"><a href="../../">CoreCut</a><span aria-hidden="true"> / </span><a href="../../blog/">Blog</a><span aria-hidden="true"> / </span><span aria-current="page">Windows 0.2.17 keeps long volume rides editable</span></div>
+    <h1>Windows 0.2.17 keeps long volume rides editable</h1>
+    <p class="lede">An audio curve with thousands of keys could stop a render after the picture was complete. This release changes how the mixer reads those keys.</p>
+    <div class="reader"><article><h2>Why a cut could fail at the end</h2><p>A gain change on every frame creates many small segments. The previous mixer nested each decision inside the previous one. FFmpeg could reach its expression depth limit while building the mix, long after the video render began.</p>
+<h2>What changed</h2><p>CoreCut now divides the curve into balanced sections. A ramp stays editable without making the mixer descend through every prior key. The regression test compares the same two seconds of tone with 2 and 2,049 keys, allowing one unit of 16-bit sample difference.</p>
+<h2>Check a project after updating</h2><p>Install manually into a new folder and copy your settings and portable projects in Setup. Windows 0.2.17 is unsigned. Keep the previous installation available, export a familiar project and listen through its final second.</p>
+<p><a href="https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.17">Read the original v0.2.17 release notes</a></p></article>
+    <aside class="related"><h2>Continue</h2>
+    <a href="../../#downloads">Download CoreCut</a>
+    <a href="../../guides/update/">Update CoreCut without losing your work</a>
+    <a href="https://github.com/GilboyJohn/CoreCut/releases">All releases</a>
+    <a href="../../sitemap/">Browse all resources</a>
+    </aside></div>
+  </main>
+  <footer>
+    <div class="wrap">
+      <a class="brand" href="../../"><img src="../../assets/corecut-symbol.svg" alt="" width="44" height="44">CoreCut</a>
+      <ul class="foot-links">
+        <li><a href="../../capcut-alternative/">CapCut alternative</a></li>
+        <li><a href="../../best-open-source-video-editor/">Compare editors</a></li>
+        <li><a href="../../privacy/">Privacy</a></li>
+        <li><a href="../../sitemap/">Sitemap</a></li>
+        <li><a href="https://github.com/GilboyJohn/CoreCut">GitHub</a></li>
+      </ul>
+      <p>Maintained by <a href="https://github.com/GilboyJohn">Gilbert John Maskarino</a>.</p>
+    </div>
+  </footer>
+</body>
+</html>

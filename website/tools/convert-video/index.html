@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' blob:; font-src 'self'; style-src 'self'; script-src 'self'; media-src blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Convert a video to MP4 or WebM | CoreCut</title>
+  <meta name="description" content="Make a playable copy of a short local clip using an output format supported by this browser.">
+  <link rel="canonical" href="https://corecut.org/tools/convert-video/">
+  <meta name="theme-color" content="#0c141b">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="CoreCut">
+  <meta property="og:title" content="Convert a video to MP4 or WebM | CoreCut">
+  <meta property="og:description" content="Make a playable copy of a short local clip using an output format supported by this browser.">
+  <meta property="og:url" content="https://corecut.org/tools/convert-video/">
+  <meta property="og:image" content="https://corecut.org/assets/windows-editor.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../../assets/corecut_logo_256.png">
+  <link rel="stylesheet" href="../../style.css">
+  <link rel="stylesheet" href="../../resources.css">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Convert a video to MP4 or WebM", "url": "https://corecut.org/tools/convert-video/", "description": "Make a playable copy of a short local clip using an output format supported by this browser.", "inLanguage": "en", "applicationCategory": "MultimediaApplication", "operatingSystem": "Web browser", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "image": "https://corecut.org/assets/windows-editor.png"}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "CoreCut", "item": "https://corecut.org/"}, {"@type": "ListItem", "position": 2, "name": "Tools", "item": "https://corecut.org/tools/"}, {"@type": "ListItem", "position": 3, "name": "Convert a video to MP4 or WebM", "item": "https://corecut.org/tools/convert-video/"}]}</script>
+<script type="module" src="../../tools.js"></script>
+</head>
+<body class="resource">
+  <header>
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="wrap topbar">
+      <a class="brand" href="../../"><img src="../../assets/corecut-symbol.svg" alt="" width="44" height="44">CoreCut</a>
+      <nav aria-label="Main"><ul><li><a href="../../guides/">Guides</a></li><li><a href="../../tools/">Tools</a></li><li><a href="../../docs/">API</a></li><li><a href="../../blog/">Blog</a></li></ul></nav>
+      <a class="button compact" href="../../#downloads">Downloads</a>
+    </div>
+  </header>
+  <main id="main" tabindex="-1" class="wrap">
+    <div class="trail"><a href="../../">CoreCut</a><span aria-hidden="true"> / </span><a href="../../tools/">Tools</a><span aria-hidden="true"> / </span><span aria-current="page">Convert a video to MP4 or WebM</span></div>
+    <h1>Convert a video to MP4 or WebM</h1>
+    <p class="lede">Make a playable copy of a short local clip using an output format supported by this browser.</p>
+    <div class="reader"><article><section class="workbench" data-tool="convert-video" aria-label="Interactive tool">
+        <noscript>Enable JavaScript to use this tool. Processing takes place on your device.</noscript></section>
+        <h2>How to use it</h2><p>Choose the source and an available output container. Play the completed copy and check both sound and picture on the receiving device.</p><h2>Limits</h2><p>Conversion uses the browser’s real-time encoder. Format choices vary. This is a re-encode and extra audio tracks, subtitles and metadata do not carry across.</p><h2>Another way on a computer</h2><p>If your browser cannot read or encode the clip, run this example in a folder with a three-second video named sample.mp4. Use a local <a href="https://ffmpeg.org/download.html">FFmpeg build</a> with the listed codecs. Choose an unused output name when saving a file.</p><pre tabindex="0"><code>ffmpeg -n -i &quot;sample.mp4&quot; -c:v libvpx -b:v 2M -c:a libopus &quot;review.webm&quot;</code></pre></article>
+    <aside class="related"><h2>Continue</h2>
+    <a href="../../#downloads">Download CoreCut</a>
+    <a href="../../guides/h264-hevc-or-av1/">Choose H.264, HEVC or AV1 for delivery</a>
+    <a href="../../tools/">All tools</a>
+    <a href="../../sitemap/">Browse all resources</a>
+    </aside></div>
+  </main>
+  <footer>
+    <div class="wrap">
+      <a class="brand" href="../../"><img src="../../assets/corecut-symbol.svg" alt="" width="44" height="44">CoreCut</a>
+      <ul class="foot-links">
+        <li><a href="../../capcut-alternative/">CapCut alternative</a></li>
+        <li><a href="../../best-open-source-video-editor/">Compare editors</a></li>
+        <li><a href="../../privacy/">Privacy</a></li>
+        <li><a href="../../sitemap/">Sitemap</a></li>
+        <li><a href="https://github.com/GilboyJohn/CoreCut">GitHub</a></li>
+      </ul>
+      <p>Maintained by <a href="https://github.com/GilboyJohn">Gilbert John Maskarino</a>.</p>
+    </div>
+  </footer>
+</body>
+</html>

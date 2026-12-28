@@ -66,6 +66,41 @@ app requirements accurate. Refresh the [download screenshot](assets/website-down
 from the preview when the page changes. Include the viewports and checks
 in your pull request.
 
+## Maintain the resource pages
+
+Edit the pipe-delimited records in [scripts/resources](scripts/resources).
+Each file describes its columns. Use stable paths, distinct titles and
+specific tasks with verifiable outcomes. Cite comparison sources and avoid
+unsupported ranking claims. The API indexes read method and event names
+from the Rust source. Rebuild from the repository root with Python 3.11+
+and Node.js 24+.
+
+```sh
+python -I -B scripts/build_resources.py
+python -I -B scripts/check_website.py
+node --test scripts/test_website_tools.mjs scripts/website_downloads.test.cjs
+python -I -B scripts/build_website.py ../corecut-site
+```
+
+Include the generated files under `website/` in the same change. Use the
+[local preview](README.md#preview-the-website) to test narrow and wide
+screens and keyboard navigation. For file tools, use synthetic clips,
+verify both audio and picture in the result and check how unavailable
+codecs are reported in a second browser.
+
+The last command writes to a new directory outside this repository. It
+fingerprints the homepage scripts and base stylesheet, then rewrites each
+page to use them. Preview it alongside the matching hosted Touch editor to
+check the interactive style preview and the six walkthroughs. Publish static
+assets before their HTML. Preserve the existing `/touch/` and `/touch-source.zip`
+when overlaying the site. They are managed by the editor release.
+
+After an authorized deployment, verify the public HTTPS URLs, host and
+path redirects, and the live sitemap pointer in [robots.txt](website/robots.txt).
+Use the verified Search Console property to submit the sitemap and inspect
+both comparison URLs for the selected canonical. Keep verification files,
+credentials and private analytics outside Git.
+
 ## Before you write code
 
 Small fixes, documentation corrections and translations can go straight to a
