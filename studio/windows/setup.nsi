@@ -127,6 +127,15 @@ Function MigrationLeave
   ${NSD_GetState} $MigrateBox $Migrate
   ${NSD_GetText} $FolderInput $OldFolder
   StrCmp $Migrate 1 0 done
+  ; A trailing separator would escape the final quote of a command argument.
+  trim:
+    StrCpy $0 $OldFolder 1 -1
+    StrCmp $0 "\" 0 check
+    StrCpy $OldFolder $OldFolder -1
+    Goto trim
+  check:
+    StrLen $0 $OldFolder
+    IntCmp $0 3 invalid invalid
   IfFileExists "$OldFolder\CoreCut.exe" 0 invalid
   IfFileExists "$OldFolder\portable\." done invalid
   invalid:
@@ -179,12 +188,14 @@ Section "CoreCut"
   SetOutPath "$INSTDIR"
   IfSilent done
   InitPluginsDir
-  File "/oname=$PLUGINSDIR\transfer.ps1" "transfer.ps1"
+  ; Use a build-time compiled helper. Shell policy and per-user script
+  ; execution settings stay untouched, including on a Restricted host.
+  File "/oname=$PLUGINSDIR\CoreCutTransfer.exe" "CoreCutTransfer.exe"
   IfErrors migrationFailed
   StrCmp $Migrate 1 0 shortcut
-    nsExec::ExecToStack '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -File "$PLUGINSDIR\transfer.ps1" -Previous "$OldFolder" -Destination "$INSTDIR"'
-    Pop $0
-    Pop $1
+    ClearErrors
+    ExecWait '"$PLUGINSDIR\CoreCutTransfer.exe" copy "$OldFolder" "$INSTDIR"' $0
+    IfErrors migrationFailed
     StrCmp $0 0 shortcut migrationFailed
   migrationFailed:
     MessageBox MB_OK|MB_ICONSTOP "CoreCut could not finish copying your data. The old version is intact. Close it, check disk space and select a fresh destination before retrying."
@@ -193,9 +204,10 @@ Section "CoreCut"
   shortcut:
     StrCmp $Migrate 1 +2
       StrCpy $OldFolder ""
-    nsExec::ExecToStack '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -File "$PLUGINSDIR\transfer.ps1" -Previous "$OldFolder" -Destination "$INSTDIR" -ShortcutVersion "${VERSION}"'
-    Pop $0
-    Pop $1
+    ClearErrors
+    ExecWait '"$PLUGINSDIR\CoreCutTransfer.exe" link "$OldFolder" "$INSTDIR" "${VERSION}"' $0
+    IfErrors 0 +2
+      StrCpy $0 1
     StrCmp $0 0 done
     Call StartMenuLink
   Goto done

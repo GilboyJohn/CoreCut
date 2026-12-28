@@ -206,6 +206,22 @@ def check_manual(path: Path, digest: str, *, installer: bool = False):
         raise ValueError(f'File changed during inspection: {path.name}')
 
 
+def compile_transfer(temporary: Path):
+    """Build the installer-only helper with the inbox .NET Framework compiler."""
+    compiler = Path(os.environ['SystemRoot']) / 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
+    info = authenticode(compiler)
+    if (info['status'] != 'Valid' or not info['subject']
+            or not info['subject'].startswith(('CN=Microsoft Windows, O=Microsoft Corporation,',
+                                               'CN=Microsoft Corporation, O=Microsoft Corporation,'))):
+        raise ValueError('Expected the Windows .NET Framework C# compiler')
+    shutil.copyfile(HERE / 'Transfer.cs', temporary / 'Transfer.cs')
+    subprocess.run([str(compiler), '/nologo', '/noconfig', '/warnaserror+', '/target:winexe',
+                    '/platform:x64', '/optimize+', '/debug-', '/out:CoreCutTransfer.exe',
+                    '/reference:System.dll', '/reference:System.Core.dll',
+                    '/reference:Microsoft.CSharp.dll', 'Transfer.cs'],
+                   cwd=temporary, timeout=90, check=True)
+
+
 def build(payload: Path, nsis: Path, output: Path, *, publisher: str | None = None,
           development: bool = False, signtool: Path | None = None,
           manual_sha256: str | None = None):
@@ -236,7 +252,7 @@ def build(payload: Path, nsis: Path, output: Path, *, publisher: str | None = No
             archive.extractall(tmp)
         shutil.copyfile(ROOT / 'assets/icons/corecut.ico', tmp / 'corecut.ico')
         shutil.copyfile(HERE / 'setup.nsi', tmp / 'setup.nsi')
-        shutil.copyfile(HERE / 'transfer.ps1', tmp / 'transfer.ps1')
+        compile_transfer(tmp)
         # Stage the exact inventory. Never include settings, logs or drafts
         # generated in a previously opened copy of the app.
         for rel, digest in expected.items():

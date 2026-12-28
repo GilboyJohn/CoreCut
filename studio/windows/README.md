@@ -17,6 +17,8 @@ For the portable edition, check `CoreCut-0.2.17-Windows-x64-Portable.zip` instea
 
 Migration copies settings, recent projects, templates and other data from the old **portable** folder. It verifies copied files and leaves the old folder intact. New factory resources take precedence on a name collision. Old programs, runtime libraries, scripts and shortcuts stay in the original folder. Linked folders or unreadable files stop the copy. Keep the old installation until you have checked your projects. Media and projects outside the portable folder stay at their original paths.
 
+Setup uses a bundled helper for profile migration and Start menu shortcuts. It runs as the current user without requiring PowerShell scripts to be enabled. Leave your Windows security policies in place.
+
 For [in-place updates](../UPDATES.md) use **Settings → General → Version** in a signed Windows edition. The separate portable launcher installs side by side.
 
 To remove a copy, close the editor, back up the data you need and remove only its application folder and any shortcut that still points to it. Setup has no registry-based uninstaller.
@@ -27,7 +29,7 @@ First [build and package CoreCut](../../README.md#build-on-windows) on Windows. 
 
 Download the original [NSIS 3.13 ZIP](https://sourceforge.net/projects/nsis/files/NSIS%203/3.13/nsis-3.13.zip/download). Keep it zipped. The script checks SHA-256 `ba63dffc4410ee89193e1cb5a41989991bd77c61068da17e3156d136b7b0b3d8` before unpacking the compiler into a temporary folder. The setup stub uses NSIS's zlib compression.
 
-From the repository root, use Python 3.11 or later. Set the paths to match your build.
+From the repository root, use Python 3.11 or later on x64 Windows with .NET Framework 4.8. The build verifies the Microsoft signature on the system C# compiler and compiles [Transfer.cs](Transfer.cs) for use inside setup only. Set the paths to match your build.
 
 ```powershell
 $payload = 'C:\build\CoreCut'
@@ -101,5 +103,5 @@ The installer also writes a .corecut-installed marker containing its exact insta
 Run the Windows helper tests from the studio directory. The tests use synthetic files, mock publisher metadata and a temporary shortcut directory. They do not install a release or modify the real Start menu.
 
 ~~~powershell
-python -B -m unittest windows.test_transfer windows.test_setup windows.test_sign test_update_windows test_package_windows
+python -B -m unittest windows.test_transfer windows.test_installer_transfer windows.test_setup windows.test_sign test_update_windows test_package_windows
 ~~~

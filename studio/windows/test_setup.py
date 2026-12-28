@@ -106,6 +106,19 @@ class WindowsSetupTests(unittest.TestCase):
         self.assertIn('!insertmacro FindPrevious "0.2.15"', script)
         self.assertIn('IfSilent done\n  InitPluginsDir', script)
         self.assertIn('StrCmp $Migrate 1 0 shortcut', script)
+        self.assertIn(r'CoreCutTransfer.exe" copy "$OldFolder" "$INSTDIR"', script)
+        self.assertIn(r'CoreCutTransfer.exe" link "$OldFolder" "$INSTDIR"', script)
+        self.assertNotIn('powershell.exe', script.lower())
+        self.assertNotIn('-executionpolicy', script.lower())
+
+    def test_untrusted_transfer_compiler_is_never_run(self):
+        with patch.dict(setup.os.environ, SystemRoot='Windows'), \
+                patch.object(setup, 'authenticode') as read, patch.object(setup.subprocess, 'run') as run:
+            for info in (dict(status='NotSigned'), dict(status='Valid', subject='CN=Example')):
+                read.return_value = info
+                with self.assertRaisesRegex(ValueError, 'C# compiler'):
+                    setup.compile_transfer(Path('unused'))
+            run.assert_not_called()
 
 
 class WindowsSigningTests(unittest.TestCase):
