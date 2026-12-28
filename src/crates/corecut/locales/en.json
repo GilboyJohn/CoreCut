@@ -950,6 +950,7 @@
   "start.background": "Background",
   "start.capcutImportFailed": "Could not import the CapCut draft: {0}",
   "start.capcutImported": "Imported from CapCut.",
+  "start.capcutImportedEarlier": "Opened an earlier draft. Check the project name and see Import report.txt for details.",
   "start.capcutImportedSome": "Imported with {0} items to review. See Import report.txt in the project folder.",
   "start.choose": "Choose…",
   "start.chooseAFolder": "Choose a folder",

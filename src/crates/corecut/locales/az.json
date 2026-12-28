@@ -950,6 +950,7 @@
   "start.background": "Fon",
   "start.capcutImportFailed": "CapCut qaralaması idxal edilə bilmədi: {0}",
   "start.capcutImported": "CapCut-dan idxal edildi.",
+  "start.capcutImportedEarlier": "Daha köhnə qaralama açıldı. Layihənin adını yoxlayın və ətraflı məlumat üçün Import report.txt faylına baxın.",
   "start.capcutImportedSome": "İdxal tamamlandı. {0} elementi nəzərdən keçirin. Layihə qovluğundakı Import report.txt faylına baxın.",
   "start.choose": "Seçin…",
   "start.chooseAFolder": "Qovluq seçin",

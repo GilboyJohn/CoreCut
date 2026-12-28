@@ -950,6 +950,7 @@
   "start.background": "Achtergrond",
   "start.capcutImportFailed": "Het CapCut-concept kon niet worden geïmporteerd: {0}",
   "start.capcutImported": "Geïmporteerd uit CapCut.",
+  "start.capcutImportedEarlier": "Een ouder concept is geopend. Controleer de projectnaam en bekijk Import report.txt voor meer informatie.",
   "start.capcutImportedSome": "Import voltooid. Controleer {0} items. Zie ‘Import report.txt’ in de projectmap.",
   "start.choose": "Kiezen…",
   "start.chooseAFolder": "Kies een map",

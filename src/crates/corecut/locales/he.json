@@ -950,6 +950,7 @@
   "start.background": "רקע",
   "start.capcutImportFailed": "לא ניתן לייבא את טיוטת CapCut: {0}",
   "start.capcutImported": "יובא מ-CapCut.",
+  "start.capcutImportedEarlier": "נפתחה טיוטה קודמת. בדקו את שם הפרויקט ועיינו בקובץ Import report.txt לפרטים.",
   "start.capcutImportedSome": "הייבוא הושלם. יש לבדוק {0} פריטים. פרטים בקובץ Import report.txt בתיקיית הפרויקט.",
   "start.choose": "בחירה…",
   "start.chooseAFolder": "בחירת תיקייה",

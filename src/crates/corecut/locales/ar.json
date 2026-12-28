@@ -950,6 +950,7 @@
   "start.background": "الخلفية",
   "start.capcutImportFailed": "تعذّر استيراد مسودة CapCut: {0}",
   "start.capcutImported": "تم الاستيراد من CapCut.",
+  "start.capcutImportedEarlier": "فُتحت مسودة أقدم. تحقّق من اسم المشروع وراجع ملف Import report.txt للتفاصيل.",
   "start.capcutImportedSome": "اكتمل الاستيراد. هناك {0} من العناصر التي تحتاج إلى مراجعة. راجع ملف Import report.txt في مجلد المشروع.",
   "start.choose": "اختيار…",
   "start.chooseAFolder": "اختيار مجلد",

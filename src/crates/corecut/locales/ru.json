@@ -950,6 +950,7 @@
   "start.background": "Фон",
   "start.capcutImportFailed": "Не удалось импортировать черновик CapCut: {0}",
   "start.capcutImported": "Импортировано из CapCut.",
+  "start.capcutImportedEarlier": "Открыт более ранний черновик. Проверьте название проекта. Подробности в файле Import report.txt.",
   "start.capcutImportedSome": "Импорт завершён. Элементов для проверки: {0}. См. файл «Import report.txt» в папке проекта.",
   "start.choose": "Выбрать…",
   "start.chooseAFolder": "Выберите папку",

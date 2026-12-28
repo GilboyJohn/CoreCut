@@ -950,6 +950,7 @@
   "start.background": "พื้นหลัง",
   "start.capcutImportFailed": "นำเข้าฉบับร่าง CapCut ไม่ได้: {0}",
   "start.capcutImported": "นำเข้าจาก CapCut แล้ว",
+  "start.capcutImportedEarlier": "เปิดฉบับร่างที่เก่ากว่าแล้ว ตรวจสอบชื่อโปรเจกต์และดูรายละเอียดใน Import report.txt",
   "start.capcutImportedSome": "นำเข้าแล้ว มี {0} รายการที่ต้องตรวจสอบ ดูไฟล์ Import report.txt ในโฟลเดอร์โปรเจกต์",
   "start.choose": "เลือก…",
   "start.chooseAFolder": "เลือกโฟลเดอร์",

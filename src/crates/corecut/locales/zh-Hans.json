@@ -950,6 +950,7 @@
   "start.background": "背景",
   "start.capcutImportFailed": "无法导入 CapCut 草稿：{0}",
   "start.capcutImported": "已从 CapCut 导入。",
+  "start.capcutImportedEarlier": "已打开较早的草稿。请核对项目名称，详情见 Import report.txt。",
   "start.capcutImportedSome": "导入完成，有 {0} 项需要检查。请查看项目文件夹中的“Import report.txt”。",
   "start.choose": "选择…",
   "start.chooseAFolder": "选择文件夹",

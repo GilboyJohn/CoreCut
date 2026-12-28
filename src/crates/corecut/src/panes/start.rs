@@ -405,8 +405,7 @@ impl StartPane {
                     move || {
                         use corecut_host::capcut;
                         capcut::drafts_folder()
-                            .and_then(|root| capcut::latest_draft(&root))
-                            .map(|folder| capcut::import(&folder, &location))
+                            .and_then(|root| capcut::import_latest(&root, &location))
                     },
                     |studio, _, _, result| {
                         studio.start.busy = false;
@@ -686,7 +685,9 @@ impl StartPane {
                     studio.notify(&error, true);
                     return;
                 }
-                let said = if left == 0 {
+                let said = if import.skipped_newer > 0 {
+                    t("start.capcutImportedEarlier")
+                } else if left == 0 {
                     t("start.capcutImported")
                 } else {
                     tf("start.capcutImportedSome", &[&left])

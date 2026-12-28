@@ -950,6 +950,7 @@
   "start.background": "背景",
   "start.capcutImportFailed": "CapCut の下書きを読み込めませんでした: {0}",
   "start.capcutImported": "CapCut から読み込みました。",
+  "start.capcutImportedEarlier": "以前の下書きを開きました。プロジェクト名を確認してください。詳細は Import report.txt をご覧ください。",
   "start.capcutImportedSome": "読み込みが完了しました。確認が必要な項目が {0} 件あります。プロジェクトフォルダ内の「Import report.txt」をご覧ください。",
   "start.choose": "選択…",
   "start.chooseAFolder": "フォルダを選択",

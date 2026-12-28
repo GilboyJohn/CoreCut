@@ -22,8 +22,7 @@ impl Studio {
 
     /// Plans every picture package's card against the catalogue as it
     /// stands, sweeps away the cards no package draws any more, and draws
-    /// the missing ones on a thread of their own, on a compositor sharing
-    /// the monitor's device - or, while a round is drawing already, asks
+    /// the missing ones on a thread of their own. While a round is drawing, asks
     /// for another when it ends.
     fn plan_cards(&mut self) {
         let dir = Self::cards_dir(&self.host.dirs);
@@ -43,8 +42,13 @@ impl Studio {
             return;
         }
         self.cards_busy = true;
-        // On a thread of its own, so not on the window's device on Vulkan
-        // (#324).
+        // Direct3D must idle the window's device to reconfigure its surface
+        // during resize. A long queue of thumbnail draws on that same device
+        // can make the wait fail. Use the existing independent card renderer
+        // (also used on Vulkan). Keep exports on their established device.
+        #[cfg(windows)]
+        let compositor = None;
+        #[cfg(not(windows))]
         let compositor = self.host.monitor.off_thread();
         let spawned = std::thread::Builder::new()
             .name("corecut cards".to_owned())

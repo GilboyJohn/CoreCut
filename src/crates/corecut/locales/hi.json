@@ -950,6 +950,7 @@
   "start.background": "पृष्ठभूमि",
   "start.capcutImportFailed": "CapCut ड्राफ़्ट इम्पोर्ट नहीं हो सका: {0}",
   "start.capcutImported": "CapCut से इम्पोर्ट हो गया।",
+  "start.capcutImportedEarlier": "एक पुराना ड्राफ़्ट खुला है। प्रोजेक्ट का नाम जाँचें और जानकारी के लिए Import report.txt देखें।",
   "start.capcutImportedSome": "इम्पोर्ट हो गया। {0} आइटम की समीक्षा करें। प्रोजेक्ट फ़ोल्डर में Import report.txt देखें।",
   "start.choose": "चुनें…",
   "start.chooseAFolder": "फ़ोल्डर चुनें",

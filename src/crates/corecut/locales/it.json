@@ -950,6 +950,7 @@
   "start.background": "Sfondo",
   "start.capcutImportFailed": "Impossibile importare la bozza di CapCut: {0}",
   "start.capcutImported": "Importato da CapCut.",
+  "start.capcutImportedEarlier": "È stata aperta una bozza precedente. Controlla il nome del progetto e consulta Import report.txt per i dettagli.",
   "start.capcutImportedSome": "Importazione completata con {0} elementi da verificare. Consulta “Import report.txt” nella cartella del progetto.",
   "start.choose": "Scegli…",
   "start.chooseAFolder": "Scegli una cartella",

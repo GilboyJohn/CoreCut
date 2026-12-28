@@ -83,6 +83,104 @@ fn fit(window: &Window, screen: &MonitorHandle) {
     let _ = window.request_inner_size(dpi::PhysicalSize::new(s.width * 4 / 5, s.height * 4 / 5));
 }
 
+// The window returned by show() can still be waiting for its native handle
+// or first DPI layout. Only retry the opening placement while it sits at its
+// original position. A later drag, maximize or fullscreen takes precedence.
+#[derive(Default)]
+struct Opening {
+    origin: Option<(i32, i32)>,
+    attempts: u8,
+    sent: bool,
+}
+
+#[derive(Debug, PartialEq)]
+enum Placement {
+    Wait,
+    Fit,
+    Stop,
+}
+
+impl Opening {
+    const LIMIT: u8 = 10;
+
+    fn next(
+        &mut self,
+        position: Option<(i32, i32)>,
+        target: Option<bool>,
+        interrupted: bool,
+    ) -> Placement {
+        if interrupted || self.attempts >= Self::LIMIT {
+            return Placement::Stop;
+        }
+        self.attempts += 1;
+        let Some(now) = position else {
+            return Placement::Wait;
+        };
+        if *self.origin.get_or_insert(now) != now || (self.sent && target == Some(true)) {
+            return Placement::Stop;
+        }
+        if target.is_none() {
+            return Placement::Wait;
+        }
+        self.sent = true;
+        Placement::Fit
+    }
+}
+
+fn destination(app: &App, allow_current: bool) -> Option<MonitorHandle> {
+    app.window()
+        .with_winit_window(|window| {
+            let current = window
+                .current_monitor()
+                .or_else(|| window.primary_monitor())?;
+            window
+                .available_monitors()
+                .find(|screen| screen != &current)
+                .or_else(|| allow_current.then_some(current))
+        })
+        .flatten()
+}
+
+fn schedule_placement(
+    app: slint::Weak<App>,
+    player: slint::Weak<OutputWindow>,
+    mut opening: Opening,
+    input: std::rc::Rc<std::cell::Cell<bool>>,
+) {
+    slint::Timer::single_shot(std::time::Duration::from_millis(50), move || {
+        let (Some(main), Some(output)) = (app.upgrade(), player.upgrade()) else {
+            return;
+        };
+        if input.get() || !main.global::<Editor>().get_secondary_active() {
+            return;
+        }
+        let screen = destination(&main, opening.attempts + 1 >= Opening::LIMIT);
+        let action = output
+            .window()
+            .with_winit_window(|window| {
+                let position = window.outer_position().ok().map(|p| (p.x, p.y));
+                let target = screen
+                    .as_ref()
+                    .map(|s| window.current_monitor().as_ref() == Some(s));
+                let interrupted = window.is_maximized()
+                    || window.is_minimized() == Some(true)
+                    || window.fullscreen().is_some();
+                let action = opening.next(position, target, interrupted);
+                if action == Placement::Fit
+                    && let Some(screen) = &screen
+                {
+                    window.set_decorations(true);
+                    fit(window, screen);
+                }
+                action
+            })
+            .unwrap_or_else(|| opening.next(None, None, false));
+        if action != Placement::Stop && opening.attempts < Opening::LIMIT {
+            schedule_placement(app, player, opening, input);
+        }
+    });
+}
+
 // Work in physical pixels, preserving negative origins for monitors to
 // the left or above. Leave a reachable part of the title bar on screen.
 fn reachable(player: (i32, i32, u32), screen: (i32, i32, u32, u32)) -> bool {
@@ -191,24 +289,43 @@ fn toggle(app: &App) -> Result<(), slint::PlatformError> {
     });
     player.show()?;
     // Physical coordinates work with mixed DPI and monitors left of the primary.
-    let destination = app
-        .window()
-        .with_winit_window(|window| {
-            let current = window
-                .current_monitor()
-                .or_else(|| window.primary_monitor())?;
-            window
-                .available_monitors()
-                .find(|screen| screen != &current)
-                .or(Some(current))
-        })
-        .flatten();
-    player.window().with_winit_window(|window| {
-        window.set_decorations(true);
-        if let Some(screen) = destination {
-            fit(window, &screen);
-        }
-    });
+    if cfg!(windows) {
+        use slint::winit_030::{EventResult, winit::event::WindowEvent};
+        let input = std::rc::Rc::new(std::cell::Cell::new(false));
+        let flag = input.clone();
+        player.window().on_winit_window_event(move |_, event| {
+            if matches!(
+                event,
+                WindowEvent::MouseInput { .. }
+                    | WindowEvent::Touch(_)
+                    | WindowEvent::KeyboardInput { .. }
+            ) {
+                flag.set(true);
+            }
+            EventResult::Propagate
+        });
+        let origin = player
+            .window()
+            .with_winit_window(|w| w.outer_position().ok().map(|p| (p.x, p.y)))
+            .flatten();
+        schedule_placement(
+            app.as_weak(),
+            player.as_weak(),
+            Opening {
+                origin,
+                ..Default::default()
+            },
+            input,
+        );
+    } else {
+        let destination = destination(app, true);
+        player.window().with_winit_window(|window| {
+            window.set_decorations(true);
+            if let Some(screen) = destination {
+                fit(window, &screen);
+            }
+        });
+    }
     watch_displays(&player);
     OUTPUT.set(Some(player));
     editor.set_secondary_active(true);
@@ -217,7 +334,46 @@ fn toggle(app: &App) -> Result<(), slint::PlatformError> {
 
 #[cfg(test)]
 mod tests {
-    use super::reachable;
+    use super::{Opening, Placement, reachable};
+
+    #[test]
+    fn delayed_window_gets_another_attempt_then_stays_put() {
+        let mut state = Opening::default();
+        assert_eq!(state.next(None, None, false), Placement::Wait);
+        assert_eq!(state.next(Some((96, 96)), None, false), Placement::Wait);
+        for _ in 0..2 {
+            assert_eq!(
+                state.next(Some((96, 96)), Some(false), false),
+                Placement::Fit
+            );
+        }
+        assert_eq!(
+            state.next(Some((-1728, 470)), Some(true), false),
+            Placement::Stop
+        );
+    }
+
+    #[test]
+    fn never_override_a_drag_or_keep_retrying_without_a_window() {
+        let mut state = Opening::default();
+        assert_eq!(state.next(Some((96, 96)), None, false), Placement::Wait);
+        assert_eq!(
+            state.next(Some((128, 110)), Some(false), false),
+            Placement::Stop
+        );
+        assert_eq!(
+            Opening::default().next(Some((96, 96)), Some(false), true),
+            Placement::Stop
+        );
+        let mut pending = Opening::default();
+        for _ in 0..Opening::LIMIT {
+            assert_eq!(pending.next(None, None, false), Placement::Wait);
+        }
+        assert_eq!(
+            pending.next(Some((96, 96)), Some(false), false),
+            Placement::Stop
+        );
+    }
 
     #[test]
     fn recover_only_when_the_player_is_out_of_reach() {
