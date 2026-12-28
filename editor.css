@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
+html:has(#editor:not([hidden])) {background:#141414}
 #editor {
   --chrome:#141414; --frame:#1a1a1a; --tracks:#1d1d1d; --lane:#282828;
   --key:#f7f7f7; --secondary:#b5b5b5; --action:#16d9e5;
@@ -7,8 +8,10 @@
   display:grid;
   grid-template-columns:minmax(0,1fr);
   grid-template-rows:auto minmax(100px,1fr) auto auto auto;
-  height:calc(100vh - env(safe-area-inset-top,0px));
-  height:calc(100dvh - env(safe-area-inset-top,0px));
+  /* Keep the status area inside the same full-height surface as the header. */
+  height:100vh;
+  height:100dvh;
+  padding-top:var(--top);
   min-width:0;
   color:var(--key);
   background:var(--chrome);
@@ -41,7 +44,7 @@
 #clock span {color:var(--key)}
 /* The two half-viewport margins let both endpoints reach the fixed playhead. */
 #editor #scroll {overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;cursor:grab;touch-action:pan-x pinch-zoom}
-#scroll::-webkit-scrollbar,#tools::-webkit-scrollbar {display:none}
+#scroll::-webkit-scrollbar,:is(#tools,#clipTools)::-webkit-scrollbar {display:none}
 #editor #scroll.dragging {cursor:grabbing}
 #editor #strip {position:relative;margin-inline:50%;-webkit-user-select:none;user-select:none}
 #editor .tracks::after {
@@ -67,7 +70,10 @@
   position:relative;background-color:var(--lane);background-size:auto 100%;border-radius:5px;
   color:white;border:1px solid var(--tracks);
 }
-#editor #clips button[aria-pressed=true] {border-color:var(--key)}
+#editor #clips button[aria-current=true] {border-color:var(--key)}
+#editor #clips button[aria-pressed=true] {border-color:var(--action)}
+#editor #clips button[aria-pressed=true]::after {content:"";position:absolute;inset:0;border:2px solid var(--action);border-radius:4px;pointer-events:none}
+#editor #clips button[aria-pressed=true] span {background:var(--action);color:var(--chrome);font-weight:650}
 #editor #clips canvas {position:absolute;top:0;width:52px;height:100%;object-fit:cover;pointer-events:none}
 #editor #clips span {position:sticky;left:4px;background:#101010b8;border-radius:4px;padding:1px 4px;margin:3px;font-size:.70rem;white-space:nowrap}
 #editor #append {
@@ -88,20 +94,32 @@
 #editor #effectTrack button.loaded {background:#c75ce3;color:#230c31}
 #editor #effectTrack button+button {border-left:1px solid var(--tracks)}
 #editor #effectTrack button.loaded:focus-visible {outline-color:var(--chrome)}
-#editor #tools {
-  border-top:1px solid #272727;display:flex;padding:6px 6px calc(8px + var(--safe));
+#editor :is(#tools,#clipTools) {
+  border-top:1px solid #272727;display:flex;padding:6px 6px max(8px,var(--safe));
   background:var(--frame);color:var(--key);overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;
 }
-#editor #tools button {flex:1 0 max(56px,16.66%);min-width:min-content;min-height:56px;flex-direction:column;gap:6px;padding:4px;font-size:.75rem;white-space:nowrap}
-#editor #tools svg {width:23px;height:23px;stroke-width:1.55}
+#editor :is(#tools,#clipTools) button {flex:1 0 max(56px,16.66%);min-width:min-content;min-height:56px;flex-direction:column;gap:6px;padding:4px;font-size:.75rem;white-space:nowrap}
+#editor :is(#tools,#clipTools) svg {width:23px;height:23px;stroke-width:1.55}
+#editor #clipTools {scroll-padding-inline-start:52px;scroll-snap-type:x proximity}
+#editor #clipTools button {flex-basis:clamp(48px,(100% - 118px)/4,84px);scroll-snap-align:start}
+#editor #clipTools .duplicate {flex-basis:68px}
+#editor #clipTools #exitClip {
+  flex:0 0 auto;min-width:46px;position:sticky;left:-1px;z-index:1;
+  background:var(--lane);color:var(--action);border-radius:8px;margin-right:4px;
+}
+#editor #clipTools button[aria-disabled=true] {color:#969696;cursor:default}
+#editor #clipTools .remove:not([aria-disabled=true]) {color:var(--red)}
+@media(forced-colors:active){
+  #editor #clips button[aria-pressed=true]::after {border-color:Highlight}
+}
 #editor.expanded {grid-template-columns:100%;grid-template-rows:minmax(0,1fr) auto}
 #editor.expanded .stage {grid-row:1;grid-column:1}
 #editor.expanded .transport {grid-row:2;grid-column:1;height:calc(var(--control) + var(--safe));padding-bottom:var(--safe)}
 #editor.expanded #expand svg {transform:rotate(90deg)}
-#editor.expanded :is(.bar,.tracks,#tools,.transport>div) {display:none}
+#editor.expanded :is(.bar,.tracks,#tools,#clipTools,.transport>div) {display:none}
 @media(min-width:650px){
   #editor {--film:66px;--rail:38px;--gutter:8px}
-  #editor #tools button {flex-basis:79px;font-size:.83rem}
+  #editor :is(#tools,#clipTools) button {flex-basis:79px;font-size:.83rem}
   #editor #strip>button,#editor #effectTrack button {font-size:.83rem}
 }
 @media(max-width:354px){
@@ -109,25 +127,29 @@
   #editor .bar {padding:0 8px 0 2px}
   #editor #resolution,#editor #export {padding-inline:8px;font-size:.84rem}
   #editor #export {margin-left:6px}
-  #editor #tools {padding-inline:3px}
-  #editor #tools button {font-size:.71rem;flex-basis:16.66%;padding-inline:2px}
+  #editor :is(#tools,#clipTools) {padding-inline:3px}
+  #editor :is(#tools,#clipTools) button {font-size:.71rem;flex-basis:16.66%;padding-inline:2px}
   #editor .lead-in {right:calc(100% + 6px);gap:1px}
 }
 @media(max-height:720px){
   #editor {--film:46px;--ruler:34px;--rail:30px;--gutter:5px;--control:40px}
   #editor .tracks {padding-bottom:12px}
   #editor .bar {min-height:46px}
-  #editor #tools {padding-top:3px;padding-bottom:calc(3px + var(--safe))}
-  #editor #tools button {min-height:46px;gap:2px}
+  #editor :is(#tools,#clipTools) {padding-top:3px;padding-bottom:max(3px,var(--safe))}
+  #editor :is(#tools,#clipTools) button {min-height:46px;gap:2px}
   #editor #ratio::before {inset-block:10px}
 }
 @media(orientation:landscape) and (min-width:730px), (orientation:landscape) and (max-height:540px){
   #editor:not(.expanded) {grid-template-columns:52% 48%;grid-template-rows:auto minmax(85px,1fr) auto auto;min-height:310px}
-  #editor .bar,#editor #tools {grid-column:1/-1}
+  #editor .bar,#editor :is(#tools,#clipTools) {grid-column:1/-1}
   #editor .stage {grid-row:2;grid-column:1}
   #editor .transport {grid-row:3;grid-column:1}
   #editor .tracks {grid-column:2;grid-row:2/4;align-self:center}
-  #editor #tools {grid-row:4}
+  #editor :is(#tools,#clipTools) {grid-row:4}
+}
+@media(orientation:landscape) and (max-height:380px){
+  #editor:not(.expanded) {--film:42px;--rail:26px;--ruler:28px;--gutter:4px;min-height:0}
+  #editor .tracks {padding-bottom:6px}
 }
 @media(orientation:landscape) and (max-width:680px){
   #editor #ratio {min-width:37px}

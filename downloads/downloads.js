@@ -22,13 +22,16 @@
     const base = repo + '/releases/download/' + tag + '/';
     const notes = repo + '/releases/tag/' + tag;
     const tree = repo + '/blob/' + tag + '/';
+    // The tag and cache keys are stable. Only the Android and web asset
+    // names changed in 0.1.6. Use the same rule for cached and live links.
+    const prefix = newer('0.1.6', version) ? 'CoreCut-Touch-' : 'CoreCut-Mobile-';
     const files = windows ? {
       setup: 'CoreCut-' + version + '-Windows-x64-Setup.exe',
       portable: 'CoreCut-' + version + '-Windows-x64-Portable.zip',
       windowsChecksums: 'SHA256SUMS.txt'
     } : {
-      apk: 'CoreCut-Touch-' + version + '-Android.apk',
-      web: 'CoreCut-Touch-' + version + '-Web.zip',
+      apk: prefix + version + '-Android.apk',
+      web: prefix + version + '-Web.zip',
       touchChecksums: 'SHA256SUMS.txt'
     };
     const urls = windows ? {
