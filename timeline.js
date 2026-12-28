@@ -61,7 +61,7 @@ export function frame(ctx,source,stamp,model,sec){
   const {c,duration,elapsed}=at(model.clips,sec)
   const p=ease(c,elapsed/duration)
   const t=c.transition==='Cut'?1:clamp(elapsed/Math.min(c.entrance??.48,duration*.5),0,1)
-  const sw=source.videoWidth||source.naturalWidth,sh=source.videoHeight||source.naturalHeight
+  const sw=source.videoWidth||source.naturalWidth||source.width,sh=source.videoHeight||source.naturalHeight||source.height
   ctx.fillStyle=c.transition==='Flash'?'#fff':'#000'
   ctx.fillRect(0,0,w,h)
   if(sw&&sh){

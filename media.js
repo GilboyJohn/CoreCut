@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import {fitPhotoClock,renderPhotos} from './webm.js'
 import {frame,at,total,preview,size,clamp} from './timeline.js'
+import {mosaic,mediaKeys} from './layouts.js'
 
 export const uid=()=>crypto.randomUUID()
 export const assets=new Map()
@@ -34,6 +35,7 @@ function wait(el,event,start){
   })
 }
 export function dispose(key){
+  if(grid?.ids.includes(key))grid=null
   const a=assets.get(key)
   if(!a)return
   a.el.pause?.();a.node?.disconnect();a.gain?.disconnect()
@@ -69,13 +71,26 @@ export async function load(file,key=uid()){
     return a
   }catch(e){dispose(key);throw e}
 }
+// Cache a single composition, invalidating when a pane, aspect or output
+// resolution changes. Paint and export both render from the original files.
+let grid=null
+export function picture(c,w=canvas.width,h=canvas.height){
+  if(!c.tiles)return assets.get(c.key).el
+  const ids=[c.key,...c.tiles]
+  if(grid?.canvas.width===w&&grid.canvas.height===h&&grid.ids.length===ids.length&&ids.every((k,i)=>grid.ids[i]===k))return grid.canvas
+  const surface=document.createElement('canvas')
+  surface.width=w;surface.height=h
+  mosaic(surface.getContext('2d'),ids.map(k=>assets.get(k).el))
+  grid={canvas:surface,ids}
+  return surface
+}
 export function paint(model,time,seek=false){
   const pos=at(model.clips,time),a=assets.get(pos.c.key)
   if(seek&&a.kind==='video'){
     a.el.onseeked=()=>{if(!playing)frame(ctx,a.el,assets.get(model.overlay?.key)?.el,model,time)}
     a.el.currentTime=Math.min(a.el.duration-.001,pos.time)
   }
-  frame(ctx,a.el,assets.get(model.overlay?.key)?.el,model,time)
+  frame(ctx,picture(pos.c),assets.get(model.overlay?.key)?.el,model,time)
 }
 function initSound(){
   if(!audio){
@@ -237,9 +252,7 @@ function db(){
     r.onerror=()=>reject(r.error)
   })
 }
-export function keys(m){
-  return Array.from(new Set([...m.clips.map(c=>c.key),m.sound?.key,m.overlay?.key].filter(Boolean)))
-}
+export const keys=mediaKeys
 export async function read(store,key){
   const d=await db()
   return new Promise((resolve,reject)=>{
