@@ -1,0 +1,17 @@
+{
+  "name": "Bay walk",
+  "canvas_config": {"width": 1080, "height": 1920},
+  "materials": {
+    "videos": [{"id": "p", "path": "example/sample.jpg"}],
+    "texts": [{"id": "t", "content": "{\"text\":\"Late afternoon\"}"}]
+  },
+  "tracks": [
+    {"type": "video", "segments": [
+      {"material_id": "p", "target_timerange": {"start": 0, "duration": 2000000}},
+      {"material_id": "p", "target_timerange": {"start": 2000000, "duration": 2000000}}
+    ]},
+    {"type": "text", "segments": [
+      {"material_id": "t", "target_timerange": {"start": 0, "duration": 2000000}}
+    ]}
+  ]
+}

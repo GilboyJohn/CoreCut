@@ -1,5 +1,11 @@
 # CoreCut changes
 
+## [CoreCut Touch 0.1.3 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.3)
+
+- Import a local CapCut draft as a new project after checking warnings and selecting its media. Touch rejects ambiguous filenames. Review every edit before sharing because masks, privacy blurs and some tracks do not transfer.
+- Try the [Bay walk example](mobile/README.md#move-a-capcut-edit-into-touch) to explore adjustable effects, transitions and motion curves. Split an animated clip without resetting its position.
+- Preview quality adapts to the device. Editor animations respect reduced motion. Exports and update checks recover from more interruptions.
+
 ## [CoreCut Touch 0.1.2 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.2)
 
 - The web editor offers **Update now** and **Later** when a new version is ready. Use Settings to check again.

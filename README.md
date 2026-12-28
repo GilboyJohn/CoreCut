@@ -31,7 +31,14 @@
 
 ## CoreCut Touch preview
 
-[Open the editor](https://gilboyjohn.github.io/CoreCut/) on iPhone, iPad, Android, macOS, Linux or Windows. Choose **Try a sample**, pause the portrait preview, then use **Edit → Split** and **Export**. The web app installs from your browser. A [signed Android APK](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.1) works offline. See [installation, features and device limits](mobile/README.md).
+[Move a compatible CapCut edit into Touch](mobile/README.md#move-a-capcut-edit-into-touch). Review the import, select the originals and save a new editable project. Check the result before sharing. Masks and privacy blurs do not transfer.
+
+<p align="center">
+  <a href="mobile/assets/review.png"><img src="mobile/assets/review.png" width="285" alt="Touch lists the required file and warns about unsupported masks before import." /></a><br />
+  <sub>Check which original media to select before saving an editable copy.</sub>
+</p>
+
+[Open the editor](https://gilboyjohn.github.io/CoreCut/) on iPhone, iPad, Android, macOS, Linux or Windows. Choose **Try a sample**, pause the portrait preview, then use **Edit → Split** and **Export**. The web app installs from your browser. A [signed Android APK](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.3) works offline. See [installation, features and device limits](mobile/README.md).
 
 <p align="center">
   <a href="assets/touch-home.png"><img src="assets/touch-home.png" width="285" alt="The Touch home screen shows a saved four-second Golden hour draft." /></a>
@@ -41,7 +48,7 @@
 
 Touch can render silent photo projects one frame at a time on devices with a compatible WebM encoder. The four-second sample produced 120 frames at 30 fps in an Android 15 emulator. Projects with video or audio still record in real time. Android WebView can close under memory pressure, so keep original media and check the duration and smoothness of each export.
 
-The [Touch 0.1.2 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.2) saves drafts locally in its own format. If you’re on 0.1.1 or earlier, open the hosted editor online, let it download the update, close all its tabs and reopen it once. Future web updates offer **Update now** or **Later** when work is saved. Recheck in **Settings**. Reloading clears undo history.
+The [Touch 0.1.3 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.3) saves drafts locally in its own format. If you’re on 0.1.1 or earlier, open the hosted editor online, let it download the update, close all its tabs and reopen it once. Future web updates offer **Update now** or **Later** when work is saved. Recheck in **Settings**. Reloading clears undo history.
 
 <p align="center">
   <a href="mobile/assets/update.png"><img src="mobile/assets/update.png" width="285" alt="The update dialog over the Golden hour sample offers Later and Update now." /></a>

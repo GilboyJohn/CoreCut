@@ -29,3 +29,17 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
 #updateNow{flex:1.6 1 8rem}
 #fields .link{display:flex;align-items:center;min-height:var(--tap);width:fit-content}
 @media(hover:hover){button:hover:enabled{filter:brightness(1.15);box-shadow:inset 0 0 0 1px #ffffff55}}
+
+#migrate{width:100%;background:var(--panel);border-radius:var(--r);margin-top:10px;padding:0 14px;min-height:48px;gap:10px}
+#migrate svg:first-child{color:var(--mint)}
+#migrate svg:last-child{margin-left:auto;color:var(--muted)}
+.filelist{margin:0;padding:0 0 0 22px;max-height:24vh;overflow:auto;overflow-wrap:anywhere;line-height:1.5}
+#fields strong,#fields .sub{overflow-wrap:anywhere}
+@keyframes reveal-sheet{from{opacity:0;transform:translateY(12px)}}
+@keyframes reveal-stage{from{opacity:.55}}
+@media(prefers-reduced-motion:no-preference){
+  dialog[open]{animation:reveal-sheet 180ms cubic-bezier(.17,.75,.22,1)}
+  #editor:not([hidden]) .stage{animation:reveal-stage 150ms ease-out}
+  #tools button,#quick button,#new,#migrate,.options button,.primary{transition:transform 130ms ease-out}
+  #tools button:active,#quick button:active,#new:active,#migrate:active,.options button:active,.primary:active{transform:scale(.97)}
+}

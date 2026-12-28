@@ -13,10 +13,23 @@ export function at(clips,seconds){
     offset+=duration
   }
 }
+export function ease(c,t){
+  const u=(c.curveStart??0),v=(c.curveEnd??1)
+  const f=x=>c.curve==='Smooth'?x*x*(3-2*x):c.curve==='Ease in'?x*x:c.curve==='Ease out'?x*(2-x):x
+  const scale=f(v)-f(u)
+  return scale>1e-9?(f(u+(v-u)*t)-f(u))/scale:t
+}
 export function split(clips,seconds){
   const {c,i,time,elapsed,duration}=at(clips,seconds)
   if(Math.min(elapsed,duration-elapsed)<.1)throw Error('Move the playhead inside a longer clip.')
-  clips.splice(i,1,{...c,end:time},{...c,start:time,transition:'Cut'})
+  if(clips.length>=32)throw Error('Use up to 32 clips per project.')
+  const p=elapsed/duration,k=ease(c,p),left={...c,end:time},right={...c,start:time,transition:'Cut'}
+  for(const [a,b] of [['x','toX'],['y','toY'],['zoom','toZoom']]){
+    if(Number.isFinite(c[a])&&Number.isFinite(c[b]))left[b]=right[a]=c[a]+(c[b]-c[a])*k
+  }
+  const start=c.curveStart??0
+  left.curveEnd=right.curveStart=start+((c.curveEnd??1)-start)*p
+  clips.splice(i,1,left,right)
   return i+1
 }
 export function preview(profile,cores,ram,save){
@@ -46,8 +59,8 @@ export function timedTitles(text,limit){
 export function frame(ctx,source,stamp,model,sec){
   const {width:w,height:h}=ctx.canvas
   const {c,duration,elapsed}=at(model.clips,sec)
-  const p=elapsed/duration
-  const t=c.transition==='Cut'?1:clamp(elapsed/Math.min(.48,duration*.5),0,1)
+  const p=ease(c,elapsed/duration)
+  const t=c.transition==='Cut'?1:clamp(elapsed/Math.min(c.entrance??.48,duration*.5),0,1)
   const sw=source.videoWidth||source.naturalWidth,sh=source.videoHeight||source.naturalHeight
   ctx.fillStyle=c.transition==='Flash'?'#fff':'#000'
   ctx.fillRect(0,0,w,h)
@@ -56,13 +69,22 @@ export function frame(ctx,source,stamp,model,sec){
     if(c.transition==='Wipe'){
       ctx.beginPath();ctx.rect(0,0,w*t,h);ctx.clip()
     }else if(c.transition==='Slide')ctx.translate((1-t)*w,0)
-    else ctx.globalAlpha=t
+    else if(c.transition==='Rise')ctx.translate(0,h*(1-t))
+    else if(c.transition==='Iris'){
+      ctx.beginPath();ctx.arc(w/2,h/2,t*Math.hypot(w,h)/2,0,Math.PI*2);ctx.clip()
+    }else if(c.transition==='Blinds'){
+      ctx.beginPath()
+      for(let i=0;i<8;i++)ctx.rect(i*w/8,0,t*w/8,h)
+      ctx.clip()
+    }else if(c.transition==='Push in'){
+      ctx.translate(w/2,h/2);ctx.scale(t,t);ctx.translate(-w/2,-h/2)
+    }else ctx.globalAlpha=t
     const turn=c.angle%180,dx=w/(turn?sh:sw),dy=h/(turn?sw:sh)
     const k=(c.fit==='Fill'?Math.max:Math.min)(dx,dy)*(c.zoom+(c.toZoom-c.zoom)*p)/100
     ctx.translate(w/2+w*(c.x+(c.toX-c.x)*p)/100,h/2+h*(c.y+(c.toY-c.y)*p)/100)
     ctx.rotate(c.angle*Math.PI/180)
     ctx.scale(c.flip?-1:1,1)
-    if('filter' in ctx)ctx.filter='brightness('+c.light+'%) contrast('+c.contrast+'%) saturate('+c.sat+'%) grayscale('+c.gray+'%) sepia('+c.sepia+'%) blur('+c.blur*w/720+'px)'
+    if('filter' in ctx&&(c.light!==100||c.contrast!==100||c.sat!==100||c.gray||c.sepia||c.blur))ctx.filter='brightness('+c.light+'%) contrast('+c.contrast+'%) saturate('+c.sat+'%) grayscale('+c.gray+'%) sepia('+c.sepia+'%) blur('+c.blur*w/720+'px)'
     ctx.drawImage(source,-sw*k/2,-sh*k/2,sw*k,sh*k)
     ctx.restore()
     if(!('filter' in ctx)&&(c.light!==100||c.contrast!==100||c.sat!==100||c.gray||c.sepia)){
@@ -81,6 +103,22 @@ export function frame(ctx,source,stamp,model,sec){
       ctx.putImageData(pixels,0,0)
     }
   }
+  if(c.effect&&c.effect!=='None'&&c.strength){
+    ctx.save()
+    ctx.globalAlpha=c.strength/100
+    if(c.effect==='Letterbox'){
+      ctx.fillStyle='#000'
+      ctx.fillRect(0,0,w,h*.09);ctx.fillRect(0,h*.91,w,h*.09)
+    }else{
+      if(c.effect==='Vignette'){
+        const shade=ctx.createRadialGradient(w/2,h/2,0,w/2,h/2,Math.hypot(w,h)/2)
+        shade.addColorStop(.34,'transparent');shade.addColorStop(1,'#000')
+        ctx.fillStyle=shade
+      }else ctx.fillStyle=c.effect==='Warm wash'?'#ff9d3b55':c.effect==='Cool wash'?'#688dff55':'#e8dcce55'
+      ctx.fillRect(0,0,w,h)
+    }
+    ctx.restore()
+  }
   const o=model.overlay
   if(stamp&&o&&sec>=o.start&&sec<o.end){
     const width=w*o.width/100,height=width*stamp.naturalHeight/stamp.naturalWidth
@@ -89,6 +127,9 @@ export function frame(ctx,source,stamp,model,sec){
   }
   for(const a of model.titles){
     if(sec<a.start||sec>=a.end)continue
+    ctx.save()
+    if(a.fade)ctx.globalAlpha=clamp(Math.min(sec-a.start,a.end-sec)/Math.min(a.fade,(a.end-a.start)/2),0,1)
+    const x=w*(a.x??50)/100
     const fs=Math.min(w,h)*a.size/100
     ctx.font='700 '+fs+'px '+a.font
     ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round'
@@ -96,7 +137,8 @@ export function frame(ctx,source,stamp,model,sec){
     const lines=a.value.split('\n').slice(0,6)
     lines.forEach((line,i)=>{
       const y=h*a.y/100+fs*1.12*(i-(lines.length-1)/2)
-      ctx.strokeText(line,w/2,y,w*.94);ctx.fillText(line,w/2,y,w*.94)
+      ctx.strokeText(line,x,y,w*.94);ctx.fillText(line,x,y,w*.94)
     })
+    ctx.restore()
   }
 }

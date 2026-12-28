@@ -6,16 +6,25 @@ export function watchUpdates({canReload,beforeReload}){
   const message=$('updateMessage')
   let reg,offered,dismissed,applying,retry,timeout,channel
 
+  function ready(worker){
+    // WebKit can expose the first worker as both waiting and controlling
+    // during activation. It isn't a new release and cannot accept an update.
+    return worker&&worker.state==='installed'&&reg.active&&service.controller&&
+      worker!==service.controller&&reg.active!==worker&&reg.waiting===worker
+  }
   async function offer(){
     clearTimeout(retry)
     const worker=reg?.waiting
-    if(!worker||!service.controller||worker===dismissed||dialog.open||document.hidden)return
+    if(!ready(worker)||worker===dismissed||dialog.open||document.hidden)return
     if(!await canReload()){
       // Revisit only while a release is waiting and the editor is occupied.
       retry=setTimeout(offer,1000)
       return
     }
-    if(reg.waiting!==worker||worker===dismissed||dialog.open||document.hidden)return
+    if(!ready(worker)||worker===dismissed||dialog.open||document.hidden)return
+    if(offered!==worker)worker.addEventListener('statechange',()=>{
+      if(offered===worker&&!applying&&!ready(worker)&&dialog.open)dialog.close()
+    },{once:true})
     offered=worker
     message.textContent='CoreCut will reload. Your saved projects stay on this device.'
     dialog.showModal()

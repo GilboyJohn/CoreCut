@@ -2,6 +2,7 @@
 import {$,icon,el,sheet,fields,open,close,btn,group,toast,error,primary,note,input,range,choices} from './controls.js'
 import {clock,total,length,split,at,clamp,timedTitles} from './timeline.js'
 import * as media from './media.js'
+import {draftLimit,readDraft,matchFiles,assemble} from './migration.js'
 import {deliver} from './save.js'
 import {watchUpdates} from './updates.js'
 
@@ -41,14 +42,24 @@ async function home(){
 }
 async function run(fn){
   if(busy)return
+  // Home becomes visible before the draft index finishes reading. A picker
+  // opened here would otherwise lose its selection to the busy check above.
+  const actions=$('home').querySelectorAll('button:enabled')
   busy=true
-  try{await fn()}catch(e){if(!model)media.clear();error(e)}finally{busy=false}
+  for(const action of actions)action.disabled=true
+  try{await fn()}catch(e){if(!model)media.clear();error(e)}finally{
+    busy=false
+    for(const action of actions)action.disabled=false
+  }
 }
 function persist(){
+  unsaved=true
   const value=snapshot()
-  serial=serial.then(()=>media.persist(value)).then(()=>unsaved=false,()=>{
+  const pending=serial.then(()=>media.persist(value)).then(()=>{if(serial===pending)unsaved=false},()=>{
+    if(serial!==pending)return
     unsaved=true;toast('Could not save locally. Free storage and retry before leaving.')
   })
+  serial=pending
   return serial
 }
 function choose(accept,multiple,fn){
@@ -85,6 +96,61 @@ async function add(files,ratio,tool,demo=false){
 }
 const start=(ratio,tool,accept='video/*,image/*')=>choose(accept,true,files=>add(files,ratio,tool))
 $('new').onclick=()=>start()
+function showImport(){
+  const hint=note('Choose a readable draft_content.json or draft_info.json, then its original photos and videos. Files stay on this device.')
+  hint.setAttribute('aria-live','polite')
+  open('Import from CapCut',hint,
+    primary('Choose draft JSON',()=>choose('application/json,text/plain',false,async([file])=>{
+      let plan
+      try{
+        if(file.size>draftLimit)throw Error('Choose a draft under 12 MB.')
+        plan=readDraft(await file.text())
+      }catch(e){
+        if(sheet.open&&hint.isConnected){
+          hint.textContent=e instanceof DOMException?'Could not read this file. Choose a local copy.':e.message
+          sheet.scrollTop=0
+        }
+        return
+      }
+      if(!sheet.open||!hint.isConnected)return
+      const names=el('ul',null,'filelist')
+      for(const name of plan.files)names.append(el('li',name))
+      const select=primary('Link media and import',()=>choose('video/*,image/*',true,async files=>{
+        const linked=matchFiles(plan,files),loaded=new Map()
+        const status=note('Reading local files…')
+        status.setAttribute('role','status')
+        const progress=el('progress')
+        progress.setAttribute('aria-label','Media linked')
+        progress.max=linked.size
+        progress.value=0
+        const cancelled=()=>!sheet.open||!progress.isConnected
+        open('Importing a copy',status,progress,btn('Cancel',close))
+        try{
+          for(const [name,file] of linked){
+            if(cancelled()){media.clear();return}
+            status.textContent='Linking '+(loaded.size+1)+' of '+linked.size
+            loaded.set(name,await media.load(file))
+            progress.value=loaded.size
+          }
+          if(cancelled()){media.clear();return}
+          const clips=assemble(plan,loaded,makeClip)
+          close()
+          enter({id:media.uid(),name:plan.name,ratio:plan.ratio,clips,titles:plan.titles,sound:null,overlay:null})
+          await persist()
+          if(!unsaved)toast('Imported as a new project. Review before sharing.')
+        }catch(e){
+          if(!model&&!cancelled())open('Check your media',note(e.message),select,btn('Start over',showImport))
+          throw e
+        }
+      }))
+      open('Review import',el('strong',plan.name),note(plan.cuts.length+(plan.cuts.length===1?' clip · ':' clips · ')+plan.titles.length+(plan.titles.length===1?' text layer · ':' text layers · ')+clock(plan.duration)+' · '+plan.ratio),
+        ...plan.notes.map(note),el('strong','Choose these original files'),names,select,btn('Start over',showImport))
+    })),
+    el('strong','Encrypted draft or complex edit?'),
+    note('Export a video from CapCut. You can add new edits and import an SRT file under Captions. Original layers stay flattened.'),
+    btn('Use exported video',()=>choose('video/*',false,async files=>{await add(files);close()}),'movie'))
+}
+$('migrate').onclick=showImport
 $('demo').onclick=()=>run(async()=>{
   const r=await fetch('sample.jpg')
   if(!r.ok)throw Error('Sample unavailable. Choose your own photo instead.')
@@ -96,7 +162,7 @@ for(const [label,ratio,ico] of [['Story','9:16','portrait'],['Post','1:1','squar
   const b=btn(label,()=>start(ratio),ico);b.append(el('small',ratio));$('formats').append(b)
 }
 const android=location.hostname==='appassets.androidplatform.net'
-const source='https://github.com/GilboyJohn/CoreCut/tree/touch-v0.1.2/mobile'
+const source='https://github.com/GilboyJohn/CoreCut/tree/touch-v0.1.3/mobile'
 function linkTo(text,url){
   const link=el('a',text,'link')
   link.href=url;link.rel='noreferrer'
@@ -104,9 +170,9 @@ function linkTo(text,url){
   return link
 }
 $('settings').onclick=()=>{
-  const settings={tier:localStorage.getItem('corecut-quality')||'Auto'}
-  const save=()=>{localStorage.setItem('corecut-quality',settings.tier);close()}
-  open('Settings',el('strong',android?'Android preview 0.1.2':'CoreCut Touch 0.1.2'),
+  const settings={tier:media.quality()}
+  const save=()=>{try{localStorage.setItem('corecut-quality',settings.tier);close()}catch{toast('Storage is unavailable. Allow site storage to save settings.')}}
+  open('Settings',el('strong',android?'Android · local preview':'CoreCut Touch · local preview'),
     android?linkTo('View Touch releases on GitHub','https://github.com/GilboyJohn/CoreCut/releases?q=touch-v'):
       checkUpdates?btn('Check for updates',()=>{save();checkUpdates()}):note('Reopen the app online to check for updates.'),
     el('strong','Preview quality'),choices(settings,'tier',['Auto','Economy','Balanced','Sharp']),
@@ -131,8 +197,8 @@ function leave(){
   run(async()=>{
     await serial
     if(unsaved){
-      open('Draft not saved',note('Keep editing or retry saving before leaving.'),primary('Retry save',async()=>{await persist();if(!unsaved){close();home()}}),
-        btn('Discard unsaved edits',()=>{close();home()},null,'danger'));return
+      open('Draft not saved',note('Keep editing or retry saving before leaving.'),primary('Retry save',async()=>{await persist();if(!unsaved){close();run(home)}}),
+        btn('Discard unsaved edits',()=>{close();run(home)},null,'danger'));return
     }
     await home()
   })
@@ -162,15 +228,19 @@ function render(){
   seek(sec)
 }
 function tick(t){
-  sec=t;$('seek').value=t;$('clock').value=clock(t)+' / '+clock(duration())
+  const d=duration(),strip=$('strip'),view=$('scroll')
+  // Read layout once, before changing selection, clock or playhead styles.
+  const x=strip.clientWidth*t/d,left=view.scrollLeft,width=view.clientWidth
+  sec=t;$('seek').value=t
+  const label=clock(t)+' / '+clock(d)
+  if($('clock').value!==label)$('clock').value=label
   $('strip').style.setProperty('--pos',(100*t/duration())+'%')
   const pos=at(model.clips,t)
   if(index!==pos.i){
     $('clips').children[index]?.setAttribute('aria-pressed',false)
     index=pos.i;$('clips').children[index].setAttribute('aria-pressed',true)
   }
-  const x=$('strip').clientWidth*t/duration(),view=$('scroll')
-  if(x<view.scrollLeft||x>view.scrollLeft+view.clientWidth-5)view.scrollLeft=x-view.clientWidth/2
+  if(x<left||x>left+width-5)view.scrollLeft=x-width/2
 }
 function seek(value){
   tick(clamp(value,0,duration()))
@@ -219,7 +289,7 @@ window.addEventListener('keydown',e=>{
 })
 function edit(){
   open('Edit clip',group(btn('Trim',trim,'edit'),btn('Split',cut),btn('Speed',speed,'speed'),
-    btn('Duplicate',()=>change(()=>model.clips.splice(index+1,0,{...clip()}),index+1)),
+    btn('Duplicate',()=>model.clips.length>=32?toast('Use up to 32 clips per project.'):change(()=>model.clips.splice(index+1,0,{...clip()}),index+1)),
     btn('Move left',()=>move(-1)),btn('Move right',()=>move(1))),
     btn('Delete clip',()=>model.clips.length>1?change(()=>model.clips.splice(index,1),index):toast('Add another clip before removing this one.'),null,'danger'))
 }
@@ -246,11 +316,11 @@ function transform(){
   open('Transform',choices(c,'fit',['Fit','Fill']),choices(c,'angle',[0,90,180,270]),
     btn(c.flip?'Remove mirror':'Mirror',()=>change(()=>clip().flip=!clip().flip)),
     range('Scale',c,'zoom',25,320,1,'%'),range('Horizontal',c,'x',-80,80,1,'%'),range('Vertical',c,'y',-80,80,1,'%'),
-    primary('Apply',()=>change(()=>Object.assign(clip(),c,{toX:c.x,toY:c.y,toZoom:c.zoom}))))
+    primary('Apply',()=>change(()=>Object.assign(clip(),c,{toX:c.x,toY:c.y,toZoom:c.zoom,curveStart:0,curveEnd:1}))))
 }
 function motion(){
-  const c={...clip()}
-  open('End keyframe',note('Move from the current transform to these values by the end of the clip.'),
+  const c={curve:'Linear',...clip(),curveStart:0,curveEnd:1}
+  open('End keyframe',note('Move from the current transform to these values by the end of the clip.'),choices(c,'curve',['Linear','Ease in','Ease out','Smooth']),
     range('End scale',c,'toZoom',25,320,1,'%'),range('End horizontal',c,'toX',-80,80,1,'%'),range('End vertical',c,'toY',-80,80,1,'%'),
     primary('Apply',()=>change(()=>Object.assign(clip(),c),index)))
 }
@@ -265,8 +335,10 @@ function adjust(){
     primary('Apply',()=>change(()=>Object.assign(clip(),c))))
 }
 function transitions(){
-  const c={...clip()}
-  open('Clip entrance',choices(c,'transition',['Cut','Fade','Flash','Slide','Wipe']),primary('Apply',()=>change(()=>clip().transition=c.transition,index)))
+  const c={entrance:.48,...clip()}
+  open('Clip entrance',choices(c,'transition',['Cut','Fade','Flash','Slide','Wipe','Iris','Rise','Push in','Blinds']),
+    range('Entrance duration',c,'entrance',.1,2,.01,'s'),note('Up to half the length of this clip.'),
+    primary('Apply',()=>change(()=>Object.assign(clip(),c),index)))
 }
 
 function timing(d){
@@ -277,10 +349,10 @@ function valid(d){
   return true
 }
 function title(i=-1,sticker=''){
-  const a=model.titles[i]?{...model.titles[i]}:{value:sticker,start:Math.min(sec,duration()-.01),end:duration(),y:sticker?30:76,color:'#ffffff',size:sticker?18:7,font:'sans-serif'}
+  const a=model.titles[i]?{x:50,fade:0,...model.titles[i]}:{x:50,fade:0,value:sticker,start:Math.min(sec,duration()-.01),end:duration(),y:sticker?30:76,color:'#ffffff',size:sticker?18:7,font:'sans-serif'}
   const [field,txt]=input('Text or emoji',a.value,'textarea'),[paint,color]=input('Text color',a.color,'color')
   open(i<0?'Add text':'Edit text',field,choices(a,'font',['sans-serif','serif','monospace']),paint,
-    range('Size',a,'size',3,32,1,'%'),range('Vertical position',a,'y',6,94,1,'%'),...timing(a),
+    range('Size',a,'size',3,32,1,'%'),range('Horizontal position',a,'x',5,95,1,'%'),range('Vertical position',a,'y',6,94,1,'%'),range('Fade in and out',a,'fade',0,2,.05,'s'),...timing(a),
     primary('Apply',()=>{
       if(!txt.value.trim())return toast('Enter text first.')
       if(!valid(a))return
@@ -341,6 +413,14 @@ for(const [label,fn,ico] of [
   ['Keyframe',motion,'frame'],['Transitions',transitions,'transition'],['Stickers',stickers,'sticker'],['Captions',captions,'title']
 ])$('tools').append(btn(label,()=>{halt();fn()},ico))
 
+function effects(){
+  const c={effect:'None',strength:50,...clip()}
+  open('Effects',choices(c,'effect',['None','Vignette','Warm wash','Cool wash','Letterbox','Soft matte']),
+    range('Intensity',c,'strength',0,100,1,'%'),
+    primary('Apply',()=>change(()=>Object.assign(clip(),c),index)))
+}
+$('tools').append(btn('Effects',()=>{halt();effects()},'fx'))
+
 function cancelRender(){
   if(!record)return
   halt();close();render();toast('Export cancelled. Your project is safe.')
@@ -355,7 +435,7 @@ document.addEventListener('visibilitychange',()=>{
 $('export').onclick=()=>{
   halt()
   const mime=media.format(model)
-  const config={mime,height:media.tier()[0]===360?480:720,fps:30}
+  const config={mime,height:720,fps:30}
   const photo=()=>media.ctx.canvas.toBlob(blob=>{
     if(blob)deliver(blob,'frame.png')
     else toast('Frame capture is unavailable.')
@@ -372,7 +452,10 @@ $('export').onclick=()=>{
       record=true
       open('Exporting',bar,status,btn('Cancel',cancelRender))
       media.play(model,0,{
-        tick:t=>{tick(t);bar.value=t;status.textContent=clock(t)+' / '+clock(duration())},
+        tick:t=>{
+          // Avoid rebuilding a hidden timeline at encoder frame rate.
+          if(t-bar.value>=.1||t===duration()){bar.value=t;status.textContent=clock(t)+' / '+clock(duration())}
+        },
         end:()=>{status.textContent='Finishing…'},
         error:e=>{halt();render();open('Export failed',note(e.message),btn('Close',close))},
         file:blob=>{

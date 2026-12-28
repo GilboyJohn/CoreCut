@@ -39,7 +39,7 @@ async function test(){
     const page=await ctx.newPage(),errors=[]
     page.on('pageerror',error=>errors.push(error.message))
     const shot=async name=>{
-      if(process.argv[2])await page.screenshot({path:path.join(process.argv[2],name+'.png')})
+      if(process.argv[2])await page.screenshot({path:path.join(process.argv[2],name+'.png'),animations:'disabled'})
     }
     const check=type=>page.evaluate(type=>window.dispatchEvent(new Event(type)),type)
     const waiting=()=>page.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration())?.waiting)
