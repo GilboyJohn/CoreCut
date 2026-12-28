@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0e1014">
+<meta name="theme-color" content="#ffffff">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; manifest-src 'self'; style-src 'self'; img-src 'self' blob: data:; media-src blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
 <title>CoreCut Touch</title>
@@ -11,32 +11,112 @@
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="browse.css">
+<link rel="stylesheet" href="library.css">
+<link rel="stylesheet" href="editor.css">
+<link rel="stylesheet" href="output.css">
 <script type="module" src="studio.js"></script>
 </head>
 <body>
 <main>
-<section id="home">
-<header class="bar"><img src="icon.png" width="34" height="34" alt=""><h1>CoreCut</h1><button id="settings" aria-label="Settings" data-icon="cog"></button></header>
-<section class="intro">
-<button id="new"><span data-icon="plus"></span>New project</button>
-<button id="migrate"><span data-icon="movie"></span>Import from CapCut<span data-icon="arrow"></span></button>
-<nav id="quick" aria-label="Quick tools"></nav>
-</section>
-<div class="line"><h2>Projects</h2><button id="demo">Try a sample <span data-icon="arrow"></span></button></div>
-<div id="drafts" aria-live="polite"></div>
-<section id="presets"><h2>Start with a format</h2><div id="formats"></div></section>
+<section id="home" aria-label="CoreCut Touch">
+  <section id="create" aria-label="Edit">
+    <div class="feature">
+      <header>
+        <h1><img src="small.png" alt="" width="28" height="28"> CoreCut</h1>
+        <button id="find" aria-label="Search projects" data-icon="find"></button>
+      </header>
+      <button id="demo" aria-label="Try a sample">
+        <span>Try a sample</span>
+        <strong>Make a photo move <span data-icon="arrow"></span></strong>
+      </button>
+      <div class="starters">
+        <button id="new"><span data-icon="plus"></span>New video</button>
+        <button id="photo"><span data-icon="photo"></span>Edit photo</button>
+      </div>
+    </div>
+    <div id="recents" aria-label="Continue editing"></div>
+    <nav id="quick" aria-label="Quick tools">
+      <button id="migrate" data-icon="import">Import from CapCut</button>
+    </nav>
+  </section>
+  <section id="templates" aria-label="Templates" hidden>
+    <div class="catalog-head">
+      <label class="catalog-search"><input id="query" type="search" placeholder="Search templates" aria-label="Search templates"><span data-icon="find"></span></label>
+      <button id="mix" data-icon="mix">Montage</button>
+    </div>
+    <div id="topics" aria-label="Template categories" role="group"></div>
+    <div id="filters">
+      <button id="clearFilters" aria-label="Reset filters" data-icon="adjust"></button>
+      <select id="amount" aria-label="Number of clips"><option value="">Clips</option><option value="1">1 clip</option><option value="2">2 clips</option><option value="3">3 clips</option></select>
+      <select id="times" aria-label="Duration"><option value="">Duration</option><option value="short">Under 6s</option><option value="long">6s or more</option></select>
+    </div>
+    <div id="gallery" aria-live="polite"></div>
+  </section>
+  <section id="lab" aria-label="Tools" hidden><h1>Tools</h1><div id="actions"></div><h2>Start with a format</h2><div id="formats"></div></section>
+  <section id="library" aria-label="Library" hidden></section>
+  <section id="profile" aria-label="Me" hidden>
+    <h1>Me</h1>
+    <div class="identity"><img src="icon.png" width="56" height="56" alt=""><div><strong>CoreCut Touch</strong><p>On this device</p></div></div>
+    <button id="myProjects" data-icon="folder">My projects<span id="myCount"></span></button>
+    <button id="settings" data-icon="cog">Settings</button>
+    <button id="storage" data-icon="info">About local storage</button>
+  </section>
+  <nav id="dock" aria-label="Main">
+    <button data-page="create" data-icon="edit" aria-current="page">Edit</button>
+    <button data-page="templates" data-icon="templates">Templates</button>
+    <button data-page="lab" data-icon="orbit">Tools</button>
+    <button data-page="library" data-icon="folder">Library</button>
+    <button data-page="profile" data-icon="person">Me</button>
+  </nav>
 </section>
 <section id="editor" hidden>
-<header class="bar"><button id="leave" aria-label="Back to projects" data-icon="back"></button><h1><button id="rename" aria-label="Rename project"></button></h1><button id="ratio" aria-label="Aspect ratio">9:16</button><button class="primary" id="export">Export <span data-icon="up"></span></button></header>
+<header class="bar">
+  <button id="leave" aria-label="Back to projects" data-icon="close"></button>
+  <button id="findTool" aria-label="Search editing tools">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="m15.5 15.5 6 6"/></svg>
+  </button>
+  <h1><button id="rename" aria-label="Rename project"></button></h1>
+  <button id="resolution" aria-label="Export resolution">720p</button>
+  <button class="primary" id="export">Export</button>
+</header>
 <div class="stage"><canvas id="screen" aria-label="Video preview" width="360" height="640"></canvas></div>
 <div class="transport">
-<output id="clock">00:00</output>
-<button id="play" aria-label="Play" data-icon="play"></button>
-<div><button id="undo" aria-label="Undo" data-icon="undo"></button><button id="redo" aria-label="Redo" data-icon="redo"></button></div></div>
+  <button id="expand" aria-label="Full screen preview" aria-pressed="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6m4 16h6v-6m-10 6H4v-6m10-10h6v6M4 20l6-6m4-4 6-6"/></svg>
+  </button>
+  <button id="play" aria-label="Play" data-icon="play"></button>
+  <div>
+    <button id="ratio" aria-label="Aspect ratio">9:16</button>
+    <button id="undo" aria-label="Undo" data-icon="undo"></button>
+    <button id="redo" aria-label="Redo" data-icon="redo"></button>
+  </div>
+</div>
 <section class="tracks" aria-label="Timeline">
-<input id="seek" type="range" min="0" max="1" step="0.01" value="0" aria-label="Playhead">
-<div id="scroll"><div id="strip"><div id="scale"></div><div id="clips"></div><button id="soundtrack"></button><button id="textTrack"></button></div></div>
-<div class="ends"><button id="minus" aria-label="Zoom out" data-icon="minus"></button><button id="zoom" aria-label="Zoom in" data-icon="plus"></button><button id="append" aria-label="Add media" data-icon="add"></button></div>
+  <output id="clock" aria-live="off">00:00</output>
+  <div id="scroll">
+    <div id="strip">
+      <div id="scale" aria-hidden="true"></div>
+      <input id="seek" type="range" min="0" max="1" step="0.01" value="0" aria-label="Playhead">
+      <div class="lead-in">
+        <button id="mute" aria-label="Mute clip" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3z"/><path class="audible" d="M16 9q2 3 0 6m3-9q5 6 0 12"/><path class="muted" d="m16 10 5 5m-5 0 5-5"/></svg>
+          <span>Mute clip</span>
+        </button>
+        <button id="photoTime" aria-label="Photo duration" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>
+          Duration
+        </button>
+        <button id="minus" aria-label="Zoom out" data-icon="minus"></button>
+        <button id="zoom" aria-label="Zoom in" data-icon="plus"></button>
+      </div>
+      <div id="clips"></div>
+      <button id="soundtrack"></button>
+      <button id="textTrack"></button>
+      <div id="effectTrack" role="group" aria-label="Clip effects"></div>
+    </div>
+  </div>
+  <button id="append" aria-label="Add media" data-icon="plus"></button>
 </section>
 <nav id="tools" aria-label="Editing tools"></nav>
 </section>

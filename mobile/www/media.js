@@ -236,6 +236,33 @@ export async function read(store,key){
     req.onerror=()=>reject(req.error)
   })
 }
+// Commit the index and project changes together. Deletion is valid only
+// for a draft still in Trash, even if another tab restored it meanwhile.
+export async function manage(ids,patch){
+  const d=await db()
+  const name=patch?.name?.trim().slice(0,60)
+  if(patch?.name!==undefined&&!name)throw Error('Enter a project name.')
+  return new Promise((resolve,reject)=>{
+    const tx=d.transaction(['cards','edits','media'],'readwrite')
+    const cards=tx.objectStore('cards'),edits=tx.objectStore('edits')
+    tx.oncomplete=resolve
+    tx.onabort=()=>reject(Error('Projects changed or storage unavailable. Refresh your Library and try again.'))
+    for(const id of new Set(ids)){
+      const card=cards.get(id),edit=edits.get(id)
+      edit.onsuccess=()=>{
+        const row=card.result,draft=edit.result
+        if(!row||!draft||(!patch&&!row.trashed)){tx.abort();return}
+        if(!patch){
+          for(const key of keys(draft))tx.objectStore('media').delete(id+'/'+key)
+          cards.delete(id);edits.delete(id);return
+        }
+        if(name){row.name=draft.name=name;edits.put(draft,id)}
+        for(const key of ['trashed','favorite'])if(typeof patch[key]==='boolean')row[key]=patch[key]
+        cards.put(row,id)
+      }
+    }
+  })
+}
 // Some private WebKit stores accept structured data but refuse Blob objects.
 // Only materialize small, newly imported files on that fallback path.
 let bytesOnly=false
@@ -270,7 +297,17 @@ async function writeDraft(m,remove,bytes){
       for(const id of previous)if(remove||!ids.includes(id))media.delete(m.id+'/'+id)
       if(remove){cards.delete(m.id);edits.delete(m.id);return}
       for(const id of ids)if(!previous.includes(id))media.put(bytes?.get(id)??assets.get(id).file,m.id+'/'+id)
-      cards.put({id:m.id,name:m.name,time:Date.now(),cover:assets.get(m.clips[0].key).thumb,duration:total(m.clips)},m.id)
+      const current=cards.get(m.id)
+      current.onsuccess=()=>{
+        try{
+          const refs=ids.map(id=>assets.get(id))
+          const card={id:m.id,name:m.name,time:Date.now(),cover:assets.get(m.clips[0].key).thumb,
+            duration:total(m.clips),bytes:refs.reduce((sum,a)=>sum+a.file.size,0),
+            kind:m.clips.some(c=>assets.get(c.key).kind==='video')?'video':'photo',
+            count:m.clips.length,ratio:m.ratio,favorite:!!current.result?.favorite,trashed:!!current.result?.trashed}
+          cards.put(card,m.id)
+        }catch(e){tx.abort();reject(e)}
+      }
       edits.put(m,m.id)
       }catch(e){tx.abort();reject(e)}
     }

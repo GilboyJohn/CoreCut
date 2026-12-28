@@ -16,6 +16,9 @@ class Page(HTMLParser):
         self.ids = set()
         self.refs = set()
         self.downloads = {}
+        self.release_links = {}
+        self.labels = {}
+        self.field = None
         self.row = None
 
     def handle_starttag(self, tag, attrs):
@@ -26,13 +29,23 @@ class Page(HTMLParser):
             self.row = attrs.get("id")
         if tag == "a" and "button" in attrs.get("class", "").split() and self.row:
             self.downloads[self.row] = attrs.get("href")
+        if tag == "a" and "data-release" in attrs:
+            self.release_links.setdefault(attrs["data-release"], []).append(attrs.get("href"))
+        if tag == "span":
+            self.field = attrs.get("data-version") or attrs.get("id")
         for key in ("src", "href"):
             if key in attrs:
                 self.refs.add(attrs[key])
 
+    def handle_data(self, data):
+        if self.field:
+            self.labels.setdefault(self.field, []).append(data)
+
     def handle_endtag(self, tag):
         if tag == "li":
             self.row = None
+        if tag == "span":
+            self.field = None
 
 
 def main():
@@ -59,13 +72,29 @@ def main():
     for platform, href in expected.items():
         if page.downloads.get(platform) != href:
             raise SystemExit(f"Check {platform} download. Expected {href}")
-    for href in (
-        f"{desktop}-Portable.zip",
-        f"{RELEASES}/download/v{windows}/SHA256SUMS.txt",
-        f"{RELEASES}/download/touch-v{touch}/SHA256SUMS.txt",
-    ):
-        if href not in page.refs:
-            raise SystemExit(f"Missing link to {href}")
+    # JavaScript is optional. Every download, note, and checksum must already
+    # reference a complete, consistent release in the original HTML.
+    for key, links in {
+        "setup": [expected["windows"]],
+        "portable": [f"{desktop}-Portable.zip"],
+        "windowsChecksums": [f"{RELEASES}/download/v{windows}/SHA256SUMS.txt"] * 2,
+        "windowsNotes": [f"{RELEASES}/tag/v{windows}"],
+        "web": [expected["macos"], expected["linux"]],
+        "apk": [expected["android"]],
+        "touchChecksums": [f"{RELEASES}/download/touch-v{touch}/SHA256SUMS.txt"],
+        "touchNotes": [f"{RELEASES}/tag/touch-v{touch}"],
+    }.items():
+        if page.release_links.get(key) != links:
+            raise SystemExit(f"Check static release links for {key}")
+    for key, values in {
+        "windows": [windows, windows],
+        "touch": [touch, touch],
+        "setup-name": [expected["windows"].rsplit("/", 1)[-1]],
+    }.items():
+        if page.labels.get(key) != values:
+            raise SystemExit(f"Check static release labels for {key}")
+    if not any(url.partition("?")[0] == "downloads.js" for url in page.refs):
+        raise SystemExit("Missing automatic download updates")
     for ref in page.refs:
         if ref.startswith("https://"):
             continue
