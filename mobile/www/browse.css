@@ -82,7 +82,17 @@ html:has(#home:not([hidden])){background:white;scroll-padding-bottom:var(--dock)
 .still img{position:absolute;display:block;max-width:none;width:620%;height:auto;top:50%;transform:translate(-50%,-75%);left:50%}
 .still-0 img{left:308.33%}.still-1 img{left:205%}.still-2 img{left:101.67%}
 .still-3 img{left:-1.67%}.still-4 img{left:-105%}.still-5 img{left:-208.33%}
-#gallery .still{aspect-ratio:3/5;height:auto;margin-bottom:3px}
+#gallery button>.still,#gallery button>.grid-preview{aspect-ratio:3/5;height:auto;margin-bottom:3px}
+#gallery strong{overflow-wrap:anywhere}
+#layoutImport{display:flex;gap:8px;align-items:center;font-weight:600;color:#00676c;padding:0 4px}
+#layoutImport svg{width:19px}
+.grid-preview{display:flex;flex-direction:column;gap:2px;background:#101216;overflow:hidden;border-radius:12px;position:relative}
+.grid-preview>span:not(.sample-time){display:flex;gap:2px;min-height:0;flex:1}
+.grid-preview .still{flex:1;border-radius:0;min-width:0}
+.grid-preview .still img{min-height:206%}
+.sample-sequence>.grid-preview{width:min(250px,100%);aspect-ratio:1}
+.sample-sequence .grid-preview .still{max-width:none;aspect-ratio:auto;height:100%;border-radius:0}
+.cover-title{position:absolute;display:block;inset:55% 4% auto;text-align:center;font-size:.84rem;font-weight:800;color:white;text-shadow:0 1px 4px #000}
 .sample-time{position:absolute;inset:auto 0 0;color:white;font-size:.82rem;padding:25px 10px 9px;background:linear-gradient(transparent,#0009)}
 .sample-sequence{display:flex;gap:7px;justify-content:center}
 .sample-sequence .still{max-width:42%;height:auto;aspect-ratio:9/14;border-radius:10px}
