@@ -14,6 +14,8 @@
 </p>
 
 <p align="center">
+  <a href="https://corecut.org/">Website</a> ·
+  <a href="https://corecut.org/#downloads">All platforms</a> ·
   <a href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.15/CoreCut-0.2.15-Windows-x64-Setup.exe"><strong>Download for Windows x64</strong></a> ·
   <a href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.15/CoreCut-0.2.15-Windows-x64-Portable.zip">Portable ZIP</a> ·
   <a href="#corecut-touch-preview">Try Touch</a> ·
@@ -27,6 +29,18 @@
 <p align="center">
   <a href="assets/windows-home.png"><img src="assets/windows-home.png" width="1000" alt="CoreCut Home with the latest draft importer and the four-second Harbor project in the recent projects grid." /></a><br />
   <sub>In the 0.2.17 Windows candidate, choose Import latest draft to open a local CapCut edit or select a project to resume editing.</sub>
+</p>
+
+## Choose your download
+
+Open [CoreCut downloads](https://corecut.org/#downloads) for the Windows installer
+or portable ZIP, the signed Android preview, or the Touch web app. On macOS and
+Linux you can install Touch from a browser or [serve the web ZIP locally](mobile/README.md#run-locally).
+Both platforms use the same web build.
+
+<p align="center">
+  <a href="assets/website-downloads.png"><img src="assets/website-downloads.png" width="800" alt="The CoreCut download page lists Windows setup and portable files, the macOS and Linux web ZIP, and the Android APK." /></a><br />
+  <sub>Choose your platform and check the requirements and SHA-256 links before installing.</sub>
 </p>
 
 ## CoreCut Touch preview
@@ -358,6 +372,23 @@ python -B -m unittest discover -s studio -v
 python -B scripts/locales.py --check
 python -B scripts/models.py --check
 ```
+
+### Preview the website
+
+The [download site](website) is plain HTML, CSS and JavaScript. From the
+repository root, use Python 3.11 or later to check the links and start a
+local preview.
+
+```sh
+python -I -B scripts/check_website.py
+python -I -B -m http.server 8080 --bind 127.0.0.1 --directory website
+```
+
+Open [the preview](http://127.0.0.1:8080/). Choose **Timeline** to zoom in on
+the editor screenshot, then **Download CoreCut** to see all four platforms.
+The offline check compares the download targets with the release tags in
+this README. [Check the public files separately](CONTRIBUTING.md#update-the-download-page)
+when changing a release. Stop the server with **Ctrl+C**.
 
 ## API schema
 
