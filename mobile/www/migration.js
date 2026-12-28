@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Load only the files deliberately selected in the picker. Draft paths are
-// untrusted labels, never locations to open, fetch or save in a Touch draft.
+// untrusted labels, never locations to open, fetch or save in a CoreCut Mobile draft.
 import {clamp} from './timeline.js'
 
 export const draftLimit=12*1024*1024
@@ -59,7 +59,7 @@ export function readDraft(raw){
       continue
     }
     if(track.type!=='video'||cuts.length){skipped+=parts.length;continue}
-    if(parts.length>32)fail('Touch supports 32 main clips per draft. '+fallback)
+    if(parts.length>32)fail('CoreCut Mobile supports 32 main clips per draft. '+fallback)
     for(const part of parts){
       const item=videos.get(part?.material_id)
       const file=basename(item?.path)||basename(item?.material_name)

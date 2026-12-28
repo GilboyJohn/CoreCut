@@ -69,7 +69,8 @@ def main():
 
     windows, touch = version(""), version("touch-")
     desktop = f"{RELEASES}/download/v{windows}/CoreCut-{windows}-Windows-x64"
-    mobile = f"{RELEASES}/download/touch-v{touch}/CoreCut-Touch-{touch}"
+    brand = "Touch" if tuple(map(int, touch.split("."))) < (0, 1, 6) else "Mobile"
+    mobile = f"{RELEASES}/download/touch-v{touch}/CoreCut-{brand}-{touch}"
     expected = {
         "windows": f"{desktop}-Setup.exe",
         "macos": f"{mobile}-Web.zip",
@@ -107,7 +108,7 @@ def main():
     }.items():
         if page.labels.get(key) != values:
             raise SystemExit(f"Check static release labels for {key}")
-    required = {"tour.js", "looks.js", "downloads.js", "touch-source.zip?v=fps1", "resources.css"}
+    required = {"tour.js", "looks.js", "downloads.js", "touch-source.zip?v=mobile016", "resources.css"}
     if required - page.refs or page.launches < 4 or "looks" not in page.ids:
         raise SystemExit("Check the tour, preview, local editor links and automatic downloads")
     demos = {"assets/" + name + ".gif" for name in
@@ -115,7 +116,7 @@ def main():
     if page.demos != demos:
         raise SystemExit("Check the six homepage demos")
     for ref in page.refs:
-        if ref.startswith("https://") or ref in ("touch/", "touch-source.zip?v=fps1"):
+        if ref.startswith("https://") or ref in ("touch/", "touch-source.zip?v=mobile016"):
             continue
         if ref.startswith("#"):
             if ref[1:] not in page.ids:
@@ -129,7 +130,7 @@ def main():
         if ref in demos and not target.read_bytes().startswith(b"GIF89a"):
             raise SystemExit(f"Expected GIF demo at {ref}")
     subprocess.run([sys.executable, "-I", "-B", str(ROOT / "scripts/check_resources.py")], check=True)
-    print(f"Website links OK for Windows {windows} and Touch {touch} (4 platforms)")
+    print(f"Website links OK for Windows {windows} and CoreCut Mobile {touch} (4 platforms)")
 
 
 if __name__ == "__main__":

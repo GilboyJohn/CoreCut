@@ -18,7 +18,7 @@
   <a href="https://corecut.org/#downloads">All platforms</a> ·
   <a href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.17/CoreCut-0.2.17-Windows-x64-Setup.exe"><strong>Download for Windows x64</strong></a> ·
   <a href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.17/CoreCut-0.2.17-Windows-x64-Portable.zip">Portable ZIP</a> ·
-  <a href="#corecut-touch-preview">Try Touch</a> ·
+  <a href="#corecut-mobile-preview">Try CoreCut Mobile</a> ·
   <a href="#build-on-windows">Build from source</a> ·
   <a href="#first-edit">Try a first edit</a> ·
   <a href="CONTRIBUTING.md">Contribute</a> ·
@@ -39,11 +39,11 @@
 ## Choose your download
 
 Open [CoreCut downloads](https://corecut.org/#downloads) for the Windows installer
-or portable ZIP, the signed Android preview, or the Touch web app. On macOS and
-Linux you can install Touch from a browser or [serve the web ZIP locally](mobile/README.md#run-locally).
+or portable ZIP, the signed Android preview, or the CoreCut Mobile web app. On macOS and
+Linux you can install CoreCut Mobile from a browser or [serve the web ZIP locally](mobile/README.md#run-locally).
 Both platforms use the same web build.
 
-The page checks GitHub for complete Windows and Touch downloads separately.
+The page checks GitHub for complete Windows and CoreCut Mobile downloads separately.
 It refreshes when opened and every five minutes while visible. A missing file
 keeps the previous installer, ZIP, checksums and release notes together. With
 JavaScript disabled, use the verified links included in the page.
@@ -53,32 +53,36 @@ JavaScript disabled, use the verified links included in the page.
   <sub>Choose your platform and check the requirements and SHA-256 links before installing.</sub>
 </p>
 
-## CoreCut Touch preview
+<a id="corecut-touch-preview"></a>
 
-[Move a compatible CapCut edit into Touch](mobile/README.md#move-a-capcut-edit-into-touch). Review the import, select the originals and save a new editable project. Check the result before sharing. Masks and privacy blurs do not transfer.
+## CoreCut Mobile preview
+
+Tap a clip to open its [editing tools](mobile/README.md#edit-one-clip). The cyan outline marks the selected clip. Split at the playhead, trim, change speed or duplicate without leaving the timeline. Tap **Back** to return to project tools.
+
+[Move a compatible CapCut edit into CoreCut Mobile](mobile/README.md#move-a-capcut-edit-into-corecut-mobile). Review the import, select the originals and save a new editable project. Check the result before sharing. Masks and privacy blurs do not transfer.
 
 <p align="center">
-  <a href="mobile/assets/review.png"><img src="mobile/assets/review.png" width="285" alt="Touch lists the required file and warns about unsupported masks before import." /></a><br />
+  <a href="mobile/assets/review.png"><img src="mobile/assets/review.png" width="285" alt="CoreCut Mobile lists the required file and warns about unsupported masks before import." /></a><br />
   <sub>Check which original media to select before saving an editable copy.</sub>
 </p>
 
 [Open the editor](https://gilboyjohn.github.io/CoreCut/) on iPhone, iPad, Android, macOS, Linux or Windows. On **Edit**, choose **New video**, **Edit photo** or **Try a sample**. Open **Templates → Sunset drive → Try template**, then choose **Effects → Vignette → Apply**. Drag the filmstrip under the playhead and use **Export** to save the five-second edit.
 
 <p align="center">
-  <a href="assets/touch-home.png"><img src="assets/touch-home.png" width="285" alt="CoreCut Touch Edit with New video, Edit photo and recent projects." /></a>
+  <a href="assets/touch-home.png"><img src="assets/touch-home.png" width="285" alt="CoreCut Mobile Edit with New video, Edit photo and recent projects." /></a>
   <a href="assets/touch-editor.png"><img src="assets/touch-editor.png" width="285" alt="Sunset drive in the portrait editor with a centered playhead and a purple Vignette track." /></a><br />
   <sub>Resume a draft on Edit or try a template, then adjust the effect on its own timeline row.</sub>
 </p>
 
-Open **Library** to search, favorite, rename or restore projects from Trash. Find playback quality and update checks under **Me → Settings**. Preview **Auto enhance** on a clip and compare it with the original before applying. Use **Export → Back up project** to save a passphrase-protected copy with the original media, then **Me → Restore backup** on another device. See the [Touch walkthrough and device limits](mobile/README.md).
+Open **Library** to search, favorite, rename or restore projects from Trash. Find playback quality and update checks under **Me → Settings**. Preview **Auto enhance** on a clip and compare it with the original before applying. Use **Export → Back up project** to save a passphrase-protected copy with the original media, then **Me → Restore backup** on another device. See the [CoreCut Mobile walkthrough and device limits](mobile/README.md).
 
-Touch can render silent photo projects one frame at a time on devices with a compatible WebM encoder. The four-second sample produced 120 frames at 30 fps in an Android 15 emulator. Projects with video or audio still record in real time. Android WebView can close under memory pressure, so keep original media and check the duration and smoothness of each export.
+CoreCut Mobile can render silent photo projects one frame at a time on devices with a compatible WebM encoder. The four-second sample produced 120 frames at 30 fps in an Android 15 emulator. Projects with video or audio still record in real time. Android WebView can close under memory pressure, so keep original media and check the duration and smoothness of each export.
 
-The [Touch 0.1.5 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.5) saves drafts locally in its own format. If you’re on 0.1.1 or earlier, open the hosted editor online, let it download the update, close all its tabs and reopen it once. Future web updates offer **Update now** or **Later** when work is saved. Recheck in **Settings**. Reloading clears undo history.
+The [CoreCut Mobile 0.1.6 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.6) saves drafts locally in its own format. If you’re on 0.1.1 or earlier, open the hosted editor online, let it download the update, close all its tabs and reopen it once. Future web updates offer **Update now** or **Later** when work is saved. Recheck in **Settings**. Reloading clears undo history.
 
 <p align="center">
   <a href="mobile/assets/update.png"><img src="mobile/assets/update.png" width="285" alt="The update dialog over the Golden hour sample offers Later and Update now." /></a>
-  <a href="mobile/assets/updates-settings.png"><img src="mobile/assets/updates-settings.png" width="285" alt="Touch Settings includes the manual check for web updates." /></a><br />
+  <a href="mobile/assets/updates-settings.png"><img src="mobile/assets/updates-settings.png" width="285" alt="CoreCut Mobile Settings includes the manual check for web updates." /></a><br />
   <em>Defer a web update while editing, then check again from Settings.</em>
 </p>
 
@@ -424,7 +428,7 @@ the adjustment controls. Choose **Download CoreCut** to see all four platforms.
 The offline check compares the download targets with the release tags in
 this README. [Check the public files separately](CONTRIBUTING.md#update-the-download-page)
 when changing a release. Stop the server with **Ctrl+C**.
-The interactive style preview, hosted editor and Touch source link require
+The interactive style preview, hosted editor and CoreCut Mobile source link require
 the separate `/touch/` and `/touch-source.zip` deployment on [corecut.org](https://corecut.org/).
 
 ### Browse the guides and test a video tool

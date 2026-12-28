@@ -18,12 +18,12 @@ removal of upstream service dependencies, direct project sharing, a Windows
 installer and portable package, native diagnostic path changes, tests and
 contribution documentation. Original file notices remain in place.
 
-## Touch preview changes dated 27 December 2026
+## CoreCut Mobile preview changes dated 27 December 2026
 
 This release adds a separate mobile web editor, an offline Android shell,
 a Windows update launcher and desktop performance defaults. The sample
 image and app icon come from the desktop project. See the
-[Touch credits](mobile/README.md#help-attribution-and-licensing).
+[CoreCut Mobile credits](mobile/README.md#help-attribution-and-licensing).
 
 ## Copying and source
 

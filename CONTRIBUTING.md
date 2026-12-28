@@ -1,6 +1,6 @@
 # Contributing to CoreCut
 
-For web or Android editor changes follow the [Touch build and tests](mobile/README.md#tests-and-android-builds).
+For web or Android editor changes follow the [CoreCut Mobile build and tests](mobile/README.md#tests-and-android-builds).
 Keep drafts local, use synthetic footage, update the cache revision, and include
 the tested browser, OS, codec and a screenshot of each changed screen.
 
@@ -54,7 +54,7 @@ Strip personal paths, faces, tokens and client details from anything you share.
 
 ## Update the download page
 
-Edit [the static site](website) independently of the [Touch editor](mobile/www).
+Edit [the static site](website) independently of the [CoreCut Mobile editor](mobile/www).
 Use the [local preview](README.md#preview-the-website) to try the editor tour
 and the platform links with a keyboard and at phone width. Keep download
 links usable with JavaScript disabled.
@@ -90,7 +90,7 @@ codecs are reported in a second browser.
 
 The last command writes to a new directory outside this repository. It
 fingerprints the homepage scripts and base stylesheet, then rewrites each
-page to use them. Preview it alongside the matching hosted Touch editor to
+page to use them. Preview it alongside the matching hosted CoreCut Mobile editor to
 check the interactive style preview and the six walkthroughs. Publish static
 assets before their HTML. Preserve the existing `/touch/` and `/touch-source.zip`
 when overlaying the site. They are managed by the editor release.
