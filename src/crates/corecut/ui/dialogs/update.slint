@@ -2,11 +2,9 @@
 
 import { I18n } from "../i18n.slint";
 import { Theme } from "../theme/theme.slint";
-import { Glyph } from "../icons.slint";
 import { StudioDialog, StudioAction } from "studio-dialog.slint";
 
-// The browser opens only on a deliberate choice. A stray Return when this
-// sheet first appears takes Later, keeping the current project in view.
+// A stray Return when this sheet first appears takes Later.
 export component UpdateDialog inherits FocusScope {
     in property <string> current-version;
     in property <string> new-version;
@@ -77,7 +75,6 @@ export component UpdateDialog inherits FocusScope {
             update-button := StudioAction {
                 primary: true;
                 large: true;
-                glyph: Glyph.arrow-up-right;
                 label: I18n.t("settings.updateNow");
                 clicked => { root.update(); }
             }

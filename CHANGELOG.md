@@ -7,6 +7,19 @@
 - Open the releases page in your browser from Android Settings. The APK keeps its offline-only permissions.
 - See the [Touch guide](mobile/README.md) for the first update from older versions and the limits of this preview.
 
+## Windows 0.2.17 release candidate
+
+- Center the startup window on the launch monitor at different display scales. Find installed copies under CoreCut in Start.
+- On a fresh install, bring compatible preferences and editable local CapCut projects into the Library. Stop after a project or review the import report.
+- Start tracks at 72 logical pixels. Drag the bottom of the track header to resize it and double-click to reset.
+- Install a verified release from Settings or the startup prompt on signed Windows builds. Keep portable data and a rollback copy. Setup can import previous installations.
+- Defer effect previews until the first Windows redraw. Run font discovery and the Show Log action in the background.
+
+- Choose **Update now** or **Later** when a newer stable build is available. The prompt waits for playback, recording, export and open dialogs.
+- Find project, editing and playback preferences in four Settings tabs. The shared desktop controls, Home, timeline, players and export dialog use the updated charcoal and cyan theme.
+- Expand compatible nested draft edits into editable layers. Recover missing generated media from matching local archives, review the import report and check privacy masks before exporting.
+- Try a separate import with `CoreCut.exe --smoke-import <draft> <destination>`. This keeps the source untouched.
+
 ## Windows 0.2.16 release candidate
 
 - Import a saved local CapCut draft from Home, review the import report and try the [Harbor example](examples/migration/Harbor). See [what carries over](README.md#what-carries-over).

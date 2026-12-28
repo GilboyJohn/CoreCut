@@ -47,6 +47,7 @@ mod meters;
 #[cfg(test)]
 mod migration_views;
 mod motion_tiles;
+mod onboarding;
 mod platform;
 mod separate_player;
 #[cfg(windows)]
@@ -364,6 +365,13 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     #[cfg(windows)]
     let splash = if smoke == Smoke::No {
         splash::Splash::show()
+    } else {
+        None
+    };
+    let first_import = if smoke == Smoke::No && project.is_none() {
+        corecut_host::AppDirs::locate()
+            .ok()
+            .and_then(|dirs| onboarding::first_run(&dirs))
     } else {
         None
     };
@@ -1470,6 +1478,9 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     ));
     editor.on_track_sized(on_window!(|state, row: i32, size: TrackSize| {
         state.set_lane_size(row, size);
+    }));
+    editor.on_track_resized(on_window!(|state, row: i32, height: f32| {
+        state.resize_lane(row, height);
     }));
     editor.on_track_removed(on_window!(|state, row: i32| {
         state.ask_remove_track(row);
@@ -3451,6 +3462,9 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
         }
         log::info!("smoke: ok");
         leave(0);
+    }
+    if let Some(pass) = first_import {
+        onboarding::start(pass);
     }
     // An export run goes on into the loop, where its steps run on a timer
     // held for the loop's life.

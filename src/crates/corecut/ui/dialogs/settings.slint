@@ -2175,7 +2175,7 @@ export component SettingsDialog inherits StudioDialog {
                             }
                         }
 
-                        // Version checks never install another build.
+                        // A check is separate from the explicit download and restart.
                         if root.data.tab == 6: VerticalLayout {
                             DialogSection {
                                 ruled: false;
@@ -2199,6 +2199,36 @@ export component SettingsDialog inherits StudioDialog {
                                         wrap: word-wrap;
                                     }
 
+                                    if root.data.has-update: Text {
+                                        text: root.data.install-note;
+                                        color: Theme.fg;
+                                        font-size: Theme.fs-prose;
+                                        wrap: word-wrap;
+                                        accessible-role: text;
+                                        accessible-label: self.text;
+                                    }
+                                    if root.data.installing: VerticalLayout {
+                                        spacing: 6px;
+                                        Text {
+                                            text: root.data.install-transferred;
+                                            color: Theme.fg;
+                                            font-size: Theme.fs-prose;
+                                            accessible-role: text;
+                                            accessible-label: self.text;
+                                        }
+                                        Rectangle {
+                                            height: 4px;
+                                            background: Theme.fg-muted.with-alpha(0.2);
+                                            Rectangle {
+                                                width: parent.width * root.data.install-progress;
+                                                background: Theme.fg;
+                                            }
+                                        }
+                                        Button {
+                                            label: I18n.t("common.cancel");
+                                            clicked => { root.install-cancel(); }
+                                        }
+                                    }
                                     HorizontalLayout {
                                         alignment: start;
 
@@ -2206,11 +2236,11 @@ export component SettingsDialog inherits StudioDialog {
                                             label: root.data.checking
                                                 ? I18n.t("settings.checkingForUpdates")
                                                 : I18n.t("settings.checkForUpdates");
-                                            enabled: !root.data.checking;
+                                            enabled: !root.data.checking && !root.data.installing;
                                             clicked => { root.check-updates(); }
                                         }
 
-                                        if root.data.has-update: StudioAction {
+                                        if root.data.has-update && !root.data.installing: StudioAction {
                                             primary: true;
                                             label: I18n.t("settings.updateNow");
                                             enabled: !root.data.checking && !root.data.installing;
@@ -2247,7 +2277,7 @@ export component SettingsDialog inherits StudioDialog {
                                 VerticalLayout {
                                     spacing: 8px;
                                     Text {
-                                        text: "© 2026 Jareer Abdullah and contributors. Modified for CoreCut on 2026-12-27. No warranty. You may modify and redistribute this software under the GNU AGPL v3 or later.";
+                                        text: "CoreCut maintained by Gilbert John Maskarino. © 2026 Jareer Abdullah and contributors. Modified for CoreCut on 2026-12-28. No warranty. You may modify and redistribute this software under the GNU AGPL v3 or later.";
                                         color: Theme.fg-muted;
                                         font-size: Theme.fs;
                                         wrap: word-wrap;

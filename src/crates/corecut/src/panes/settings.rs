@@ -22,7 +22,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use corecut_core::Halt;
 use corecut_host::models::SourcePreference;
-use corecut_host::updates::{self, Fixed, Installed, Release, Standing, Version};
+use corecut_host::updates::{self, Release, Standing, Version};
 use slint::{ModelRc, SharedString, VecModel};
 
 use crate::close_window;
@@ -133,7 +133,7 @@ pub enum SettingsMsg {
         automatic: bool,
         result: Result<Vec<Release>, String>,
     },
-    /// Open only the official releases page. The editor stays open.
+    /// Prepare the newest stable release. Installation waits for a saved project.
     UpdateNow,
     UpdateLater,
     /// A release picked from the Version page's list.
@@ -149,7 +149,7 @@ pub enum SettingsMsg {
     /// The switch's worker is done: what it did, or why not.
     InstallFinished {
         version: Version,
-        result: Result<Installed, Halt>,
+        result: Result<updates::windows::Verified, Halt>,
     },
 }
 
@@ -645,6 +645,7 @@ impl SettingsPane {
                 self.open = true;
             }
             SettingsMsg::Close => {
+                self.install_cancel.store(true, Ordering::Relaxed);
                 // A row left listening when the sheet goes would take
                 // the next key anywhere in the window; it is put down
                 // with the sheet.
@@ -968,23 +969,11 @@ impl SettingsPane {
                 }
             }
             SettingsMsg::UpdateLater => self.dismiss_update(),
-            SettingsMsg::UpdateNow => {
-                if self.available.is_some() {
-                    // No tag, asset URL or command from the network reaches the opener.
-                    match platform::open_link(LATEST_RELEASE_URL) {
-                        Ok(()) => self.dismiss_update(),
-                        Err(error) => studio.notify(
-                            &tf("start.couldNotOpenLink", &[&LATEST_RELEASE_URL, &error]),
-                            true,
-                        ),
-                    }
-                }
-            }
+            SettingsMsg::UpdateNow | SettingsMsg::InstallVersion => self.install_version(studio),
             SettingsMsg::VersionChosen(index) => {
                 self.version_choice =
                     (index.max(0) as usize).min(self.releases.len().saturating_sub(1));
             }
-            SettingsMsg::InstallVersion => self.install_version(studio),
             SettingsMsg::InstallCancel => self.install_cancel.store(true, Ordering::Relaxed),
             SettingsMsg::InstallProgress { fetched, total } => {
                 if self.install.is_some() {
@@ -994,26 +983,40 @@ impl SettingsPane {
             SettingsMsg::InstallFinished { version, result } => {
                 self.install = None;
                 match result {
-                    Ok(Installed::InstallerRunning) => {
-                        log::info!(
-                            "update: the installer for {version} is running · CoreCut closes for it"
-                        );
-                        studio.notify(&tf("settings.installerOpened", &[&version]), false);
-                        quit_for_switch("for an update", || {});
-                    }
-                    Ok(Installed::Replaced) => {
-                        log::info!("update: {version} is in place · CoreCut starts it");
-                        studio.notify(&tf("settings.versionInstalled", &[&version]), false);
-                        quit_for_switch("for an update", move || {
-                            if let Err(error) = updates::relaunch() {
-                                log::warn!(
-                                    "update: wanted {version} started after this one closes, and could not arrange it: {error}; start it by hand"
+                    Ok(verified) => {
+                        let cancel = Arc::clone(&self.install_cancel);
+                        on_ui(move |studio, app, _| {
+                            if cancel.load(Ordering::Relaxed) {
+                                return;
+                            }
+                            if let Some(reason) = studio.settings.switch_blocker(studio) {
+                                studio.notify(
+                                    &tf("settings.couldNotInstall", &[&version, &reason]),
+                                    true,
                                 );
+                                return;
+                            }
+                            // If saving or launching the verified helper fails,
+                            // leave the editor open. The helper waits for our PID.
+                            crate::closing("for a verified Windows update");
+                            studio.save_layout(slint::ComponentHandle::window(app));
+                            if let Err(error) = close_window(
+                                || {
+                                    studio.close_project()?;
+                                    verified.after_save()
+                                },
+                                || {
+                                    slint::ComponentHandle::window(app).hide().ok();
+                                    slint::quit_event_loop().ok();
+                                },
+                            ) {
+                                studio.notify(
+                                    &tf("settings.couldNotInstall", &[&version, &error]),
+                                    true,
+                                );
+                                studio.refresh_art();
                             }
                         });
-                    }
-                    Ok(Installed::Opened) => {
-                        studio.notify(&tf("settings.packageOpened", &[&version]), false);
                     }
                     // A cancel is a choice, not a failure worth a toast.
                     Err(Halt::Cancelled) => {
@@ -1023,7 +1026,8 @@ impl SettingsPane {
                         log::warn!(
                             "update: installing {version} failed: {error}; this version stays"
                         );
-                        studio.notify(&tf("settings.couldNotInstall", &[&version, &error]), true);
+                        self.update_status = tf("settings.couldNotInstall", &[&version, &error]);
+                        studio.notify(&self.update_status, true);
                     }
                 }
             }
@@ -1033,7 +1037,7 @@ impl SettingsPane {
     /// Asks GitHub for the releases on a worker; the answer comes back as
     /// [`SettingsMsg::UpdatesFetched`].
     fn check_updates(&mut self, automatic: bool) {
-        if self.checking {
+        if self.checking || self.install.is_some() {
             return;
         }
         self.checking = true;
@@ -1096,51 +1100,68 @@ impl SettingsPane {
         self.update_prompt = SharedString::default();
     }
 
-    // This source distribution never replaces the running executable.
-    const ALLOW_UPSTREAM_INSTALL: bool = false;
+    fn switch_blocker(&self, studio: &Studio) -> Option<&'static str> {
+        if studio.host.exporter.is_busy()
+            || studio.voiceover.holds_take()
+            || studio
+                .host
+                .server
+                .as_ref()
+                .is_some_and(|s| s.running_jobs() != 0)
+        {
+            return Some("Wait for exports, recordings and server jobs to finish.");
+        }
+        if self
+            .draft
+            .as_ref()
+            .is_some_and(|draft| draft != &EditorDraft::read(&studio.prefs))
+        {
+            return Some("Save or cancel your pending settings first.");
+        }
+        None
+    }
 
     fn install_version(&mut self, studio: &mut Studio) {
-        if !Self::ALLOW_UPSTREAM_INSTALL {
-            studio.notify(&t("settings.privateBuild"), true);
-            return;
-        }
-        if self.install.is_some() {
-            return;
-        }
-        let Some(release) = self.releases.get(self.version_choice).cloned() else {
+        let Some(version) = self.available.filter(|v| *v > Version::current()) else {
             return;
         };
-        let kind = match updates::installed_as() {
-            Ok(kind) => kind,
-            Err(why) => {
-                studio.notify(&fixed_note(why), true);
-                return;
+        if self.install.is_some() || self.checking {
+            return;
+        }
+        if !cfg!(all(target_os = "windows", target_arch = "x86_64")) {
+            match platform::open_link(LATEST_RELEASE_URL) {
+                Ok(()) => self.dismiss_update(),
+                Err(error) => studio.notify(
+                    &tf("start.couldNotOpenLink", &[&LATEST_RELEASE_URL, &error]),
+                    true,
+                ),
             }
-        };
+            return;
+        }
+        if let Some(reason) = self.switch_blocker(studio) {
+            self.dismiss_update();
+            studio.notify(&tf("settings.couldNotInstall", &[&version, &reason]), true);
+            return;
+        }
+        self.dismiss_update();
+        if !self.open {
+            self.begin_preferences();
+            self.open = true;
+        }
+        self.tab = 6;
+        self.version_choice = 0;
         let cancel = Arc::new(AtomicBool::new(false));
         self.install_cancel = Arc::clone(&cancel);
         self.install = Some((0.0, 0.0));
-        let folder = updates::folder(&studio.host.dirs);
-        let version = release.version;
-        log::info!(
-            "update: switching to {version} · its {} package",
-            kind.key()
-        );
         spawn_long(
             move || {
-                let result = updates::fetch_package(&release, kind)
-                    .map_err(Halt::Failed)
-                    .and_then(|package| {
-                        let mut report = |received: u64, total: u64| {
-                            let msg = SettingsMsg::InstallProgress {
-                                fetched: received as f32 / 1_000_000.0,
-                                total: total as f32 / 1_000_000.0,
-                            };
-                            on_ui(move |studio, _, _| studio.handle(Msg::Settings(msg)));
-                        };
-                        updates::download_package(&package, &folder, &cancel, &mut report)
-                    })
-                    .and_then(|path| updates::install(&path, kind).map_err(Halt::Failed));
+                let result = updates::windows::prepare(version, &cancel, &mut |received, total| {
+                    let msg = SettingsMsg::InstallProgress {
+                        fetched: received as f32 / 1_000_000.0,
+                        total: total as f32 / 1_000_000.0,
+                    };
+                    on_ui(move |studio, _, _| studio.handle(Msg::Settings(msg)));
+                });
                 (version, result)
             },
             |studio, _, _, (version, result)| {
@@ -1787,21 +1808,9 @@ impl SettingsPane {
                 None => String::new(),
             }
             .into(),
-            can_install: Self::ALLOW_UPSTREAM_INSTALL
-                && self.install.is_none()
-                && !self.releases.is_empty()
-                && updates::installed_as().is_ok(),
-            install_note: t("settings.privateBuild").into(),
+            can_install: self.install.is_none() && self.available.is_some(),
+            install_note: tf("settings.updateHint", &[&Version::current()]).into(),
         }
-    }
-}
-
-/// Why the Install button is off, in words.
-fn fixed_note(why: Fixed) -> String {
-    match why {
-        Fixed::Flatpak => t("settings.fromFlatpak"),
-        Fixed::Store => t("settings.fromStore"),
-        Fixed::NotFromPackage => t("settings.notFromPackage"),
     }
 }
 

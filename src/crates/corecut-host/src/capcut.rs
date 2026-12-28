@@ -26,6 +26,7 @@ use crate::projects::{self, ProjectInfo};
 mod animation;
 mod expand;
 mod links;
+pub mod onboarding;
 #[cfg(test)]
 mod regression;
 mod treatments;

@@ -1622,6 +1622,7 @@ component ResourceLink inherits Pressable {
 }
 
 component HomeTools inherits VerticalLayout {
+    in property <bool> migration-active;
     in property <bool> busy;
     in property <bool> dense;
     callback open();
@@ -1646,7 +1647,7 @@ component HomeTools inherits VerticalLayout {
             label: I18n.t("start.importCapcut");
             note: I18n.t("start.draftHint");
             tint: Theme.dark ? #aeaeff : #5846bb;
-            enabled: !root.busy;
+            enabled: !root.busy && !root.migration-active;
             clicked => { root.import-capcut(); }
         }
         ActionCard {
@@ -1654,7 +1655,7 @@ component HomeTools inherits VerticalLayout {
             label: I18n.t("start.autoImport");
             note: I18n.t("start.autoHint");
             tint: Theme.dark ? #69dfcf : #176454;
-            enabled: !root.busy;
+            enabled: !root.busy && !root.migration-active;
             clicked => { root.auto-import(); }
         }
         ActionCard {
@@ -1858,6 +1859,10 @@ component TemplateBrowser inherits Rectangle {
 // visible and trades the banner for a compact action row above the list.
 // At phone widths the actions and resources join a single scrolling page.
 export component StartScreen inherits Rectangle {
+    in property <string> migration-status;
+    in property <string> migration-action;
+    in property <bool> migration-active;
+    callback migration-clicked();
     in property <[TemplateCardData]> templates;
     callback use-template(path: string);
     in property <[RecentProjectData]> recents;
@@ -2090,6 +2095,24 @@ export component StartScreen inherits Rectangle {
                     }
                 }
 
+                if root.migration-status != "": HorizontalLayout {
+                    spacing: 12px;
+                    padding-bottom: 12px;
+                    Text {
+                        horizontal-stretch: 1;
+                        text: root.migration-status;
+                        color: Theme.fg;
+                        font-size: Theme.fs-xl;
+                        wrap: word-wrap;
+                        vertical-alignment: center;
+                    }
+                    if root.migration-action != "": PillButton {
+                        label: root.migration-action;
+                        accessible-description: root.migration-status;
+                        clicked => { root.migration-clicked(); }
+                    }
+                }
+
                 if !root.local: CreateBanner {
                     height: root.narrow || root.height < 520px ? 76px
                         : root.expanded && !root.dense ? Math.min(180px, root.height * 0.2) : 104px;
@@ -2099,6 +2122,7 @@ export component StartScreen inherits Rectangle {
                 if !root.local: Rectangle { height: root.expanded ? 20px : 12px; }
 
                 if root.expanded: HomeTools {
+                    migration-active: root.migration-active;
                     dense: root.dense;
                     busy: root.busy;
                     open => { root.open(); }
@@ -2125,7 +2149,7 @@ export component StartScreen inherits Rectangle {
                     ProjectAction {
                         glyph: Glyph.import;
                         label: I18n.t("start.importCapcut");
-                        enabled: !root.busy;
+                        enabled: !root.busy && !root.migration-active;
                         clicked => { root.import-capcut(); }
                     }
                 }
@@ -2137,7 +2161,7 @@ export component StartScreen inherits Rectangle {
                     ProjectAction {
                         glyph: Glyph.arrow-up-right;
                         label: I18n.t("start.autoImport");
-                        enabled: !root.busy;
+                        enabled: !root.busy && !root.migration-active;
                         clicked => { root.auto-import(); }
                     }
                     if root.local: ProjectAction {

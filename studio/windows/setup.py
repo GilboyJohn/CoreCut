@@ -45,7 +45,7 @@ def check_entry(path: Path):
     return info
 
 
-def manifest(folder: Path) -> dict[str, str]:
+def manifest(folder: Path, *, installed: bool = False) -> dict[str, str]:
     """Accept only the launch files, generated library and redistribution notices."""
     files = {}
 
@@ -65,6 +65,10 @@ def manifest(folder: Path) -> dict[str, str]:
     if not stat.S_ISDIR(check_entry(folder).st_mode):
         raise ValueError('Expected a portable folder')
     collect(folder)
+    if installed:
+        marker = hashlib.sha256(str(folder).encode('utf-16-le')).hexdigest()
+        if files.pop('.corecut-installed', None) != marker:
+            raise ValueError('The installation marker must match the exact installation folder')
     expected = ROOT_FILES | {'portable/sound-effects/library.json'}
     notices = {f for f in files if re.fullmatch(r'licenses/[A-Za-z0-9][A-Za-z0-9._ +\-]{0,75}\.txt', f)}
     if 'licenses/README.txt' not in notices:
@@ -198,6 +202,7 @@ def build(payload: Path, nsis: Path, output: Path, *, publisher: str | None = No
             archive.extractall(tmp)
         shutil.copyfile(ROOT / 'assets/icons/corecut.ico', tmp / 'corecut.ico')
         shutil.copyfile(HERE / 'setup.nsi', tmp / 'setup.nsi')
+        shutil.copyfile(HERE / 'transfer.ps1', tmp / 'transfer.ps1')
         # Stage the exact inventory. Never include settings, logs or drafts
         # generated in a previously opened copy of the app.
         for rel, digest in expected.items():
@@ -242,12 +247,12 @@ def verify(payload: Path, installer: Path, destination: Path | None = None, *,
     # the option name itself. Pass the command line directly, without a shell.
     command = subprocess.list2cmdline([str(installer), '/S']) + f' /DEST="{destination}"'
     subprocess.run(command, check=True, timeout=300)
-    if manifest(destination) != expected:
+    if manifest(destination, installed=True) != expected:
         raise ValueError('The installed files differ from the approved portable folder')
     if sha256(installer) != digest:
         raise ValueError('Installer changed during installation')
     retry = subprocess.run(command, timeout=300)
-    if retry.returncode != 5 or manifest(destination) != expected or sha256(installer) != digest:
+    if retry.returncode != 5 or manifest(destination, installed=True) != expected or sha256(installer) != digest:
         raise ValueError('Setup did not safely refuse the existing folder')
     print(f'Verified all {len(expected)} SHA-256 hashes and existing-folder refusal.')
 

@@ -226,6 +226,7 @@ component Header inherits Rectangle {
 
     callback flag-changed(visible: bool, muted: bool, locked: bool);
     callback sized(size: TrackSize);
+    callback resized(height: length);
     callback removed();
 
     Rectangle {
@@ -309,6 +310,25 @@ component Header inherits Rectangle {
             root.flag-changed(root.track.visible, !root.track.muted, root.track.locked);
         }
     }
+
+    // Keep the pointer receiver anchored to the row origin. Using the
+    // moving edge as the origin would feed a resize back into the drag.
+    grip := TouchArea {
+        x: 0;
+        y: root.height - 5px;
+        width: parent.width - 10px;
+        height: 5px;
+        mouse-cursor: ns-resize;
+        moved => {
+            if self.pressed { root.resized(self.y + self.mouse-y + 2px); }
+        }
+        double-clicked => { root.sized(TrackSize.auto); }
+        Rectangle {
+            y: parent.height - self.height;
+            height: 2px;
+            background: grip.has-hover || grip.pressed ? Theme.accent : transparent;
+        }
+    }
 }
 
 export component TrackHeaders inherits Rectangle {
@@ -327,6 +347,7 @@ export component TrackHeaders inherits Rectangle {
     callback scrolled(offset: length);
 
     callback flag-changed(index: int, visible: bool, muted: bool, locked: bool);
+    callback resized(index: int, height: length);
     callback sized(index: int, size: TrackSize);
     callback removed(index: int);
 
@@ -366,6 +387,7 @@ export component TrackHeaders inherits Rectangle {
                 root.flag-changed(index, visible, muted, locked);
             }
             sized(size) => { root.sized(index, size); }
+            resized(h) => { root.resized(index, h); }
             removed => { root.removed(index); }
         }
 

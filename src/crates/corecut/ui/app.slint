@@ -310,6 +310,10 @@ export component App inherits Window {
     in property <[ChipOption]> start-sizes;
     in property <[ChipOption]> start-rates;
     in property <[RecentProjectData]> recents;
+    in property <string> migration-status;
+    in property <string> migration-action;
+    in property <bool> migration-active;
+    callback migration-clicked();
 
     /// Put up the new-project sheet, and take it down again.
     callback start-compose();
@@ -878,6 +882,10 @@ export component App inherits Window {
                 }
                 vertical-stretch: 1;
 
+                migration-status: root.migration-status;
+                migration-action: root.migration-action;
+                migration-active: root.migration-active;
+                migration-clicked => { root.migration-clicked(); }
                 recents: root.recents;
                 recents-total: root.recents-total;
                 query: root.start.query;

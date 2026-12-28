@@ -141,17 +141,27 @@ pub const OUTPUTS: [(i32, i32); 8] = [
 /// splits both floor at this, as the engine's own `MIN_CLIP_DURATION` does.
 pub const MIN_DURATION: f32 = 1.0 / 60.0;
 
-/// The three lane heights, in logical pixels.
-///
-/// Picture gets the tallest because a filmstrip is the one thing that needs
-/// the room; sound the middle, where an envelope still has shape. The ladder
-/// is what `TrackSize::Auto` picks from - see `lane_height`. Raised from
-/// 80/60/40: with the name strip and the sound band taken off, a video's
-/// frames had under forty pixels and a waveform under thirty, and both
-/// read as crammed.
+/// Logical pixels. Use the same default on empty, picture and sound
+/// tracks so inserting a different type does not move adjacent rows.
+const LANE_AUTO: f32 = 72.;
+const LANE_MAX: f32 = 240.;
 const LANE_LARGE: f32 = 108.0;
 const LANE_MEDIUM: f32 = 80.0;
 const LANE_SMALL: f32 = 44.0;
+fn drag_height(height: f32) -> Option<f32> {
+    height
+        .is_finite()
+        .then(|| height.round().clamp(LANE_SMALL, LANE_MAX))
+}
+
+#[test]
+fn default_and_dragged_track_heights_are_in_logical_pixels() {
+    assert_eq!(LANE_AUTO * 1.25, 90.);
+    assert_eq!(drag_height(-25.), Some(44.));
+    assert_eq!(drag_height(93.7), Some(94.));
+    assert_eq!(drag_height(320.), Some(240.));
+    assert_eq!(drag_height(f32::NAN), None);
+}
 
 /// One media item's filmstrip, as the lanes tile it.
 pub struct Strip {

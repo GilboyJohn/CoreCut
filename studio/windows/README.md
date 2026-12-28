@@ -4,11 +4,14 @@ The setup executable puts the entire portable application in a new folder for th
 
 1. Check the [release notes](https://github.com/GilboyJohn/CoreCut/releases) for the version and publisher. Verify the installer against the release’s SHA-256 checksums. For a signed release, verify the publisher in **Properties → Digital Signatures → Details** before starting setup.
 2. Run the setup executable for your version. For example, a 0.2.17 build uses **CoreCut-0.2.17-Windows-x64-Setup.exe**. Choose the suggested folder under `%LOCALAPPDATA%\Programs` or a new, writable folder on a local drive.
-3. On the last page, choose whether to launch the editor and create a Start menu shortcut. Both options start unchecked. If Windows cannot start the editor, setup shows the path to try directly. You can check the signature on `CoreCut.exe` in the installation folder before launching it.
+3. On **Bring your data with you**, choose **Copy my settings and portable projects** to import an earlier profile. Close the old editor first. Select its installation folder, which must contain CoreCut.exe and a portable folder. Setup looks for versions 0.2.14 through 0.2.16 under the usual per-user Programs and CoreCutUpdates locations. Use **Browse** for another location.
+4. Setup adds a Start menu shortcut for this account. It can redirect a standard shortcut to the new installation and saves a copy under **portable → shortcut-backups** before replacing it. If the standard name is occupied by another application or a custom command, setup tries a versioned shortcut instead. Launching the editor on the last page is optional.
 
-For side-by-side portable updates, see the [optional Windows launcher](../UPDATES.md). Keep projects outside the app folder. For upgrades, keep the old folder until you have checked your projects and backed up any settings, templates, presets, downloaded files or media you need. A shortcut with the same name stays intact.
+Migration copies settings, recent projects, templates and other data from the old **portable** folder. It verifies copied files and leaves the old folder intact. New factory resources take precedence on a name collision. Old programs, runtime libraries, scripts and shortcuts stay in the original folder. Linked folders or unreadable files stop the copy. Keep the old installation until you have checked your projects. Media and projects outside the portable folder stay at their original paths.
 
-To remove a copy, close the editor, back up the data you need and remove only its application folder and optional shortcut. Setup has no registry-based uninstaller.
+For [in-place updates](../UPDATES.md) use **Settings → General → Version** in a signed Windows edition. The separate portable launcher installs side by side.
+
+To remove a copy, close the editor, back up the data you need and remove only its application folder and any shortcut that still points to it. Setup has no registry-based uninstaller.
 
 ## Build from a clean portable folder
 
@@ -69,3 +72,11 @@ if ($LASTEXITCODE) { throw 'Setup verification failed' }
 ### Expected result
 
 Use `verify` only with the installer you built and trust. It runs setup silently with an explicit destination, checks the installed paths and SHA-256 digests, then repeats the command to verify that an existing folder is refused without changing any file. Silent mode skips application launch and shortcut creation. The trial copy remains at `$trial` for further tests. Keep the original payload unopened.
+
+The installer also writes a .corecut-installed marker containing its exact installation path in UTF-16LE. Verification checks the marker separately. The portable ZIP must omit this machine-specific file. Moving an installed folder invalidates the marker.
+
+Run the Windows helper tests from the studio directory. The tests use synthetic files, mock publisher metadata and a temporary shortcut directory. They do not install a release or modify the real Start menu.
+
+~~~powershell
+python -B -m unittest windows.test_transfer windows.test_setup windows.test_sign test_update_windows test_package_windows
+~~~

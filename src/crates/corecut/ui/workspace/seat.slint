@@ -533,6 +533,7 @@ export component Seat inherits Rectangle {
             track-flag-changed(index, visible, muted, locked) => {
                 Editor.track-flag-changed(index, visible, muted, locked);
             }
+            track-resized(index, h) => { Editor.track-resized(index, h); }
             track-sized(index, size) => { Editor.track-sized(index, size); }
             track-removed(index) => { Editor.track-removed(index); }
         }

@@ -52,10 +52,9 @@ pub fn is_project(root: &Path) -> bool {
 const RECENTS: &str = "recents.json";
 /// Locked by whichever process is changing the recents list.
 const RECENTS_LOCK: &str = "recents.lock";
-/// Long enough to be a working set of projects, short enough that the
-/// launch screen's grid stays scannable - and past a page of it, the screen
-/// has a search and a sort to find one by.
-const MAX_RECENTS: usize = 40;
+/// The Library is also the index of imported projects. A new edit
+/// must not silently evict the 40th project or another imported shortcut.
+const MAX_RECENTS: usize = 8_192;
 
 /// Everything needed to reopen a project.
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
@@ -758,8 +757,50 @@ pub fn remember(config: &Path, project: &ProjectInfo) -> Result<(), String> {
     let mut entries = read_recents(config);
     entries.retain(|entry| !same_path(&entry.path, &project.path));
     entries.insert(0, project.clone());
-    entries.truncate(MAX_RECENTS);
+    if entries.len() > MAX_RECENTS {
+        return Err("Library is full. Remove a shortcut first.".into());
+    }
     write_recents(config, &entries)
+}
+
+/// Commit a group of new references under the same lock as the window
+/// and the CLI. A user removal wins over a resumed background import.
+pub(crate) fn add_imports(config: &Path, batch: &[ProjectInfo]) -> std::io::Result<()> {
+    use std::io;
+    if batch.is_empty() {
+        return Ok(());
+    }
+    let lock = recents_lock(config);
+    if lock._file.is_none() {
+        return Err(io::Error::other("Could not lock the Library."));
+    }
+    let read = |name: &str| -> io::Result<Vec<ProjectInfo>> {
+        match std::fs::read(config.join(name)) {
+            Ok(bytes) => serde_json::from_slice(&bytes).map_err(io::Error::other),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(Vec::new()),
+            Err(e) => Err(e),
+        }
+    };
+    let mut active = read(RECENTS)?;
+    let removed = read(REMOVED)?;
+    let before = active.len();
+    for info in batch {
+        if active
+            .iter()
+            .chain(&removed)
+            .any(|p| same_path(&p.path, &info.path))
+        {
+            continue;
+        }
+        if active.len() >= MAX_RECENTS {
+            return Err(io::Error::other("Library is full."));
+        }
+        active.push(info.clone());
+    }
+    if active.len() != before {
+        write_recents(config, &active).map_err(io::Error::other)?;
+    }
+    Ok(())
 }
 
 /// The recents list, most recent first, with vanished folders dropped.
@@ -900,7 +941,6 @@ pub fn move_reference(config: &Path, path: &str, restore: bool) -> Result<(), St
         ));
     }
     to.insert(0, entry);
-    to.truncate(MAX_RECENTS);
     let encode = || serde_json::to_vec_pretty(&history).map_err(|e| e.to_string());
     if restore {
         write_recents(config, &active)?;

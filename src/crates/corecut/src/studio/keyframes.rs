@@ -3147,11 +3147,17 @@ impl Studio {
 
     pub fn set_lane_size(&mut self, row: i32, size: TrackSize) {
         if let Some(lane) = self.row_track(row) {
-            self.lanes
-                .lane_view
-                .entry(lane.to_string())
-                .or_default()
-                .size = size;
+            let view = self.lanes.lane_view.entry(lane.to_string()).or_default();
+            view.size = size;
+            view.custom_height = None;
+        }
+    }
+
+    pub fn resize_lane(&mut self, row: i32, height: f32) {
+        if let (Some(lane), Some(pixels)) = (self.row_track(row), drag_height(height)) {
+            let view = self.lanes.lane_view.entry(lane.to_string()).or_default();
+            view.size = TrackSize::Auto;
+            view.custom_height = Some(pixels);
         }
     }
 

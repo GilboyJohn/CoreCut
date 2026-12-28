@@ -12,6 +12,11 @@ SetCompressor /SOLID zlib
 !include "LogicLib.nsh"
 !include "FileFunc.nsh"
 !include "x64.nsh"
+!include "nsDialogs.nsh"
+Var OldFolder
+Var Migrate
+Var FolderInput
+Var MigrateBox
 
 !define EDITION "CoreCut ${VERSION}"
 !define DEFAULT_DIR "$LOCALAPPDATA\Programs\${EDITION}"
@@ -29,11 +34,12 @@ VIAddVersionKey /LANG=1033 "ProductVersion" "${VERSION}"
 !define MUI_ICON "corecut.ico"
 !define MUI_ABORTWARNING
 !define MUI_WELCOMEPAGE_TITLE "Install ${EDITION}"
-!define MUI_WELCOMEPAGE_TEXT "Set up CoreCut and its offline effects and sounds for this Windows account.$\r$\n$\r$\nChoose a new folder. Earlier versions, settings and projects stay where they are.$\r$\n$\r$\nThis build needs a CPU with AVX2 and the Microsoft Visual C++ x64 runtime."
+!define MUI_WELCOMEPAGE_TEXT "Install CoreCut and add a shortcut to your Start menu.$\r$\n$\r$\nYou can copy settings and projects from an older portable installation. Setup leaves the original folder intact.$\r$\n$\r$\nThis build needs a CPU with AVX2 and the Microsoft Visual C++ x64 runtime."
 !insertmacro MUI_PAGE_WELCOME
 !define MUI_DIRECTORYPAGE_TEXT_TOP "Choose a new, writable folder on this computer. Keep your projects outside the application folder. CoreCut stores portable settings beside the editor."
 !define MUI_PAGE_CUSTOMFUNCTION_LEAVE CheckDestination
 !insertmacro MUI_PAGE_DIRECTORY
+Page custom MigrationPage MigrationLeave
 !insertmacro MUI_PAGE_INSTFILES
 !define MUI_FINISHPAGE_TITLE "CoreCut is ready"
 !define MUI_FINISHPAGE_TEXT "Open CoreCut.exe to start editing. Keep the runtime files and portable folder together.$\r$\n$\r$\nInstalled in $INSTDIR"
@@ -41,15 +47,25 @@ VIAddVersionKey /LANG=1033 "ProductVersion" "${VERSION}"
 !define MUI_FINISHPAGE_RUN_FUNCTION LaunchCoreCut
 !define MUI_FINISHPAGE_RUN_TEXT "Launch CoreCut"
 !define MUI_FINISHPAGE_RUN_NOTCHECKED
-!define MUI_FINISHPAGE_SHOWREADME
-!define MUI_FINISHPAGE_SHOWREADME_TEXT "Create a Start menu shortcut"
-!define MUI_FINISHPAGE_SHOWREADME_NOTCHECKED
-!define MUI_FINISHPAGE_SHOWREADME_FUNCTION StartMenuLink
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_LANGUAGE "English"
 
+!macro FindPrevious PreviousVersion
+  ${If} ${FileExists} "$LOCALAPPDATA\CoreCutUpdates\v${PreviousVersion}\CoreCut.exe"
+    StrCpy $OldFolder "$LOCALAPPDATA\CoreCutUpdates\v${PreviousVersion}"
+  ${EndIf}
+  ${If} ${FileExists} "$LOCALAPPDATA\Programs\CoreCut ${PreviousVersion}\CoreCut.exe"
+    StrCpy $OldFolder "$LOCALAPPDATA\Programs\CoreCut ${PreviousVersion}"
+  ${EndIf}
+!macroend
+
 Function .onInit
   SetShellVarContext current
+  StrCpy $Migrate 0
+  StrCpy $OldFolder ""
+  !insertmacro FindPrevious "0.2.14"
+  !insertmacro FindPrevious "0.2.15"
+  !insertmacro FindPrevious "0.2.16"
   ${Unless} ${RunningX64}
     MessageBox MB_OK|MB_ICONSTOP "CoreCut needs 64-bit Windows." /SD IDOK
     SetErrorLevel 3
@@ -69,6 +85,50 @@ Function .onInit
     SetErrorLevel 4
     Abort
   ready:
+FunctionEnd
+
+Function MigrationPage
+  !insertmacro MUI_HEADER_TEXT "Bring your data with you" "Copy data from an earlier portable version of CoreCut."
+  nsDialogs::Create 1018
+  Pop $0
+  StrCmp $0 error 0 +2
+    Abort
+  ${NSD_CreateCheckbox} 0 0 100% 20u "Copy my settings and portable projects"
+  Pop $MigrateBox
+  ${NSD_SetState} $MigrateBox $Migrate
+  ${NSD_CreateLabel} 0 28u 100% 30u "Close the earlier editor, then choose the folder containing its CoreCut.exe and portable folder."
+  Pop $0
+  ${NSD_CreateDirRequest} 0 62u 74% 15u "$OldFolder"
+  Pop $FolderInput
+  ${NSD_CreateBrowseButton} 76% 61u 24% 17u "Browse..."
+  Pop $0
+  ${NSD_OnClick} $0 BrowsePrevious
+  ${NSD_CreateLabel} 0 88u 100% 48u "Setup leaves the old version, your original media and projects outside its portable folder in place. Keep that installation until you have checked the new one."
+  Pop $0
+  nsDialogs::Show
+FunctionEnd
+
+Function BrowsePrevious
+  Pop $0
+  ${NSD_GetText} $FolderInput $OldFolder
+  nsDialogs::SelectFolderDialog "Previous CoreCut installation" "$OldFolder"
+  Pop $0
+  StrCmp $0 error done
+  ${NSD_SetText} $FolderInput $0
+  ${NSD_Check} $MigrateBox
+  done:
+FunctionEnd
+
+Function MigrationLeave
+  ${NSD_GetState} $MigrateBox $Migrate
+  ${NSD_GetText} $FolderInput $OldFolder
+  StrCmp $Migrate 1 0 done
+  IfFileExists "$OldFolder\CoreCut.exe" 0 invalid
+  IfFileExists "$OldFolder\portable\." done invalid
+  invalid:
+    MessageBox MB_OK|MB_ICONEXCLAMATION "Select a CoreCut installation folder or clear the copy option."
+    Abort
+  done:
 FunctionEnd
 
 Function CheckDestination
@@ -113,12 +173,39 @@ Section "CoreCut"
   File /r "payload\*"
   IfErrors failed
   SetOutPath "$INSTDIR"
+  IfSilent done
+  InitPluginsDir
+  File "/oname=$PLUGINSDIR\transfer.ps1" "transfer.ps1"
+  IfErrors migrationFailed
+  StrCmp $Migrate 1 0 shortcut
+    nsExec::ExecToStack '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -File "$PLUGINSDIR\transfer.ps1" -Previous "$OldFolder" -Destination "$INSTDIR"'
+    Pop $0
+    Pop $1
+    StrCmp $0 0 shortcut migrationFailed
+  migrationFailed:
+    MessageBox MB_OK|MB_ICONSTOP "CoreCut could not finish copying your data. The old version is intact. Close it, check disk space and select a fresh destination before retrying."
+    SetErrorLevel 7
+    Abort
+  shortcut:
+    StrCmp $Migrate 1 +2
+      StrCpy $OldFolder ""
+    nsExec::ExecToStack '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -File "$PLUGINSDIR\transfer.ps1" -Previous "$OldFolder" -Destination "$INSTDIR" -ShortcutVersion "${VERSION}"'
+    Pop $0
+    Pop $1
+    StrCmp $0 0 done
+    Call StartMenuLink
   Goto done
   failed:
     MessageBox MB_OK|MB_ICONSTOP "CoreCut could not finish setup. Check the disk space and try a different new folder." /SD IDOK
     SetErrorLevel 6
     Abort
   done:
+    ClearErrors
+    FileOpen $3 "$INSTDIR\.corecut-installed" w
+    IfErrors failed
+    FileWriteUTF16LE $3 "$INSTDIR"
+    FileClose $3
+    IfErrors failed
 SectionEnd
 
 Function LaunchCoreCut
@@ -147,6 +234,9 @@ Function StartMenuLink
   CreateShortcut "$PLUGINSDIR\CoreCut.lnk" "$INSTDIR\CoreCut.exe"
   IfErrors occupied
   StrCpy $0 "$PLUGINSDIR\CoreCut.lnk"
+  StrCpy $1 "$SMPROGRAMS\CoreCut.lnk"
+  System::Call 'kernel32::CopyFileW(w r0, w r1, i 1)i.r2'
+  StrCmp $2 0 0 done
   StrCpy $1 "$SMPROGRAMS\${EDITION}.lnk"
   System::Call 'kernel32::CopyFileW(w r0, w r1, i 1)i.r2'
   StrCmp $2 0 occupied done

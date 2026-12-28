@@ -35,6 +35,9 @@ use corecut_core::Halt;
 use crate::dirs::AppDirs;
 use crate::models;
 
+/// The signed Windows release channel and its post-save handoff.
+pub mod windows;
+
 /// The repository the releases are read from.
 pub const REPO: &str = "GilboyJohn/CoreCut";
 
@@ -433,9 +436,8 @@ pub fn folder(dirs: &AppDirs) -> PathBuf {
 
 /// Fetches `package` into `folder` and checks it against its digest,
 /// reporting `(received, total)` bytes as it goes and ending with
-/// [`Halt::Cancelled`] when `cancel` is set. One package at a time:
-/// whatever an earlier switch left in the folder goes first, but a partial
-/// of this same package stays and is resumed.
+/// [`Halt::Cancelled`] when `cancel` is set. A download owns only its partial
+/// file. Never remove unrelated files from an existing directory.
 pub fn download_package(
     package: &Package,
     folder: &Path,
@@ -446,14 +448,15 @@ pub fn download_package(
         .map_err(|error| format!("could not create {}: {error}", folder.display()))?;
     let partial = folder.join(format!("{}.part", package.file));
     let done = folder.join(&package.file);
-    if let Ok(entries) = std::fs::read_dir(folder) {
-        for path in entries.flatten().map(|entry| entry.path()) {
-            if path != partial {
-                let _ = std::fs::remove_file(&path);
-            }
-        }
+    if done.try_exists().map_err(|e| e.to_string())? {
+        return Err(Halt::Failed("The update destination is occupied.".into()));
     }
     models::download(&package.url, &partial, package.bytes, cancel, progress)?;
+    if package.bytes == 0 || partial.metadata().map_err(|e| e.to_string())?.len() != package.bytes {
+        return Err(Halt::Failed(
+            "The update size differs from the release.".into(),
+        ));
+    }
     if let Err(error) = models::verify(&partial, &package.sha256) {
         let _ = std::fs::remove_file(&partial);
         return Err(Halt::Failed(error));
@@ -480,21 +483,8 @@ pub enum Installed {
 /// this build's place.
 pub fn install(package: &Path, kind: PackageKind) -> Result<Installed, String> {
     match kind {
-        PackageKind::Setup => {
-            Command::new(package)
-                .spawn()
-                .map_err(|error| format!("could not start {}: {error}", package.display()))?;
-            Ok(Installed::InstallerRunning)
-        }
-        // msiexec asks for the elevation a per-machine package needs, and
-        // the package's MajorUpgrade takes the old version out.
-        PackageKind::Msi => {
-            Command::new("msiexec")
-                .arg("/i")
-                .arg(package)
-                .spawn()
-                .map_err(|error| format!("could not start msiexec: {error}"))?;
-            Ok(Installed::InstallerRunning)
+        PackageKind::Setup | PackageKind::Msi => {
+            Err("Windows packages require the verified, post-save update path.".into())
         }
         PackageKind::Dmg => replace_from_dmg(package),
         PackageKind::AppImage => replace_appimage(package),

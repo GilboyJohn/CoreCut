@@ -2,6 +2,20 @@
 
 A new desktop profile checks [CoreCut's stable releases](https://github.com/GilboyJohn/CoreCut/releases) at startup. Disable the check in Settings. A saved choice, including a previous opt-out, wins. The desktop executable does not silently overwrite its own files.
 
+## Windows in-app updates from 0.2.17
+
+When a newer stable release is ready, CoreCut waits for an available moment to show the update dialog. **Later** and **Esc** leave your project open and defer that version for the session. You can also choose **Settings → General → Version → Check for updates**. An existing startup opt-out stays in effect. Touch previews, drafts and other prereleases do not trigger a stable update offer.
+
+Choose **Update now** in a signed Windows x64 edition to download the newer installer. Watch the transfer in Settings or choose **Cancel**. Finish exports, voice recordings and server jobs first. Save any changes to Settings. CoreCut saves the current project before handing off the installation. A failed save leaves the editor open.
+
+The download must match the Windows setup filename, byte count and SHA-256 digest published by the fixed GitHub repository. Windows must trust timestamped signatures on the current editor, downloaded installer and replacement editor. All three must have the same publisher subject. The updater also verifies the installer version. An unsigned or untrusted build cannot use this path. Use an independently verified [signed installer](windows/README.md) to move from an older unsigned version. On other platforms **Update now** opens the [latest stable release](https://github.com/GilboyJohn/CoreCut/releases/latest).
+
+### Backup and recovery
+
+The helper waits for CoreCut to exit, stages the new application beside the original, verifies copied user data and checks for another open copy. You need write access and enough space for a second installation and its data. The helper renames the old folder to **CoreCut-backup-VERSION-ID**, moves the staged version into the original location, checks the reported version and starts the updated editor. The backup retains every original file. Factory files come from the signed release. Other programs, old runtime libraries and scripts remain in the backup. Refer to [Windows setup](windows/README.md) for migration and shortcut details.
+
+If replacing or validating the application fails, the helper attempts to restore the original folder. A power failure or file lock can interrupt recovery. Close all CoreCut windows and locate the backup beside the installation. Preserve both folders before making changes. Move an incomplete replacement to a separate, unused folder, then restore the backup to the exact original folder name. Check your projects and media before retiring a backup. A failed download, interrupted install or cancellation may leave a temporary download or staging folder. Keep those folders until you have identified the working copy and confirmed your data.
+
 ## Windows portable update launcher
 
 On Windows x64 with Python 3.11 or later, use the [launcher in this repository](update_windows.py) for the signature checks below. The launcher attached to [Windows 0.2.15](https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.15) predates these checks. Compare release downloads against their matching `SHA256SUMS.txt` before running them.

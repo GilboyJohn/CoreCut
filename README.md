@@ -26,7 +26,7 @@
 
 <p align="center">
   <a href="assets/windows-home.png"><img src="assets/windows-home.png" width="1000" alt="CoreCut Home with the latest draft importer and the four-second Harbor project in the recent projects grid." /></a><br />
-  <sub>In the 0.2.16 Windows candidate, choose Import latest draft to open a local CapCut edit or select a project to resume editing.</sub>
+  <sub>In the 0.2.17 Windows candidate, choose Import latest draft to open a local CapCut edit or select a project to resume editing.</sub>
 </p>
 
 ## CoreCut Touch preview
@@ -88,7 +88,7 @@ The 0.2.15 download installs `v0.2.15\CoreCut.exe` there. A repeat run checks
 the executable and runtime DLLs before reusing that folder.
 Optional speech and vision models download separately.
 
-### Windows 0.2.16 release candidate
+### Windows 0.2.17 release candidate
 
 This candidate keeps the end of the audio track and brings short H.264
 and HEVC exports closer to the selected bitrate. To check the audio, export a video
@@ -101,17 +101,62 @@ now checks the publisher before opening a download. Running
 leaves the editor closed. See the [update guide](studio/UPDATES.md) and
 [Windows signing procedure](studio/windows/SIGNING.md).
 
+### Set up the desktop editor
+
+Open **Settings** on Home. Use **Draft** for folders, cache retention, autosave, size and frame rate. Use **Edit** for durations, snapping and timeline behavior. **Performance** covers playback resolution, proxies, hardware and audio devices. In **General**, use the section picker for appearance, language, shortcuts, transcription, speech, automation and version details.
+
+Choose **Save** to keep pending defaults across tabs or **Cancel** to discard them. Controls marked as immediate take effect at once. Automation has separate Apply and Revert actions. Clearing the preview cache requires confirmation.
+
+<p align="center">
+  <a href="assets/windows-settings.png"><img src="assets/windows-settings.png" width="800" alt="Draft settings with folder pickers, preview retention options and Save and Cancel buttons." /></a><br />
+  <sub>Choose a project folder and retention period, then save the new defaults.</sub>
+</p>
+
+Startup checks are on by default and respect a saved opt-out. Open **Settings → General → Version** to check manually. Choose **Later** to dismiss an offer for this session.
+
+In a signed Windows build, choose **Update now** to download a newer stable installer. Finish any export or recording and save pending settings first. CoreCut checks the publisher and download, saves the current project and closes the editor. Setup copies the portable data, swaps the application and keeps the previous folder as a backup. If a check fails, follow the [recovery guide](studio/UPDATES.md#backup-and-recovery).
+
+The public 0.2.15 build is unsigned. To migrate from an older build once a signed installer is available, close the editor, select the old folder in **Bring your data with you** and install into a new folder. Check your Library, settings and projects before retiring the previous copy. Look for **CoreCut** on the Windows Start menu.
+
+<p align="center">
+  <a href="assets/windows-update.png"><img src="assets/windows-update.png" width="800" alt="Desktop update dialog with Later and Update now buttons over a fictional Harbor project." /></a><br />
+  <sub>Example version alert in the Windows candidate. The version in this screenshot is simulated.</sub>
+</p>
+
 ## Moving a desktop edit from CapCut
 
-These controls are in the Windows 0.2.16 release candidate. The Windows 0.2.15 download above predates this work.
+These controls are in the Windows 0.2.17 release candidate. The Windows 0.2.15 download above predates this work.
+
+### First launch
+
+On a fresh desktop installation, Home looks for local CapCut drafts. Choose **Skip** during the six-second countdown, or let CoreCut create editable copies in **CapCut imports** and add them to your Library. Choose **Stop** to finish the current project and keep completed copies. Select **View report** to see what was imported and which entries need review.
+
+<p align="center">
+  <a href="assets/windows-onboarding.png"><img src="assets/windows-onboarding.png" width="800" alt="Home showing the import progress for a sample local library and the Stop control." /></a><br />
+  <sub>Home shows progress while CoreCut adds the imported projects to your Library.</sub>
+</p>
+
+CoreCut reads compatible preferences for hardware encoding and decoding, still duration, project frame rate, timecode display and installed languages. Other settings retain their CoreCut defaults. This pass skips existing profiles and temporary portable copies. It examines up to 32,768 directory entries and 4,096 projects. Encrypted drafts, cloud-only projects and private account settings cannot be transferred. Keep your source media in place.
+
+### Import one project
 
 1. Save your edit in CapCut and keep the original media available. In CoreCut, choose **Import latest draft** on Home to open a separate project from the most recently saved local draft. If CoreCut cannot find a local draft, it opens the folder picker.
 2. For a different edit, choose **Import from CapCut** and select the folder containing `draft_content.json` or `draft_info.json`. To try this without personal footage, select [examples/migration/Harbor](examples/migration/Harbor). The four-second, 1280 × 720 timeline has an editable heading and a caption from second one through second three.
 3. Check **Import report.txt** in the new project folder. Compare the timeline, sound and titles with the original before exporting. The import leaves the source folder alone and references local media in place.
 
+From a Windows candidate build you can also run this in PowerShell with the repository as your working directory and the candidate executable on your path.
+
+~~~powershell
+CoreCut.exe --smoke-import .\examples\migration\Harbor "$env:TEMP\CoreCutProjects"
+~~~
+
+The command creates a new project folder with the four-second Harbor edit and an import report. An existing project of the same name stays in place.
+
 ### Organize and preview
 
-Choose **Library → Add project folder** to index a CoreCut project or a folder of projects without copying media. This checks one level and keeps existing shortcuts. Use **Library** for search, recent or name order, and grid or list views. The list shows project paths. Removing a shortcut leaves the project files on disk. Open **Removed** and choose the row to restore it. Each list remembers up to 40 entries. If the Library is full, remove a shortcut before restoring another project.
+Choose **Library → Add project folder** to index a CoreCut project or a folder of projects without copying media. This checks one level and keeps existing shortcuts. Use **Library** for search, recent or name order, and grid or list views. The list shows project paths. Removing a shortcut leaves the project files on disk. Open **Removed** and choose the row to restore it. The Library holds up to 8,192 entries. If the Library is full, remove a shortcut before restoring another project.
+
+Drag the lower edge of a track header to change its height for this session. Double-click the edge to reset it, or use **Row height** to choose a preset. Auto uses 72 logical pixels for each lane, or 90 screen pixels at 125% scaling. Resizing a row leaves the edit and export size unchanged.
 
 New desktop projects and timeline tabs begin with one lane. Add a video, then place a sound at the same time. CoreCut places the sound below the picture. Additional overlapping clips create lanes as needed. Existing project layouts stay intact. With no selection, open **More** for the rest of the tools. Select a clip to expand the toolbar.
 
@@ -133,6 +178,7 @@ Use the diagonal arrow in the player header to open a separate window. It shows 
 
 | Library | Supported draft content | What to review |
 | --- | --- | --- |
+| Nested edits | Expand supported child sequences into editable lanes, including repeated uses, trims and playback rates | Review compound transforms, ordering and effects at cut points. |
 | Audio | Linked local files, volume, mute and referenced fades | Cloud-only media and missing files need a replacement. |
 | Text and captions | Editable text, subtitle lanes, basic type styles and positions | Install matching fonts and review multi-style runs, animation and timing. |
 | Stickers | Local PNG, JPEG and WebP images | Animated or packaged stickers need a substitute. |
@@ -141,7 +187,18 @@ Use the diagonal arrow in the player header to open a separate window. It shows 
 | Adjustments | Common normalized color, exposure, sharpness, fade and vignette controls | Values are approximate. |
 | Templates | Replaceable local media marked as template slots | Use **Save as template** to reuse the result. |
 
-CoreCut reads editable draft JSON files up to 128 MiB each and accepts canvas sides up to 8,192 pixels. Keep the destination outside the source folder. It cannot import encrypted drafts, download a subscription catalog or guarantee a frame-for-frame match. Masks, advanced keyframes and vendor-specific packages can need manual work. Only use media you have permission to edit.
+When a cached file is missing, CoreCut looks for its generated filename in the draft’s material folders. If several copies disagree, the file stays offline for you to relink. Move media out of linked or cloud-only folders if it will not load. Compare every privacy mask and blur against the intended result before sharing a video.
+
+CoreCut reads editable draft JSON files up to 128 MiB each (256 MiB combined) and accepts canvas sides up to 8,192 pixels. Keep the destination outside the source folder. It cannot import encrypted drafts, download a subscription catalog or guarantee a frame-for-frame match. Masks, advanced keyframes and vendor-specific packages can need manual work. Only use media you have permission to edit.
+
+### Review an export
+
+Choose **Export** to review the output name, folder, frame rate and encoding. Check the file size estimate and duration. While rendering, you can follow progress or cancel the job. If the encoder fails, copy its diagnostic, adjust the destination or settings, then retry.
+
+<p align="center">
+  <a href="assets/windows-export.png"><img src="assets/windows-export.png" width="800" alt="Export dialog for Harbor with a preview area and output controls." /></a><br />
+  <sub>Review the proposed filename, resolution and frame rate before starting the export.</sub>
+</p>
 
 ## Highlights
 
@@ -300,6 +357,10 @@ python -B scripts/models.py --check
 The [API contract](src/crates/corecut-api/src/contract.rs) describes requests,
 responses, events and errors. The [CLI](src/crates/corecut-cli) can process
 JSON-RPC on standard input. See the [automation examples](src/README.md#driving-corecut-without-the-window).
+
+## Maintainer
+
+[Gilbert John Maskarino](https://github.com/GilboyJohn) maintains CoreCut. See the [project credits](NOTICE.md) for the original authors and licensing history.
 
 ## License
 

@@ -245,31 +245,21 @@ impl Studio {
             .map_or(TrackSize::Auto, |view| view.size)
     }
 
-    /// How tall one lane is drawn: a lane takes the height of the tallest
-    /// thing on it, without the lanes having to be typed. An empty one takes
-    /// the middle size.
     pub(super) fn lane_height(&self, lane: LaneId) -> f32 {
-        match self.lane_size(&lane.to_string()) {
+        let key = lane.to_string();
+        if let Some(height) = self
+            .lanes
+            .lane_view
+            .get(&key)
+            .and_then(|view| view.custom_height)
+        {
+            return height;
+        }
+        match self.lane_size(&key) {
             TrackSize::Small => LANE_SMALL,
             TrackSize::Medium => LANE_MEDIUM,
             TrackSize::Large => LANE_LARGE,
-            TrackSize::Auto => {
-                let tallest = doc_view::on_lane(self.doc(), lane)
-                    .map(|(_, item)| match self.kind(item) {
-                        Kind::Video | Kind::Image | Kind::Other => LANE_LARGE,
-                        Kind::Audio => LANE_MEDIUM,
-                        // A title is its name strip alone; a layer has no
-                        // picture at all; a shape's name says what it is.
-                        // None needs a body's height.
-                        Kind::Text
-                        | Kind::Layer
-                        | Kind::SoundLayer
-                        | Kind::Shape
-                        | Kind::Transition => LANE_SMALL,
-                    })
-                    .fold(0.0_f32, f32::max);
-                if tallest > 0.0 { tallest } else { LANE_MEDIUM }
-            }
+            TrackSize::Auto => LANE_AUTO,
         }
     }
 

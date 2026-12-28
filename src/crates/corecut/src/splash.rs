@@ -7,8 +7,13 @@
 use std::sync::mpsc;
 use std::time::Duration;
 use windows_sys::Win32::{
-    Graphics::Gdi::{CreateBitmap, DeleteObject},
+    Foundation::{POINT, RECT},
+    Graphics::Gdi::{
+        CreateBitmap, DeleteObject, GetMonitorInfoW, MONITOR_DEFAULTTOPRIMARY, MONITORINFO,
+        MonitorFromPoint,
+    },
     System::SystemServices::SS_BITMAP,
+    UI::HiDpi::{DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetThreadDpiAwarenessContext},
     UI::WindowsAndMessaging::*,
 };
 
@@ -49,6 +54,31 @@ pub(crate) fn artwork() -> Option<image::RgbaImage> {
     Some(pixels)
 }
 
+fn center(screen: &RECT, width: i32, height: i32) -> (i32, i32) {
+    (
+        screen.left + (screen.right - screen.left - width) / 2,
+        screen.top + (screen.bottom - screen.top - height) / 2,
+    )
+}
+
+#[test]
+fn startup_position_uses_physical_pixels_on_the_launch_monitor() {
+    for (x, y, w, h) in [
+        (0, 0, 2560, 1440),
+        (-1920, -180, 1920, 1080),
+        (2560, 180, 3840, 2160),
+    ] {
+        let bounds = RECT {
+            left: x,
+            top: y,
+            right: x + w,
+            bottom: y + h,
+        };
+        let (left, top) = center(&bounds, 440, 266);
+        assert_eq!((left + 220, top + 133), (x + w / 2, y + h / 2));
+    }
+}
+
 fn display(lifetime: mpsc::Receiver<()>) {
     let Some(mut pixels) = artwork() else {
         return;
@@ -68,6 +98,30 @@ fn display(lifetime: mpsc::Receiver<()>) {
     // Both handles stay on this thread, with the bitmap alive until after
     // the static control is destroyed. No pointers outlive their referents.
     unsafe {
+        // Keep the dedicated, short-lived splash thread in physical pixels.
+        // Slint may establish process DPI awareness concurrently on startup.
+        SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+        let mut cursor = POINT::default();
+        let mut info = MONITORINFO {
+            cbSize: std::mem::size_of::<MONITORINFO>() as u32,
+            ..Default::default()
+        };
+        let bounds = if GetCursorPos(&mut cursor) != 0
+            && GetMonitorInfoW(
+                MonitorFromPoint(cursor, MONITOR_DEFAULTTOPRIMARY),
+                &mut info,
+            ) != 0
+        {
+            info.rcMonitor
+        } else {
+            RECT {
+                left: 0,
+                top: 0,
+                right: GetSystemMetrics(SM_CXSCREEN),
+                bottom: GetSystemMetrics(SM_CYSCREEN),
+            }
+        };
+        let (x, y) = center(&bounds, width, height);
         let bitmap = CreateBitmap(width, height, 1, 32, pixels.as_ptr().cast());
         if bitmap.is_null() {
             return;
@@ -77,8 +131,8 @@ fn display(lifetime: mpsc::Receiver<()>) {
             windows_sys::w!("STATIC"),
             windows_sys::w!("CoreCut — Starting"),
             WS_POPUP | SS_BITMAP,
-            (GetSystemMetrics(SM_CXSCREEN) - width) / 2,
-            (GetSystemMetrics(SM_CYSCREEN) - height) / 2,
+            x,
+            y,
             width,
             height,
             std::ptr::null_mut(),
@@ -88,6 +142,24 @@ fn display(lifetime: mpsc::Receiver<()>) {
         );
         if !window.is_null() {
             SendMessageW(window, STM_SETIMAGE, IMAGE_BITMAP as usize, bitmap as isize);
+            // STATIC can resize itself to fit the installed bitmap.
+            let mut actual = RECT::default();
+            if GetWindowRect(window, &mut actual) != 0 {
+                let (left, top) = center(
+                    &bounds,
+                    actual.right - actual.left,
+                    actual.bottom - actual.top,
+                );
+                SetWindowPos(
+                    window,
+                    std::ptr::null_mut(),
+                    left,
+                    top,
+                    0,
+                    0,
+                    SWP_NOACTIVATE | SWP_NOZORDER | SWP_NOSIZE,
+                );
+            }
             ShowWindow(window, SW_SHOWNOACTIVATE);
             if IsWindowVisible(window) != 0 {
                 log::info!("start: CoreCut splash visible ({width} x {height})");

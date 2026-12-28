@@ -119,6 +119,14 @@ fn render_migration_views() {
         ))
     };
     capture("home", 1440, 900);
+    app.set_migration_status(i18n::tf("start.migrationProgress", &[&1, &3]).into());
+    app.set_migration_action(i18n::t("start.migrationStop").into());
+    app.set_migration_active(true);
+    capture("onboarding", 1120, 720);
+    capture("onboarding-compact", 940, 650);
+    app.set_migration_active(false);
+    app.set_migration_status("".into());
+    app.set_migration_action("".into());
     // Simulate an offer without contacting GitHub or starting the installer.
     app.set_update_version("0.2.18".into());
     capture("update", 1120, 720);
@@ -195,7 +203,7 @@ fn render_migration_views() {
     }])));
     editor.set_tracks(ModelRc::new(VecModel::from(vec![TrackData {
         id: "1".into(),
-        height: 82.,
+        height: 72.,
         visible: true,
         shows_eye: true,
         ..Default::default()

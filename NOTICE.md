@@ -1,5 +1,7 @@
 # Source and attribution
 
+[Gilbert John Maskarino](https://github.com/GilboyJohn) maintains CoreCut.
+
 CoreCut is an independently maintained, modified edition of
 [Concat](https://github.com/jub0t/Concat) by Jareer Abdullah and contributors.
 Copyright © 2026 Jareer Abdullah and contributors. Additional changes © 2026

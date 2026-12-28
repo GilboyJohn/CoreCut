@@ -36,6 +36,15 @@ class WindowsSetupTests(unittest.TestCase):
                 sounds.append({'file': sample.name, 'sha256': setup.sha256(sample)})
             (bank / 'library.json').write_text(json.dumps({'sounds': sounds}), encoding='utf8')
             self.assertEqual(len(setup.manifest(path)), 471)
+            marker = path / '.corecut-installed'
+            marker.write_bytes(str(path).encode('utf-16-le'))
+            self.assertEqual(len(setup.manifest(path, installed=True)), 471)
+            with self.assertRaises(ValueError):
+                setup.manifest(path)
+            marker.write_bytes(str(path.parent).encode('utf-16-le'))
+            with self.assertRaisesRegex(ValueError, 'marker'):
+                setup.manifest(path, installed=True)
+            marker.unlink()
             notice = path / 'licenses/README.txt'
             notice.unlink()
             with self.assertRaisesRegex(ValueError, 'notices missing'):
@@ -82,13 +91,21 @@ class WindowsSetupTests(unittest.TestCase):
                     setup.build(base / 'payload', compiler, output, development=True)
                 run.assert_not_called()
 
-    def test_finish_actions_are_explicit_and_interactive_only(self):
+    def test_shortcut_is_interactive_and_launch_requires_confirmation(self):
         script = (setup.HERE / 'setup.nsi').read_text(encoding='utf8')
         finish = script.split('!insertmacro MUI_PAGE_FINISH', 1)[0]
-        for option, callback in [('RUN', 'LaunchCoreCut'), ('SHOWREADME', 'StartMenuLink')]:
-            self.assertIn(f'!define MUI_FINISHPAGE_{option}_NOTCHECKED', finish)
-            self.assertIn(f'!define MUI_FINISHPAGE_{option}_FUNCTION {callback}', finish)
+        self.assertIn('!define MUI_FINISHPAGE_RUN_NOTCHECKED', finish)
+        self.assertIn('!define MUI_FINISHPAGE_RUN_FUNCTION LaunchCoreCut', finish)
+        for callback in ('LaunchCoreCut', 'StartMenuLink'):
             self.assertIn(f'Function {callback}\n  IfSilent done', script)
+        self.assertIn('SetShellVarContext current', script)
+        self.assertIn(r'$SMPROGRAMS\CoreCut.lnk', script)
+        self.assertIn('Call StartMenuLink', script)
+        self.assertIn('StrCpy $Migrate 0', script)
+        self.assertIn('!insertmacro FindPrevious "0.2.14"', script)
+        self.assertIn('!insertmacro FindPrevious "0.2.15"', script)
+        self.assertIn('IfSilent done\n  InitPluginsDir', script)
+        self.assertIn('StrCmp $Migrate 1 0 shortcut', script)
 
 
 class WindowsSigningTests(unittest.TestCase):
