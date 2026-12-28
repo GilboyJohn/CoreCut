@@ -73,14 +73,35 @@ thread_local! {
     static DISPLAYS: slint::Timer = slint::Timer::default();
 }
 
-fn fit(window: &Window, screen: &MonitorHandle) {
+type Screen = (i32, i32, u32, u32);
+
+fn bounds(screen: &MonitorHandle) -> Screen {
     let p = screen.position();
     let s = screen.size();
-    window.set_outer_position(dpi::PhysicalPosition::new(
-        p.x + (s.width / 10) as i32,
-        p.y + (s.height / 10) as i32,
-    ));
-    let _ = window.request_inner_size(dpi::PhysicalSize::new(s.width * 4 / 5, s.height * 4 / 5));
+    (p.x, p.y, s.width, s.height)
+}
+
+// The monitor's coordinates already include its scaling. Never apply the
+// editor's scale to the output window, even across a mixed-DPI boundary.
+fn placement((left, top, width, height): Screen) -> Option<Screen> {
+    // A display can have empty bounds while the OS updates its topology.
+    if width < 2 || height < 2 {
+        return None;
+    }
+    let extent = |n| (u64::from(n) * 4 / 5) as u32;
+    Some((
+        left.saturating_add((width / 10) as i32),
+        top.saturating_add((height / 10) as i32),
+        extent(width),
+        extent(height),
+    ))
+}
+
+fn fit(window: &Window, screen: &MonitorHandle) {
+    if let Some((x, y, width, height)) = placement(bounds(screen)) {
+        window.set_outer_position(dpi::PhysicalPosition::new(x, y));
+        let _ = window.request_inner_size(dpi::PhysicalSize::new(width, height));
+    }
 }
 
 // The window returned by show() can still be waiting for its native handle
@@ -183,14 +204,17 @@ fn schedule_placement(
 
 // Work in physical pixels, preserving negative origins for monitors to
 // the left or above. Leave a reachable part of the title bar on screen.
-fn reachable(player: (i32, i32, u32), screen: (i32, i32, u32, u32)) -> bool {
+fn reachable(player: (i32, i32, u32), screen: Screen, scale: f64) -> bool {
     let (x, y, w) = player;
     let (left, top, width, height) = screen;
     let right = i64::from(left) + i64::from(width);
     let end = i64::from(x) + i64::from(w);
-    y >= top.saturating_sub(8)
-        && i64::from(y) + 24 <= i64::from(top) + i64::from(height)
-        && end.min(right) - i64::from(x.max(left)) >= 80
+    // Only the native frame metrics are logical pixels. An 8-pixel
+    // maximized frame at 100% extends 16 pixels past the edge at 200%.
+    let metric = |pixels: f64| (pixels * scale).round() as i64;
+    i64::from(y) >= i64::from(top) - metric(8.0)
+        && i64::from(y) + metric(24.0) <= i64::from(top) + i64::from(height)
+        && end.min(right) - i64::from(x.max(left)) >= metric(80.0)
 }
 
 fn watch_displays(player: &OutputWindow) {
@@ -209,18 +233,23 @@ fn watch_displays(player: &OutputWindow) {
                         return;
                     };
                     let frame = (origin.x, origin.y, w.outer_size().width);
-                    if w.available_monitors().any(|screen| {
-                        let p = screen.position();
-                        let s = screen.size();
-                        reachable(frame, (p.x, p.y, s.width, s.height))
-                    }) {
+                    if w.available_monitors()
+                        .any(|screen| reachable(frame, bounds(&screen), screen.scale_factor()))
+                    {
                         return;
                     }
                     if let Some(screen) = w
                         .primary_monitor()
-                        .or_else(|| w.available_monitors().next())
+                        .filter(|s| placement(bounds(s)).is_some())
+                        .or_else(|| {
+                            w.available_monitors()
+                                .find(|s| placement(bounds(s)).is_some())
+                        })
                     {
                         player.window().set_fullscreen(false);
+                        if w.is_maximized() {
+                            w.set_maximized(false);
+                        }
                         fit(w, &screen);
                     }
                 });
@@ -334,7 +363,30 @@ fn toggle(app: &App) -> Result<(), slint::PlatformError> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Opening, Placement, reachable};
+    use super::{Opening, Placement, placement, reachable};
+
+    #[test]
+    fn removal_of_the_scaled_left_display_recovers_to_the_primary_once() {
+        let primary = (0, 0, 2560, 1440);
+        let secondary = (-1920, 362, 1920, 1080);
+        let player = (-1728, 470, 1536);
+        assert_eq!(placement(secondary), Some((-1728, 470, 1536, 864)));
+        assert!(reachable(player, secondary, 1.5));
+        assert!(!reachable(player, primary, 1.25));
+        assert_eq!(placement((0, 0, 0, 0)), None);
+        let (x, y, w, h) = placement(primary).unwrap();
+        assert_eq!((x, y, w, h), (256, 144, 2048, 1152));
+        assert!(reachable((x, y, w), primary, 1.25));
+    }
+
+    #[test]
+    fn mixed_dpi_title_bar_allows_scaled_frame_but_requires_a_usable_grip() {
+        let above = (0, -2160, 3840, 2160);
+        assert!(reachable((-16, -2176, 3872), above, 2.0));
+        assert!(!reachable((3750, -2100, 1024), above, 2.0));
+        assert!(reachable((3750, -2100, 1024), above, 1.0));
+        assert!(reachable((3680, -2100, 1024), above, 2.0));
+    }
 
     #[test]
     fn delayed_window_gets_another_attempt_then_stays_put() {
@@ -380,12 +432,12 @@ mod tests {
         let primary = (0, 0, 1920, 1080);
         let left = (-2560, -250, 2560, 1440);
         let on_left = (-2320, -100, 2048);
-        assert!(reachable(on_left, left));
-        assert!(!reachable(on_left, primary));
-        assert!(reachable((-8, -8, 1936), primary));
-        assert!(reachable((-300, 72, 960), primary));
-        assert!(!reachable((1900, 120, 960), primary));
-        assert!(!reachable((120, -540, 960), primary));
+        assert!(reachable(on_left, left, 1.0));
+        assert!(!reachable(on_left, primary, 1.0));
+        assert!(reachable((-8, -8, 1936), primary, 1.0));
+        assert!(reachable((-300, 72, 960), primary, 1.0));
+        assert!(!reachable((1900, 120, 960), primary, 1.0));
+        assert!(!reachable((120, -540, 960), primary, 1.0));
     }
 }
 

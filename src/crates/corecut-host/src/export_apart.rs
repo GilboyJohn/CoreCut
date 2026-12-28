@@ -177,6 +177,9 @@ impl Order {
 
 impl corecut_worker::Job for Export {
     const NAME: &'static str = "export";
+    // render_on finalizes its streams and renames the finished file into
+    // place before returning. Only process teardown remains after Done.
+    const COMMITTED_ON_REPLY: bool = true;
     type Request = Order;
     type Progress = Step;
     type Output = String;
@@ -377,11 +380,48 @@ pub fn run(
             }),
         }
     })
+    .map(|result| checked_output(&order.output, result))
+}
+
+/// A destination from a previous run can exist on failure. Only check
+/// the file after this job has acknowledged the successful final rename.
+fn checked_output(expected: &str, result: Result<String, Halt>) -> Result<String, Halt> {
+    let path = result?;
+    if path != expected
+        || !std::fs::symlink_metadata(&path).is_ok_and(|file| file.is_file() && file.len() > 0)
+    {
+        return Err(Halt::Failed(
+            "The export did not produce the requested file. Check the destination and try again."
+                .into(),
+        ));
+    }
+    Ok(path)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_committed_nonempty_export_at_the_requested_path_succeeds() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let file = dir.path().join("movie.mp4");
+        let path = file.to_string_lossy().into_owned();
+        let success = || Ok(path.clone());
+        assert!(checked_output(&path, success()).is_err());
+        std::fs::write(&file, []).expect("empty file");
+        assert!(checked_output(&path, success()).is_err());
+        std::fs::write(&file, b"prior export").expect("old file");
+        let failure = Halt::Failed("mux failed".into());
+        assert_eq!(checked_output(&path, Err(failure.clone())), Err(failure));
+        assert_eq!(
+            checked_output(&path, Err(Halt::Cancelled)),
+            Err(Halt::Cancelled)
+        );
+        assert!(checked_output("another.mp4", success()).is_err());
+        std::fs::write(&file, b"completed export").expect("finished file");
+        assert_eq!(checked_output(&path, success()), success());
+    }
 
     #[test]
     fn export_workers_keep_codec_choices_on_a_software_retry() {

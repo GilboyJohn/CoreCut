@@ -300,6 +300,49 @@ const IDLE_FRAMES: usize = 96 * 1024 * 1024;
 /// so: past about six frames a drag or a click is felt to stick.
 const SLOW_CALLBACK: std::time::Duration = std::time::Duration::from_millis(100);
 
+#[derive(Debug, PartialEq, Eq)]
+enum LaneResize {
+    Now,
+    Schedule,
+    Wait,
+}
+
+// published_span keeps one extra screen of clips on either side. During
+// a drag let the native window track every pixel, but reuse those clips
+// between refreshes. Never restart a pending timer: a long drag must
+// refresh throughout, and the final tick must read the very last width.
+fn lane_resize(previous: f32, width: f32, pending: bool) -> LaneResize {
+    if width <= 0.0 || width == previous {
+        LaneResize::Wait
+    } else if previous <= 0.0 || width > 2.0 * previous {
+        LaneResize::Now
+    } else if pending {
+        LaneResize::Wait
+    } else {
+        LaneResize::Schedule
+    }
+}
+
+fn publish_resized_lanes() {
+    Shell::with(|shell, app| {
+        let began = std::time::Instant::now();
+        {
+            let mut state = shell.studio.borrow_mut();
+            if state.on_start || state.lanes.width <= 0.0 {
+                return;
+            }
+            state.refresh_art();
+        }
+        shell.studio.borrow().publish_lanes(&app, &shell.models);
+        if began.elapsed() >= SLOW_CALLBACK {
+            log::warn!(
+                "window: refreshing resized lanes took {}",
+                corecut_log::span(began.elapsed())
+            );
+        }
+    });
+}
+
 /// How long the window's thread may go without ticking before the log says
 /// it stalled: a drag that sticks for a quarter of a second is a bug to
 /// the person dragging.
@@ -1101,16 +1144,32 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     }));
 
     // ── the workspace's arrangement ──
-    editor.on_workspace_resized(on_dock!(|state, width: f32, height: f32| {
-        state.workspace = (width, height);
-        // A narrow window - a tablet held upright, a desktop window
-        // squeezed - gets the compact dock: two seats, the monitor
-        // over the timeline, with the switcher on each to bring the
-        // library or the inspector into it. The wide dock waits, whole,
-        // for the window to widen again; every dock operation works on
-        // whichever is showing.
-        state.set_compact(width < studio::COMPACT_WIDTH);
-    }));
+    editor.on_workspace_resized(|width, height| {
+        Shell::with(|shell, app| {
+            let began = std::time::Instant::now();
+            {
+                let mut state = shell.studio.borrow_mut();
+                // Slint reports both dimensions for each changed property.
+                // The dock needs its new geometry immediately, but this
+                // measurement alone does not change any clip artwork.
+                if state.workspace == (width, height) {
+                    return;
+                }
+                state.workspace = (width, height);
+                state.set_compact(width < studio::COMPACT_WIDTH);
+            }
+            shell
+                .studio
+                .borrow()
+                .publish_dock_remembered(&app, &shell.models);
+            if began.elapsed() >= SLOW_CALLBACK {
+                log::warn!(
+                    "window: resizing the workspace took {}",
+                    corecut_log::span(began.elapsed())
+                );
+            }
+        });
+    });
     // These three can put Text to speech in the dock or take it out, which
     // opens or puts away the tool itself, so the whole window is published
     // and not the seats alone.
@@ -1466,9 +1525,30 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     editor.on_zoom_to_fit(on_lanes!(|state, width: f32| {
         state.handle(Msg::Timeline(TimelineMsg::ZoomToFit(width)));
     }));
-    editor.on_lanes_resized(on_lanes!(|state, width: f32| {
-        state.handle(Msg::Timeline(TimelineMsg::Resized(width)));
-    }));
+    editor.on_lanes_resized({
+        let timer = slint::Timer::default();
+        move |width| {
+            Shell::with(|shell, _| {
+                let mut state = shell.studio.borrow_mut();
+                let action = lane_resize(state.lanes.width, width, timer.running());
+                // Zoom and keyboard input must always use the latest width.
+                state.handle(Msg::Timeline(TimelineMsg::Resized(width)));
+                drop(state);
+                match action {
+                    LaneResize::Now => {
+                        timer.stop();
+                        publish_resized_lanes();
+                    }
+                    LaneResize::Schedule => timer.start(
+                        slint::TimerMode::SingleShot,
+                        std::time::Duration::from_millis(50),
+                        publish_resized_lanes,
+                    ),
+                    LaneResize::Wait => {}
+                }
+            });
+        }
+    });
 
     // ── lanes ──
     editor.on_track_flag_changed(on_window!(
@@ -3928,10 +4008,25 @@ mod tests {
     use std::cell::{Cell, RefCell};
     use std::path::{Path, PathBuf};
 
-    use super::{CLOSING, IMPORT_MEDIA_EXTENSIONS, close_window};
+    use super::{CLOSING, IMPORT_MEDIA_EXTENSIONS, LaneResize, close_window, lane_resize};
     use corecut_doc::commands::Command;
     use corecut_host::session::PendingSave;
     use corecut_host::{Session, projects};
+
+    #[test]
+    fn resizing_uses_one_pending_refresh_except_when_the_buffer_would_run_out() {
+        use LaneResize::{Now, Schedule, Wait};
+        assert_eq!(lane_resize(0.0, 800.0, false), Now);
+        assert_eq!(lane_resize(800.0, 800.0, false), Wait);
+        assert_eq!(lane_resize(800.0, 801.0, false), Schedule);
+        for width in 802..850 {
+            assert_eq!(lane_resize((width - 1) as f32, width as f32, true), Wait);
+        }
+        assert_eq!(lane_resize(849.0, 850.0, false), Schedule);
+        assert_eq!(lane_resize(850.0, 2048.0, true), Now);
+        assert_eq!(lane_resize(2048.0, 0.0, false), Wait);
+        assert_eq!(lane_resize(0.0, 1024.0, true), Now);
+    }
 
     /// The desktop Import dialog offers the AVCHD footage the media reader
     /// already accepts.

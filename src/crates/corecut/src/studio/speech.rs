@@ -9,9 +9,8 @@ impl Studio {
 
     #[cfg(windows)]
     pub(crate) fn start_window_cards(&mut self) {
-        if !self.cards_ready {
-            self.cards_ready = true;
-            self.plan_cards();
+        if let Some(missing) = self.pending_cards.take() {
+            self.draw_cards(missing);
         }
     }
 
@@ -34,7 +33,18 @@ impl Studio {
             .collect();
         let missing: Vec<corecut_host::cards::Card> =
             cards.into_iter().filter(|card| !card.is_drawn()).collect();
-        if !self.cards_ready || missing.is_empty() {
+        // A catalogue reload before the first frame supersedes any
+        // previous plan. Do not probe and prune the whole cache again
+        // on the window thread just to start the worker.
+        if let Some(pending) = &mut self.pending_cards {
+            *pending = missing;
+        } else {
+            self.draw_cards(missing);
+        }
+    }
+
+    fn draw_cards(&mut self, missing: Vec<corecut_host::cards::Card>) {
+        if missing.is_empty() {
             return;
         }
         if self.cards_busy {
@@ -42,6 +52,7 @@ impl Studio {
             return;
         }
         self.cards_busy = true;
+        let dir = Self::cards_dir(&self.host.dirs);
         // Direct3D must idle the window's device to reconfigure its surface
         // during resize. A long queue of thumbnail draws on that same device
         // can make the wait fail. Use the existing independent card renderer
@@ -50,11 +61,29 @@ impl Studio {
         let compositor = None;
         #[cfg(not(windows))]
         let compositor = self.host.monitor.off_thread();
+        #[cfg(windows)]
+        let playback = std::sync::Arc::downgrade(&self.host.playback);
         let spawned = std::thread::Builder::new()
             .name("corecut cards".to_owned())
             .spawn(move || {
+                // A separate device still shares the GPU with the player.
+                // Yield between batches while the playback clock is live.
+                // Only this background worker waits, without holding the
+                // player or a lock. The last batch always reports completion.
+                #[cfg(windows)]
+                let yield_to_player = || {
+                    while playback.upgrade().is_some_and(|p| p.is_playing()) {
+                        std::thread::sleep(std::time::Duration::from_millis(100));
+                    }
+                };
+                #[cfg(windows)]
+                yield_to_player();
                 corecut_host::cards::draw_all(&dir, &missing, compositor, |ids, done| {
                     crate::host::on_ui(move |studio, _, _| studio.cards_arrived(ids, done));
+                    #[cfg(windows)]
+                    if !done {
+                        yield_to_player();
+                    }
                 });
             });
         if let Err(error) = spawned {
