@@ -950,6 +950,7 @@
   "start.background": "背景",
   "start.capcutImportFailed": "無法匯入 CapCut 草稿：{0}",
   "start.capcutImported": "已從 CapCut 匯入。",
+  "start.capcutImportedEarlier": "已開啟較早的草稿。請核對專案名稱，詳情請參閱 Import report.txt。",
   "start.capcutImportedSome": "匯入完成，有 {0} 個項目需要檢查。請參閱專案資料夾中的「Import report.txt」。",
   "start.choose": "選擇…",
   "start.chooseAFolder": "選擇資料夾",

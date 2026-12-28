@@ -950,6 +950,7 @@
   "start.background": "Тло",
   "start.capcutImportFailed": "Не вдалося імпортувати чернетку CapCut: {0}",
   "start.capcutImported": "Імпортовано з CapCut.",
+  "start.capcutImportedEarlier": "Відкрито старішу чернетку. Перевірте назву проєкту. Докладніше у файлі Import report.txt.",
   "start.capcutImportedSome": "Імпорт завершено. Кількість елементів для перевірки — {0}. Див. файл Import report.txt у папці проєкту.",
   "start.choose": "Вибрати…",
   "start.chooseAFolder": "Виберіть папку",

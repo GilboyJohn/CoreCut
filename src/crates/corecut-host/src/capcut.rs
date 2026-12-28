@@ -313,8 +313,8 @@ fn import_draft(draft: &Draft) -> Result<Imported, String> {
                             note("cloud or missing media");
                             continue;
                         };
-                        // Repeated placements reuse an already checked link. No
-                        // decoder or file handle is opened from this path here.
+                        // Repeated placements reuse the resolved path and media
+                        // entry, including any inferred audio stream flag.
                         let path = if let Some(previous) = resolved.get(&path) {
                             previous.clone()
                         } else {
@@ -359,6 +359,12 @@ fn import_draft(draft: &Draft) -> Result<Imported, String> {
                                 number(material, &["width"]).unwrap_or(0.) as u32,
                                 number(material, &["height"]).unwrap_or(0.) as u32,
                             );
+                            let has_sound = kind == MediaKind::Audio
+                                || (kind == MediaKind::Video
+                                    && material["has_audio"]
+                                        .as_bool()
+                                        .or_else(|| local_video_audio(Path::new(&path)))
+                                        .unwrap_or(true));
                             let media = Media {
                                 name: Path::new(&path)
                                     .file_name()
@@ -373,9 +379,7 @@ fn import_draft(draft: &Draft) -> Result<Imported, String> {
                                         .and_then(|d| expand::ticks(d, leaf.rate))
                                         .and_then(TickLen::new)
                                 },
-                                has_sound: kind == MediaKind::Audio
-                                    || (kind == MediaKind::Video
-                                        && material["has_audio"].as_bool().unwrap_or(true)),
+                                has_sound,
                                 size: if kind == MediaKind::Audio { None } else { size },
                                 kind: kind.clone(),
                                 placeholder: material["is_replaceable"] == true
@@ -578,9 +582,21 @@ fn direct_path(path: &Path, directory: bool) -> bool {
         return false;
     };
     #[cfg(windows)]
-    if !matches!(path.components().next(),Some(Component::Prefix(p)) if matches!(p.kind(),std::path::Prefix::Disk(_)|std::path::Prefix::VerbatimDisk(_)))
     {
-        return false;
+        use std::path::Prefix;
+        use windows_sys::Win32::Storage::FileSystem::GetDriveTypeW;
+        let Some(Component::Prefix(prefix)) = path.components().next() else {
+            return false;
+        };
+        let (Prefix::Disk(letter) | Prefix::VerbatimDisk(letter)) = prefix.kind() else {
+            return false;
+        };
+        let root = [u16::from(letter), u16::from(b':'), u16::from(b'\\'), 0];
+        // SAFETY: root is a NUL-terminated UTF-16 drive root. Reject mapped
+        // network drives, unknown drives and unavailable roots before lookup.
+        if !matches!(unsafe { GetDriveTypeW(root.as_ptr()) }, 2 | 3 | 5 | 6) {
+            return false;
+        }
     }
     let mut current = PathBuf::new();
     let mut missing = false;
@@ -638,12 +654,59 @@ fn direct_path(path: &Path, directory: bool) -> bool {
     directory || missing
 }
 
+/// Older saves can omit the sound flag. Never submit a playlist or arbitrary
+/// draft reference to the decoder. Check the resolved file (which may be an
+/// archive recovery) and its container header before the file-only probe.
+/// Unavailable or unreadable footage retains the legacy relinking default.
+fn local_video_audio(path: &Path) -> Option<bool> {
+    use std::io::Read;
+    let matches_header: fn(&[u8]) -> bool =
+        match path.extension()?.to_str()?.to_ascii_lowercase().as_str() {
+            "mp4" | "m4v" | "mov" | "3gp" => {
+                |h| matches!(h.get(4..8), Some(b"ftyp" | b"moov" | b"mdat" | b"wide"))
+            }
+            "mkv" | "webm" => |h| h.starts_with(b"\x1aE\xdf\xa3"),
+            "avi" => |h| h.starts_with(b"RIFF") && h.get(8..12) == Some(b"AVI "),
+            "ts" | "mts" | "m2ts" | "mpegts" => |h| {
+                [[0, 188, 376], [4, 196, 388]]
+                    .iter()
+                    .any(|row| row.iter().all(|&i| h.get(i) == Some(&0x47)))
+            },
+            "mpg" | "mpeg" => |h| h.starts_with(b"\0\0\x01\xba"),
+            "flv" => |h| h.starts_with(b"FLV\x01"),
+            _ => return None,
+        };
+    if !direct_path(path, false) || !local(path)?.is_file() {
+        return None;
+    }
+    let mut header = [0; 512];
+    let len = std::fs::File::open(path).ok()?.read(&mut header).ok()?;
+    if !matches_header(&header[..len]) {
+        return None;
+    }
+    let info = corecut_media::probe(path).ok()?;
+    info.video.map(|_| info.audio.is_some())
+}
+
 /// Find the newest direct, local draft by the saved edit's timestamp.
 /// Ignore links, junctions, backups in subdirectories and incomplete files.
 pub fn latest_draft(root: &Path) -> Option<PathBuf> {
-    local(root)?.is_dir().then_some(())?;
+    newest_candidates(root).pop()
+}
+
+// Keep both the candidate count and the combined bytes examined bounded.
+// Only direct draft folders qualify. Ties are resolved by path, as before.
+fn newest_candidates(root: &Path) -> Vec<PathBuf> {
+    use std::cmp::Reverse;
+    use std::collections::BinaryHeap;
+    const LIMIT: usize = 128;
+    if !direct_path(root, true) {
+        return Vec::new();
+    }
+    let mut latest = BinaryHeap::new();
     std::fs::read_dir(root)
-        .ok()?
+        .into_iter()
+        .flatten()
         .flatten()
         .filter_map(|entry| {
             let path = entry.path();
@@ -658,8 +721,17 @@ pub fn latest_draft(root: &Path) -> Option<PathBuf> {
             })?;
             Some((saved, path))
         })
-        .max()
-        .map(|(_, path)| path)
+        .for_each(|candidate| {
+            latest.push(Reverse(candidate));
+            if latest.len() > LIMIT {
+                latest.pop();
+            }
+        });
+    let mut result = Vec::with_capacity(latest.len());
+    while let Some(Reverse((_, path))) = latest.pop() {
+        result.push(path);
+    }
+    result
 }
 
 /// Whether `folder` is a CapCut draft.
@@ -716,11 +788,17 @@ fn edit_in(folder: &Path, remaining: &mut u64) -> Option<Result<Value, String>> 
 /// Reads the draft in `folder`: its name and every timeline it has, the
 /// one CapCut opens first first.
 pub fn read(folder: &Path) -> Result<Draft, String> {
+    let mut remaining = DRAFT_BUDGET;
+    read_with_budget(folder, &mut remaining)
+}
+
+const DRAFT_BUDGET: u64 = 256 * 1024 * 1024 + 1;
+
+fn read_with_budget(folder: &Path, remaining: &mut u64) -> Result<Draft, String> {
     if !direct_path(folder, true) {
         return Err("Choose a direct local draft folder without linked directories.".into());
     }
-    let mut remaining = 256 * 1024 * 1024 + 1;
-    let main = edit_in(folder, &mut remaining).ok_or_else(|| {
+    let main = edit_in(folder, remaining).ok_or_else(|| {
         format!(
             "{} is not a CapCut draft. Choose the project folder containing draft_content.json or draft_info.json. To use an exported video, import it as media.",
             folder.display()
@@ -729,7 +807,7 @@ pub fn read(folder: &Path) -> Result<Draft, String> {
     if !main.get("tracks").is_some_and(Value::is_array) {
         return Err("This file does not contain an editable draft timeline.".to_owned());
     }
-    let meta = json(&folder.join("draft_meta_info.json"), &mut remaining).and_then(Result::ok);
+    let meta = json(&folder.join("draft_meta_info.json"), remaining).and_then(Result::ok);
     let name = meta
         .as_ref()
         .and_then(|meta| meta.get("draft_name"))
@@ -754,7 +832,7 @@ pub fn read(folder: &Path) -> Result<Draft, String> {
     let index = folder.join("Timelines");
     let listed = local(&index)
         .filter(|m| m.is_dir())
-        .and_then(|_| json(&index.join("project.json"), &mut remaining))
+        .and_then(|_| json(&index.join("project.json"), remaining))
         .and_then(Result::ok);
     if let Some(listed) = listed {
         let main_id = listed
@@ -784,14 +862,14 @@ pub fn read(folder: &Path) -> Result<Draft, String> {
             if id == main_id {
                 timelines[0].name = name;
             } else if projects::folder_name(id) == id
-                && let Some(Ok(edit)) = edit_in(&index.join(id), &mut remaining)
+                && let Some(Ok(edit)) = edit_in(&index.join(id), remaining)
                 && edit.get("tracks").is_some_and(Value::is_array)
             {
                 timelines.push(DraftTimeline { name, edit });
             }
         }
     }
-    if remaining == 0 {
+    if *remaining == 0 {
         return Err("Combined draft JSON exceeds the import limit.".into());
     }
     Ok(Draft {
@@ -811,6 +889,34 @@ pub struct Import {
     pub project: ProjectInfo,
     /// One line for each kind of thing left out or changed.
     pub notes: Vec<String>,
+    /// Number of newer drafts skipped when importing from Home.
+    pub skipped_newer: usize,
+}
+
+/// Prefer the newest compatible local edit. Only reading and converting are
+/// retried. A write error must never silently select a different project.
+/// Return None for the manual folder picker when no candidate is compatible.
+pub fn import_latest(root: &Path, location: &str) -> Option<Result<Import, String>> {
+    let mut remaining = DRAFT_BUDGET;
+    for (skipped, folder) in newest_candidates(root).into_iter().rev().enumerate() {
+        if remaining == 0 {
+            break;
+        }
+        let Ok(draft) = read_with_budget(&folder, &mut remaining) else {
+            continue;
+        };
+        let Ok(mut imported) = import_draft(&draft) else {
+            continue;
+        };
+        if skipped > 0 {
+            imported.notes.insert(0, format!(
+                "Opened an earlier local draft. Skipped {skipped} newer draft(s) that CoreCut could not read or convert. Check the project name before editing."
+            ));
+        }
+        // Protect every draft folder, including the skipped ones.
+        return Some(save_import(root, location, imported, skipped));
+    }
+    None
 }
 
 /// Imports the CapCut draft in `folder` as a new project under `location`,
@@ -819,6 +925,15 @@ pub struct Import {
 pub fn import(folder: &Path, location: &str) -> Result<Import, String> {
     let draft = read(folder)?;
     let imported = import_draft(&draft)?;
+    save_import(folder, location, imported, 0)
+}
+
+fn save_import(
+    folder: &Path,
+    location: &str,
+    imported: Imported,
+    skipped_newer: usize,
+) -> Result<Import, String> {
     // Check the nearest existing ancestor before creating any directories.
     // A user can select the source itself or a link pointing back into it.
     let source = folder.canonicalize().map_err(|e| e.to_string())?;
@@ -895,6 +1010,7 @@ pub fn import(folder: &Path, location: &str) -> Result<Import, String> {
     Ok(Import {
         project,
         notes: imported.notes,
+        skipped_newer,
     })
 }
 
@@ -1030,6 +1146,71 @@ mod tests {
             let material = serde_json::json!({"name":name});
             assert_eq!(match_package(&material, kind), Some(package.id()), "{name}");
         }
+    }
+
+    #[test]
+    fn auto_import_skips_unreadable_newer_projects_without_modifying_them() {
+        let sandbox = tempfile::tempdir().unwrap();
+        let drafts = sandbox.path().join("Drafts");
+        let output = sandbox.path().join("Projects");
+        let good = include_str!("../../../../examples/migration/Harbor/draft_content.json");
+        let entries = [
+            ("Harbor", good),
+            ("Broken", "{}"),
+            ("Unavailable", "not JSON"),
+        ];
+        for (index, (name, body)) in entries.iter().enumerate() {
+            let folder = drafts.join(name);
+            std::fs::create_dir_all(&folder).unwrap();
+            let file = folder.join("draft_content.json");
+            std::fs::write(&file, body).unwrap();
+            std::fs::File::options()
+                .write(true)
+                .open(file)
+                .unwrap()
+                .set_modified(
+                    std::time::UNIX_EPOCH
+                        + std::time::Duration::from_secs(100000 + index as u64 * 60),
+                )
+                .unwrap();
+        }
+        let result = import_latest(&drafts, output.to_str().unwrap())
+            .unwrap()
+            .unwrap();
+        assert_eq!(result.skipped_newer, 2);
+        assert_eq!(result.project.name, "Harbor");
+        assert_eq!(std::fs::read_dir(&output).unwrap().count(), 1);
+        assert!(result.notes[0].contains("earlier local draft"));
+        let report =
+            std::fs::read_to_string(Path::new(&result.project.path).join("Import report.txt"))
+                .unwrap();
+        assert!(report.contains("Skipped 2 newer"));
+        // A location inside even an unreadable draft is never a valid target.
+        assert!(
+            import_latest(&drafts, drafts.join("Unavailable").to_str().unwrap())
+                .unwrap()
+                .is_err()
+        );
+        for (name, body) in entries {
+            let folder = drafts.join(name);
+            assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 1);
+            assert_eq!(
+                std::fs::read_to_string(folder.join("draft_content.json")).unwrap(),
+                body
+            );
+        }
+    }
+
+    #[test]
+    fn auto_import_returns_to_picker_when_all_drafts_are_unreadable() {
+        let sandbox = tempfile::tempdir().unwrap();
+        let drafts = sandbox.path().join("Drafts");
+        let folder = drafts.join("Unreadable");
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join("draft_info.json"), "not JSON").unwrap();
+        let destination = sandbox.path().join("Output");
+        assert!(import_latest(&drafts, destination.to_str().unwrap()).is_none());
+        assert!(!destination.exists());
     }
 
     #[test]
@@ -1245,6 +1426,70 @@ mod tests {
             &item.content,
             Content::Title(title) if title.content == "Hello"
         )));
+    }
+
+    #[test]
+    fn missing_sound_flags_follow_local_streams_and_preserve_explicit_choices() {
+        let dir = tempfile::tempdir().unwrap();
+        let silent = include_bytes!("../../corecut-media/fixtures/vfr-still-screen.mp4");
+        let voiced = include_bytes!("../../corecut-media/fixtures/sound-starts-late.mov");
+        std::fs::write(dir.path().join("silent.MP4"), silent).unwrap();
+        std::fs::write(dir.path().join("speech.mov"), voiced).unwrap();
+        std::fs::write(dir.path().join("muted.mov"), voiced).unwrap();
+        std::fs::write(dir.path().join("broken.mp4"), b"not a movie").unwrap();
+        let edit = serde_json::json!({
+            "materials": {"videos": [
+                {"id":"a","type":"video","path":"silent.MP4"},
+                {"id":"b","type":"video","path":"speech.mov"},
+                {"id":"c","type":"video","path":"muted.mov","has_audio":false},
+                {"id":"d","type":"video","path":"broken.mp4"}
+            ]},
+            "tracks": [{"type":"video","segments":[
+                {"material_id":"a","target_timerange":{"start":0,"duration":1000000}},
+                {"material_id":"a","target_timerange":{"start":1000000,"duration":1000000}},
+                {"material_id":"b","target_timerange":{"start":2000000,"duration":1000000}},
+                {"material_id":"c","target_timerange":{"start":3000000,"duration":1000000}},
+                {"material_id":"d","target_timerange":{"start":4000000,"duration":1000000}}
+            ]}]
+        });
+        let imported = import_draft(&Draft {
+            name: "Audio check".into(),
+            folder: dir.path().to_string_lossy().into_owned(),
+            timelines: vec![DraftTimeline {
+                name: String::new(),
+                edit,
+            }],
+        })
+        .unwrap();
+        let flags: HashMap<_, _> = imported
+            .document
+            .media
+            .iter()
+            .map(|(_, m)| (m.name.as_str(), m.has_sound))
+            .collect();
+        assert_eq!(imported.document.items.len(), 5);
+        assert_eq!(imported.document.media.len(), 4);
+        assert!(!flags["silent.MP4"] && !flags["muted.mov"]);
+        assert!(flags["speech.mov"] && flags["broken.mp4"]);
+        assert_eq!(
+            std::fs::read(dir.path().join("silent.MP4")).unwrap(),
+            silent
+        );
+    }
+
+    #[test]
+    fn never_probe_playlists_or_mislabeled_media_on_import() {
+        let dir = tempfile::tempdir().unwrap();
+        let media = dir.path().join("list.mp4");
+        std::fs::write(&media, b"#EXTM3U\nclip.mp4\n").unwrap();
+        assert_eq!(local_video_audio(&media), None);
+        let playlist = dir.path().join("list.m3u8");
+        std::fs::write(
+            &playlist,
+            include_bytes!("../../corecut-media/fixtures/vfr-still-screen.mp4"),
+        )
+        .unwrap();
+        assert_eq!(local_video_audio(&playlist), None);
     }
 
     #[test]

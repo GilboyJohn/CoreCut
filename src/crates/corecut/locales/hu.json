@@ -950,6 +950,7 @@
   "start.background": "Háttér",
   "start.capcutImportFailed": "Nem sikerült importálni a CapCut-piszkozatot: {0}",
   "start.capcutImported": "Importálva a CapCutból.",
+  "start.capcutImportedEarlier": "Egy korábbi piszkozat nyílt meg. Ellenőrizd a projekt nevét. A részleteket az Import report.txt fájlban találod.",
   "start.capcutImportedSome": "Az importálás befejeződött. {0} elemet kell ellenőrizni. A részleteket a projektmappában található Import report.txt fájlban találja.",
   "start.choose": "Kiválasztás…",
   "start.chooseAFolder": "Mappa kiválasztása",

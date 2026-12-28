@@ -950,6 +950,7 @@
   "start.background": "Hintergrund",
   "start.capcutImportFailed": "Der CapCut-Entwurf konnte nicht importiert werden: {0}",
   "start.capcutImported": "Aus CapCut importiert.",
+  "start.capcutImportedEarlier": "Ein älterer Entwurf wurde geöffnet. Prüfe den Projektnamen. Details findest du in Import report.txt.",
   "start.capcutImportedSome": "Import abgeschlossen. {0} Elemente prüfen. Details stehen in „Import report.txt“ im Projektordner.",
   "start.choose": "Wählen…",
   "start.chooseAFolder": "Ordner wählen",

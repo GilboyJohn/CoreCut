@@ -950,6 +950,7 @@
   "start.background": "Tło",
   "start.capcutImportFailed": "Nie udało się zaimportować szkicu CapCut: {0}",
   "start.capcutImported": "Zaimportowano z CapCut.",
+  "start.capcutImportedEarlier": "Otwarto starszy szkic. Sprawdź nazwę projektu. Szczegóły znajdziesz w pliku Import report.txt.",
   "start.capcutImportedSome": "Import zakończony. Liczba elementów do sprawdzenia: {0}. Zobacz plik „Import report.txt” w folderze projektu.",
   "start.choose": "Wybierz…",
   "start.chooseAFolder": "Wybierz folder",

@@ -950,6 +950,7 @@
   "start.background": "Nền",
   "start.capcutImportFailed": "Không thể nhập bản nháp CapCut: {0}",
   "start.capcutImported": "Đã nhập từ CapCut.",
+  "start.capcutImportedEarlier": "Đã mở một bản nháp cũ hơn. Hãy kiểm tra tên dự án và xem chi tiết trong Import report.txt.",
   "start.capcutImportedSome": "Đã nhập xong. Có {0} mục cần kiểm tra. Xem tệp Import report.txt trong thư mục dự án.",
   "start.choose": "Chọn…",
   "start.chooseAFolder": "Chọn một thư mục",

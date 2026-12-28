@@ -950,6 +950,7 @@
   "start.background": "پس‌زمینه",
   "start.capcutImportFailed": "پیش‌نویس CapCut وارد نشد: {0}",
   "start.capcutImported": "از CapCut وارد شد.",
+  "start.capcutImportedEarlier": "یک پیش‌نویس قدیمی‌تر باز شد. نام پروژه را بررسی کنید و برای جزئیات به Import report.txt مراجعه کنید.",
   "start.capcutImportedSome": "وارد کردن انجام شد. {0} مورد نیاز به بررسی دارد. فایل Import report.txt را در پوشهٔ پروژه ببینید.",
   "start.choose": "انتخاب…",
   "start.chooseAFolder": "انتخاب پوشه",
