@@ -216,6 +216,10 @@ version = "0.4.4"
 optional = true
 default-features = false
 
+# CoreCut: use the application's existing debug log for resize timings.
+[target.'cfg(target_family = "windows")'.dependencies.log]
+version = "0.4"
+
 [target.'cfg(target_family = "windows")'.dependencies.skia-safe]
 version = "0.157.0"
 features = ["d3d"]

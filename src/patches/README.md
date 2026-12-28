@@ -28,6 +28,18 @@ changes, all marked `CoreCut:` in the source:
   default props, so text in a transparent, cached layer is greyscale
   rather than inheriting the window's subpixel order.
 
+The Windows wgpu 30 patch also coalesces live resizes. In
+`wgpu_30_surface.rs` and `wgpu_30_surface/resize.rs`, the window still gets
+every layout and scale change. Before acquiring the next frame, the renderer
+waits for outstanding GPU work and applies the latest nonzero physical size
+once. The initial allocation, offscreen textures and stale-frame retry follow
+their original paths. Debug logging (`CORECUT_LOG=debug`) records the number
+of requests per resize and the fence and configure times in microseconds via
+the application's existing `log` dependency, enabled here on Windows.
+Run `rustc --edition 2024 --test wgpu_30_surface/resize.rs -o resize-tests`
+from this crate and execute the resulting test binary to check the queue
+without opening a window.
+
 And one for Android, marked the same way:
 
 - `lib.rs`, `default_wgpu_30` and `android_wgpu_30_or_opengl_surface_factory`:
