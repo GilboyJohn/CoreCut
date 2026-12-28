@@ -23,8 +23,12 @@ function walkthrough(button) {
   let visible = !('IntersectionObserver' in window);
   let overview = true;
   let playing = false;
+  let suspended = false;
 
   function sync() {
+    // Swapping a GIF for its still during dismissal can initiate a
+    // fetch after the document's image loader has already shut down.
+    if (suspended) return;
     playing = enabled && overview && visible && !document.hidden;
     for (const {image, still} of frames) {
       const src = playing ? image.dataset.gif : still;
@@ -36,7 +40,7 @@ function walkthrough(button) {
   }
   for (const {image} of frames) {
     image.addEventListener('error', () => {
-      if (image.getAttribute('src') !== image.dataset.gif) return;
+      if (suspended || image.getAttribute('src') !== image.dataset.gif) return;
       enabled = false;
       sync();
       button.textContent = 'Retry' + noun;
@@ -55,6 +59,12 @@ function walkthrough(button) {
   }
   fullMotion.addEventListener('change', () => {
     if (!fullMotion.matches) enabled = false;
+    sync();
+  });
+  window.addEventListener('pagehide', () => { suspended = true; });
+  window.addEventListener('pageshow', () => {
+    if (!suspended) return;
+    suspended = false;
     sync();
   });
   document.addEventListener('visibilitychange', sync);
