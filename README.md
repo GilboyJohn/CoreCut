@@ -147,6 +147,12 @@ The portable launcher also refuses to start this unsigned build with
 `--launch`. See the [update guide](studio/UPDATES.md) and
 [Windows signing procedure](studio/windows/SIGNING.md).
 
+### Start from a template
+
+Open **Templates** and choose a sequence, a **Look** or **Split screen · 4**. For the four-pane layout, pick one local photo or video for each slot. CoreCut creates a project with editable layers. Save a copy, then replace or trim one clip. The other panes keep their positions.
+
+Windows includes 24 sequences, eight split screens and 24 color looks. The gallery also checks the current Windows user’s local CapCut Presets folder for readable text layouts. These appear as **CapCut · Text layout** entries with generic text. Restart CoreCut after saving a new layout. Check timing, scale and position before export. Encrypted projects, premium assets and the online catalog are outside this import.
+
 ### Set up the desktop editor
 
 Open **Settings** on Home. Use **Draft** for folders, cache retention, autosave, size and frame rate. Use **Edit** for durations, snapping and timeline behavior. **Performance** covers playback resolution, proxies, hardware and audio devices. In **General**, use the section picker for appearance, language, shortcuts, transcription, speech, automation and version details.
@@ -235,7 +241,7 @@ Use the diagonal arrow in the player header to open a separate window with the s
 | Effects and filters | Same-kind preset matches from the installed CoreCut library | These use local defaults. Compare the look with the original. |
 | Transitions | Local preset matches on contiguous cuts and supported transition items | Check the incoming edge and duration. |
 | Adjustments | Common normalized color, exposure, sharpness, fade and vignette controls | Values are approximate. |
-| Templates | Replaceable local media marked as template slots | Use **Save as template** to reuse the result. |
+| Templates | Replaceable media slots and compatible local title layouts | Review the generic text and its placement, then use **Save as template** to reuse the result. |
 
 When a cached file is missing, CoreCut looks for its generated filename in the draft’s material folders. If several copies disagree, the file stays offline for you to relink. Move media out of linked or cloud-only folders if it will not load. Compare every privacy mask and blur against the intended result before sharing a video.
 

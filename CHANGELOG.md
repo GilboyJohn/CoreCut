@@ -2,6 +2,7 @@
 
 ## [Windows 0.2.18](https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.18)
 
+- Open [Templates](README.md#start-from-a-template) to make editable sequences, split screens and color treatments. Reuse the placement of compatible local CapCut text presets with new text and media.
 - [Edit from the timeline toolbar](README.md#edit-from-the-timeline-toolbar). Split, trim, freeze, reverse, mirror, rotate and crop a selected clip. Open **More** on narrow panes for the remaining actions.
 - Keep more tracks in view with compact text and audio rows. Drag a row edge to resize it or double-click to reset. Mixed tracks keep both visibility and sound controls.
 - Setup now checks the usual 0.2.17 installation folders. Choose **Copy my settings and portable projects** to transfer your data into a new folder. Verify your projects before retiring the previous installation.
