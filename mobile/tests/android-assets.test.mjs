@@ -21,3 +21,11 @@ test('Android assets reject paths, noncanonical names and unsupported file types
     'clip_js.js','clip.js.js','clip.svg','clip.json','clipXjs','clip.js\n'])
     assert.equal(allowed.test(name),false,name)
 })
+
+test('the privacy notice and source link match the Android preview',()=>{
+  const file=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8')
+  const version=file('android/AndroidManifest.xml').match(/android:versionName="(\d+\.\d+\.\d+)"/)?.[1]
+  assert.ok(version)
+  assert.ok(file('PRIVACY.md').includes('CoreCut Mobile '+version+' preview'))
+  assert.ok(file('www/studio.js').includes('/tree/touch-v'+version+'/mobile'))
+})
