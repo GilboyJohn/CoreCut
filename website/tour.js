@@ -17,9 +17,16 @@ const autoplay = () => fullMotion.matches && !navigator.connection?.saveData && 
 // the complete walkthrough on demand, including when motion is disabled.
 function walkthrough(image) {
   const still = image.getAttribute('src');
+  // Let the smaller still finish before the much larger GIF competes with it.
+  // Check visibility and user preferences again if loading took a while.
+  let ready = image.complete;
   let visible = false, suspended = false, overview = true, timer;
+  if (!ready) image.addEventListener('load', () => {
+    ready = true;
+    sync();
+  }, {once: true});
   function sync() {
-    if (suspended) return;
+    if (suspended || !ready) return;
     clearTimeout(timer);
     const play = visible && overview && !document.hidden && autoplay();
     const src = play ? image.dataset.gif : still;
