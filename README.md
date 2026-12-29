@@ -169,7 +169,7 @@ See the [update guide](studio/UPDATES.md) and
 
 ### Start from a template
 
-CoreCut Mobile 0.1.10 and the Windows source build include 536 editable templates. The 504 new variations use 21 original storyboards and 24 different cuts per story. Hover on a desktop card for a sample. On mobile, search for **Field notes** and use **Preview** to see the shot order before selecting media. The previews use bundled examples. Your own footage stays local.
+CoreCut Mobile 0.1.10 and Windows 0.2.20 include 536 editable templates. The 504 new variations use 21 original storyboards and 24 different cuts per story. Hover on a desktop card for a sample. On mobile, search for **Field notes** and use **Preview** to see the shot order before selecting media. The previews use bundled examples. Your own footage stays local.
 
 <p align="center">
   <a href="assets/desktop-templates.png"><img src="assets/desktop-templates.png" width="800" alt="The desktop Templates view shows Move in color highlighted and the complete list count of 560." /></a><br />
@@ -206,7 +206,7 @@ For 0.2.20, back up your projects and close the old editor. Run Setup, choose a 
 
 ## Moving a desktop edit from CapCut
 
-[Check motion, masks and transitions after import](docs/migration.md). Reimport into a fresh folder to compare the updated source build with an older conversion. Keep your previous edits until you have reviewed both versions.
+[Check motion, masks and transitions after import](docs/migration.md). Reimport into a fresh folder to compare the new import with an older conversion. Keep your previous edits until you have reviewed both versions.
 
 Start with an editable copy on Windows. Keep your original drafts and media in place.
 
@@ -241,7 +241,7 @@ Choose **Library → Add project folder** to index a CoreCut project or a folder
 
 New desktop projects and timeline tabs begin with one lane. Place a video and a sound at the same time to put the sound below the picture. Overlapping clips create lanes as needed.
 
-[See the player and track controls](docs/player.md) for stereo peaks, centered scrolling and right-click actions. These changes are in the source build.
+[See the player and track controls](docs/player.md) for stereo peaks, centered scrolling and right-click actions.
 
 ### Edit from the timeline toolbar
 
@@ -458,7 +458,7 @@ python -B scripts/models.py --check
 
 ### Check a shared project
 
-In the source build, save an edit on the sender while the other computer follows. Check the new revision on the receiver. A missing local file can be requested again, and conflicting local edits are preserved. If a replacement kept the same size and timestamp, leave sharing active while CoreCut checks the files in 16 MiB chunks. Large sessions can take several passes to find a change. See [Share & Sync](src/crates/corecut-sync/README.md) for recovery steps.
+Save an edit on the sender while the other computer follows. Check the new revision on the receiver. A missing local file can be requested again, and conflicting local edits are preserved. If a replacement kept the same size and timestamp, leave sharing active while CoreCut checks the files in 16 MiB chunks. Large sessions can take several passes to find a change. See [Share & Sync](src/crates/corecut-sync/README.md) for recovery steps.
 
 ### Preview the website
 

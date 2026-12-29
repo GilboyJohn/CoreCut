@@ -130,9 +130,9 @@ test('refresh, visibility, older page, partial release, outage, poisoned storage
   assert.ok(restricted.href('setup').includes('/v2.0.0/'));
 });
 
-test('Windows 0.2.19 keeps the unsigned manual fallback, then advances only to a complete stable build', async () => {
+test('Windows 0.2.20 keeps the unsigned manual fallback, then advances only to a complete stable build', async () => {
   const cache = new Map([['corecut.downloads.v1.windows',
-    JSON.stringify({version:'0.2.18',at:Date.UTC(2026,11,28)})]]);
+    JSON.stringify({version:'0.2.19',at:Date.UTC(2026,11,28)})]]);
   const s = await page(new Error('offline'), cache);
   const mobile = s.href('apk');
   const checksums = s.links.filter(link=>link.dataset.release==='windowsChecksums');
@@ -149,19 +149,22 @@ test('Windows 0.2.19 keeps the unsigned manual fallback, then advances only to a
     for (const key of ['desktopGuide','sharingGuide','credits']) assert.ok(s.href(key).includes('/blob/'+tag+'/'));
     assert.equal(s.href('apk'),mobile);
   }
-  checkVersion('0.2.19');
+  checkVersion('0.2.20');
   assert.match(html,/Install manually\./);
   assert.match(s.ids.signing.textContent,/unsigned.*Unknown publisher/);
-  const next = release('0.2.20');
-  await s.refresh([release('0.2.18'),{...next,draft:true},{...next,prerelease:true},
-    {...next,assets:next.assets.slice(0,2)}]);
-  checkVersion('0.2.19');
+  const next = release('0.2.21');
+  for (const missing of next.assets) {
+    const partial = {...next, assets:next.assets.filter(asset => asset !== missing)};
+    await s.refresh([release('0.2.19'),{...next,draft:true},{...next,prerelease:true},partial]);
+    checkVersion('0.2.20');
+    assert.match(s.ids.signing.textContent,/unsigned.*Unknown publisher/);
+  }
   await s.refresh([next]);
-  checkVersion('0.2.20');
+  checkVersion('0.2.21');
   assert.match(s.ids.signing.textContent,/release notes/);
 });
 
-test('the sitemap lists current and previous Windows releases with their own notes', () => {
+test('the sitemap keeps historical Windows articles and guides link to the current release', () => {
   const sitemap = read('sitemap.xml');
   assert.equal([...sitemap.matchAll(/<loc>/g)].length,70);
   assert.ok(read('blog/touch-0-1-10/index.html').includes(root+'tag/touch-v0.1.10'));
@@ -173,11 +176,16 @@ test('the sitemap lists current and previous Windows releases with their own not
   const article = read('blog/windows-0-2-18/index.html');
   assert.ok(article.includes(root+'download/v0.2.18/SHA256SUMS.txt'));
   assert.match(article,/\/blob\/v0\.2\.18\/README\.md#edit-from-the-timeline-toolbar/);
-  const current = read('blog/windows-0-2-19/index.html');
-  assert.ok(current.includes(root+'download/v0.2.19/SHA256SUMS.txt'));
-  assert.match(current,/\/blob\/v0\.2\.19\/README\.md#what-carries-over/);
-  assert.match(current,/Automatic installation requires matching trusted publishers/);
-  assert.match(read('guides/install/index.html'),/Windows 0\.2\.19 is unsigned/);
+  const previous = read('blog/windows-0-2-19/index.html');
+  assert.ok(previous.includes(root+'download/v0.2.19/SHA256SUMS.txt'));
+  assert.match(previous,/\/blob\/v0\.2\.19\/README\.md#what-carries-over/);
+  assert.match(previous,/Automatic installation requires matching trusted publishers/);
+  for (const route of ['install','update']) {
+    const guide = read('guides/'+route+'/index.html');
+    assert.match(guide,/Windows 0\.2\.20 is unsigned/);
+    assert.ok(guide.includes(root+'download/v0.2.20/SHA256SUMS.txt'));
+    assert.ok(guide.includes(root+'tag/v0.2.20"'));
+  }
   assert.ok(read('guides/update/index.html').includes('blog/windows-0-2-19/'));
 });
 

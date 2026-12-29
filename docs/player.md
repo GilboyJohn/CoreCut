@@ -1,6 +1,6 @@
 # Keep the picture and sound in view
 
-These controls are in the desktop source build. The screenshots show the player and timeline components with a fictional project and sample levels.
+These controls are in CoreCut 0.2.20 for Windows. The screenshots show the player and timeline components with a fictional project and sample levels.
 
 ## Read the time and check both channels
 

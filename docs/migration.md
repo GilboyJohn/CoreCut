@@ -1,6 +1,6 @@
 # Bring a local CapCut edit into CoreCut
 
-These steps describe the desktop source build. A previously imported CoreCut project keeps its current edits. To try a newer importer, convert the original CapCut draft again.
+These steps describe CoreCut 0.2.20 for Windows. A previously imported CoreCut project keeps its current edits. To try a newer importer, convert the original CapCut draft again.
 
 ## Choose the draft
 
