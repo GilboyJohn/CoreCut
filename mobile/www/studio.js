@@ -12,6 +12,7 @@ import {videoConfig,canEncodeAVC} from './encode.js'
 import {dimensions,profile,exportSize,timeLeft,gifSizes,loopEstimate} from './export-options.js'
 import {gifTrack} from './gif.js'
 import {frameCount,frameRates} from './movie.js'
+import {editorEffects,editorTransitions} from './motion-palette.js'
 import {looks,sampleLook,styleSample,size,clock,total,length,split,at,clamp,timedTitles,frame as drawFrame} from './timeline.js'
 import * as media from './media.js'
 import {paneKeys,paneVideos,sourceLimit} from './layouts.js'
@@ -1072,7 +1073,7 @@ function enhance(){
 }
 function transitions(){
   const c={entrance:.48,...clip()}
-  open('Clip entrance',choices(c,'transition',['Cut','Fade','Flash','Slide','Wipe','Iris','Rise','Push in','Blinds',...looks.transition.slice(1)]),
+  open('Clip entrance',choices(c,'transition',editorTransitions),
     range('Entrance duration',c,'entrance',.1,2,.01,'s'),note('Up to half the length of this clip.'),
     primary('Apply',()=>change(()=>Object.assign(clip(),c),index)))
 }
@@ -1313,9 +1314,9 @@ function overlay(){
 function browseSounds(){
   halt()
   const target=model
-  soundtrackBrowser({model,assets:media.assets,choose,apply:async(file,volume)=>{
+  soundtrackBrowser({model,assets:media.assets,choose,apply:async(file,volume,visible)=>{
     const a=await media.load(file)
-    if(a.kind!=='audio'||target!==model||!sheet.open){
+    if(a.kind!=='audio'||target!==model||!visible()){
       media.dispose(a.key);throw Error('Audio unavailable.')
     }
     change(()=>{model.sound={key:a.key,volume,loop:false}})
@@ -1468,7 +1469,7 @@ $('findTool').onclick=()=>{
 
 function effects(){
   const c={effect:'None',strength:50,...clip()}
-  open('Effects',choices(c,'effect',['None','Vignette','Warm wash','Cool wash','Letterbox','Soft matte','Orbit',...looks.effect.slice(1)]),
+  open('Effects',choices(c,'effect',editorEffects),
     range('Intensity',c,'strength',0,100,1,'%'),
     primary('Apply',()=>change(()=>Object.assign(clip(),c),index)))
 }

@@ -3,6 +3,7 @@ import {$,btn,close,el,icon,open,primary,range,sheet} from './controls.js'
 import {mediaKeys} from './layouts.js'
 import {clock} from './timeline.js'
 import {checkLength,localSound,rate,stereoWav} from './soundtrack-pcm.js'
+import {soundShelf} from './sound-shelf.js'
 
 function release(node,url){
   node.onloadedmetadata=node.onerror=node.onended=null
@@ -59,18 +60,20 @@ export function soundtrackBrowser({model,assets,choose,apply}){
   }
   const picked={},mix={volume:model.sound?.volume??70}
   const active=new AbortController()
-  let source='audio',selected=null,waiting=false,committing=false,player=null,context
+  let source='library',selected=null,waiting=false,committing=false,player=null,context
   const visible=()=>sheet.open&&root.isConnected&&!active.signal.aborted
   const search=el('input'),label=el('label')
   search.type='search'
-  search.placeholder='Search local files'
-  search.setAttribute('aria-label',search.placeholder)
+  search.autocomplete='off'
+  search.setAttribute('autocorrect','off')
+  search.autocapitalize='none'
+  search.spellcheck=false
   search.maxLength=128
   label.append(icon('find'),search)
   const tabs=el('div',null,'sound-tabs')
   tabs.setAttribute('role','group')
   tabs.setAttribute('aria-label','Audio source')
-  for(const [kind,title] of [['audio','Originals'],['video','Extract audio']]){
+  for(const [kind,title] of [['library','Library'],['audio','Originals'],['video','Extract audio']]){
     const tab=btn(title,()=>{
       if(source===kind)return
       clear()
@@ -84,9 +87,10 @@ export function soundtrackBrowser({model,assets,choose,apply}){
   const help=el('p',null,'sub')
   const browse=btn('',()=>{
     stop()
-    const kind=source
+    const current=source,kind=source==='library'?'audio':source
     choose(kind+'/*',false,async([file])=>{
-      if(!visible()||waiting||!file||kind!==source)return
+      if(!visible()||waiting||!file||current!==source)return
+      source=kind
       picked[kind]=file
       search.value=''
       await prepare(file)
@@ -95,18 +99,26 @@ export function soundtrackBrowser({model,assets,choose,apply}){
   const status=el('p')
   status.setAttribute('role','status')
   const list=el('ul'),panel=el('div',null,'sound-mix')
-  const preview=btn('',play),use=primary(model.sound?'Replace soundtrack':'Use sound',commit)
+  const preview=btn('',play),use=primary(model.sound?'Replace soundtrack':'Use sound',()=>commit(()=>selected.file))
   panel.append(preview,range('Sound volume',mix,'volume',0,150,1,'%',()=>{
     if(player)player.gain.gain.value=mix.volume/100
   }),use)
   panel.hidden=true
-  root.append(label,tabs,help,browse,list,status,panel)
+  const library=soundShelf({search,replace:!!model.sound,commit,
+    review:active=>{tabs.hidden=label.hidden=browse.hidden=active;status.textContent=''},
+    visible:()=>visible()&&source==='library',context:()=>context??=new AudioContext()})
+  root.append(tabs,label,library.root,help,browse,list,status,panel)
 
   function render(){
     for(const tab of tabs.children)tab.setAttribute('aria-pressed',String(tab.dataset.kind===source))
-    const video=source==='video'
-    help.textContent=(video?'Extracts the entire original soundtrack, including trimmed parts. ':'Choose audio you can use. ')+'Up to 60 seconds and 32 MiB.'
+    const video=source==='video',builtIn=source==='library'
+    search.placeholder=builtIn?'Search sounds and music':'Search local files'
+    search.setAttribute('aria-label',search.placeholder)
     browse.replaceChildren(icon(video?'movie':'audio'),video?'Choose video':'Choose audio file')
+    help.hidden=list.hidden=builtIn
+    library.root.hidden=!builtIn
+    if(builtIn)return library.show()
+    help.textContent=(video?'Extracts the entire original soundtrack, including trimmed parts. ':'Choose audio you can use. ')+'Up to 60 seconds and 32 MiB.'
     const q=search.value.trim().toLocaleLowerCase()
     const files=[...new Set([picked[source],...folders[source]].filter(Boolean))]
     list.replaceChildren()
@@ -122,9 +134,10 @@ export function soundtrackBrowser({model,assets,choose,apply}){
       list.append(row)
     }
     if(!list.childElementCount&&q)list.append(el('li','No matching files.','sub'))
-    for(const btn of root.querySelectorAll('button,input'))btn.disabled=waiting
+    for(const btn of root.querySelectorAll('button,input'))if(!library.root.contains(btn))btn.disabled=waiting
   }
   function stop(){
+    library.stop()
     if(player){
       player.node.disconnect()
       player.gain.disconnect()
@@ -188,28 +201,34 @@ export function soundtrackBrowser({model,assets,choose,apply}){
       await Promise.all([context.resume(),audio.play()])
     }catch{fail()}
   }
-  async function commit(){
-    if(!selected||waiting||!visible())return
+  async function commit(getFile){
+    if(waiting||!visible())return
     stop()
     committing=waiting=true
     const dismiss=$('dismiss')
+    const controls=root.querySelectorAll('button:enabled,input:enabled,select:enabled')
     dismiss.disabled=true
-    render()
+    for(const control of controls)control.disabled=true
     status.textContent='Adding soundtrack…'
     try{
-      await apply(selected.file,mix.volume)
+      const file=localSound(await getFile(),'audio')
+      if(!visible())return
+      const volume=source==='library'?(model.sound?.volume??70):mix.volume
+      await apply(file,volume,visible)
       if(visible())close()
     }catch{
-      status.textContent='Could not add that sound. Choose a different file.'
+      status.textContent='Could not add that sound. Try a different sound or local file.'
+      if(visible())status.scrollIntoView({block:'nearest'})
     }finally{
       committing=waiting=false
       dismiss.disabled=false
-      if(visible())render()
+      for(const control of controls)control.disabled=false
     }
   }
   search.oninput=()=>{clear();render()}
   sheet.addEventListener('cancel',event=>{if(committing)event.preventDefault()},{signal:active.signal})
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()},{signal:active.signal})
+  window.addEventListener('pagehide',stop,{signal:active.signal})
   // Close events are queued. A previous sheet may finish closing after this
   // picker has opened. Only tear down listeners for the dismissed instance.
   function dismiss(){
@@ -217,11 +236,13 @@ export function soundtrackBrowser({model,assets,choose,apply}){
     observer.disconnect()
     active.abort()
     clear()
+    library.dispose()
     context?.close().catch(()=>{})
   }
   const observer=new MutationObserver(dismiss)
   observer.observe($('fields'),{childList:true})
   sheet.addEventListener('close',dismiss,{signal:active.signal})
-  render()
   open('Browse sounds',root)
+  render()
+  tabs.firstElementChild.focus({preventScroll:true})
 }

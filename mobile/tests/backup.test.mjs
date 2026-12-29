@@ -15,7 +15,7 @@ function fixture(){
     transition:'Wipe',entrance:.4,effect:'Vignette',strength:60}
   const clips=[clip,{...clip,key:'photo',start:0,end:3,rate:1,transition:'Fade'}]
   split(clips,2)
-  const model={name:'Harbor 🌊',ratio:'9:16',clips,
+  const model={name:'Harbor ðŸŒŠ',ratio:'9:16',clips,
     titles:[{value:'Harbor',start:0,end:1,x:20,y:40,size:8,font:'serif',color:'#DadA00',fade:.2},
       ...timedTitles('1\n00:00:01,000 --> 00:00:02,000\nSailing',7)],
     sound:{key:'voice',volume:65,loop:true},
@@ -127,4 +127,32 @@ test('a photo reopens in the still editor and a movie cannot masquerade as one',
   assert.equal(restored.project.photoEdit,true)
   assert.equal(restored.media[0].type,'image/jpeg')
   assert.equal(restored.project.overlay.key,'logo')
+})
+
+import {editorEffects,editorTransitions,extraEffects,extraTransitions,movingEffects} from '../www/motion-palette.js'
+import {at,holdUntil} from '../www/timeline.js'
+test('every additional effect and entrance round trips and unknown names are rejected',async()=>{
+  assert.equal(new Set(editorEffects).size,22)
+  assert.equal(new Set(editorTransitions).size,24)
+  const {model,assets}=fixture()
+  model.clips=extraEffects.map((effect,i)=>({...model.clips[0],effect,transition:extraTransitions[i]}))
+  const restored=await unpack(await pack(model,assets,password),password)
+  assert.deepEqual(restored.project.clips,model.clips)
+  for(const key of ['transition','effect']){
+    const altered=structuredClone(model)
+    altered.clips[0][key]='unknown preset'
+    await assert.rejects(pack(altered,assets,password),invalid)
+  }
+})
+test('animated stills redraw on the media clock, static effects can rest',()=>{
+  const {model}=fixture()
+  model.titles=[];model.overlay=null
+  const c=model.clips[0]
+  Object.assign(c,{transition:'Cut',x:0,y:0,toX:0,toY:0,zoom:100,toZoom:100})
+  for(const name of extraEffects){
+    c.effect=name;c.strength=70
+    assert.equal(holdUntil(model,at(model.clips,.2),.2)===.2,movingEffects.includes(name))
+    c.strength=0
+    assert.ok(holdUntil(model,at(model.clips,.2),.2)>.2)
+  }
 })

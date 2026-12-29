@@ -2,6 +2,7 @@
 import argparse
 from pathlib import Path
 from textwrap import dedent
+import camera_fx
 import effects as fx
 import transitions as tr
 from transitions import Cut, Knob
@@ -434,6 +435,14 @@ fx.MAXIMUM.update({
     "tracing": [0.0035095215,0.0074539185,0.013999939,1],
     "window-reflection": [0.20129395,0.99853516,1.921875,1],
 })
+
+
+# Append so the established packages keep their shelf order and card signatures.
+CUTS.extend(camera_fx.CUTS)
+LOOKS.extend(camera_fx.EFFECTS)
+tr.INTERIOR.update(camera_fx.INTERIOR)
+fx.REFERENCE.update(camera_fx.REFERENCE)
+fx.MAXIMUM.update(camera_fx.MAXIMUM)
 
 
 def generate(directory):

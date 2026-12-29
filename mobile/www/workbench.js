@@ -4,7 +4,8 @@
 import {$,btn,el,icon,toast,open,close,primary,note,group,sheet} from './controls.js'
 import {looks as grades,templates} from './catalog.js'
 import {editions} from './editions.js'
-import {clamp,clock,length,looks,ease,total} from './timeline.js'
+import {editorEffects as effects,editorTransitions as transitions} from './motion-palette.js'
+import {clamp,clock,length,ease,total,frame as drawFrame} from './timeline.js'
 import {captionStyles} from './caption-timing.js'
 
 const sections=[
@@ -12,8 +13,6 @@ const sections=[
   ['Text','text'],['Captions','title'],['Transcript','edit'],['Effects','fx'],
   ['Transitions','transition'],['Filters','filter'],['Brand kit','folder']
 ]
-const effects=['None','Vignette','Warm wash','Cool wash','Letterbox','Soft matte','Orbit',...looks.effect.slice(1)]
-const transitions=['Cut','Fade','Flash','Slide','Wipe','Iris','Rise','Push in','Blinds',...looks.transition.slice(1)]
 const themes=['Light','Dark','System']
 const root=document.documentElement
 const byId=id=>()=>$(id).click()
@@ -45,6 +44,31 @@ function art(i){
   image.style.backgroundSize=cols*100+'% '+rows*100+'%'
   image.style.backgroundPosition=(n<6?n:(n-6)%4)*100/(cols-1)+'% '+(n<6?100:Math.floor((n-6)/4)*50)+'%'
   return frame
+}
+// Compare each treatment on the same bundled sample without opening user
+// media. A single paused frame per card avoids running dozens of animations.
+let sample
+const thumbnails=new Map()
+function treatment(name,fx){
+  const key=(fx?'effect:':'entrance:')+name
+  if(thumbnails.has(key))return thumbnails.get(key)
+  const tile=el('canvas',null,'wb-art')
+  tile.width=210;tile.height=144
+  tile.setAttribute('aria-hidden','true')
+  thumbnails.set(key,tile)
+  if(!sample){
+    sample=new Image()
+    sample.src='sample.jpg'
+  }
+  const paint=()=>{
+    const c={start:0,end:4,rate:1,x:0,y:0,toX:0,toY:0,zoom:100,toZoom:100,fit:'Fill',
+      angle:0,light:100,contrast:100,sat:100,sepia:0,gray:0,blur:0,
+      transition:fx?'Cut':name,entrance:1,effect:fx?name:'None',strength:90}
+    drawFrame(tile.getContext('2d'),sample,null,{clips:[c],titles:[]},fx?.74:.54)
+  }
+  if(sample.naturalWidth)paint()
+  else sample.addEventListener('load',paint,{once:true})
+  return tile
 }
 function card(name,pic,fn,sub){
   const b=btn('',fn,null,'wb-card')
@@ -594,7 +618,7 @@ export function workbench(api){
   function audioActions(c,m,buttons,hint,head){
       buttons(['Browse sounds','audio',tools.sounds],['Volume & soundtrack','volume',tools.audio],
         [c.volume?'Mute clip':'Unmute clip','volume',byId('mute')])
-      hint('Drop an audio file into the editor to use it as your soundtrack.')
+      hint('Preview built-in music and sound effects, or drop a local audio file into the editor.')
       if(m.sound)head(media.assets.get(m.sound.key).file.name)
   }
   function textActions(m,buttons,head){
@@ -642,7 +666,7 @@ export function workbench(api){
       if(!fx)hint('Drop between clips for an entrance on the next clip. Drop onto a clip to apply it directly.')
       collections(panel,fx?effects:transitions,name=>category(panel,name),name=>{
         const values=fx?{effect:name,strength:c.strength??50}:{transition:name,entrance:c.entrance??.48}
-        const pic=art((fx?effects:transitions).indexOf(name))
+        const pic=treatment(name,fx)
         const b=card(name,pic,()=>set(fx?{effect:name,strength:clip().strength??50}:
           {transition:name,entrance:clip().entrance??.48}))
         b.draggable=true

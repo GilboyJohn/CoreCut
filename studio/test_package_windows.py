@@ -15,7 +15,7 @@ class PackagingTests(unittest.TestCase):
     def test_generator_gets_a_fresh_portable_folder(self):
         def generate(folder):
             folder.mkdir()
-            return range(253)
+            return range(1605)
 
         with TemporaryDirectory() as directory:
             base = Path(directory)
@@ -68,7 +68,7 @@ class PackagingTests(unittest.TestCase):
         self.assertCountEqual(packaged, expected)
 
     def test_factory_images_only(self):
-        self.assertEqual(len(setup.reviewed_cards()), 234)
+        self.assertEqual(len(setup.reviewed_cards()), 274)
         with TemporaryDirectory() as directory:
             folder = Path(directory)
             image = folder / 'card.jpg'

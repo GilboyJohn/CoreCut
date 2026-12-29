@@ -26,6 +26,10 @@ struct Recipe {
     name: String,
     art: Vec<usize>,
     seconds: f64,
+    #[serde(default)]
+    durations: Vec<f64>,
+    #[serde(default)]
+    cuts: Vec<ShotChange>,
     ratio: String,
     transition: String,
     look: String,
@@ -36,6 +40,22 @@ struct Recipe {
     font: Option<String>,
     #[serde(default)]
     grid: bool,
+}
+// Ordered changes after the opening shot. Titles follow a shot, not a
+// wall-clock time, so a short source cannot shift them onto the next one.
+#[derive(Deserialize)]
+struct ShotChange {
+    transition: String,
+    zoom: f64,
+    text: Option<String>,
+}
+impl Recipe {
+    fn duration(&self, i: usize) -> f64 {
+        self.durations.get(i).copied().unwrap_or(self.seconds)
+    }
+    fn cut(&self, i: usize) -> Option<&ShotChange> {
+        self.cuts.get(i.checked_sub(1)?)
+    }
 }
 struct Starter {
     recipe: Recipe,
@@ -53,7 +73,7 @@ fn catalogue() -> &'static [Starter] {
             let labels = if recipe.title.is_some() {
                 vec![Label {
                     start: 0,
-                    end: ticks(recipe.seconds),
+                    end: ticks(recipe.duration(0)),
                     x: 0.,
                     y: recipe.y.unwrap_or(50.) / 100. - 0.5,
                     size: 0.08,
@@ -109,6 +129,8 @@ fn single(name: String, ratio: &str, seconds: f64) -> Recipe {
         name,
         ratio: ratio.to_owned(),
         seconds,
+        durations: vec![],
+        cuts: vec![],
         art: vec![0],
         grid: false,
         title: None,
@@ -154,7 +176,7 @@ fn info(s: &Starter) -> TemplateInfo {
                 media_id: slot_id(i).to_string(),
                 name: format!("{} / {} · photo or video", i + 1, r.art.len()),
                 kind: media::FileKind::Video,
-                seconds: r.seconds,
+                seconds: r.duration(i),
             })
             .collect(),
     }
@@ -300,6 +322,13 @@ fn build(s: &Starter, fills: Vec<SlotFill>) -> Result<Document<Model>, String> {
     let mut cursor = 0;
     let mut previous = 0;
     let mut longest = 0;
+    let mut titles: Vec<_> = s
+        .labels
+        .iter()
+        .cloned()
+        .enumerate()
+        .map(|(i, label)| (i, label, r.title.as_deref().unwrap_or_default()))
+        .collect();
     for i in 0..count {
         let mut file = slots
             .remove(&slot_id(i))
@@ -308,8 +337,27 @@ fn build(s: &Starter, fills: Vec<SlotFill>) -> Result<Document<Model>, String> {
             return Err("Choose a photo or video for every slot.".into());
         }
         file.placeholder = false;
-        let length = ticks(r.seconds).min(file.length.map_or(i64::MAX, |n| n.get()));
+        let length = ticks(r.duration(i)).min(file.length.map_or(i64::MAX, |n| n.get()));
         let len = TickLen::new(length).ok_or("Empty clip")?;
+        let change = r.cut(i);
+        if i == 0
+            && !r.look.is_empty()
+            && let Some((_, opening, _)) = titles.first_mut()
+        {
+            opening.end = length;
+        }
+        if let Some(text) = change.and_then(|c| c.text.as_deref()) {
+            // All shot titles share a single editable lane. Imported layouts
+            // retain their independent positions, overlaps and timing.
+            let label = Label {
+                start: cursor,
+                end: cursor + length,
+                x: 0.,
+                y: r.y.unwrap_or(50.) / 100. - 0.5,
+                size: 0.06,
+            };
+            titles.push((0, label, text));
+        }
         let mid = draft.mint::<MediaId>().map_err(|e| e.to_string())?;
         let mut item = Item::new(
             lanes[if r.grid { i } else { 0 }],
@@ -329,15 +377,16 @@ fn build(s: &Starter, fills: Vec<SlotFill>) -> Result<Document<Model>, String> {
         if r.grid && i != 0 {
             item.sound.muted = true;
         }
-        if r.zoom != 100. {
+        let zoom = change.map_or(r.zoom, |c| c.zoom);
+        if zoom != 100. {
             item.picture.scale.keys = vec![
                 Key::linear(Tick::ZERO, 1.),
-                Key::linear(Tick::new(length), r.zoom / 100.),
+                Key::linear(Tick::new(length), zoom / 100.),
             ];
         }
         if i > 0
             && !r.grid
-            && let Some(id) = transition(&r.transition)
+            && let Some(id) = transition(change.map_or(&r.transition, |c| &c.transition))
         {
             let span = ticks(0.4).min(length / 2).min(previous / 2);
             if let Some(duration) = TickLen::new(span) {
@@ -372,12 +421,12 @@ fn build(s: &Starter, fills: Vec<SlotFill>) -> Result<Document<Model>, String> {
         }
         previous = length;
     }
-    for (i, label) in s.labels.iter().enumerate() {
+    for (i, label, text) in titles {
         let Some(len) = TickLen::new(label.end.min(longest) - label.start) else {
             continue;
         };
         let mut title = Title {
-            content: r.title.clone().unwrap_or_default(),
+            content: text.to_owned(),
             font_weight: 700.,
             font_size: label.size * width.min(height) as f64 / height as f64,
             ..Title::default()
