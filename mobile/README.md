@@ -11,19 +11,23 @@
   <sub>Start with your footage or open Sunset drive from Templates. Add a vignette and scrub the timeline to see it on the moving image.</sub>
 </p>
 
+> **Development preview.** The local project picker, retouching controls, on-device captions and new export options below are in this checkout. The linked 0.1.9 downloads predate these updates.
+
 ## Make your first video
 
 On **Edit**, choose **New video** to select videos or photos, or **Edit photo** to start a square project with the adjustment controls open. The strip beneath these buttons shows up to four recent projects. Before your first save, it offers templates to try.
 
 To recreate the five-second edit above without choosing any personal files, follow these steps.
 
+The source build has 536 templates, including 504 variations on 21 original storyboards. Search **Field notes** to narrow the list to 24 cuts. Select a card and choose **Preview** for a sample sequence, or hover with a pointer. Reduced motion keeps the preview still. Use **Show more** for the next 24 results.
+
 1. Open **Templates → Travel**, search for **Sunset drive** and choose **Try template**. The sample opens as an editable portrait project.
 2. Tap **Effects → Vignette → Apply**. Press **Play** to see the slow zoom. Drag the filmstrip beneath the white playhead to inspect a frame.
-3. Tap **Export** or the resolution beside it. Choose a size and frame rate, then **Export MP4** or **Export WebM**, whichever your device offers. Keep the window visible and the screen unlocked until **Ready to save** appears. Choose **Save to device**.
+3. Tap **Export** or the resolution beside it. Choose a size and frame rate, then **Export MP4** or **Export WebM**, whichever your device offers. Keep the window visible and the screen unlocked until **Save to device** appears. Choose **Save to device**.
 
 <p align="center">
   <a href="assets/templates.png"><img src="assets/templates.png" width="260" alt="The Templates gallery shows clip and duration filters, Split screen, Saved and the CapCut layout picker." /></a>
-  <a href="assets/progress.png"><img src="assets/progress.png" width="260" alt="The 720p export shows its percentage and a progress border around a still from Sunset drive." /></a>
+  <a href="assets/progress.png"><img src="assets/progress.png" width="260" alt="The 480p export shows frames completed and estimated time remaining for Golden hour." /></a>
   <a href="assets/library.png"><img src="assets/library.png" width="260" alt="The Library lists five saved projects with covers, edit dates, media sizes and running times." /></a><br />
   <sub>Find a template, follow the export and reopen your editable draft from Library.</sub>
 </p>
@@ -32,7 +36,7 @@ To recreate the five-second edit above without choosing any personal files, foll
 
 ### Make a split screen or save a reusable layout
 
-Choose from 24 sequences, eight split screens and 24 filter presets. The brief CoreCut Mobile animation on launch is skipped when your device requests reduced motion. Tap anywhere to dismiss it.
+Choose from 528 sequences, eight split screens and 24 filter presets. The brief CoreCut Mobile animation on launch is skipped when your device requests reduced motion. Tap anywhere to dismiss it.
 
 <p align="center">
   <a href="assets/splash.png"><img src="assets/splash.png" width="245" alt="The CoreCut Mobile launch mark centered on a dark screen." /></a>
@@ -48,6 +52,8 @@ Choose from 24 sequences, eight split screens and 24 filter presets. The brief C
 The importer keeps timing for up to 32 adjoining picture slots of 0.1 to 60 seconds each, a supported aspect ratio and up to 64 text positions. A set of two to nine simultaneous picture tracks of equal duration becomes a split screen. Original words become **Your text**. Titles and framing are approximate. Masking, privacy blurs, audio, stickers, special fonts, effects, keyframed motion, encrypted files and online template links do not carry over. Inspect the result before sharing. Keep source files and use only media you have permission to use.
 
 Saved layouts are local to this site and device. Backups include the full source file for every pane. Use 0.1.9 or later to reopen a split screen with videos. Clearing app or site data can erase local layouts.
+
+Save web assets with LF line endings. Run `python -I -B mobile/version.py --check` before packaging. The update test verifies the same bytes that the service worker caches.
 
 The mobile catalogue is generated from the [shared template definitions](../src/crates/corecut-host/src/templates/catalog.json). After changing the catalogue, run `python scripts/sync_templates.py` and `python mobile/version.py` at the repository root. Check the generated files with `python scripts/sync_templates.py --check` and `python mobile/version.py --check`.
 
@@ -89,6 +95,25 @@ Pause on a representative frame and choose **Auto enhance** in the editor. Compa
   <sub>Compare the two looks before applying the suggested settings to Golden hour.</sub>
 </p>
 
+### Crop a photo and remove a solid background
+
+1. Open **Try a sample** and swipe through the editing tools. Use **Crop** to trim each edge and straighten the shot. **Compare** switches to the original and back.
+2. In **Retouch**, adjust exposure, warmth, tint, shadows, highlights and sharpness. Choose **Apply**, reopen the draft and check that the changes are still there.
+3. Choose **Remove background**, tap a plain color in the picture and adjust **Tolerance** and **Feather**. Save a transparent PNG or apply a replacement color to the clip. The tool removes matching colors anywhere in the frame, including on the subject. It works best with an evenly lit backdrop.
+
+<p align="center">
+  <a href="assets/crop.png"><img src="assets/crop.png" width="250" alt="Crop with a left edge trim and three degrees of straightening." /></a>
+  <a href="assets/retouch.png"><img src="assets/retouch.png" width="250" alt="Retouch with Warmth and Sharpness adjusted." /></a>
+  <a href="assets/key-color.png"><img src="assets/key-color.png" width="250" alt="The selected yellow is replaced by charcoal. Save transparent PNG is below the feather slider." /></a><br />
+  <sub>Adjust the picture, sample a color and compare the cutout before saving.</sub>
+</p>
+
+### Caption the edited audio
+
+Choose **Captions → Auto captions** and enter the spoken language, for example <code>en-US</code>. For an edit of up to five minutes with an available on-device speech engine, choose **Generate captions**. The editor mixes the audible tracks, splits them at pauses and presents editable lines for review. Clear unwanted lines, choose **Add captions** and refine the timing under **Text**.
+
+This experimental feature requires a browser that supports local recognition from an audio track and a language already installed on the device. [When unavailable](assets/auto-captions.png), use **Captions → Import SRT** or **Write a caption**. Language availability, recognition and timing vary. Check names and dialogue before sharing.
+
 ## Move an edit between devices
 
 Use a **.cctouch** backup to keep the timeline editable. Try this with **Edit → Try a sample** and make one adjustment to Golden hour.
@@ -122,14 +147,15 @@ Backups support up to 32 clips, 4,000 text or caption items and 128 MB for the p
 
 **Try Bay walk.** Save the [example draft](examples/bay-walk.json) and [sample photo](www/sample.jpg) to your device. Keep the photo named <code>sample.jpg</code>. Following the steps below creates a four-second portrait project with two clips and one editable title.
 
-1. Wait for the project list to load. Choose **Edit → Import from CapCut → Choose draft JSON** and select a readable local draft under 12 MB, such as <code>draft_content.json</code> or <code>draft_info.json</code>.
-2. Check the clip count, duration, format and warnings. Choose **Link media and import** and select the original files listed, all at once. Repeated clips need just one copy of a file. If two different sources share a filename, CoreCut Mobile stops before linking them. Give the media unique names and relink them in a copy of the source project, or use an exported video.
+1. Open **Edit → Import from CapCut**. On a browser with folder access choose **Choose project folder**. For the example, place the two files in one folder and rename the example draft to <code>draft_content.json</code>. On other devices choose **Choose project files** and select the draft and media together. The draft must be a readable <code>draft_content.json</code> or <code>draft_info.json</code> under 12 MB. For other filenames such as <code>bay-walk.json</code> use **Choose draft JSON**.
+2. Check the clip count, duration, format and warnings. Choose **Import matched files** when available, or **Link media and import** and select the original files listed, all at once. Repeated clips need just one copy of a file. If two different sources share a filename, CoreCut Mobile stops before linking them. Give the media unique names and relink them in a copy of the source project, or use an exported video.
 3. Check the new project in the editor, then close it and reopen it from **Library**. Verify timing, sound and framing. **Masks and privacy blurs do not transfer.** Check the full export before sharing and keep the original draft.
 
 CoreCut Mobile reads one continuous main track of up to 32 photos or video cuts, constant speeds from 0.25× to 4×, basic transforms, clip levels and up to 1,000 plain text or caption items. Additional audio and overlay tracks, compound edits, advanced text styles, effects, transitions, keyframes and speed curves are unsupported. Position and scale are approximate. For encrypted drafts, gaps or complex edits, choose **Use exported video**. That route gives you a flat clip. Import subtitles separately under **Captions → Import SRT**.
 
 <p align="center">
-  <a href="assets/review.png"><img src="assets/review.png" width="295" alt="Review import shows two clips, a title, warnings and the original filename for the Bay walk example." /></a>
+  <a href="assets/import.png"><img src="assets/import.png" width="295" alt="The browser offers a project folder, a draft file or an exported video." /></a>
+  <a href="assets/review.png"><img src="assets/review.png" width="295" alt="Review import shows two clips, a title and a local file match for Bay walk." /></a>
   <a href="assets/duplicate-source.png"><img src="assets/duplicate-source.png" width="295" alt="A filename conflict stops the import and offers another draft or an exported video." /></a>
   <a href="assets/effects.png"><img src="assets/effects.png" width="295" alt="The Effects sheet shows Vignette selected with a 50 percent intensity setting." /></a><br />
   <sub>Review a sample edit, see how to resolve a filename conflict, or adjust an effect after importing.</sub>
@@ -195,12 +221,25 @@ When you return to the editor or reconnect, CoreCut checks for a new release. It
   <sub>Turn the phone sideways to keep the preview and tracks side by side, shown here with the Sunset drive template.</sub>
 </p>
 
+### Set output quality or make a GIF
+
+- Tap **Export** and choose a frame rate and resolution. The panel shows actual pixel dimensions, bitrate and a file size estimate. Drag **Video bitrate** to set a target from 1 to 60 Mbps, or tap **Auto**. Encoders may produce a different size.
+- Choose **4K → 24 → Export MP4** for up to 3840 × 2160, or 2160 × 3840 in portrait. An unsupported H.264 encoder disables high resolutions. Try 1080p or 720p if your device runs short of memory.
+- For smoother movement, try **Optical flow** at 1080p or lower. This experimental mode inserts estimated frames between 30 fps frames to produce 60 fps MP4. Check fast motion and edges for artifacts. Switch it off for native frames.
+- Choose **GIF**, set a start time and a length of up to ten seconds, then **Export GIF → Save to device**. The animation loops without audio. A one-second sample at 320 and 10 fps produces ten portrait frames at 320 × 568.
+
+<p align="center">
+  <a href="assets/uhd.png"><img src="assets/uhd.png" width="280" alt="Portrait 4K MP4 at 24 fps, 28 Mbps and an estimated 1.7 MiB." /></a>
+  <a href="assets/gif.png"><img src="assets/gif.png" width="280" alt="Animated GIF controls with ten frames in a one-second loop." /></a><br />
+  <sub>Choose a high-resolution movie or a short silent loop.</sub>
+</p>
+
 ### Export a silent slideshow
 
 Open **Try a sample** without adding sound. On Android with a supported VP8 encoder, choose **Export → 480 → 30 → Export WebM**. Keep the app visible. CoreCut renders every frame on the project timeline, even when the device needs more time than playback. Choose **Save to device** when the file is ready.
 
 <p align="center">
-  <a href="assets/export.png"><img src="assets/export.png" alt="Golden hour export settings with 480 resolution, 30 frames per second and the Back up project action." width="300" /></a><br />
+  <a href="assets/export.png"><img src="assets/export.png" alt="Golden hour export settings with 720 resolution, 30 frames per second and the Back up project action." width="300" /></a><br />
   <sub>Choose 30 fps for a 120-frame slideshow or Back up project for a copy you can keep editing.</sub>
 </p>
 
@@ -221,14 +260,14 @@ duration=4.000000
 - Use **Transform** to fit or fill, mirror, rotate, scale and position. Set a different end position or scale with **Keyframe**. The editor interpolates between the two values.
 - Add text, emoji stickers, a timed image overlay, and one audio bed with a loop switch. Clip and audio bed levels are independent. The editor accepts SRT subtitles up to 1 MB and 1,000 cues.
 - **Me → Settings → Preview quality** offers Auto, Economy, Balanced and Sharp. Auto uses processor count, memory and data-saver hints when available. Economy targets 360p at 15 fps for editing. Export resolution is separate.
-- Silent WebM photo projects use frame-by-frame export on supported VP8 devices, with a 96 MB encoded video limit. Browser exports prefer MP4 when available. Video clips, soundtracks, MP4 and devices without a compatible encoder use real-time recording, which can drop frames.
+- MP4 renders the timeline frame by frame and mixes the soundtrack locally. Files are limited to 192 MiB. A Motion JPEG fallback at up to 1080p can be much larger and less widely supported. GIF has a 48 MiB limit. Silent WebM photo projects use frame-by-frame export on supported VP8 devices, with a 96 MB encoded video limit. Other WebM exports can use real-time recording, which can drop frames.
 - Real-time recording stops at 128 MB in the Android app and in browsers reporting 4 GB of device memory or less. Other browsers use a 512 MB limit. Devices can run out of memory sooner. Retry at a lower resolution or with a shorter edit. Check your video before sharing. If video recording is unavailable, save a PNG frame. Browser support for blur varies.
 
 ## Scope and privacy
 
 See the [privacy policy](PRIVACY.md) before importing sensitive footage.
 
-This is a separate web and Android editor. Drafts use IndexedDB and contain copies of your selected files. Project drafts do not interchange with the Rust desktop editor. There is no cloud account, automatic speech recognition, AI generation, motion tracking, background removal, shared stock catalog or team sync in this preview. Storage quotas, private browsing and device pressure can prevent saving. Some WebKit stores require a fallback limited to 96 MB of newly imported media per save. If saving fails, export before leaving.
+This is a separate web and Android editor. Drafts use IndexedDB and contain copies of your selected files. Project drafts do not interchange with the Rust desktop editor. There is no cloud account, AI generation, motion tracking, automatic subject segmentation, shared stock catalog or team sync in this preview. Storage quotas, private browsing and device pressure can prevent saving. Some WebKit stores require a fallback limited to 96 MB of newly imported media per save. If saving fails, export before leaving.
 
 See **Me → About local storage** for a reminder of where your drafts live. Clearing app or site data can erase every draft, including those in Trash. Keep your originals. The web app requests its files from GitHub Pages and processes media on the device. Your browser or OS handles file sharing only when you choose a destination. Avoid putting personal footage in bug reports.
 
@@ -266,6 +305,7 @@ node mobile/tests/updates.cjs
 - [Video panes](tests/video-grid.cjs) uses Chrome with VP8 encoding to generate two short clips from bundled artwork. It checks playback sync, sound selection, replacement, trimming, undo, encrypted restore and motion in both panes of a decoded export.
 - [Clip tools](tests/clip-tools.cjs) tests selection, edits, keyboard access, reopening a draft and simulated screen insets. Set `TOUCH_WEBKIT=1` for WebKit. Chrome also checks volume and speed on a generated video when VP8 encoding is available.
 - [Updates](tests/updates.cjs) starts a separate loopback server and tests the prompt, multiple windows, draft recovery, offline reload and rejection of mismatched assets. Set TOUCH_IPV6=1 to use IPv6 loopback for this test.
+- [Output](tests/output.cjs) checks editing, reopening, local import, GIF, UHD availability, interpolation and the caption availability screen using bundled media. Run <code>node mobile/tests/output.cjs</code> with Playwright Core installed and the Chrome path set in <code>CHROME</code>. Set <code>TOUCH_WEBKIT=1</code> to use WebKit.
 - For the [full editor test](tests/browser.cjs), put a synthetic two-second H.264/AAC `clip.mp4` and a three-second `tone.wav` in a dedicated private folder. Run `node mobile/tests/browser.cjs <directory>` with that folder’s path. It writes screenshots and the rendered video there. Use a separate output folder for Browse screenshots to avoid overwriting captures with the same names.
 
 After changing any web app files, run `python -I -B mobile/version.py` to refresh the offline revision, then rerun `python -I -B mobile/version.py --check`.

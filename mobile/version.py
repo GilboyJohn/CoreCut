@@ -23,7 +23,9 @@ integrity = {}
 for name in sorted(names):
     data = (root / name).read_bytes()
     if name.endswith((".js", ".css", ".html", ".webmanifest")):
-        data = data.replace(b"\r\n", b"\n")
+        # The service worker verifies the bytes served, including line endings.
+        if b"\r\n" in data:
+            raise SystemExit(f"Save mobile/www/{name} with LF line endings before packaging")
     digest = hashlib.sha256(data).digest()
     h.update(name.encode() + b"\0" + digest)
     integrity[name] = "sha256-" + base64.b64encode(digest).decode("ascii")

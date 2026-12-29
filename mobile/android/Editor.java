@@ -161,7 +161,7 @@ public final class Editor extends Activity {
         }
         String[] fields=request.split(":",-1);
         if(fields.length!=2||!fields[1].matches("[0-9]{1,10}")
-                ||!fields[0].matches("video/(mp4|webm)|image/png|application/octet-stream")){
+                ||!fields[0].matches("video/(mp4|webm)|image/(png|gif)|application/octet-stream")){
             send("done:"+id+":Unsupported file.");
             return;
         }

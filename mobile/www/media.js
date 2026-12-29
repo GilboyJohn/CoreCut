@@ -1,13 +1,23 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import {dimensions} from './export-options.js'
+import {renderGIF,renderMP4,nativeVideo} from './encode.js'
+export {nativeVideo}
+import {mosaic,mediaKeys,paneKeys,paneVideos} from './layouts.js'
 import {fitPhotoClock,renderPhotos} from './webm.js'
 import {frame,at,total,preview,size,clamp} from './timeline.js'
-import {mosaic,mediaKeys,paneKeys,paneVideos} from './layouts.js'
 
 export const uid=()=>crypto.randomUUID()
 export const assets=new Map()
 const canvas=document.querySelector('#screen')
 export const ctx=canvas.getContext('2d',{alpha:false})
-let audio,output,monitor,render
+let audio,output,monitor,render,analyser,wave
+export function peak(){
+  if(!analyser||!playing)return 0
+  analyser.getFloatTimeDomainData(wave)
+  let value=0
+  for(const sample of wave)value=Math.max(value,Math.abs(sample))
+  return Math.min(1,value)
+}
 let generation=0
 let playing=false,active=[],handle=0,recording=null,cancelled=false
 export const running=()=>playing
@@ -113,6 +123,10 @@ function initSound(){
     audio=new AudioContext()
     output=audio.createMediaStreamDestination()
     monitor=audio.createGain();monitor.connect(audio.destination)
+    analyser=audio.createAnalyser()
+    analyser.fftSize=1024
+    wave=new Float32Array(analyser.fftSize)
+    monitor.connect(analyser)
   }
   return audio.resume()
 }
@@ -142,19 +156,39 @@ export function photoExport(model,mime){
   return mime?.startsWith('video/webm')&&stills(model)&&typeof globalThis.VideoEncoder?.isConfigSupported==='function'&&
     typeof VideoFrame==='function'&&typeof AbortSignal.prototype.throwIfAborted==='function'
 }
-export function format(model){
+export function webmFormat(model){
   if(location.hostname==='appassets.androidplatform.net'&&photoExport(model,'video/webm'))return 'video/webm'
   if(!window.MediaRecorder||!canvas.captureStream)return null
-  return ['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))
+  return ['video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))
 }
 export async function play(model,from,events,config){
   if(playing)return
   const session=++generation
   playing=true
+  const deliver=(blob,info)=>{
+    try{events.file(blob,info)}catch(e){events.error(e)}
+  }
   const duration=total(model.clips),fps=config?.fps||tier()[1]
   const hasSound=!!model.sound||model.clips.some(c=>c.volume&&paneVideos(c,assets).length)
   let startAt=from>=duration?0:from,begin,last=-Infinity,lastClip=-1
   try{
+    if(config?.mime==='video/mp4'||config?.mime==='image/gif'){
+      const job=render=new AbortController()
+      // The preview can remain at the user's selected tier. Give the encoder
+      // its own surface so resizing the window cannot change the movie.
+      const target=document.createElement('canvas')
+      ;[target.width,target.height]=dimensions(model.ratio,config.height)
+      try{
+        const renderFile=config.mime==='image/gif'?renderGIF:renderMP4
+        const {blob,info}=await renderFile(target,model,assets,fps,events,job.signal,picture,config)
+        if(job.signal.aborted||session!==generation)return
+        render=null;stop();events.end();deliver(blob,info)
+      }finally{
+        target.width=target.height=1
+        if(render===job)render=null
+      }
+      return
+    }
     if(hasSound)await initSound()
     if(!playing||generation!==session)return
     if(config){
@@ -162,10 +196,10 @@ export async function play(model,from,events,config){
       if(photoExport(model,config.mime)){
         const job=render=new AbortController()
         try{
-          const blob=await renderPhotos(canvas,duration,fps,t=>paint(model,t),events.tick,job.signal)
+          const blob=await renderPhotos(canvas,duration,fps,t=>paint(model,t),events.tick,job.signal,config.bitrate)
           if(job.signal.aborted)return
           if(blob){
-            render=null;stop();events.end();events.file(blob)
+            render=null;stop();events.end();deliver(blob)
             return
           }
         }catch(e){
@@ -186,7 +220,7 @@ export async function play(model,from,events,config){
       if(hasSound)stream.addTrack(output.stream.getAudioTracks()[0].clone())
       const chunks=[]
       let rec
-      try{rec=new MediaRecorder(stream,{mimeType:config.mime,videoBitsPerSecond:config.height*config.height*fps*.33})}
+      try{rec=new MediaRecorder(stream,{mimeType:config.mime,videoBitsPerSecond:config.bitrate??config.height*config.height*fps*.33})}
       catch(e){stream.getTracks().forEach(t=>t.stop());throw e}
       cancelled=false
       // Never deliver a partial video if the webview runs out of export space.
@@ -217,7 +251,7 @@ export async function play(model,from,events,config){
         }
         if(recording!==rec)return
         recording=null
-        if(!cancelled&&blob.size)events.file(blob)
+        if(!cancelled&&blob.size)deliver(blob)
         else if(!cancelled)events.error(Error('The recorder returned no data.'))
       }
       try{rec.start(500);recording=rec}

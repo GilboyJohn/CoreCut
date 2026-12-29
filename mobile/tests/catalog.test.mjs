@@ -18,7 +18,7 @@ function apply(t){
 test('all mobile and desktop starter names and recipes agree',()=>{
   const catalog=JSON.parse(readFileSync(new URL('../../src/crates/corecut-host/src/templates/catalog.json',import.meta.url)))
   assert.deepEqual({templates,looks},catalog)
-  assert.equal(new Set(templates.map(t=>t.name)).size,32)
+  assert.equal(new Set(templates.map(t=>t.name)).size,536)
   assert.equal(Object.keys(looks).length,24)
   assert.deepEqual(templates.slice(0,6).map(t=>apply(t).model.clips[0].sat),[115,118,92,115,105,90])
   for(const t of templates){

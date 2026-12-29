@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import {$,icon,el,btn,open,close,note,primary,input,error} from './controls.js'
-import {templates} from './catalog.js'
+import {templates,looks} from './catalog.js'
 import {applyTemplate,lengthOf,readLayout} from './presets.js'
 import {saveLayout,savedLayouts,forgetLayout} from './saved-layouts.js'
 import {rows} from './layouts.js'
@@ -77,6 +77,14 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
     const row=el('div',null,'sample-sequence')
     if(t.grid)row.append(poster(t))
     else for(const i of t.art)row.append(thumb(i))
+    const play=btn('Preview',()=>{
+      const card=poster(t)
+      const area=el('div',null,'sample-play')
+      area.append(card)
+      open(t.name,area,note(t.look+' · '+t.transition+' · '+t.ratio),
+        primary('Use my media',select),btn('Try template',sample,'play'),btn('Back',()=>use(t)))
+      requestAnimationFrame(()=>preview(card,t))
+    },'play')
     const remove=()=>open('Remove this layout?',note('Projects made with it will stay in the Library.'),
       btn('Cancel',()=>use(t)),btn('Remove',()=>{
         try{forgetLayout(t.key);saved=savedLayouts();filter();close()}catch(e){error(e)}
@@ -84,7 +92,7 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
     open(t.name,row,note(nClips(t)+' · '+t.ratio+' · '+durationLabel(t)+' · '+t.look),
       note(t.grid?'Choose videos or photos in reading order. The shortest video limits the trim. Sound comes from the first video. Select the clip to replace a pane.':
         'Choose media in playback order. Shorter videos keep their duration.'),
-      primary('Use my media',select),btn('Try template',sample,'play'),
+      primary('Use my media',select),btn('Try template',sample,'play'),play,
       ...(t.key?[btn('Remove layout',remove)]:[]))
   }
   const montage=()=>choose('image/*,video/*',true,files=>add(files,'9:16',null,false,m=>{
@@ -100,10 +108,16 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
     ['Audio','audio',()=>start(null,tools.sound)],['Overlay','overlay',()=>start(null,tools.overlay)],
     ['Speed','speed',()=>start(null,tools.speed,'video/*')],['Stickers','sticker',()=>start(null,tools.stickers)],
     ['Text','text',()=>start(null,tools.labels)],['Auto enhance','wand',()=>start(null,tools.enhance)],
+    ['Crop','crop',()=>start(null,tools.crop)],
+    ['Retouch','photo',()=>start(null,tools.retouch)],
+    ['Remove background','crop',()=>start(null,tools.keyColor)],
+    ['Effects','wand',()=>start(null,tools.effects)],
+    ['Export GIF','movie',()=>start(null,tools.exportSettings)],
   ]
   const make=([name,ico,action])=>btn(name,action,ico)
   $('quick').prepend(...shortcuts.slice(0,8).map(make))
   $('quick').append(...shortcuts.slice(8,11).map(make))
+  $('quick').append(btn('All tools',()=>show('lab'),'orbit'))
   $('actions').append(...shortcuts.map(make),btn('Import from CapCut',()=>$('migrate').click(),'import'))
   for(const [label,ratio,ico] of [['Story','9:16','portrait'],['Post','1:1','square'],['Film','16:9','movie']]){
     const b=btn(label,()=>start(ratio),ico);b.append(el('small',ratio));$('formats').append(b)
@@ -127,22 +141,83 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
   })
   const topics=categories.map(name=>btn(name,()=>{active=name;filter()}))
   $('topics').append(...topics)
-  function filter(){
+  const gallery=$('gallery')
+  const more=btn('Show more',()=>{limit+=24;filter(true)},null,'more-templates')
+  const result=el('p',null,'match-count')
+  result.setAttribute('role','status')
+  gallery.before(result)
+  gallery.after(more)
+  let limit=24,stopPreview=()=>{}
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopPreview()})
+  function preview(card,t){
+    stopPreview()
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
+    const pics=[...card.querySelectorAll('img')]
+    if(!pics.length)return
+    const label=card.querySelector('.cover-title')
+    const first=pics[0].parentElement
+    const original=first.className
+    let frame=0,timer
+    const step=()=>{
+      if(!card.isConnected||!card.getClientRects().length||frame>=Math.min(t.grid?1:t.art.length,6)){
+        stopPreview();return
+      }
+      if(!t.grid)first.className='still still-'+t.art[frame]
+      if(label)label.hidden=frame>0
+      const ms=t.grid||t.art.length===1?2000:Math.min(740,Math.max(380,t.seconds*310))
+      // The image is a six-column contact sheet. Scale about the current
+      // shot, keeping the adjacent columns outside the clipped frame.
+      pics.forEach((pic,index)=>{
+        const x=((t.art[t.grid?index:frame]+.5)*100/6)+'%'
+        const zoom=Math.max(1,Math.min(1.25,(t.zoom||100)/100))
+        const key=scale=>({transformOrigin:x+' 75%',transform:'translate(-50%,-75%) scale('+scale+')'})
+        pic.animate?.([key(1),key(zoom)],{duration:ms})
+      })
+      frame++
+      timer=setTimeout(step,ms)
+    }
+    stopPreview=()=>{
+      clearTimeout(timer)
+      first.className=original
+      if(label)label.hidden=false
+      for(const pic of pics)for(const a of pic.getAnimations?.()||[])a.cancel()
+      stopPreview=()=>{}
+    }
+    step()
+  }
+  function filter(extend=false){
+    stopPreview()
+    if(extend!==true)limit=24
     for(const b of topics)b.setAttribute('aria-pressed',b.textContent===active)
     const q=$('query').value.trim().toLowerCase(),count=Number($('amount').value),time=$('times').value
-    const gallery=$('gallery')
-    gallery.replaceChildren()
+    if(extend!==true)gallery.replaceChildren()
+    let matches=0,firstNew
     for(const t of [...saved,...templates]){
       if(active!=='For you'&&active!==t.category)continue
       if(count&&(count===10?t.art.length<10:t.art.length!==count))continue
       if(time&&(lengthOf(t)<6?'short':'long')!==time)continue
       if(q&&![t.name,t.category,t.look,t.ratio].join(' ').toLowerCase().includes(q))continue
-      const b=btn('',()=>use(t)),card=poster(t)
+      if(++matches>limit||matches<=gallery.childElementCount)continue
+      const b=btn('',()=>{stopPreview();use(t)}),card=poster(t)
+      firstNew??=b
+      const [light,contrast,sat,gray,sepia]=looks[t.look]||looks.Original
+      for(const img of card.querySelectorAll('img')){
+        img.style.filter='brightness('+light+'%) contrast('+contrast+'%) saturate('+(t.sat??sat)+'%) grayscale('+gray+'%) sepia('+sepia+'%)'
+      }
+      const title=card.querySelector('.cover-title')
+      if(title){title.style.top=t.y+'%';title.style.fontFamily=t.font}
+      b.onpointerenter=e=>{if(e.pointerType!=='touch')preview(card,t)}
+      b.onpointerdown=e=>{if(e.pointerType==='touch')preview(card,t)}
+      b.onfocus=()=>{if(b.matches(':focus-visible'))preview(card,t)}
+      b.onpointerleave=b.onblur=()=>stopPreview()
       const stamp=el('span',durationLabel(t),'sample-time')
       stamp.prepend(icon('play'));card.append(stamp)
       b.append(card,el('strong',t.name),el('small',t.category+' · '+nClips(t)+' · '+t.ratio))
       gallery.append(b)
     }
+    result.textContent=matches===1?'1 template':matches+' templates'
+    more.hidden=matches<=limit
+    if(extend===true)firstNew?.focus()
     if(!gallery.children.length)gallery.append(el('p',active==='Saved'&&!saved.length?'Import a readable CapCut preset JSON to save its layout here.':'No templates found.'),btn('Clear filters',()=>reset()))
   }
   function reset(topic='For you'){

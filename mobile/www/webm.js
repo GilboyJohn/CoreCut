@@ -57,9 +57,9 @@ export function photoTrack(width,height,seconds,fps){
 
 // Prefer offline encoding to wall-clock capture. Keep only a few uncompressed
 // frames in flight, even if the device encodes much slower than playback.
-export async function renderPhotos(canvas,seconds,fps,draw,progress,signal){
+export async function renderPhotos(canvas,seconds,fps,draw,progress,signal,rate){
   const {width,height}=canvas
-  const config={codec:'vp8',width,height,framerate:fps,bitrate:Math.round(width*height*fps*.18)}
+  const config={codec:'vp8',width,height,framerate:fps,bitrate:rate??Math.round(width*height*fps*.18)}
   if(!(await VideoEncoder.isConfigSupported(config)).supported)return null
   signal.throwIfAborted()
   const track=photoTrack(width,height,seconds,fps)

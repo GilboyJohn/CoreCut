@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 // Exercise the shipped controls and save protocol without writing device files.
 class Element extends EventTarget{
   children=[]
+  setAttribute(name,value){this[name]=value}
   append(...nodes){this.children.push(...nodes)}
   contains(node){return this.children.includes(node)}
   replaceChildren(...nodes){this.children=nodes}
