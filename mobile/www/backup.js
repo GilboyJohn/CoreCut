@@ -51,6 +51,7 @@ function validate(m){
     fields(c,'key tiles start end savedVolume angle fit flip curve curveStart curveEnd effect strength transition entrance keyColor background '+
       [...Object.keys(clipLimits),...Object.keys(corrections)].join(' '))
     for(const [key,limits] of Object.entries(corrections))if(c[key]!==undefined)check(inRange(c[key],...limits))
+    if(c.subjectX!==undefined||c.subjectY!==undefined)check(c.subjectX!==undefined&&c.subjectY!==undefined&&c.keyColor===undefined)
     for(const key of ['keyColor','background'])if(c[key]!==undefined)check(typeof c[key]==='string'&&/^#[a-f0-9]{6}$/i.test(c[key]))
     if(c.tiles!==undefined)check(Array.isArray(c.tiles)&&c.tiles.length>=1&&c.tiles.length<=8&&c.tiles.every(k=>text(k,80)))
     span(c);numbers(c,clipLimits)

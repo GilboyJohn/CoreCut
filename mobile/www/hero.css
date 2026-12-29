@@ -1,0 +1,194 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* The header has a constant footprint. Only the inner surfaces travel. */
+@property --fold {syntax:"<number>";inherits:true;initial-value:0}
+html:has(#home:not([hidden]) #create:not([hidden])) {scroll-padding-top:calc(var(--top) + 68px)}
+#home:has(#create:not([hidden])) {border-top:0}
+#create {
+  --card:max(clamp(100px,29.25vw,139px), 2.75rem + 44px);
+  --ice:#bddbfd;
+  min-height:calc(100dvh + var(--travel,0px) - var(--dock) - 1rem)
+}
+.feature {
+  --fold:0;--lift:0px;--shrink:0px;
+  position:sticky;top:0;z-index:2;isolation:isolate;pointer-events:none
+}
+.feature::before {
+  content:"";position:absolute;inset:0 0 auto;height:calc(var(--top) + 66px);
+  background:var(--paper);opacity:var(--fold)
+}
+@supports ((animation-timeline:scroll()) and (animation-range:0% 100%)) {
+  .feature.scroll-linked {
+    animation:edit-fold auto linear both;
+    animation-timeline:scroll(root block);
+    animation-range:0px var(--travel,1px)
+  }
+  @keyframes edit-fold {from{--fold:0}to{--fold:1}}
+}
+#heroReel {
+  position:relative;display:flex;flex-flow:column;justify-content:space-between;
+  min-height:calc(clamp(177px,53vw,264px) + var(--top));padding:var(--top) var(--gutter) 12px;
+  isolation:isolate;color:white;pointer-events:auto;
+  touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none
+}
+#heroReel button {touch-action:pan-y pinch-zoom}
+#heroReel header {position:relative;display:flex;align-items:center;min-height:58px;opacity:clamp(0, 4.4 - var(--fold)*8, 1)}
+#heroReel h1 {
+  display:flex;align-items:center;gap:6px;background:#071c35a6;flex:none;
+  border-radius:20px;padding:5px 11px 5px 6px;margin-right:4px;font-size:.94rem;letter-spacing:-.02em
+}
+#heroReel img {pointer-events:none}
+#heroReel h1 img {width:22px;height:22px;border-radius:50%}
+#heroReel header button {
+  padding:5px;width:44px;height:44px;min-width:44px;min-height:44px;
+  border-radius:50%;background:radial-gradient(circle,#071c3599 54%,transparent 57%)
+}
+#find {margin-left:auto;margin-right:-5px}
+#heroPause svg {width:17px;height:17px;stroke-width:2.6}
+#find svg {width:19px;height:19px}
+#heroReel button:focus-visible {outline-color:white}
+.hero-copy {
+  display:flex;align-items:flex-end;gap:5px;padding-top:1rem;opacity:clamp(0, 2 - var(--fold)*2.2, 1);
+  transform:translateY(calc(-1 * var(--lift) * var(--fold)))
+}
+#demo,#heroAction {
+  flex:1;min-width:0;align-items:flex-start;flex-direction:column;text-align:left;gap:2px;
+  line-height:1.22;padding:0;color:white;text-shadow:0 1px 4px #071b36a0;overflow-wrap:anywhere
+}
+.hero-copy :is(#demo,#heroAction)>span {font-size:.9rem;font-weight:550}
+.hero-copy strong {font-size:clamp(1.18rem,5.4vw,1.78rem);letter-spacing:-.02em;font-weight:700}
+.hero-copy strong b {font-weight:inherit}
+#heroReel :is(#demo,#heroAction):active:enabled {background:#051c3338}
+.hero-copy strong span {display:inline-flex;padding:2px;background:#eef8ff3d;border-radius:5px;vertical-align:middle}
+.hero-copy svg {width:16px;height:16px}
+#heroNext {padding:4px;min-width:48px;margin-bottom:-9px}
+#heroNext>span {display:flex;position:relative;width:40px;gap:2px}
+#heroNext i {flex:1;height:3px;background:#ffffff75;border-radius:3px}
+#heroNext>span::after {
+  content:"";position:absolute;inset:0 auto 0 0;background:white;border-radius:3px;
+  width:8.5px;transform:translateX(calc(10.5px * var(--page,0)))
+}
+.hero-art {
+  position:absolute;inset:0 0 calc(-1 * var(--card) - 16px);z-index:-1;overflow:hidden;
+  background:#4a8abf;pointer-events:none;opacity:calc(1 - var(--fold));
+  /* Keep the translucent wash above the first moving tool row. */
+  clip-path:inset(0 0 calc((var(--lift) + var(--shrink)) * var(--fold)) 0)
+}
+.scene {position:absolute;inset:0;overflow:hidden;background:#8fc7f0}
+.scene:not(.current) {transform:translateX(100%)}
+.hero-art::after {
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(to top,#fff 0,#c3ebff calc(var(--card)*.6),#65b0e6 calc(var(--card) - 4px),transparent calc(var(--card) + 42px)),
+    linear-gradient(0deg,#06294a calc(var(--card) - 35px),#072f58b8 calc(var(--card) + 54px),transparent calc(var(--card) + 155px)),
+    linear-gradient(25deg,#002040cc 26%,transparent 65%)
+}
+.portrait,.night,.road {
+  position:absolute;inset:0 0 auto;width:100%;aspect-ratio:3/2;
+  background:url(winter.webp) 0 0/200% 200% no-repeat;transform:scale(1.015)
+}
+.change {background-position:100% 0;opacity:0}
+.winter {background:#4682bb}
+.portrait {top:calc(var(--top)*.66);mask-image:linear-gradient(transparent,#000 9%);-webkit-mask-image:linear-gradient(transparent,#000 9%)}
+.winter-frames {
+  opacity:calc(1 - var(--fold)*3);position:absolute;z-index:1;display:flex;gap:5px;right:11%;bottom:calc(var(--card) + 5.2rem)
+}
+.winter-frames i {
+  width:clamp(22px,5.8vw,32px);aspect-ratio:4/5;border:1px solid #ffffffa8;
+  border-radius:4px;background:url(winter.webp) 27% 0/334% 213%;box-shadow:0 2px 7px #0003
+}
+.winter-frames i:nth-child(2){background-position:98% 0}
+.winter-frames i:nth-child(3){background-position:6% 100%}
+.night {background-position:0 100%;top:calc(-14% + var(--top)*.6)}
+.road {background-position:100% 100%}
+.snow,.lights {
+  position:absolute;inset:-55% -15% 0;
+  background:radial-gradient(circle at 19% 22%,#fff 1px,transparent 2px) 0 0/97px 123px,
+    radial-gradient(circle at 68% 54%,#ffffffba 1.5px,transparent 3px) 0 0/177px 163px,
+    radial-gradient(circle at 13% 63%,#fff 0.5px,transparent 1.5px) 0 0/69px 81px
+}
+.lights {
+  inset:0;
+  background:linear-gradient(106deg,transparent 46%,#ffca9166 51%,transparent 55%);
+  opacity:0
+}
+.recap {background:linear-gradient(115deg,#4db4f4,#216edb);perspective:500px}
+.prints {position:absolute;top:calc(var(--top) + 52px);right:6%;width:46%;height:33%}
+.prints>.still {
+  position:absolute;width:34%;height:auto;aspect-ratio:4/5;border-radius:8px;
+  box-shadow:0 4px 14px #0003;top:var(--y);left:var(--x);transform:rotate(var(--turn))
+}
+.prints>:nth-child(1){--x:4%;--y:13%;--turn:-9deg;--delay:0s}
+.prints>:nth-child(2){--x:34%;--y:0%;--turn:5deg;--delay:.15s}
+.prints>:nth-child(3){--x:67%;--y:20%;--turn:8deg;--delay:.3s}
+.prints>:nth-child(4){--x:49%;--y:42%;--turn:-3deg;--delay:.45s}
+.prints>:nth-child(5){--x:21%;--y:38%;--turn:2deg;--delay:.6s}
+
+.starter-slot {position:relative;height:var(--card);margin:0 var(--gutter) 16px}
+.starters {
+  display:grid;grid-template-columns:minmax(0,1.7fr) minmax(min(6.2rem,47%),1fr);gap:9px;
+  transform:translateY(calc(-1 * var(--lift) * var(--fold)));
+  height:calc(100% - var(--shrink) * var(--fold));pointer-events:auto
+}
+.starters button {
+  flex-direction:column;padding:0;gap:calc(9px * (1 - var(--fold)));
+  font-size:1.02rem;background:var(--ice);position:relative;isolation:isolate;overflow:hidden
+}
+.starters button::before {
+  content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;
+  background:linear-gradient(#ffffff69,#f6fbff);opacity:calc(1 - var(--fold))
+}
+.starters span {padding:2px;border-radius:6px;background:var(--copy);color:white}
+.starters b {
+  font-weight:500;line-height:1.24;opacity:clamp(0, 2.6 - var(--fold)*3.6, 1);
+  height:calc(clamp(1.25em,5em - 21vw,2.5em) * (1 - var(--fold)));overflow-wrap:anywhere
+}
+.starters svg {stroke-width:2.4;width:21px;height:21px}
+#quick {padding-top:25px}
+#quick button {overflow-wrap:anywhere;min-width:0}
+#recents {
+  position:relative;opacity:calc(1 - var(--fold)*1.25);pointer-events:auto;
+  transform:translateY(calc(-1 * (var(--lift) + var(--shrink)) * var(--fold)))
+}
+.feature [inert],.feature.folded :is(#heroReel,#recents) {visibility:hidden;pointer-events:none}
+@media (max-width:639px) {
+  #quick {grid-template-columns:repeat(auto-fit,minmax(min(100%,max(5.1rem,28%)),1fr))}
+}
+@media (min-width:640px) {
+  #create {min-height:0}
+  .portrait {top:-5%}
+  .night,.road {top:-25%}
+  .prints {width:310px;right:14%}
+}
+@media (max-height:460px) and (orientation:landscape) {
+  #create {--card:max(86px,2.75rem + 44px)}
+  #heroReel {min-height:calc(146px + var(--top))}
+  .winter-frames {display:none}
+  .portrait {top:-19%}
+  .night,.road {top:-49%}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .portrait {animation:portrait-pan 6s ease-in-out infinite alternate;transform-origin:68% 38%}
+  .change {opacity:1;animation:winter-cut 6s cubic-bezier(.5,0,.25,1) infinite}
+  .winter-frames i:first-child {animation:frame-one 6s ease-in-out infinite}
+  .winter-frames i:nth-child(2) {animation:frame-two 6s ease-in-out infinite}
+  .night {animation:moon-run 5s ease-in-out infinite alternate}
+  .road {animation:night-run 5s ease-in-out infinite alternate;transform-origin:70% 52%}
+  .snow {animation:snowfall 7s linear infinite}
+  .lights {animation:headlight 3.4s linear infinite}
+  .prints>.still {animation:recollect 5s var(--delay) ease-in-out infinite both}
+  #heroReel.paused .scene *, .feature.folded .scene *, .scene:not(.current) *,
+  body:has(dialog[open]) #heroReel .scene * {animation-play-state:paused}
+  #heroNext>span::after {transition:transform .24s ease-out}
+}
+@keyframes portrait-pan {from{transform:scale(1.02)}to{transform:scale(1.15)}}
+@keyframes winter-cut {0%,24%,96%,100%{clip-path:inset(0 0 0 100%)}34%,83%{clip-path:inset(0)}}
+@keyframes frame-one {0%,24%,96%,100%{transform:scale(1.22);border-color:white}34%,83%{transform:none}}
+@keyframes frame-two {0%,24%,96%,100%{transform:none}34%,83%{transform:scale(1.22);border-color:white}}
+@keyframes snowfall {from{transform:translate(-6%,-4%)}to{transform:translate(4%,28%)}}
+@keyframes moon-run {from{transform:scale(1.25) translateX(9%)}to{transform:scale(1.25) translateX(-9%)}}
+@keyframes night-run {from{transform:scale(1.02)}to{transform:scale(1.19)}}
+@keyframes headlight {0%,60%{opacity:0;transform:translateX(-60%)}70%{opacity:.5}90%,100%{opacity:0;transform:translateX(70%)}}
+@keyframes recollect {
+  0%,100% {opacity:0;transform:translate(0,-55%) rotate(var(--turn))}
+  17%,70% {opacity:1;transform:translate(0,0) rotate(var(--turn))}
+  88% {opacity:0;transform:translate(0,45%) rotate(var(--turn))}
+}

@@ -15,6 +15,7 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="stylesheet" href="studio.css">
 <link rel="stylesheet" href="browse.css">
+<link rel="stylesheet" href="hero.css">
 <link rel="stylesheet" href="library.css">
 <link rel="stylesheet" href="editor.css">
 <link rel="stylesheet" href="output.css">
@@ -30,20 +31,41 @@
 <section id="home" aria-label="CoreCut Mobile">
   <section id="create" aria-label="Edit">
     <div class="feature">
-      <header>
-        <h1><img src="small.png" alt="" width="28" height="28"> CoreCut</h1>
-        <button id="find" aria-label="Search projects" data-icon="find"></button>
-      </header>
-      <button id="demo" aria-label="Try a sample">
-        <span>Try a sample</span>
-        <strong>Make a photo move <span data-icon="arrow"></span></strong>
-      </button>
-      <div class="starters">
-        <button id="new"><span data-icon="plus"></span>New video</button>
-        <button id="photo"><span data-icon="photo"></span>Edit photo</button>
+      <div id="heroReel" role="region" aria-label="Editing ideas" aria-roledescription="carousel" data-scene="0" tabindex="-1">
+        <div class="hero-art" aria-hidden="true">
+          <div class="scene winter current"><div class="portrait"></div><div class="portrait change"></div><div class="snow"></div>
+            <div class="winter-frames"><i></i><i></i><i></i></div></div>
+          <div class="scene sleigh"><div class="night"></div><div class="snow"></div></div>
+          <div class="scene drive"><div class="road"></div><div class="lights"></div></div>
+          <div class="scene recap"><div class="prints"></div></div>
+        </div>
+        <header>
+          <h1><img src="small.png" alt="" width="28" height="28"> CoreCut</h1>
+          <button id="heroPause" aria-label="Pause animation" data-icon="pause"></button>
+          <button id="find" aria-label="Search projects" data-icon="find"></button>
+        </header>
+        <div class="hero-copy" aria-live="polite" aria-atomic="true">
+          <button id="demo" aria-label="Try a sample">
+            <span>Try a sample</span>
+            <strong>Make a photo move <span data-icon="arrow"></span></strong>
+          </button>
+          <button id="heroAction" hidden>
+            <span></span>
+            <strong><b></b> <span data-icon="arrow"></span></strong>
+          </button>
+          <button id="heroNext" aria-label="Next idea, 1 of 4">
+            <span aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          </button>
+        </div>
       </div>
+      <div class="starter-slot">
+        <div class="starters">
+          <button id="new" aria-label="New video"><span data-icon="plus"></span><b>New video</b></button>
+          <button id="photo" aria-label="Edit photo"><span data-icon="photo"></span><b>Edit photo</b></button>
+        </div>
+      </div>
+      <div id="recents" aria-label="Continue editing"></div>
     </div>
-    <div id="recents" aria-label="Continue editing"></div>
     <nav id="quick" aria-label="Quick tools">
       <button id="migrate" data-icon="import">Import from CapCut</button>
     </nav>
@@ -124,7 +146,7 @@
         <button class="me-row" id="settingsPrivacy">Privacy and storage</button>
         <button class="me-row" id="softwareNotice">Open source software</button>
         <div id="profileUpdate"></div>
-        <p class="me-version">Version<span>0.1.11</span></p>
+        <p class="me-version">Version<span>0.1.12</span></p>
       </section>
       <footer>
         <button id="resetPreferences">Reset preferences</button>
@@ -167,7 +189,14 @@
   <div class="time-readout">
     <output id="clock" aria-live="off">00:00</output>
     <meter id="level" aria-label="Audio peak" min="0" low="0.65" high="0.94" optimum="0.3" max="1" value="0" hidden></meter>
+    <span id="trimTime" hidden></span>
   </div>
+  <div class="timeline-zoom" role="group" aria-label="Timeline zoom">
+    <button id="minus" aria-label="Zoom out" aria-controls="strip" data-icon="minus"></button>
+    <output id="zoomLevel" aria-label="Timeline zoom" aria-live="off">1×</output>
+    <button id="zoom" aria-label="Zoom in" aria-controls="strip" data-icon="plus"></button>
+  </div>
+  <span id="timelineStatus" role="status"></span>
   <div id="scroll">
     <div id="strip">
       <div id="scale" aria-hidden="true"></div>
@@ -181,10 +210,13 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>
           Duration
         </button>
-        <button id="minus" aria-label="Zoom out" data-icon="minus"></button>
-        <button id="zoom" aria-label="Zoom in" data-icon="plus"></button>
       </div>
       <div id="clips"></div>
+      <div id="trimEdges" hidden>
+        <button type="button" data-edge="start" aria-label="Trim start" aria-describedby="trimHint"></button>
+        <button type="button" data-edge="end" aria-label="Trim end" aria-describedby="trimHint"></button>
+        <span id="trimHint" hidden>Drag or use left and right arrows. Hold Shift for larger steps. Tap for precise trimming.</span>
+      </div>
       <button id="soundtrack"></button>
       <button id="textTrack"></button>
       <div id="effectTrack" role="group" aria-label="Clip effects"></div>

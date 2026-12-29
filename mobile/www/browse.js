@@ -4,6 +4,7 @@ import {templates,looks} from './catalog.js'
 import {editions} from './editions.js'
 import {applyTemplate,lengthOf,readLayout} from './presets.js'
 import {saveLayout,savedLayouts,forgetLayout} from './saved-layouts.js'
+import {initHero} from './hero.js'
 import {rows} from './layouts.js'
 
 // The first square sheet has a banner above six stills. The second has
@@ -121,6 +122,7 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
   const tabs=Array.from($('dock').querySelectorAll('button'))
   const show=page=>{
     stopPreview()
+    if(page==='templates'&&!gallery.hasChildNodes())filter()
     for(const tab of tabs){
       const active=tab.dataset.page===page
       $(tab.dataset.page).hidden=!active
@@ -181,24 +183,29 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
     m.clips.forEach((c,i)=>{c.end=Math.min(c.end,2);c.toZoom=112;c.curve='Smooth';if(i)c.transition='Wipe'})
   }))
   $('mix').onclick=montage
+  initHero({
+    templates:()=>{reset();show('templates')},
+    motion:()=>start(null,tools.motion),
+    montage,thumb
+  })
   const shortcuts=[
     ['Montage','mix',montage],['Adjust','tone',()=>start(null,tools.adjust)],
     ['Trim video','edit',()=>start(null,tools.trim,'video/*')],
-    ['Photo tools','photo',$('photo').onclick],['Transform','crop',()=>start(null,tools.transform)],
-    ['Filters','wand',()=>start(null,tools.filter)],['Motion','motion',()=>start(null,tools.motion)],
+    ['Photo tools','photo',$('photo').onclick],['Transform','transform',()=>start(null,tools.transform)],
+    ['Filters','filter',()=>start(null,tools.filter)],['Motion','motion',()=>start(null,tools.motion)],
     ['Captions','title',()=>start(null,tools.captions)],['Transitions','transition',()=>start(null,tools.transitions)],
     ['Audio','audio',()=>start(null,tools.sound)],['Overlay','overlay',()=>start(null,tools.overlay)],
     ['Speed','speed',()=>start(null,tools.speed,'video/*')],['Stickers','sticker',()=>start(null,tools.stickers)],
     ['Text','text',()=>start(null,tools.labels)],['Auto enhance','wand',()=>start(null,tools.enhance)],
     ['Crop','crop',()=>start(null,tools.crop)],
-    ['Retouch','photo',()=>start(null,tools.retouch)],
-    ['Remove background','crop',()=>start(null,tools.keyColor)],
-    ['Effects','wand',()=>start(null,tools.effects)],
+    ['Retouch','person',()=>start(null,tools.retouch)],
+    ['Remove background','frame',()=>start(null,tools.keyColor)],
+    ['Effects','fx',()=>start(null,tools.effects)],
     ['Export GIF','movie',()=>start(null,tools.exportSettings)],
   ]
   const make=([name,ico,action])=>btn(name,action,ico)
   $('quick').prepend(...shortcuts.slice(0,8).map(make))
-  $('quick').append(...shortcuts.slice(8,11).map(make))
+  $('quick').append(...shortcuts.slice(8).map(make))
   $('quick').append(btn('All tools',()=>show('lab'),'orbit'))
   $('actions').append(...shortcuts.map(make),btn('Import from CapCut',()=>$('migrate').click(),'import'))
   for(const [label,ratio,ico] of [['Story','9:16','portrait'],['Post','1:1','square'],['Film','16:9','movie']]){
@@ -310,6 +317,7 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
     for(const select of $('filters').querySelectorAll('select'))select.toggleAttribute('data-active',!!select.value)
     const q=$('query').value.trim().toLowerCase(),count=Number($('amount').value),time=$('times').value
     if(extend!==true)gallery.replaceChildren()
+    const rows=document.createDocumentFragment(),shown=gallery.childElementCount
     let matches=0,firstNew
     for(const t of [...saved,...catalogue]){
       if(active!=='For you'&&active!==t.category)continue
@@ -318,7 +326,7 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
       if(ratio.value&&t.ratio!==ratio.value)continue
       if(look.value&&t.look!==look.value)continue
       if(q&&![t.name,t.category,t.look,t.ratio].join(' ').toLowerCase().includes(q))continue
-      if(++matches>limit||matches<=gallery.childElementCount)continue
+      if(++matches>limit||matches<=shown)continue
       const b=btn('',()=>{stopPreview();use(t)}),card=cover(t)
       firstNew??=b
       card.setAttribute('aria-hidden','true')
@@ -330,8 +338,9 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
       const details=el('small',t.category+' · '+nClips(t)+' · '+t.ratio)
       details.prepend(icon(t.grid?'overlay':'edit'))
       b.append(card,el('strong',t.name),details)
-      gallery.append(b)
+      rows.append(b)
     }
+    gallery.append(rows)
     result.textContent=matches===1?'1 template':matches+' templates'
     more.hidden=matches<=limit
     if(extend===true)firstNew?.focus()
@@ -353,7 +362,6 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
   $('query').oninput=filter
   $('times').onchange=$('amount').onchange=filter
   $('clearFilters').onclick=()=>reset()
-  filter()
   return {render(cards){
     const recent=$('recents')
     recent.replaceChildren()
