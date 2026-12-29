@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import {portrait} from './portrait.js'
+import {enter,extraEffects,extraTransitions,movingEffects,paintEffect} from './motion-palette.js'
 import {orbit} from './orbit.js'
 import {wordAt} from './caption-timing.js'
 import {finishPicture} from './retouch.js'
@@ -74,7 +75,7 @@ export function previewSide(width,height,short,widthPx,heightPx){
 // caller excludes moving media and never skips an encoder frame.
 export function holdUntil(model,pos,time){
   const {c,offset,duration,elapsed}=pos
-  if(c.effect==='Orbit'&&c.strength)return time
+  if(c.strength&&(c.effect==='Orbit'||movingEffects.includes(c.effect)))return time
   if(c.zoom!==c.toZoom||c.x!==c.toX||c.y!==c.toY)return time
   if(c.transition!=='Cut'&&elapsed<Math.min(c.entrance??.48,duration*.5))return time
   let next=offset+duration
@@ -103,10 +104,10 @@ export function clock(t){
 export function timedTitles(text,limit){
   const stamp=t=>t.split(':').reduce((s,v)=>60*s+Number(v.replace(',','.')),0)
   return text.replace(/\r/g,'').split(/\n\s*\n/).flatMap(block=>{
-    const m=block.match(/(\d+:\d\d:\d\d[,.]\d{3})\s*-->\s*(\d+:\d\d:\d\d[,.]\d{3})[^\n]*\n([\s\S]+)/)
+    const m=block.match(/^[ \t]*(\d{1,6}:\d\d:\d\d[,.]\d{3})[ \t]*-->[ \t]*(\d{1,6}:\d\d:\d\d[,.]\d{3})[^\n]*\n([\s\S]+)/m)
     if(!m)return []
     const start=stamp(m[1]),end=Math.min(limit,stamp(m[2]))
-    const value=m[3].replace(/<[^>]+>/g,'').trim().slice(0,240)
+    const value=m[3].replace(/<[^<>]+>/g,'').trim().slice(0,240)
     return start<end&&value?[{value,start,end,y:83,color:'#ffffff',size:6,font:'sans-serif'}]:[]
   }).slice(0,1000)
 }
@@ -171,7 +172,8 @@ export function frame(ctx,source,stamp,model,sec,transparent=false){
       ctx.clip()
     }else if(c.transition==='Push in'){
       ctx.translate(w/2,h/2);ctx.scale(t,t);ctx.translate(-w/2,-h/2)
-    }else ctx.globalAlpha=t
+    }else if(t<1&&extraTransitions.includes(c.transition))enter(ctx,c.transition,t)
+    else ctx.globalAlpha=t
     const turn=c.angle%180,dx=w/(turn?sh:sw),dy=h/(turn?sw:sh)
     const tilt=Math.abs(c.straighten||0)*Math.PI/180
     const cover=Math.max((w*Math.cos(tilt)+h*Math.sin(tilt))/(turn?sh:sw),
@@ -206,6 +208,8 @@ export function frame(ctx,source,stamp,model,sec,transparent=false){
     ctx.globalAlpha=c.strength/100
     if(c.effect==='Orbit'){
       orbit(ctx,c,c.start+elapsed*c.rate)
+    }else if(extraEffects.includes(c.effect)){
+      paintEffect(ctx,c.effect,c.start+elapsed*c.rate)
     }else if(c.effect==='Scanlines'){
       const pitch=Math.max(3,Math.round(Math.min(w,h)/145))
       ctx.fillStyle='rgba(6,15,33,.48)'

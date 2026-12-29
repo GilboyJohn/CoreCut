@@ -15,6 +15,7 @@ function read(field){
   try{return localStorage.getItem(key(field))}catch{return null}
 }
 const cleanName=text=>(text||'').slice(0,48).replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'').trim()
+export const hideRecents=()=>read('recents')==='off'
 export function defaultRatio(){
   const ratio=read('ratio')
   return ratios.includes(ratio)&&ratio!=='Auto'?ratio:null
@@ -52,7 +53,7 @@ export function initProfile({android,source,linkTo,quality,updates,library}){
     $('qualityValue').textContent=preview()
     $('ratioValue').textContent=defaultRatio()||'Auto'
     $('defaultEnding').checked=read('ending')==='on'
-    $('showRecents').checked=read('recents')!=='off'
+    $('showRecents').checked=!hideRecents()
     $('recents').classList.toggle('hide-recents',!$('showRecents').checked)
   }
   function save(values){
@@ -163,9 +164,18 @@ export function initProfile({android,source,linkTo,quality,updates,library}){
     note('The error log stays here until you open a report on GitHub. Only the error code, platform and current app version go into the link.'),
     note('Move projects to Trash in Library and delete them there to free space. Clearing app or site data removes all drafts. Back up important edits first.'),
     ...android?[]:[linkTo('Read the privacy policy',docs+'PRIVACY.md')],done())
-  $('softwareNotice').onclick=()=>open('Open source software',
-    note('CoreCut Mobile is free software under AGPL-3.0-or-later. Sample photograph by Sou Jest on Unsplash.'),
-    android?note(source):linkTo('Source and license',source),done())
+  $('softwareNotice').onclick=()=>{
+    const credit=el('section',null,'project-credit')
+    const maintainer=document.querySelector('meta[name="author"]').content
+    const heading=el('h3')
+    // The offline Android shell only opens approved release and issue links.
+    heading.append(android?maintainer:linkTo(maintainer,'https://github.com/GilboyJohn'))
+    credit.append(heading,el('p','CoreCut project maintainer'))
+    open('Credits and licenses',credit,
+      note('CoreCut is based on Concat by Jareer Abdullah and contributors.'),
+      note('CoreCut Mobile is free software under AGPL-3.0-or-later. Sample photograph by Sou Jest on Unsplash.'),
+      android?note(source):linkTo('Source and license',source),done())
+  }
   function updateAction(){
     // The Android wrapper checks this exact release link and the error codes separately.
     if(android)return linkTo('View CoreCut Mobile releases on GitHub',release)
