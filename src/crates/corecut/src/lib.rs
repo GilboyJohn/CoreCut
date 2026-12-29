@@ -2513,6 +2513,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
                 state.settings.capturing = None;
                 // The chord is one action's: whoever held it loses it,
                 // and the toast says which row is now unbound.
+                state.settings.discard_shortcut_preview();
                 let lost = keymap::bind(&mut state.prefs, &id, &chord);
                 match lost {
                     Some(lost) => {
@@ -2605,7 +2606,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
                 // apart — the same door on_shortcut keeps open.
                 "save" | "undo" | "redo" | "import" | "export" | "settings" | "zoom-in"
                 | "zoom-out" | "start" | "end" | "prev-edit" | "next-edit" | "snap" | "pan"
-                | "preview-axis" | "preview-full" | "delete" => {
+                | "magnetic" | "linkage" | "preview-axis" | "preview-full" | "delete" => {
                     let _asked = studio::Asked::by("shortcut");
                     app.invoke_app_menu_selected(SharedString::from(action));
                 }

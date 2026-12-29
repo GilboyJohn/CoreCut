@@ -3525,18 +3525,36 @@ pub fn preview_sources(
 fn frame_request(
     plan: &PreviewPlan,
     layer: &corecut_render::PlannedLayer,
+    size: (u32, u32),
+    still: bool,
+) -> corecut_media::FrameRequest {
+    source_request(
+        plan,
+        layer.clip,
+        &layer.media,
+        layer.source_time,
+        size,
+        still,
+    )
+}
+
+fn source_request(
+    plan: &PreviewPlan,
+    clip: ClipId,
+    media: &std::path::Path,
+    time: Rational,
     (width, height): (u32, u32),
     still: bool,
 ) -> corecut_media::FrameRequest {
-    corecut_media::FrameRequest::new(&layer.media, layer.source_time, width, height)
+    corecut_media::FrameRequest::new(media, time, width, height)
         .covering(plan.width.max(width), plan.height.max(height))
         .as_still(still)
-        .in_range(plan.built.ranges.get(&layer.clip).copied())
+        .in_range(plan.built.ranges.get(&clip).copied())
         // The compositor fits the picture into its place, so an untreated
         // frame is drawn at the level it was decoded at - deep, for an HDR
         // clip, unless a cutout has to cut it in eight bits.
         .at_any_size(true)
-        .deep_when_untreated(!plan.built.cutouts.contains_key(&layer.clip))
+        .deep_when_untreated(!plan.built.cutouts.contains_key(&clip))
 }
 
 /// [`preview_sources`] for one instant of a plan already built. With
@@ -3882,18 +3900,15 @@ pub fn preview_moments(
     (1..=frames)
         .map(|ahead| {
             let time = seconds + f64::from(ahead) / fps;
-            let plan_at = plan_frame(timeline, quantise(time, rate));
             corecut_media::Moment {
                 time,
-                frames: plan_at
-                    .layers
-                    .iter()
-                    .map(|layer| {
+                frames: corecut_render::plan::video_sources(timeline, quantise(time, rate))
+                    .map(|(_, id, clip, at)| {
                         let size = decode_sizes
-                            .get(&layer.clip)
+                            .get(&id)
                             .copied()
                             .unwrap_or((plan.width, plan.height));
-                        frame_request(plan, layer, size, stills.contains(&layer.clip))
+                        source_request(plan, id, &clip.media.path, at, size, stills.contains(&id))
                     })
                     .collect(),
             }
@@ -3933,6 +3948,34 @@ mod tests {
             .collect();
         assert_eq!(coming, [(2.0, 40.0), (2.0, 5.0)]);
         assert_eq!(crate::preview_cuts(&plan, 2.0, 2.0).len(), 1);
+
+        // Compare the light decode-ahead path with the actual renderer
+        // across a trim, simultaneous cuts, an added still and a gap.
+        for moment in crate::preview_moments(&plan, 0.5, 120) {
+            let frame = crate::plan_frame(
+                &plan.built.timeline,
+                crate::quantise(moment.time, plan.rate),
+            );
+            let expected: Vec<_> = frame
+                .layers
+                .iter()
+                .map(|layer| {
+                    let size = plan
+                        .built
+                        .decode_sizes
+                        .get(&layer.clip)
+                        .copied()
+                        .unwrap_or((plan.width, plan.height));
+                    crate::frame_request(
+                        &plan,
+                        layer,
+                        size,
+                        plan.built.stills.contains(&layer.clip),
+                    )
+                })
+                .collect();
+            assert_eq!(moment.frames, expected);
+        }
     }
 
     /// An Animate pick reaches the frame: a clip from the document with a

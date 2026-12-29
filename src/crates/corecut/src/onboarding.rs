@@ -6,7 +6,7 @@
 use crate::{
     host::{self, Shell},
     i18n::{self, t, tf},
-    platform, prefs,
+    keymap, platform, prefs,
     studio::RATES,
     ui::App,
 };
@@ -59,6 +59,16 @@ fn translated(
     {
         result["locale"] = serde_json::Value::String((*code).to_owned());
         names.push("language");
+    }
+    if let Some(profile) = &settings.shortcuts {
+        let mut fresh = prefs::Preferences::default();
+        let plan = keymap::capcut::Plan::preview(&fresh, profile);
+        if !plan.changes.is_empty() {
+            plan.apply(&mut fresh);
+            result["keybinds"] = serde_json::json!(fresh.keybinds);
+            result["importedKeybinds"] = serde_json::json!(fresh.imported_keybinds);
+            names.push("keyboard shortcuts");
+        }
     }
     (result, names)
 }
@@ -224,6 +234,28 @@ fn run(pass: Pass, stop: Arc<AtomicBool>) {
 mod tests {
     use super::*;
     #[test]
+    fn first_run_only_seeds_approved_chords_not_raw_profile_data() {
+        let settings = Settings {
+            shortcuts: Some(corecut_host::capcut::shortcuts::Profile {
+                name: "Custom1",
+                sequence: [
+                    ("cutoff".to_owned(), vec!["Alt+T".to_owned()]),
+                    ("customText".to_owned(), vec!["private-value".to_owned()]),
+                    ("paste".to_owned(), vec!["Ctrl+O".to_owned()]),
+                ]
+                .into_iter()
+                .collect(),
+            }),
+            ..Default::default()
+        };
+        let (seed, names) = translated(&settings, Default::default());
+        assert_eq!(names, ["keyboard shortcuts"]);
+        assert_eq!(seed["keybinds"], serde_json::json!({"split":"alt+t"}));
+        assert_eq!(seed["importedKeybinds"], seed["keybinds"]);
+        assert!(!seed.to_string().contains("private-value"));
+    }
+
+    #[test]
     fn preferences_are_translated_by_meaning_and_retain_machine_defaults() {
         let settings = Settings {
             encode: Some(false),
@@ -232,6 +264,7 @@ mod tests {
             rate: Some((60_000, 1001)),
             drop_frame: Some(true),
             language: Some("not-a-locale".into()),
+            shortcuts: None,
         };
         let defaults = prefs::EditorDefaults {
             proxy_height: 540,

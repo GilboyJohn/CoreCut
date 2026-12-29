@@ -292,6 +292,7 @@ struct EditorDraft {
     meters: bool,
     trim: bool,
     playhead_snap: bool,
+    shortcuts: Option<keymap::capcut::Plan>,
 }
 
 const KEEP_DAYS: [u32; 6] = [0, 7, 14, 30, 60, 90];
@@ -305,6 +306,7 @@ impl EditorDraft {
             meters: p.meters_shown(),
             trim: p.trim_follow,
             playhead_snap: p.playhead_snaps(),
+            shortcuts: None,
         }
     }
 
@@ -318,7 +320,13 @@ impl EditorDraft {
         next.vu_meters = Some(self.meters);
         next.trim_follow = self.trim;
         next.playhead_snap = Some(self.playhead_snap);
-        if !next.try_save(dirs) {
+        let saved = if let Some(plan) = &self.shortcuts {
+            plan.apply(&mut next);
+            next.save_shortcuts(dirs)
+        } else {
+            next.try_save(dirs)
+        };
+        if !saved {
             return false;
         }
         *prefs = next;
@@ -397,6 +405,10 @@ pub struct SettingsPane {
     /// closes under a listening row, so a key pressed in the editor
     /// afterwards dispatches rather than binding.
     pub capturing: Option<String>,
+    shortcut_profile: usize,
+    shortcut_status: String,
+    shortcut_reading: bool,
+    shortcut_request: u64,
     pub language: usize,
     /// The switch that keeps the playhead inside the content.
     pub playhead_stops: bool,
@@ -443,7 +455,62 @@ pub struct SettingsPane {
 }
 
 impl SettingsPane {
+    // Manual capture and reset still take effect immediately. Neither a
+    // preview nor a late read may undo a subsequent manual change.
+    pub(crate) fn discard_shortcut_preview(&mut self) {
+        self.shortcut_request = self.shortcut_request.wrapping_add(1);
+        self.shortcut_reading = false;
+        self.shortcut_status.clear();
+        if let Some(draft) = &mut self.draft {
+            draft.shortcuts = None;
+        }
+    }
+
+    fn preview_shortcuts(&mut self) {
+        if !cfg!(windows) || !self.open || self.tab != SHORTCUTS_PAGE || self.shortcut_reading {
+            return;
+        }
+        self.discard_shortcut_preview();
+        self.capturing = None;
+        let choice = self.shortcut_profile;
+        let request = self.shortcut_request;
+        self.shortcut_reading = true;
+        spawn_long(
+            move || corecut_host::capcut::shortcuts::read(choice),
+            move |studio, _, _, profile| {
+                let pane = &mut studio.settings;
+                if !pane.open || pane.tab != SHORTCUTS_PAGE || request != pane.shortcut_request {
+                    return;
+                }
+                pane.shortcut_reading = false;
+                let Some(profile) = profile else {
+                    pane.shortcut_status = t("shortcuts.profileUnavailable");
+                    return;
+                };
+                let plan = keymap::capcut::Plan::preview(&studio.prefs, &profile);
+                pane.shortcut_status = tf(
+                    "shortcuts.summary",
+                    &[
+                        &profile.name,
+                        &plan.changes.len(),
+                        &plan.matching,
+                        &plan.protected,
+                        &plan.conflicts,
+                        &plan.unsupported,
+                    ],
+                );
+                if !plan.changes.is_empty() {
+                    pane.draft
+                        .get_or_insert_with(|| EditorDraft::read(&studio.prefs))
+                        .shortcuts = Some(plan);
+                }
+            },
+        );
+    }
+
     fn begin_preferences(&mut self) {
+        self.discard_shortcut_preview();
+        self.shortcut_profile = 0;
         self.draft = None;
         self.clear_pending = false;
         self.cache_size = None;
@@ -493,9 +560,15 @@ impl SettingsPane {
             || old.disable_hardware_decode != new.disable_hardware_decode;
         let defaults_changed = (old.aspect, old.size, old.rate) != (new.aspect, new.size, new.rate);
         if !draft.commit(&mut studio.prefs, &studio.host.dirs) {
-            studio.notify(&t("settings.couldNotSave"), true);
+            let message = if draft.shortcuts.is_some() {
+                t("shortcuts.saveFailed")
+            } else {
+                t("settings.couldNotSave")
+            };
+            studio.notify(&message, true);
             return false;
         }
+        self.shortcut_status.clear();
         if !new.update_check {
             self.update_prompt = SharedString::default();
         }
@@ -545,6 +618,16 @@ impl SettingsPane {
                 }
             }
             "cancel" => self.update(SettingsMsg::Close, studio),
+            "shortcut-profile" => {
+                if let Ok(choice) = usize::try_from(value)
+                    && choice <= corecut_host::capcut::shortcuts::PROFILES.len()
+                {
+                    self.discard_shortcut_preview();
+                    self.shortcut_profile = choice;
+                }
+            }
+            "shortcut-preview" => self.preview_shortcuts(),
+            "shortcut-discard" => self.discard_shortcut_preview(),
             "cache" => self.cache(studio, false),
             "clear" => self.clear_pending = true,
             "keep" => self.clear_pending = false,
@@ -651,6 +734,7 @@ impl SettingsPane {
                 // with the sheet.
                 self.capturing = None;
                 self.open = false;
+                self.discard_shortcut_preview();
                 self.draft = None;
                 self.drop_server_draft();
             }
@@ -662,13 +746,25 @@ impl SettingsPane {
                     self.drop_server_draft();
                 }
                 self.clear_pending = false;
+                if index != SHORTCUTS_PAGE {
+                    self.capturing = None;
+                    if self.shortcut_reading {
+                        self.discard_shortcut_preview();
+                    }
+                }
                 self.tab = index;
                 if index == DRAFT_PAGE && self.cache_size.is_none() {
                     self.cache(studio, false);
                 }
             }
-            SettingsMsg::ShortcutCapture(id) => self.capturing = Some(id),
+            SettingsMsg::ShortcutCapture(id) => {
+                if self.shortcut_reading {
+                    self.discard_shortcut_preview();
+                }
+                self.capturing = Some(id);
+            }
             SettingsMsg::ShortcutReset(id) => {
+                self.discard_shortcut_preview();
                 log::info!("settings: Shortcuts {id} reset");
                 self.capturing = None;
                 let lost = keymap::reset(&mut studio.prefs, &id);
@@ -680,6 +776,7 @@ impl SettingsPane {
                 }
             }
             SettingsMsg::ShortcutResetAll => {
+                self.discard_shortcut_preview();
                 log::info!("settings: Shortcuts all reset");
                 self.capturing = None;
                 keymap::reset_all(&mut studio.prefs);
@@ -1649,6 +1746,12 @@ impl SettingsPane {
         let current = EditorDraft::read(&studio.prefs);
         let edited = self.draft.as_ref().unwrap_or(&current);
         let d = &edited.editor;
+        let mut profiles = vec![SharedString::from(t("shortcuts.current"))];
+        profiles.extend(
+            corecut_host::capcut::shortcuts::PROFILES
+                .into_iter()
+                .map(SharedString::from),
+        );
         let mut devices = vec![SharedString::from(t("settings.defaultDevice"))];
         devices.extend(self.speakers.iter().map(|s| SharedString::from(s.as_str())));
         if !d.output_device.is_empty() && !self.speakers.contains(&d.output_device) {
@@ -1715,17 +1818,33 @@ impl SettingsPane {
             // The keymap's rows as the page draws them: the chord each
             // action is on now, and whether that moved from the one it
             // ships on — which is the row's cue to offer its reset.
+            shortcut_available: cfg!(windows),
+            shortcut_profiles: ModelRc::from(Rc::new(VecModel::from(profiles))),
+            shortcut_profile: self.shortcut_profile as i32,
+            shortcut_status: self.shortcut_status.as_str().into(),
+            shortcut_reading: self.shortcut_reading,
+            shortcut_pending: edited.shortcuts.is_some(),
             shortcuts: ModelRc::from(Rc::new(VecModel::from(
                 keymap::ACTIONS
                     .iter()
                     .map(|action| ShortcutData {
                         id: action.id.into(),
                         label: keymap::name(action.id).into(),
-                        keys: keymap::bound(&studio.prefs, action.id)
+                        keys: edited
+                            .shortcuts
+                            .as_ref()
+                            .map_or_else(
+                                || keymap::bound(&studio.prefs, action.id),
+                                |plan| plan.label(&studio.prefs, action.id),
+                            )
                             .map(keymap::display)
                             .unwrap_or_default()
                             .into(),
                         custom: studio.prefs.keybinds.contains_key(action.id),
+                        pending: edited
+                            .shortcuts
+                            .as_ref()
+                            .is_some_and(|plan| plan.changes.contains_key(action.id)),
                     })
                     .collect::<Vec<_>>(),
             ))),
@@ -2006,6 +2125,41 @@ mod tests {
         assert!(!live.editor.update_check && !saved.editor.update_check);
         assert_eq!(saved.editor.image_duration_ms, 1750);
         assert_eq!(saved.locale.as_deref(), Some("fr"));
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn shortcut_preview_waits_for_save_and_keeps_edits_from_another_window() {
+        let root = std::env::temp_dir().join(format!("corecut-keyboard-{}", new_token()));
+        let dirs = corecut_host::AppDirs {
+            config: root.join("config"),
+            data: root.join("data"),
+        };
+        let mut live = prefs::Preferences::load(&dirs);
+        let mut draft = EditorDraft::read(&live);
+        let profile = corecut_host::capcut::shortcuts::Profile {
+            name: "Custom1",
+            sequence: [("cutoff".to_owned(), vec!["Ctrl+K".to_owned()])].into(),
+        };
+        draft.shortcuts = Some(keymap::capcut::Plan::preview(&live, &profile));
+        let mut pane = SettingsPane {
+            draft: Some(draft.clone()),
+            shortcut_reading: true,
+            ..Default::default()
+        };
+        pane.discard_shortcut_preview();
+        assert!(pane.draft.unwrap().shortcuts.is_none());
+        assert!(!pane.shortcut_reading);
+        assert_eq!(keymap::bound(&live, "split"), Some("ctrl+b"));
+        assert!(draft.commit(&mut live, &dirs));
+        let mut second = prefs::Preferences::load(&dirs);
+        assert_eq!(keymap::bound(&second, "split"), Some("ctrl+k"));
+        keymap::bind(&mut second, "copy", "j");
+        assert!(second.try_save(&dirs));
+        assert!(!draft.commit(&mut live, &dirs));
+        let saved = prefs::Preferences::load(&dirs);
+        assert_eq!(keymap::bound(&saved, "copy"), Some("j"));
+        assert_eq!(saved.imported_keybinds, live.keybinds);
         std::fs::remove_dir_all(root).unwrap();
     }
 

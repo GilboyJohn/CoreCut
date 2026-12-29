@@ -1,6 +1,6 @@
 # CoreCut setup for Windows x64
 
-The setup executable puts the entire portable application in a new folder for the current Windows user. Setup works offline. The Windows editor targets CPUs with AVX2. CoreCut requires the [Microsoft Visual C++ x64 runtime](https://aka.ms/vc14/vc_redist.x64.exe).
+The setup executable installs the entire portable application for the current Windows user. Setup works offline. The Windows editor targets CPUs with AVX2. CoreCut requires the [Microsoft Visual C++ x64 runtime](https://aka.ms/vc14/vc_redist.x64.exe).
 
 **Windows 0.2.20 is a manual release.** Both setup and CoreCut.exe are unsigned. Windows may show **Unknown publisher**. Before opening either download, compare its complete SHA-256 with the matching entry in `SHA256SUMS.txt` on the [release page](https://github.com/GilboyJohn/CoreCut/releases). Stop if it differs. A checksum confirms the file matches the release and cannot establish a publisher identity. Keep Windows protections on.
 
@@ -12,12 +12,26 @@ For the portable edition, check `CoreCut-0.2.20-Windows-x64-Portable.zip` instea
 
 1. Check the [release notes](https://github.com/GilboyJohn/CoreCut/releases) for the version and publisher. Verify the installer against the release’s SHA-256 checksums. For a signed release, verify the publisher in **Properties → Digital Signatures → Details** before starting setup.
 2. Run the setup executable for your version. For example, a 0.2.20 build uses **CoreCut-0.2.20-Windows-x64-Setup.exe**. Choose the suggested folder under `%LOCALAPPDATA%\Programs` or a new, writable folder on a local drive.
-3. On **Bring your data with you**, choose **Copy my settings and portable projects** to import an earlier profile. Close the old editor first. Select its installation folder, which must contain CoreCut.exe and a portable folder. Setup looks for versions 0.2.14 through 0.2.19 under the usual per-user Programs and CoreCutUpdates locations. Use **Browse** for another location.
+3. On **Bring your data with you**, choose **Copy my settings and portable projects** to import an earlier profile. Close the old editor first. Select its installation folder, which must contain CoreCut.exe and a portable folder. Setup 0.2.20 looks for versions 0.2.14 through 0.2.19 under the usual per-user Programs and CoreCutUpdates locations. Use **Browse** for another location.
 4. Setup adds a Start menu shortcut for this account. It can redirect a standard shortcut to the new installation and saves a copy under **portable → shortcut-backups** before replacing it. If the standard name is occupied by another application or a custom command, setup tries a versioned shortcut instead. Launching the editor on the last page is optional.
 
 Migration copies settings, recent projects, templates and other data from the old **portable** folder. It verifies copied files and leaves the old folder intact. New factory resources take precedence on a name collision. Old programs, runtime libraries, scripts and shortcuts stay in the original folder. Linked folders or unreadable files stop the copy. Keep the old installation until you have checked your projects. Media and projects outside the portable folder stay at their original paths.
 
 Setup uses a bundled helper for profile migration and Start menu shortcuts. It runs as the current user without requiring PowerShell scripts to be enabled. Leave your Windows security policies in place.
+
+## Upgrade with the 0.2.21 source build
+
+This change is unreleased. Close CoreCut, save your projects and verify your installer before starting. Allow enough space for the new application and a copy of your portable data.
+
+1. On **Choose how to install CoreCut**, check the detected folder and version. Setup reads the editor version without launching it. It checks the current user’s Start menu, Programs and CoreCutUpdates folders. If several older setups qualify, the newest installed version is selected. Use **Browse** for another folder.
+2. **Replace the earlier version and keep my data** is selected for a recognized setup. It stages a new application beside the original, verifies copied profile files and preserves the original path. An older version number in the folder name is normal. Check **Settings → About** for the running version.
+3. **Keep both and copy my settings and portable projects** puts the new version in a separate folder. Use it for an unmarked portable ZIP or a folder with extra files at its root. **Install a new copy without importing data** starts with factory defaults.
+
+Setup checks the embedded product and version, the portable folder, both ONNX libraries and the installation marker. Versions 0.2.14 through 0.2.16 predate the marker. They qualify for replacement only at their original per-user **Programs/CoreCut VERSION** path. Setup refuses to replace a moved, linked, running, same-version or newer installation. It keeps automatic installation’s trusted-signature requirements unchanged. Silent setup still requires a fresh destination and never replaces an existing installation.
+
+### Recover an earlier installation
+
+A successful replacement leaves the entire original folder in **CoreCut-backup-VERSION-ID** beside the new one. Keep this backup until you have checked your projects. If switching or validation fails, setup attempts to move the original back. After a power interruption or blocked rollback, close all editors, preserve any new edits, move an incomplete installation to an unused folder and move the backup back to its exact original name. Do not open or overwrite a partial **CoreCut-stage-ID** folder.
 
 For [in-place updates](../UPDATES.md) use **Settings → General → Version** in a signed Windows edition. The separate portable launcher installs side by side.
 
@@ -40,7 +54,7 @@ From the repository root, use Python 3.11 or later on x64 Windows with .NET Fram
 ```powershell
 $payload = 'C:\build\CoreCut'
 $compiler = 'C:\build\nsis-3.13.zip'
-$setup = 'C:\build\CoreCut-0.2.20-Windows-x64-Setup.exe'
+$setup = 'C:\build\CoreCut-0.2.21-Windows-x64-Setup.exe'
 $trial = Join-Path $env:TEMP ('CoreCut-test-' + [guid]::NewGuid())
 
 python -B -m unittest discover -s studio -p test_setup.py -v
@@ -75,9 +89,10 @@ Get-FileHash -Algorithm SHA256 -LiteralPath $setup
 
 ### Manual unsigned 0.2.20 release
 
-This single version has a separate distribution path. Start with a reviewed production build, the matching clean portable folder and the pinned compiler above. Retain the engine hash from the production build log. Check all runtime files, licenses and the corresponding source before publishing. Keep the old installer and any development artifacts separate.
+These historical commands require the [0.2.20 source](https://github.com/GilboyJohn/CoreCut/tree/v0.2.20). Version 0.2.21 requires a trusted signature for public release. Start with a reviewed production build, the matching clean portable folder and the pinned compiler above. Retain the engine hash from the production build log. Check all runtime files, licenses and the corresponding source before publishing. Keep the old installer and any development artifacts separate.
 
 ```powershell
+$setup = 'C:\build\CoreCut-0.2.20-Windows-x64-Setup.exe'
 $editorHash = Read-Host 'Approved production CoreCut.exe SHA-256'
 python -I -B studio/windows/setup.py build --manual-unsigned-0.2.20 $editorHash --nsis $compiler --payload $payload --output $setup
 if ($LASTEXITCODE) { throw 'Manual setup build failed' }
@@ -109,5 +124,5 @@ The installer also writes a .corecut-installed marker containing its exact insta
 Run the Windows helper tests from the studio directory. The tests use synthetic files, mock publisher metadata and a temporary shortcut directory. They do not install a release or modify the real Start menu.
 
 ~~~powershell
-python -B -m unittest windows.test_transfer windows.test_installer_transfer windows.test_setup windows.test_sign test_update_windows test_package_windows
+python -B -m unittest windows.test_transfer windows.test_installer_transfer windows.test_upgrade windows.test_setup windows.test_sign test_update_windows test_package_windows
 ~~~

@@ -167,6 +167,16 @@ Stop if the values differ. A matching checksum alone cannot establish publisher 
 If Windows reports a missing Visual C++ runtime, use
 [Microsoft’s x64 redistributable](https://aka.ms/vc14/vc_redist.x64.exe).
 
+**Upgrading with the unreleased Windows 0.2.21 installer**
+
+Close CoreCut and check the version and folder shown by Setup. When it
+recognizes an earlier installation, **Replace the earlier version and keep
+my data** is selected. Setup checks the copied data and keeps a backup
+beside the original folder. The app keeps its path, even if that folder
+has an older version in its name. Choose **Keep both** to install separately.
+See [upgrade and recovery](studio/windows/README.md#upgrade-with-the-0221-source-build)
+for portable folders, older releases and safety checks.
+
 On Home, create a project and try a [three-second edit](#first-edit).
 Keep projects outside the app folder. Back up your projects, media and
 portable settings before replacing a build. See [setup and removal](studio/windows/README.md).
@@ -255,7 +265,18 @@ On a fresh desktop installation, Home looks for local CapCut drafts. Choose **Sk
   <sub>Home shows progress while CoreCut adds the imported projects to your Library.</sub>
 </p>
 
-CoreCut reads compatible preferences for hardware encoding and decoding, still duration, project frame rate, timecode display and installed languages. Other settings retain their CoreCut defaults. This pass skips existing profiles and temporary portable copies. It examines up to 32,768 directory entries and 4,096 projects. Encrypted drafts, cloud-only projects and private account settings cannot be transferred. Keep your source media in place.
+CoreCut reads compatible preferences for hardware encoding and decoding, still duration, project frame rate, timecode display, installed languages and keyboard shortcuts from the current custom profile. Other settings retain their CoreCut defaults. This pass skips existing profiles and temporary portable copies. It examines up to 32,768 directory entries and 4,096 projects. Encrypted drafts, cloud-only projects and private account settings cannot be transferred. Keep your source media in place.
+
+### Bring your keyboard shortcuts to Windows
+
+In the unreleased Windows 0.2.21 build, a fresh profile reads compatible shortcuts from the selected local CapCut custom profile on first launch. If you already use CoreCut or prefer a named profile, open **Settings → General → Shortcuts**. Choose **Current custom profile**, an individual custom slot, or one of the saved named profiles. Click **Preview shortcuts** to see which keys will change. Select **Save** to apply the highlighted rows or **Discard preview** to leave them alone.
+
+CoreCut recognizes 31 commands, including Split, snap, magnetic timeline, linkage and frame jumps. It uses the first supported shortcut for each command. Existing custom keys and deliberately unbound actions stay put. Reserved keys, collisions, mouse gestures, key sequences and commands without a matching action are skipped. Editing or resetting a shortcut manually discards the preview. CapCut’s files stay unchanged.
+
+<p align="center">
+  <a href="assets/shortcut-import.png"><img src="assets/shortcut-import.png" width="800" alt="CoreCut Settings with three proposed changes highlighted under Shortcuts." /></a><br />
+  <sub>The Windows Settings component previews three changes in a sample keyboard profile before saving.</sub>
+</p>
 
 ### Import one project
 
@@ -435,6 +456,23 @@ AVX2 on the release machine. Supply `--licenses` with a directory
 of reviewed `.txt` notices including `README.txt` for the exact libraries you
 ship. Follow the [installer build and verification steps](studio/windows/README.md)
 before distributing a package.
+
+### Check software preview
+
+The Windows 0.2.21 source build skips redundant blending for aligned,
+fully opaque frames. It also prepares upcoming video frames without
+evaluating every transform or mask until the picture is needed.
+To check the result, run these commands from `src` after
+[setting up the Windows build](#build-on-windows).
+
+```sh
+cargo test --locked -p corecut-render --lib opaque_copy_preserves_ownership_and_obeys_wipes_and_masks
+cargo test --locked -p corecut-export --lib the_coming_cuts_are_the_ones_a_reader_must_be_sought_for
+```
+
+Expect `1 passed` for each command. The first test checks that a wipe
+and a mask still hide the right pixels. The second checks that the next
+120 sets of frame requests match the renderer across cuts and a gap.
 
 ### Check audio export
 

@@ -57,8 +57,6 @@ fn render_in_bands(plan: &FramePlan, rows: usize) -> Frame {
     // Geometry, masks, transitions and blending: what a frame is made of
     // besides its effects, which are the GPU's alone and are held to
     // their packages' probes instead.
-    let mut ground = Frame::black(plan.width, plan.height);
-    ground.fill(plan.canvas);
     let shallow: Vec<Option<Frame>> = plan
         .layers
         .iter()
@@ -76,6 +74,22 @@ fn render_in_bands(plan: &FramePlan, rows: usize) -> Frame {
         .zip(&shallow)
         .filter_map(|(layer, shallow)| Placed::of(plan, layer, shallow.as_ref()))
         .collect();
+    // Common for native-size video. A wholly opaque picture already is
+    // the finished frame. Avoid painting a canvas and starting band workers.
+    if let [layer] = layers.as_slice()
+        && layer.aligned
+        && layer.weigh.can_copy()
+        && layer.geometry.corner() == (0, 0)
+        && layer.picture.width() == plan.width
+        && layer.picture.height() == plan.height
+        && all_alpha(layer.picture.pixels(), 255)
+    {
+        return layer.picture.as_ref().clone();
+    }
+    let mut ground = Frame::transparent(plan.width, plan.height);
+    if plan.canvas != [0; 4] {
+        ground.fill(plan.canvas);
+    }
     if layers.is_empty() {
         return ground;
     }
@@ -273,6 +287,17 @@ struct Weighing<'a> {
 }
 
 impl Weighing<'_> {
+    /// A fully covered source pixel can replace the ground verbatim.
+    fn can_copy(&self) -> bool {
+        self.plain
+            && self.opacity == 1.0
+            && self.shading.keeps(0.0)
+            && self.shading.keeps(1.0)
+            && self.mask.is_none()
+            && self.shape == MaskUniform::NONE
+            && self.stack.is_none()
+    }
+
     /// One pixel of the picture, `sample` its straight colour and alpha in
     /// `0..=255` at `u`, `v` across the picture, blended into `under`.
     #[inline]
@@ -481,6 +506,10 @@ fn overlap(offset: i32, source: u32, destination: u32) -> Option<(u32, u32, u32)
     (count > 0).then_some((dst_start as u32, src_start as u32, count as u32))
 }
 
+fn all_alpha(rgba: &[u8], alpha: u8) -> bool {
+    rgba.chunks_exact(BYTES_PER_PIXEL).all(|p| p[3] == alpha)
+}
+
 /// Blends a picture placed by whole pixels, texel for pixel: the aligned
 /// case, no resampling.
 fn blend_aligned(band: &mut Band<'_>, picture: &Frame, geometry: &Geometry, weigh: &Weighing<'_>) {
@@ -499,6 +528,7 @@ fn blend_aligned(band: &mut Band<'_>, picture: &Frame, geometry: &Geometry, weig
     let (fitted_w, fitted_h) = (picture.width() as f32, picture.height() as f32);
 
     let src_pixels = picture.pixels();
+    let copy = weigh.can_copy();
 
     for row in 0..rows as usize {
         let src_offset = (src_y as usize + row) * src_stride + src_x as usize * BYTES_PER_PIXEL;
@@ -507,6 +537,15 @@ fn blend_aligned(band: &mut Band<'_>, picture: &Frame, geometry: &Geometry, weig
 
         let src_row = &src_pixels[src_offset..src_offset + span];
         let dst_row = &mut band.pixels[dst_offset..dst_offset + span];
+        // Titles have many empty rows. Video often has no transparency at
+        // all. Mixed rows still take the original linear-light blend below.
+        if all_alpha(src_row, 0) {
+            continue;
+        }
+        if copy && all_alpha(src_row, 255) {
+            dst_row.copy_from_slice(src_row);
+            continue;
+        }
 
         for (column, (src_pixel, dst_pixel)) in src_row
             .chunks_exact(BYTES_PER_PIXEL)
@@ -650,6 +689,45 @@ mod tests {
         let mut frame = Frame::transparent(width, height);
         frame.fill(rgba);
         frame
+    }
+
+    #[test]
+    fn opaque_copy_preserves_ownership_and_obeys_wipes_and_masks() {
+        let rgb = [19, 33, 44, 255];
+        let black = [0, 0, 0, 255];
+        let mut clip = layer(solid(8, 4, rgb));
+        let original = clip.source.clone().unwrap();
+        let image = render(8, 4, vec![clip.clone()]);
+        assert_eq!(&image, original.as_ref());
+        assert_ne!(image.id(), original.id());
+        clip.transitions.push(Transition::Wipe {
+            uncovered: 0.5,
+            from_right: false,
+        });
+        let wiped = render(8, 4, vec![clip.clone()]);
+        assert_eq!(wiped.pixel(0, 0), Some(rgb));
+        assert_eq!(wiped.pixel(7, 0), Some(black));
+        clip.transitions.clear();
+        clip.mask = Some(Arc::new(Frame::transparent(8, 4)));
+        assert_eq!(render(8, 4, vec![clip]), Frame::black(8, 4));
+    }
+
+    #[test]
+    fn aligned_rows_preserve_empty_and_mixed_coverage_across_bands() {
+        let base = [22, 55, 77, 255];
+        let ink = [160, 80, 44, 255];
+        let mut title = solid(8, 4, ink);
+        title.pixels_mut()[..32].fill(0);
+        title.pixels_mut()[35] = 0;
+        title.pixels_mut()[39] = 128;
+        let scene = plan(8, 4, vec![layer(solid(8, 4, base)), layer(title)]);
+        let result = render_in_bands(&scene, 2);
+        assert_eq!(result, render_in_bands(&scene, 4));
+        assert_eq!(result.pixel(2, 0), Some(base));
+        assert_eq!(result.pixel(0, 1), Some(base));
+        assert_ne!(result.pixel(1, 1), Some(base));
+        assert_ne!(result.pixel(1, 1), Some(ink));
+        assert_eq!(result.pixel(7, 3), Some(ink));
     }
 
     /// A layer moved by whole pixels; the transform is fractions of the

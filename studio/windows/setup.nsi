@@ -17,6 +17,11 @@ Var OldFolder
 Var Migrate
 Var FolderInput
 Var MigrateBox
+Var UpgradeBox
+Var NewBox
+Var Detected
+Var Stage
+Var Prior
 
 !define EDITION "CoreCut ${VERSION}"
 !define DEFAULT_DIR "$LOCALAPPDATA\Programs\${EDITION}"
@@ -38,12 +43,13 @@ VIAddVersionKey /LANG=1033 "ProductVersion" "${VERSION}"
 !define MUI_ICON "corecut.ico"
 !define MUI_ABORTWARNING
 !define MUI_WELCOMEPAGE_TITLE "Install ${EDITION}"
-!define MUI_WELCOMEPAGE_TEXT "Install CoreCut and add a shortcut to your Start menu.$\r$\n$\r$\nYou can copy settings and projects from an older portable installation. Setup leaves the original folder intact.$\r$\n$\r$\nThis build needs a CPU with AVX2 and the Microsoft Visual C++ x64 runtime."
+!define MUI_WELCOMEPAGE_TEXT "Install CoreCut and add a shortcut to your Start menu.$\r$\n$\r$\nClose CoreCut first. Setup can replace an earlier installation with a backup, or install a separate copy.$\r$\n$\r$\nThis build needs a CPU with AVX2 and the Microsoft Visual C++ x64 runtime."
 !insertmacro MUI_PAGE_WELCOME
+Page custom MigrationPage MigrationLeave
+!define MUI_PAGE_CUSTOMFUNCTION_PRE DestinationPage
 !define MUI_DIRECTORYPAGE_TEXT_TOP "Choose a new, writable folder on this computer. Keep your projects outside the application folder. CoreCut stores portable settings beside the editor."
 !define MUI_PAGE_CUSTOMFUNCTION_LEAVE CheckDestination
 !insertmacro MUI_PAGE_DIRECTORY
-Page custom MigrationPage MigrationLeave
 !insertmacro MUI_PAGE_INSTFILES
 !define MUI_FINISHPAGE_TITLE "CoreCut is ready"
 !define MUI_FINISHPAGE_TEXT "Open CoreCut.exe to start editing. Keep the runtime files and portable folder together.$\r$\n$\r$\nInstalled in $INSTDIR"
@@ -54,25 +60,12 @@ Page custom MigrationPage MigrationLeave
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_LANGUAGE "English"
 
-!macro FindPrevious PreviousVersion
-  ${If} ${FileExists} "$LOCALAPPDATA\CoreCutUpdates\v${PreviousVersion}\CoreCut.exe"
-    StrCpy $OldFolder "$LOCALAPPDATA\CoreCutUpdates\v${PreviousVersion}"
-  ${EndIf}
-  ${If} ${FileExists} "$LOCALAPPDATA\Programs\CoreCut ${PreviousVersion}\CoreCut.exe"
-    StrCpy $OldFolder "$LOCALAPPDATA\Programs\CoreCut ${PreviousVersion}"
-  ${EndIf}
-!macroend
-
 Function .onInit
   SetShellVarContext current
+  ; 0 = new copy, 1 = copy data, 2 = replace the selected installation.
   StrCpy $Migrate 0
   StrCpy $OldFolder ""
-  !insertmacro FindPrevious "0.2.14"
-  !insertmacro FindPrevious "0.2.15"
-  !insertmacro FindPrevious "0.2.16"
-  !insertmacro FindPrevious "0.2.17"
-  !insertmacro FindPrevious "0.2.18"
-  !insertmacro FindPrevious "0.2.19"
+  StrCpy $Detected ""
   ${Unless} ${RunningX64}
     MessageBox MB_OK|MB_ICONSTOP "CoreCut needs 64-bit Windows." /SD IDOK
     SetErrorLevel 3
@@ -80,7 +73,7 @@ Function .onInit
   ${EndUnless}
   ; A silent run must specify a separate, explicit destination. Never
   ; install to the normal user location if an unattended argument was lost.
-  IfSilent 0 ready
+  IfSilent 0 interactive
     ${GetParameters} $0
     ClearErrors
     ${GetOptions} $0 "/DEST=" $1
@@ -91,26 +84,67 @@ Function .onInit
   invalid:
     SetErrorLevel 4
     Abort
+  interactive:
+    InitPluginsDir
+    ClearErrors
+    File "/oname=$PLUGINSDIR\CoreCutTransfer.exe" "CoreCutTransfer.exe"
+    IfErrors ready
+    ExecWait '"$PLUGINSDIR\CoreCutTransfer.exe" detect "${VERSION}" "$PLUGINSDIR\previous.txt"' $0
+    IfErrors ready
+    StrCmp $0 0 read
+    StrCmp $0 3 read ready
+    read:
+    FileOpen $1 "$PLUGINSDIR\previous.txt" r
+    IfErrors ready
+    FileReadUTF16LE $1 $Detected
+    StrCpy $Detected $Detected -2
+    FileReadUTF16LE $1 $OldFolder
+    FileClose $1
+    IfErrors ready
+    StrCmp $0 0 0 portable
+      StrCpy $Migrate 2
+      Goto ready
+    portable:
+      StrCpy $Migrate 1
   ready:
 FunctionEnd
 
+Function DestinationPage
+  ; In-place upgrades extract into a new sibling, never onto the old files.
+  StrCmp $Migrate 2 0 +2
+    Abort
+FunctionEnd
+
 Function MigrationPage
-  !insertmacro MUI_HEADER_TEXT "Bring your data with you" "Copy data from an earlier portable version of CoreCut."
+  !insertmacro MUI_HEADER_TEXT "Choose how to install CoreCut" "Close the earlier editor before continuing."
   nsDialogs::Create 1018
   Pop $0
   StrCmp $0 error 0 +2
     Abort
-  ${NSD_CreateCheckbox} 0 0 100% 20u "Copy my settings and portable projects"
-  Pop $MigrateBox
-  ${NSD_SetState} $MigrateBox $Migrate
-  ${NSD_CreateLabel} 0 28u 100% 30u "Close the earlier editor, then choose the folder containing its CoreCut.exe and portable folder."
+  StrCpy $1 "Earlier CoreCut folder"
+  StrCmp $Detected "" +2
+    StrCpy $1 "Found CoreCut $Detected. Check the folder before continuing."
+  ${NSD_CreateLabel} 0 0 100% 14u "$1"
   Pop $0
-  ${NSD_CreateDirRequest} 0 62u 74% 15u "$OldFolder"
+  ${NSD_CreateDirRequest} 0 16u 74% 15u "$OldFolder"
   Pop $FolderInput
-  ${NSD_CreateBrowseButton} 76% 61u 24% 17u "Browse..."
+  ${NSD_CreateBrowseButton} 76% 15u 24% 17u "Browse..."
   Pop $0
   ${NSD_OnClick} $0 BrowsePrevious
-  ${NSD_CreateLabel} 0 88u 100% 48u "Setup leaves the old version, your original media and projects outside its portable folder in place. Keep that installation until you have checked the new one."
+  ${NSD_CreateRadioButton} 0 41u 100% 14u "&Replace the earlier version and keep my data"
+  Pop $UpgradeBox
+  ${NSD_CreateRadioButton} 0 59u 100% 14u "&Keep both and copy my settings and portable projects"
+  Pop $MigrateBox
+  ${NSD_CreateRadioButton} 0 77u 100% 14u "Install a &new copy without importing data"
+  Pop $NewBox
+  ${If} $Migrate = 2
+    ${NSD_Check} $UpgradeBox
+  ${ElseIf} $Migrate = 1
+    ${NSD_Check} $MigrateBox
+  ${Else}
+    ${NSD_Check} $NewBox
+  ${EndIf}
+  ${NSD_CreateLabel} 0 101u 100% 37u "Replacing keeps the same path and saves the original folder beside it as CoreCut-backup. For a portable ZIP, choose Keep both."
   Pop $0
   nsDialogs::Show
 FunctionEnd
@@ -122,14 +156,21 @@ Function BrowsePrevious
   Pop $0
   StrCmp $0 error done
   ${NSD_SetText} $FolderInput $0
-  ${NSD_Check} $MigrateBox
+  ${NSD_GetState} $NewBox $1
+  ${If} $1 = 1
+    ${NSD_Uncheck} $NewBox
+    ${NSD_Check} $MigrateBox
+  ${EndIf}
   done:
 FunctionEnd
 
 Function MigrationLeave
   ${NSD_GetState} $MigrateBox $Migrate
+  ${NSD_GetState} $UpgradeBox $0
+  StrCmp $0 1 0 +2
+    StrCpy $Migrate 2
   ${NSD_GetText} $FolderInput $OldFolder
-  StrCmp $Migrate 1 0 done
+  StrCmp $Migrate 0 done
   ; A trailing separator would escape the final quote of a command argument.
   trim:
     StrCpy $0 $OldFolder 1 -1
@@ -140,9 +181,26 @@ Function MigrationLeave
     StrLen $0 $OldFolder
     IntCmp $0 3 invalid invalid
   IfFileExists "$OldFolder\CoreCut.exe" 0 invalid
-  IfFileExists "$OldFolder\portable\." done invalid
+  IfFileExists "$OldFolder\portable\." 0 invalid
+  StrCmp $Migrate 2 0 done
+  Delete "$PLUGINSDIR\stage.txt"
+  ClearErrors
+  ExecWait '"$PLUGINSDIR\CoreCutTransfer.exe" prepare "$OldFolder" "${VERSION}" "$PLUGINSDIR\stage.txt"' $0
+  IfErrors unsafe
+  StrCmp $0 0 0 unsafe
+  FileOpen $1 "$PLUGINSDIR\stage.txt" r
+  IfErrors unsafe
+  FileReadUTF16LE $1 $Prior
+  StrCpy $Prior $Prior -2
+  FileReadUTF16LE $1 $Stage
+  FileClose $1
+  IfErrors unsafe
+  Goto done
+  unsafe:
+    MessageBox MB_OK|MB_ICONEXCLAMATION "Close CoreCut and choose an older setup installation. For a portable, moved or customized folder, choose Keep both."
+    Abort
   invalid:
-    MessageBox MB_OK|MB_ICONEXCLAMATION "Select a CoreCut installation folder or clear the copy option."
+    MessageBox MB_OK|MB_ICONEXCLAMATION "Select the folder containing CoreCut.exe and portable, or install a new copy."
     Abort
   done:
 FunctionEnd
@@ -173,6 +231,8 @@ Function CheckDestination
 FunctionEnd
 
 Section "CoreCut"
+  StrCmp $Migrate 2 0 +2
+    StrCpy $INSTDIR $Stage
   Call CheckDestination
   ${GetParent} "$INSTDIR" $0
   ClearErrors
@@ -188,13 +248,27 @@ Section "CoreCut"
   SetOverwrite off
   File /r "payload\*"
   IfErrors failed
-  SetOutPath "$INSTDIR"
+  ClearErrors
+  FileOpen $3 "$INSTDIR\.corecut-installed" w
+  IfErrors failed
+  FileWriteUTF16LE $3 "$INSTDIR"
+  FileClose $3
+  IfErrors failed
   IfSilent done
-  InitPluginsDir
-  ; Use a build-time compiled helper. Shell policy and per-user script
-  ; execution settings stay untouched, including on a Restricted host.
-  File "/oname=$PLUGINSDIR\CoreCutTransfer.exe" "CoreCutTransfer.exe"
-  IfErrors migrationFailed
+  ; Release the staging directory as our working directory before renaming.
+  SetOutPath "$PLUGINSDIR"
+  StrCmp $Migrate 2 0 migrate
+    ClearErrors
+    ExecWait '"$PLUGINSDIR\CoreCutTransfer.exe" upgrade "$OldFolder" "$INSTDIR" "${VERSION}" "$Prior"' $0
+    IfErrors upgradeFailed
+    StrCmp $0 0 0 upgradeFailed
+    StrCpy $INSTDIR $OldFolder
+    Goto shortcut
+  upgradeFailed:
+    MessageBox MB_OK|MB_ICONSTOP "Setup could not replace CoreCut. Check the original folder and its CoreCut-backup sibling. Keep both until you have verified your projects."
+    SetErrorLevel 8
+    Abort
+  migrate:
   StrCmp $Migrate 1 0 shortcut
     ClearErrors
     ExecWait '"$PLUGINSDIR\CoreCutTransfer.exe" copy "$OldFolder" "$INSTDIR"' $0
@@ -205,7 +279,7 @@ Section "CoreCut"
     SetErrorLevel 7
     Abort
   shortcut:
-    StrCmp $Migrate 1 +2
+    StrCmp $Migrate 0 0 +2
       StrCpy $OldFolder ""
     ClearErrors
     ExecWait '"$PLUGINSDIR\CoreCutTransfer.exe" link "$OldFolder" "$INSTDIR" "${VERSION}"' $0
@@ -219,12 +293,6 @@ Section "CoreCut"
     SetErrorLevel 6
     Abort
   done:
-    ClearErrors
-    FileOpen $3 "$INSTDIR\.corecut-installed" w
-    IfErrors failed
-    FileWriteUTF16LE $3 "$INSTDIR"
-    FileClose $3
-    IfErrors failed
 SectionEnd
 
 Function LaunchCoreCut
