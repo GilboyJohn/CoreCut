@@ -6,6 +6,7 @@ import {looks} from './catalog.js'
 import {corrections} from './retouch.js'
 import {inspect} from './enhance.js'
 import {deliver} from './save.js'
+import {photoViewport} from './photo-viewport.js'
 import {backUp} from './transfer.js'
 
 // Keep still edits portable to the movie editor. Fit retains all four edges
@@ -69,7 +70,8 @@ export function createPhotoMode({state,position,change,tools}){
     b.setAttribute('aria-label',$(id).getAttribute('aria-label'))
     return b
   })
-  const header=[...history,quality,save]
+  const header=[quality,save]
+  const viewport=photoViewport(screen,history,()=>picture(clip()))
   editor.querySelector('.bar').append(...header)
   editor.append(actions,groups)
   let project=null,groupName='Edit',preset='HD'
@@ -84,7 +86,7 @@ export function createPhotoMode({state,position,change,tools}){
     for(const node of [...header,actions,groups])node.hidden=!editing
     screen.setAttribute('aria-label',editing?'Photo preview':'Video preview')
     if(!editing){
-      project=null
+      project=null;viewport(null)
       // Drop small preview canvases and their references on exit.
       actions.replaceChildren()
       return
@@ -98,6 +100,7 @@ export function createPhotoMode({state,position,change,tools}){
     history[0].disabled=$('undo').disabled
     history[1].disabled=$('redo').disabled
     history[0].hidden=history[1].hidden=history.every(b=>b.disabled)
+    viewport(project)
     updateQuality()
     if(groupName==='Filters')syncFilters()
     if(groupName==='Edit'||groupName==='Elements'){

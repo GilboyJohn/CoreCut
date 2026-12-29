@@ -191,26 +191,26 @@ test('the sitemap keeps historical Windows articles and guides link to the curre
 
 test('the current CoreCut Mobile fallback is usable without an API and accepts the next complete preview',async()=>{
   const s=await page([release('0.1.3',true,'Touch')]);
-  assert.equal(s.href('web'),root+'download/touch-v0.1.13/CoreCut-Mobile-0.1.13-Web.zip');
-  assert.equal(s.href('apk'),root+'download/touch-v0.1.13/CoreCut-Mobile-0.1.13-Android.apk');
-  assert.equal(s.href('touchChecksums'),root+'download/touch-v0.1.13/SHA256SUMS.txt');
+  assert.equal(s.href('web'),root+'download/touch-v0.1.14/CoreCut-Mobile-0.1.14-Web.zip');
+  assert.equal(s.href('apk'),root+'download/touch-v0.1.14/CoreCut-Mobile-0.1.14-Android.apk');
+  assert.equal(s.href('touchChecksums'),root+'download/touch-v0.1.14/SHA256SUMS.txt');
   assert.match(s.ids['android-build'].textContent,/signed preview/);
-  const preview=release('0.1.14',true);
+  const preview=release('0.1.15',true);
   await s.refresh([{...preview,assets:preview.assets.slice(0,2)}]);
-  assert.equal(s.href('touchNotes'),root+'tag/touch-v0.1.13');
+  assert.equal(s.href('touchNotes'),root+'tag/touch-v0.1.14');
   const desktop=s.href('setup');
-  const compatible = release('0.1.14', true, 'Touch');
+  const compatible = release('0.1.15', true, 'Touch');
   preview.assets.push(...compatible.assets.slice(0, 2));
   await s.refresh([preview]);
-  assert.equal(s.href('touchNotes'),root+'tag/touch-v0.1.14');
-  assert.equal(s.href('touchChecksums'),root+'download/touch-v0.1.14/SHA256SUMS.txt');
-  assert.equal(s.href('apk'),root+'download/touch-v0.1.14/CoreCut-Mobile-0.1.14-Android.apk');
-  assert.equal(s.href('web'),root+'download/touch-v0.1.14/CoreCut-Mobile-0.1.14-Web.zip');
+  assert.equal(s.href('touchNotes'),root+'tag/touch-v0.1.15');
+  assert.equal(s.href('touchChecksums'),root+'download/touch-v0.1.15/SHA256SUMS.txt');
+  assert.equal(s.href('apk'),root+'download/touch-v0.1.15/CoreCut-Mobile-0.1.15-Android.apk');
+  assert.equal(s.href('web'),root+'download/touch-v0.1.15/CoreCut-Mobile-0.1.15-Web.zip');
   assert.equal(s.href('setup'),desktop);
 });
 
 test('previous static pages keep legacy assets, then switch both links on a complete renamed release', async () => {
-  const oldPage = html.replaceAll('0.1.13','0.1.4').replaceAll('CoreCut-Mobile-','CoreCut-Touch-');
+  const oldPage = html.replaceAll('0.1.14','0.1.4').replaceAll('CoreCut-Mobile-','CoreCut-Touch-');
   const cache = new Map();
   const legacy = release('0.1.5',true,'Touch');
   const s = await page([legacy],cache,undefined,oldPage);

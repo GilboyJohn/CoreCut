@@ -2,6 +2,7 @@
 // A non-fragmented MP4. The movie clock is divisible by every UI frame rate
 // and the audio sample rate. Durations never come from wall time or rAF.
 export const scale=48000
+export const frameRates=Object.freeze([24,25,30,50,60])
 const limit=192*1024*1024
 const bytes=(...values)=>Uint8Array.from(values)
 const zeros=n=>new Uint8Array(n)
@@ -28,8 +29,8 @@ const tooLarge=()=>new DOMException('The video exceeds 192 MB. Choose a smaller 
 
 export function frameCount(seconds,fps){
   const count=Math.ceil(seconds*fps-1e-7)
-  if(![24,30,60].includes(fps)||!Number.isSafeInteger(count)||count<1||count>216000)
-    throw Error('Choose 24, 30 or 60 fps for an edit of up to 216,000 frames.')
+  if(!frameRates.includes(fps)||!Number.isSafeInteger(count)||count<1||count>216000)
+    throw Error('Choose 24, 25, 30, 50 or 60 fps for an edit of up to 216,000 frames.')
   return count
 }
 export const stamp=(i,fps)=>Math.round(i*1000000/fps)

@@ -1,0 +1,51 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+#sheet:has(.sound-browser) {
+  --panel:#15161a;
+  --tile:#23252b;
+  --sound-edge:#3c414b;
+  --sound-on:#c9fbf9;
+  --sound-pick:#15383c;
+  width:min(100%,580px);
+  border-radius:18px 18px 0 0;
+  max-height:calc(92dvh - var(--top));
+  scroll-padding-block:64px 22px;
+}
+#fields .sound-browser {display:grid;gap:12px;min-width:0}
+#fields .sound-browser>label {
+  display:flex;align-items:center;padding-inline:12px;
+  border-radius:10px;background:var(--tile);gap:8px;color:var(--muted)
+}
+#fields .sound-browser input[type=search] {
+  background:transparent;min-width:0;border:0;padding:6px 0;color:var(--ink)
+}
+#fields .sound-browser input[type=search]:focus-visible {outline:2px solid var(--mint)}
+.sound-browser input::placeholder {color:var(--muted)}
+.sound-tabs {display:flex;gap:18px;border-bottom:1px solid var(--sound-edge)}
+#fields .sound-tabs button {
+  background:transparent;color:var(--muted);border-radius:0;
+  border-bottom:3px solid transparent;padding:2px 0 0;box-shadow:none
+}
+#fields .sound-tabs [aria-pressed=true] {color:var(--ink);border-color:var(--mint);box-shadow:none}
+.sound-browser ul {list-style:none;margin:0;padding:0;max-height:24vh;max-height:24dvh;overflow:auto}
+.sound-browser :is(ul,[role=status]):empty {display:none}
+#fields .sound-browser li button {
+  width:100%;padding:8px;gap:12px;background:none;text-align:start;
+  justify-content:flex-start;min-height:62px
+}
+#fields .sound-browser li [aria-pressed=true] {background:var(--sound-pick);color:var(--sound-on)}
+.sound-browser li svg:first-child {background:var(--tile);border-radius:8px;width:42px;height:42px;padding:10px}
+.sound-browser li svg:last-child {width:16px;color:var(--muted)}
+.sound-browser li span {min-width:0;flex:1}
+.sound-browser li :is(bdi,small) {display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.sound-browser [role=status] {font-size:.9rem;line-height:1.35;overflow-wrap:anywhere}
+.sound-mix {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:12px;align-items:center}
+.sound-mix label {grid-area:1/1/2/3}
+.sound-mix button {padding-inline:5px;overflow-wrap:anywhere;font-size:.95rem}
+@media(max-width:23rem){
+  .sound-mix {grid-template-columns:minmax(0,1fr)}
+  .sound-mix label {grid-column:auto}
+}
+@media(min-width:680px){#sheet:has(.sound-browser){border-radius:18px}}
+@media(forced-colors:active){
+  #fields .sound-browser button[aria-pressed=true] {outline:2px solid Highlight;outline-offset:-3px}
+}

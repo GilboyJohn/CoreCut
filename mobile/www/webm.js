@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import {frameCount} from './movie.js'
+
 // A silent VP8 track can be rendered on the project clock. Pack small clusters
 // as Blobs so JS never needs an array containing the entire movie.
 const text=new TextEncoder()
@@ -15,8 +17,7 @@ function element(id,...payload){
   return new Blob([uint(id),size,body])
 }
 export function photoTrack(width,height,seconds,fps){
-  const count=Math.ceil(seconds*fps-1e-7)
-  if(!Number.isSafeInteger(count)||count<1||![24,30,60].includes(fps))throw Error('Invalid slideshow duration or rate.')
+  const count=frameCount(seconds,fps)
   const duration=new DataView(new ArrayBuffer(8))
   duration.setFloat64(0,seconds*1000)
   const ebml=element(0x1a45dfa3,element(0x4282,'webm'),element(0x4287,2),element(0x4285,2))

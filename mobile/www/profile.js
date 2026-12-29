@@ -121,11 +121,43 @@ export function initProfile({android,source,linkTo,quality,updates,library}){
   }
   $('myFavorites').onclick=()=>collection('Favorites')
   $('myRecent').onclick=()=>collection('Recent')
-  $('meHelp').onclick=$('settingsHelp').onclick=()=>open('Help Center',
-    el('strong','Start an edit'),note('Choose New video to add clips in order, or open Templates and try a layout with sample media.'),
-    el('strong','Keep an editable copy'),note('In the editor choose Back up project. On another device choose Me, then Restore backup and enter the passphrase.'),
-    el('strong','Recover a project'),note('In Library, open Trash and choose Restore project from the project menu.'),
-    ...android?[]:[linkTo('CoreCut Mobile guide',docs+'README.md')],done())
+  $('meHelp').onclick=$('settingsHelp').onclick=()=>{
+    const guide=el('section',null,'help-guide')
+    const topics=el('div'),answers=el('div')
+    topics.setAttribute('role','group')
+    topics.setAttribute('aria-label','Help topics')
+    const questions={
+      Editing:[
+        ['How do I try a project?', 'On Edit, choose Try a sample. You can also open Templates, choose a layout and tap Try template.'],
+        ['How do I change the length of a clip?', 'Select a clip on the timeline and drag the handle at either end. Zoom in for a more precise trim.'],
+        ['Where are the rest of the tools?', 'Scroll down on Edit and open All tools. Recent shows shortcuts you used in this session.'],
+        ['Can I change the shape of a new video?', 'Open Me, then Settings and New video format. Auto follows the first clip.'],
+      ],
+      Projects:[
+        ['Where are my edits saved?', 'Open Library on this device in the same app or browser. Back up projects before clearing app or site storage.'],
+        ['How do I move a project?', 'In the editor choose Back up project. On the other device choose Me, then Restore backup and enter the passphrase.'],
+        ['Can I recover a deleted project?', 'In Library, open Trash and choose Restore project from the project menu. Permanently deleted items need a backup.'],
+        ['Can I hide recent projects?', 'In Me, open Settings and turn off Show recent projects on Edit. Your projects stay in Library.'],
+      ],
+      Playback:[
+        ['What if the preview stutters?', 'In Me, open Settings and choose Economy under Preview quality. This leaves export quality unchanged.'],
+        ['How can I avoid interruptions?', 'Keep the editor open and the screen awake until the export finishes. Close other apps if the device runs low on memory.'],
+        ['How do I troubleshoot an error?', 'Open Me, Settings, then Error log. Review the report before deciding whether to send it to GitHub.'],
+      ],
+    }
+    function choose(topic){
+      for(const button of topics.children)button.setAttribute('aria-pressed',button.textContent===topic)
+      answers.replaceChildren(...questions[topic].map(([question,answer])=>{
+        const item=el('details')
+        item.append(el('summary',question),el('p',answer))
+        return item
+      }))
+    }
+    for(const topic of Object.keys(questions))topics.append(btn(topic,()=>choose(topic)))
+    choose('Editing')
+    guide.append(el('h3','Quick answers'),topics,answers)
+    open('Help Center',guide,...android?[]:[linkTo('CoreCut Mobile guide',docs+'README.md')],done())
+  }
   $('settingsPrivacy').onclick=()=>open('Privacy and storage',
     note('Your profile, preferences, drafts and media stay on this device. Anyone using this unlocked profile may see them.'),
     note('The error log stays here until you open a report on GitHub. Only the error code, platform and current app version go into the link.'),

@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import {$,icon,el,btn,open,close,note,primary,input,error} from './controls.js'
+import {$,toast,icon,el,btn,open,close,note,primary,input,error} from './controls.js'
 import {templates,looks} from './catalog.js'
 import {editions} from './editions.js'
 import {applyTemplate,lengthOf,readLayout} from './presets.js'
 import {saveLayout,savedLayouts,forgetLayout} from './saved-layouts.js'
 import {initHero} from './hero.js'
-import {rows} from './layouts.js'
+import {mosaic,rows} from './layouts.js'
+import {orbit} from './orbit.js'
+import {reviewMedia} from './media-picker.js'
 
 // The first square sheet has a banner above six stills. The second has
 // three rows of four. Share cell coordinates across the gallery and sample.
@@ -117,11 +119,46 @@ async function stills(t){
   }))
 }
 
+function orbitPreview(card,t,animated){
+  const preview=el('canvas')
+  preview.width=360;preview.height=640
+  const ctx=preview.getContext('2d')
+  let cancelled=false,timer
+  stills(t).then(async files=>{
+    const images=await Promise.all(files.map(async file=>{
+      const img=new Image(),url=URL.createObjectURL(file)
+      try{img.src=url;await img.decode();return img}finally{URL.revokeObjectURL(url)}
+    }))
+    if(cancelled||!card.isConnected)return
+    const sheet=el('canvas')
+    sheet.width=360;sheet.height=640
+    mosaic(sheet.getContext('2d'),images)
+    preview.className='orbit-sample'
+    card.append(preview)
+    const label=el('span',t.title,'cover-title')
+    label.style.top=t.y+'%';label.style.fontFamily=t.font
+    card.append(label)
+    const start=performance.now()
+    function tick(){
+      if(cancelled||!card.isConnected||!$('sheet').open)return
+      const time=(performance.now()-start)/1000
+      ctx.drawImage(sheet,0,0)
+      orbit(ctx,{tiles:images.slice(1)},time)
+      if(animated&&time<t.seconds)timer=setTimeout(tick,65)
+    }
+    tick()
+  }).catch(()=>{if(!cancelled)toast('Showing the source photos. Open the sample to preview motion.')})
+  return ()=>{cancelled=true;clearTimeout(timer)}
+}
+
 export function createBrowser({library,openDraft,start,run,add,choose,tools}){
   const catalogue=browseOrder()
   const tabs=Array.from($('dock').querySelectorAll('button'))
-  const show=page=>{
+  const show=(page,fromEdit=false)=>{
     stopPreview()
+    $('dock').hidden=page==='lab'&&fromEdit
+    $('closeTools').parentElement.hidden=!$('dock').hidden
+    if(page==='lab')renderRecent()
     if(page==='templates'&&!gallery.hasChildNodes())filter()
     for(const tab of tabs){
       const active=tab.dataset.page===page
@@ -138,49 +175,150 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
   $('storage').onclick=()=>open('Local storage',note('Your drafts live in this app on this device. Clearing app data or site storage deletes them. Export a copy before you switch devices.'),
     note('Trash keeps media until you delete it permanently. Your original files stay where they are.'),primary('Done',close))
 
+  const orbitMix={name:'Orbit recap',art:[0,4,2,8,12,5,6,13,9],ratio:'9:16',look:'Original',grid:true,
+    orbit:true,zoom:100,seconds:8,title:'In motion',font:'serif',y:63,entrance:'Pop',transition:'Cut'}
+  const favoritesKey='corecut-favorite-templates-v1'
+  let results=[],favorites=new Set(),releaseStage,shared=location.hash
+  try{
+    const names=JSON.parse(localStorage.getItem(favoritesKey))
+    if(Array.isArray(names))favorites=new Set(names.filter(n=>typeof n==='string').slice(0,catalogue.length+1))
+  }catch{}
+  $('sheet').addEventListener('close',()=>{releaseStage?.();releaseStage=null})
   function use(t){
-    const make=async files=>{
+    const make=async(files,demo=false)=>{
       if(files.length!==t.art.length)throw Error('Select exactly '+nClips(t)+' for this template.')
       if(t.grid&&files.some(f=>!['image','video'].includes(f.type.split('/')[0])))throw Error('Choose videos or photos for the split screen.')
       close()
-      await add(files,t.ratio,null,false,m=>applyTemplate(t,m,files))
+      await add(files,t.ratio,demo||t.grid?null:tools.review,false,m=>applyTemplate(t,m,files))
     }
     const sample=()=>run(async()=>{
       const images=await stills(t)
-      await make(images)
+      await make(images,true)
     })
-    const select=()=>choose('video/*,image/*',t.art.length>1,make)
-    const row=el('div',null,'sample-sequence')
-    const teaser=poster(t)
-    row.append(teaser)
-    // Leave the chosen shots visible even with reduced motion.
-    if(!t.grid&&t.art.length>1){
-      const strip=el('span',null,'sample-strip')
-      for(const i of t.art.slice(0,6))strip.append(thumb(i))
-      row.append(strip)
-    }
-    const play=btn('Preview',()=>{
-      stopPreview()
-      const card=poster(t)
-      const area=el('div',null,'sample-play')
-      area.append(card)
-      open(t.name,area,note(t.look+' · '+t.transition+' · '+t.ratio),
-        primary('Use my media',select),btn('Try template',sample,'play'),btn('Back',()=>use(t)))
-      requestAnimationFrame(()=>preview(card,t))
-    },'play')
+    const select=()=>choose('video/*,image/*',true,files=>reviewMedia({files,template:t,run,apply:make}))
     const remove=()=>open('Remove this layout?',note('Projects made with it will stay in the Library.'),
       btn('Cancel',()=>use(t)),btn('Remove',()=>{
         try{forgetLayout(t.key);saved=savedLayouts();filter();close()}catch(e){error(e)}
       },null,'danger'))
-    open(t.name,row,note(nClips(t)+' · '+t.ratio+' · '+durationLabel(t)+' · '+t.look),
-      note(t.grid?'Choose videos or photos in reading order. The shortest video limits the trim. Sound comes from the first video. Select the clip to replace a pane.':
-        'Choose media in playback order. Shorter videos keep their duration.'),
-      primary('Use my media',select),btn('Try template',sample,'play'),play,
-      ...(t.key?[btn('Remove layout',remove)]:[]))
-    preview(teaser,t)
+    const player=el('section',null,'template-stage'),row=el('div',null,'sample-sequence')
+    const deck=el('div',null,'template-reel'),teaser=poster(t),rail=el('div',null,'template-rail')
+    const list=results.includes(t)?results:catalogue
+    const at=list.indexOf(t),before=at>0?list[at-1]:null,after=at>=0?list[at+1]:null
+    const action=(name,glyph,fn)=>{
+      const b=btn('',fn,glyph)
+      b.title=name;b.setAttribute('aria-label',name)
+      return b
+    }
+    const go=sibling=>{
+      stopPreview();use(sibling)
+      $('dismiss').focus({preventScroll:true})
+    }
+    const slide=item=>{
+      const ghost=el('div',null,'template-neighbour')
+      ghost.setAttribute('aria-hidden','true')
+      ghost.append(poster(item));return ghost
+    }
+    if(before)deck.append(slide(before))
+    row.append(teaser);deck.append(row)
+    if(after)deck.append(slide(after))
+    deck.setAttribute('aria-label','Template previews')
+    deck.setAttribute('role','region')
+    deck.setAttribute('aria-roledescription','carousel')
+    const prev=action('Previous template','back',()=>go(before))
+    const next=action('Next template','arrow',()=>go(after))
+    prev.disabled=!before;next.disabled=!after
+    let settle,snapped
+    const align=()=>{
+      if(!deck.isConnected||!deck.clientHeight||snapped===deck.clientHeight*(before?1:0))return
+      snapped=deck.clientHeight*(before?1:0)
+      deck.scrollTop=snapped
+    }
+    const observer=new ResizeObserver(align)
+    observer.observe(deck)
+    deck.onscroll=()=>{
+      clearTimeout(settle)
+      settle=setTimeout(()=>{
+        if(!deck.isConnected||!$('sheet').open||!deck.clientHeight)return
+        const delta=deck.scrollTop-snapped
+        if(Math.abs(delta)>.75*deck.clientHeight){
+          const sibling=delta<0?before:after
+          if(sibling)go(sibling)
+        }
+      },105)
+    }
+    const stats=el('div',null,'template-info')
+    stats.setAttribute('aria-live','polite')
+    stats.append(el('strong',t.name),el('span',nClips(t)+' · '+t.ratio+' · '+durationLabel(t)+' · '+t.look))
+    const actions=el('div',null,'template-actions')
+    const play=action('Preview','play',()=>{
+      if(row.classList.contains('sample-play')){
+        if(activeCard===teaser){stopPreview();play.replaceChildren(icon('play'));play.setAttribute('aria-label','Play preview')}
+        else start(true)
+        return
+      }
+      row.classList.add('sample-play')
+      const back=btn('Back',()=>go(t),'back')
+      actions.lastElementChild.replaceWith(back)
+      start(true)
+    })
+    const start=manual=>{
+      if(t.orbit)teaser.querySelectorAll('canvas,.cover-title').forEach(el=>el.remove())
+      preview(teaser,t,manual,()=>{
+        if(row.classList.contains('sample-play')){
+          play.replaceChildren(icon('play'));play.setAttribute('aria-label','Play preview')
+        }
+      })
+      if(manual&&motion.matches){
+        play.replaceChildren(icon('pause'));play.setAttribute('aria-label','Pause preview')
+      }
+    }
+    if(!t.key){
+      const save=action('Favorite template','sticker',()=>{
+        const set=new Set(favorites)
+        if(set.has(t.name))set.delete(t.name);else set.add(t.name)
+        try{
+          localStorage.setItem(favoritesKey,JSON.stringify([...set]))
+          favorites=set
+          save.setAttribute('aria-pressed',set.has(t.name))
+          if(active==='Favorites')filter()
+        }catch{toast('Local favorites are unavailable.')}
+      })
+      save.setAttribute('aria-pressed',favorites.has(t.name))
+      save.replaceChildren(icon('heart'))
+      const send=action('Share template','up',async()=>{
+        try{
+          const url='https://corecut.org/touch/#template='+encodeURIComponent(t.name)
+          if(navigator.share)await navigator.share({title:t.name,url})
+          else if(navigator.clipboard){await navigator.clipboard.writeText(url);toast('Template link copied')}
+          else throw Error('Sharing unavailable')
+        }catch(e){if(e.name!=='AbortError')toast('This device cannot share links here.')}
+      })
+      rail.append(save,send)
+    }
+    const closePreview=()=>{clearTimeout(settle);observer.disconnect();stopPreview()}
+    player.onkeydown=e=>{
+      if(e.key==='ArrowDown'&&after){e.preventDefault();go(after)}
+      if(e.key==='ArrowUp'&&before){e.preventDefault();go(before)}
+    }
+    rail.append(prev,next,play)
+    const extra=t.key?btn('Remove layout',remove):btn('Orbit remix',()=>use(orbitMix),'orbit')
+    if(t===orbitMix)extra.hidden=true
+    const sampleButton=btn('Try template',sample,'play')
+    const main=primary('Use template',select)
+    main.title='Use my media'
+    actions.append(main,sampleButton,extra)
+    player.append(deck,rail,stats,actions)
+    releaseStage?.()
+    releaseStage=closePreview
+    open(t.name,player)
+    align()
+    start(false)
   }
-  const montage=()=>choose('image/*,video/*',true,files=>add(files,'9:16',null,false,m=>{
-    m.clips.forEach((c,i)=>{c.end=Math.min(c.end,2);c.toZoom=112;c.curve='Smooth';if(i)c.transition='Wipe'})
+
+  const montage=()=>choose('image/*,video/*',true,files=>reviewMedia({files,autoCut:true,run,
+    apply:ordered=>add(ordered,'9:16',tools.remix,false,m=>{
+      m.clips.forEach((c,i)=>{c.end=Math.min(c.end,2);c.toZoom=112;c.curve='Smooth';if(i)c.transition='Wipe'})
+    })
   }))
   $('mix').onclick=montage
   initHero({
@@ -188,33 +326,95 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
     motion:()=>start(null,tools.motion),
     montage,thumb
   })
-  const shortcuts=[
-    ['Montage','mix',montage],['Adjust','tone',()=>start(null,tools.adjust)],
-    ['Trim video','edit',()=>start(null,tools.trim,'video/*')],
-    ['Photo tools','photo',$('photo').onclick],['Transform','transform',()=>start(null,tools.transform)],
-    ['Filters','filter',()=>start(null,tools.filter)],['Motion','motion',()=>start(null,tools.motion)],
-    ['Captions','title',()=>start(null,tools.captions)],['Transitions','transition',()=>start(null,tools.transitions)],
-    ['Audio','audio',()=>start(null,tools.sound)],['Overlay','overlay',()=>start(null,tools.overlay)],
-    ['Speed','speed',()=>start(null,tools.speed,'video/*')],['Stickers','sticker',()=>start(null,tools.stickers)],
-    ['Text','text',()=>start(null,tools.labels)],['Auto enhance','wand',()=>start(null,tools.enhance)],
-    ['Crop','crop',()=>start(null,tools.crop)],
-    ['Retouch','person',()=>start(null,tools.retouch)],
-    ['Remove background','frame',()=>start(null,tools.keyColor)],
-    ['Effects','fx',()=>start(null,tools.effects)],
-    ['Export GIF','movie',()=>start(null,tools.exportSettings)],
+  // Button order follows the task, independent of the editor's tool strip.
+  const sections=[
+    ['Quick edits',[
+      ['AutoCut','mix',montage],
+      ['Auto enhance','wand',()=>start(null,tools.enhance)],
+      ['Captions','title',()=>start(null,tools.captions)],
+      ['Remove background','frame',()=>start(null,tools.keyColor)],
+    ]],
+    ['Video editing',[
+      ['Trim video','edit',()=>start(null,tools.trim,'video/*')],
+      ['Speed','speed',()=>start(null,tools.speed,'video/*')],
+      ['Transitions','transition',()=>start(null,tools.transitions)],
+      ['Audio','audio',()=>start(null,tools.sound)],
+      ['Motion','motion',()=>start(null,tools.motion)],
+      ['Effects','fx',()=>start(null,tools.effects)],
+      ['Overlay','overlay',()=>start(null,tools.overlay)],
+      ['Export GIF','movie',()=>start(null,tools.exportSettings)],
+    ]],
+    ['Photo editing',[
+      ['Photo tools','photo',$('photo').onclick],
+      ['Retouch','person',()=>start(null,tools.retouch)],
+      ['Crop','crop',()=>start(null,tools.crop)],
+      ['Adjust','tone',()=>start(null,tools.adjust)],
+      ['Filters','filter',()=>start(null,tools.filter)],
+      ['Transform','transform',()=>start(null,tools.transform)],
+      ['Stickers','sticker',()=>start(null,tools.stickers)],
+      ['Text','text',()=>start(null,tools.labels)],
+    ]],
+    ['Projects',[
+      ['Import from CapCut','import',()=>$('migrate').click()],
+      ['Restore backup','up',()=>$('restoreProject').click()],
+      ['My projects','folder',()=>$('myProjects').click()],
+      ['Templates','templates',()=>{reset();show('templates')}],
+    ]],
   ]
-  const make=([name,ico,action])=>btn(name,action,ico)
-  $('quick').prepend(...shortcuts.slice(0,8).map(make))
-  $('quick').append(...shortcuts.slice(8).map(make))
-  $('quick').append(btn('All tools',()=>show('lab'),'orbit'))
-  $('actions').append(...shortcuts.map(make),btn('Import from CapCut',()=>$('migrate').click(),'import'))
-  for(const [label,ratio,ico] of [['Story','9:16','portrait'],['Post','1:1','square'],['Film','16:9','movie']]){
+  const toolsByName=new Map(sections.flatMap(([,items])=>items.map(item=>[item[0],item])))
+  // Keep only four tool references in this session. No project names or files.
+  let recent=[]
+  function remember(item){
+    recent=[item,...recent.filter(other=>other!==item)].slice(0,4)
+  }
+  function make(item){
+    const [name,ico,action]=item
+    return btn(name,()=>{remember(item);action()},ico)
+  }
+  function groupTools(label,items){
+    const section=el('section'),list=el('div')
+    list.append(...items.map(make))
+    section.append(el('h2',label),list)
+    return section
+  }
+  function renderRecent(){
+    recentTools.replaceChildren(...(recent.length?[groupTools('Recent',recent)]:[]))
+  }
+  const recentTools=el('div')
+  $('actions').append(recentTools,...sections.map(([name,items])=>groupTools(name,items)))
+  const formats=[['Story','9:16','portrait'],['Post','1:1','square'],['Film','16:9','movie']]
+  for(const [label,ratio,ico] of formats){
     const b=btn(label,()=>start(ratio),ico);b.append(el('small',ratio));$('formats').append(b)
   }
+  const quick=['AutoCut','Retouch','Effects','Photo tools','Audio','Auto enhance',
+    'Text','Captions','Trim video','Remove background','Overlay','Import from CapCut',
+    'Speed','Transitions','Crop','Stickers','Export GIF']
+  // Keep the importer element itself so the migration and busy handlers work.
+  const importer=$('migrate')
+  importer.addEventListener('click',()=>remember(toolsByName.get('Import from CapCut')))
+  let editOffset=0
+  const allTools=btn('All tools ('+(toolsByName.size+formats.length)+')',()=>{
+    editOffset=scrollY
+    show('lab',true)
+    $('allToolsHeading').focus({preventScroll:true})
+  })
+  const grid=el('span',null,'tools-icon')
+  grid.setAttribute('aria-hidden','true')
+  for(let i=0;i<4;i++)grid.append(el('i'))
+  allTools.prepend(grid)
+  $('quick').replaceChildren(...quick.map(name=>name==='Import from CapCut'?importer:make(toolsByName.get(name))),allTools)
+  $('closeTools').onclick=()=>{
+    show('create')
+    window.scrollTo(0,editOffset)
+    allTools.focus({preventScroll:true})
+  }
+  $('lab').addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&$('dock').hidden)$('closeTools').click()
+  })
 
   let active='For you'
   let saved=savedLayouts()
-  const categories=[...new Set(['Saved','For you','Split screen',...catalogue.map(t=>t.category)])]
+  const categories=[...new Set(['Saved','For you','Split screen','Favorites',...catalogue.map(t=>t.category)])]
   $('layoutImport').onclick=()=>choose('.json,application/json,text/plain',false,async files=>{
     const file=files[0]
     if(file.size>12*1024**2)throw Error('Choose a preset under 12 MB.')
@@ -259,9 +459,16 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
   const motion=matchMedia('(prefers-reduced-motion: no-preference)')
   motion.addEventListener?.('change',()=>stopPreview())
   $('sheet').addEventListener('close',()=>stopPreview())
-  function preview(card,t){
+  function preview(card,t,manual=false,onEnd=()=>{}){
     stopPreview()
-    if(!motion.matches||!card.isConnected||!card.getClientRects().length)return
+    if(!card.isConnected||!card.getClientRects().length)return
+    if(t.orbit){
+      activeCard=card
+      const cancel=orbitPreview(card,t,motion.matches)
+      stopPreview=()=>{cancel();activeCard=null;onEnd();stopPreview=()=>{}}
+      return
+    }
+    if(!motion.matches)return
     const pics=[...card.querySelectorAll(t.grid?'img':':scope > img')]
     if(!pics.length)return
     activeCard=card
@@ -270,13 +477,13 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
     const label=card.querySelector('.cover-title')
     let frame=0,timer
     const step=()=>{
-      if(!card.isConnected||!card.getClientRects().length||frame>=Math.min(t.grid?1:t.art.length,6)){
+      if(!card.isConnected||!card.getClientRects().length||frame>=(t.grid?1:manual?t.art.length:Math.min(t.art.length,6))){
         stopPreview();return
       }
       if(!t.grid)showScene(pics[0],t.art[frame])
       if(label)label.hidden=frame>0
       const seconds=t.durations?.[frame]??t.seconds
-      const ms=t.grid||t.art.length===1?2000:Math.min(740,Math.max(380,seconds*310))
+      const ms=manual?Math.max(120,seconds*1000):t.grid||t.art.length===1?2000:Math.min(740,Math.max(380,seconds*310))
       if(!frame&&label){
         const entrance={
           Lift:{opacity:0,transform:'translateY(90%)'},
@@ -306,6 +513,7 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
       if(print)print.hidden=false
       for(const pic of pics)for(const a of pic.getAnimations?.()||[])a.cancel()
       activeCard=null
+      onEnd()
       stopPreview=()=>{}
     }
     step()
@@ -319,13 +527,16 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
     if(extend!==true)gallery.replaceChildren()
     const rows=document.createDocumentFragment(),shown=gallery.childElementCount
     let matches=0,firstNew
-    for(const t of [...saved,...catalogue]){
-      if(active!=='For you'&&active!==t.category)continue
+    results=[]
+    const list=active==='Favorites'?[orbitMix,...catalogue]:[...saved,...catalogue]
+    for(const t of list){
+      if(active==='Favorites'?!favorites.has(t.name):active!=='For you'&&active!==t.category)continue
       if(count&&(count===10?t.art.length<10:t.art.length!==count))continue
       if(time&&(lengthOf(t)<6?'short':'long')!==time)continue
       if(ratio.value&&t.ratio!==ratio.value)continue
       if(look.value&&t.look!==look.value)continue
       if(q&&![t.name,t.category,t.look,t.ratio].join(' ').toLowerCase().includes(q))continue
+      results.push(t)
       if(++matches>limit||matches<=shown)continue
       const b=btn('',()=>{stopPreview();use(t)}),card=cover(t)
       firstNew??=b
@@ -363,6 +574,12 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
   $('times').onchange=$('amount').onchange=filter
   $('clearFilters').onclick=()=>reset()
   return {render(cards){
+    if(shared.startsWith('#template=')){
+      const name=new URLSearchParams(shared.slice(1)).get('template')
+      shared=''
+      const chosen=[orbitMix,...catalogue].find(t=>t.name===name)
+      if(chosen){reset();show('templates');use(chosen)}
+    }
     const recent=$('recents')
     recent.replaceChildren()
     $('myCount').textContent=cards?String(cards.length):'Unavailable'

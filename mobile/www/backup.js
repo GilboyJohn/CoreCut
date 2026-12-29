@@ -41,6 +41,7 @@ function numbers(c,limits){
 }
 const clipLimits={rate:[.25,4],volume:[0,150],x:[-81,81],y:[-81,81],toX:[-81,81],toY:[-81,81],
   zoom:[24,321],toZoom:[24,321],light:[10,200],contrast:[10,200],sat:[0,240],gray:[0,100],sepia:[0,100],blur:[0,15]}
+import {captionStyles} from './caption-timing.js'
 function validate(m){
   fields(m,'name ratio clips titles overlay sound photoEdit')
   check(text(m.name,120)&&['9:16','16:9','1:1','4:5','4:3','3:4','2:1'].includes(m.ratio))
@@ -48,23 +49,31 @@ function validate(m){
   if(m.photoEdit!==undefined)check(m.photoEdit===true&&m.clips.length===1&&!m.clips[0]?.tiles&&!m.sound)
   check(Array.isArray(m.titles)&&m.titles.length<=4000)
   for(const c of m.clips){
-    fields(c,'key tiles start end savedVolume angle fit flip curve curveStart curveEnd effect strength transition entrance keyColor background '+
+    fields(c,'key tiles portrait start end savedVolume angle fit flip curve curveStart curveEnd effect strength transition entrance keyColor background '+
       [...Object.keys(clipLimits),...Object.keys(corrections)].join(' '))
     for(const [key,limits] of Object.entries(corrections))if(c[key]!==undefined)check(inRange(c[key],...limits))
     if(c.subjectX!==undefined||c.subjectY!==undefined)check(c.subjectX!==undefined&&c.subjectY!==undefined&&c.keyColor===undefined)
     for(const key of ['keyColor','background'])if(c[key]!==undefined)check(typeof c[key]==='string'&&/^#[a-f0-9]{6}$/i.test(c[key]))
     if(c.tiles!==undefined)check(Array.isArray(c.tiles)&&c.tiles.length>=1&&c.tiles.length<=8&&c.tiles.every(k=>text(k,80)))
+    if(c.portrait!==undefined){
+      fields(c.portrait,'Face Body Hair')
+      for(const p of Object.values(c.portrait)){
+        fields(p,'x y width height amount')
+        numbers(p,{x:[0,100],y:[0,100],width:[5,100],height:[5,100],amount:[0,100]})
+      }
+    }
     span(c);numbers(c,clipLimits)
     if(c.savedVolume!==undefined)check(inRange(c.savedVolume,0,150))
     check(text(c.key,80)&&[0,90,180,270].includes(c.angle)&&typeof c.flip==='boolean'&&['Fit','Fill'].includes(c.fit))
     check(['Cut','Fade','Flash','Slide','Wipe','Iris','Rise','Push in','Blinds','Diagonal','Doors','Wheel'].includes(c.transition))
-    check([undefined,'None','Vignette','Warm wash','Cool wash','Letterbox','Soft matte','Light leak','Twilight','Scanlines'].includes(c.effect))
+    check([undefined,'None','Vignette','Warm wash','Cool wash','Letterbox','Soft matte','Light leak','Twilight','Scanlines','Orbit'].includes(c.effect))
     check([undefined,'Linear','Smooth','Ease in','Ease out'].includes(c.curve))
     check(inRange(c.curveStart??0,0,1)&&inRange(c.curveEnd??1,0,1)&&(c.curveStart??0)<=(c.curveEnd??1))
     check(inRange(c.entrance??.48,.1,2)&&inRange(c.strength??50,0,100))
   }
   for(const t of m.titles){
-    fields(t,'value x y start end color font size fade motion')
+    fields(t,'value x y start end color font size fade motion caption')
+    if(t.caption!==undefined)check(typeof t.caption==='string'&&Object.hasOwn(captionStyles,t.caption))
     check([undefined,'Still','Lift','Reveal','Pop'].includes(t.motion))
     span(t);numbers(t,{y:[0,100],size:[1,32]})
     check(inRange(t.x??50,0,100)&&inRange(t.fade??0,0,2)&&text(t.value,1024))

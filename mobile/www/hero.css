@@ -142,7 +142,14 @@ html:has(#home:not([hidden]) #create:not([hidden])) {scroll-padding-top:calc(var
   height:calc(clamp(1.25em,5em - 21vw,2.5em) * (1 - var(--fold)));overflow-wrap:anywhere
 }
 .starters svg {stroke-width:2.4;width:21px;height:21px}
-#quick {padding-top:25px}
+#photo small {
+  position:absolute;right:4px;top:4px;max-width:calc(100% - 8px);
+  padding:2px 7px;background:var(--paper);color:var(--copy);border-radius:1rem;
+  font-size:.69rem;line-height:1.2;font-weight:550;white-space:nowrap;
+  opacity:clamp(0,1 - var(--fold) * 4,1);pointer-events:none
+}
+@media (max-width:22rem),(max-height:460px) {#photo small{display:none}}
+#quick {padding-top:20px}
 #quick button {overflow-wrap:anywhere;min-width:0}
 #recents {
   position:relative;opacity:calc(1 - var(--fold)*1.25);pointer-events:auto;
@@ -174,7 +181,7 @@ html:has(#home:not([hidden]) #create:not([hidden])) {scroll-padding-top:calc(var
   .road {animation:night-run 5s ease-in-out infinite alternate;transform-origin:70% 52%}
   .snow {animation:snowfall 7s linear infinite}
   .lights {animation:headlight 3.4s linear infinite}
-  .prints>.still {animation:recollect 5s var(--delay) ease-in-out infinite both}
+  .prints>.still {animation:recollect 5s calc(var(--delay) - 1.6s) ease-in-out infinite both}
   #heroReel.paused .scene *, .feature.folded .scene *, .scene:not(.current) *,
   body:has(dialog[open]) #heroReel .scene * {animation-play-state:paused}
   #heroNext>span::after {transition:transform .24s ease-out}

@@ -75,7 +75,7 @@ async function check(){
     const saved=await x.inputValue()
     await tap('Apply')
     await tap('Undo');await tap('Redo')
-    await tap('Back to projects')
+    await tap('Back to projects');await tap('Leave')
     await page.locator('#recents .recent-label').first().click()
     await page.locator('#editor').waitFor()
     await tap('Remove background')
@@ -96,7 +96,7 @@ async function check(){
     await tap('Apply');await tap('Remove background')
     assert.equal(await button('Color key').getAttribute('aria-pressed'),'true')
     assert.equal(await x.isVisible(),false)
-    await tap('Reset');await tap('Back to projects')
+    await tap('Reset');await tap('Back to projects');await tap('Leave')
     console.log('PASS',engine.name(),'subject selection, keyboard, undo, reopen, PNG alpha, color key and reset')
     if(engine===chromium){
       await select(true)

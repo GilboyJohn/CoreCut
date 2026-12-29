@@ -1,5 +1,13 @@
 # CoreCut changes
 
+## [CoreCut Mobile 0.1.14 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.14)
+
+- Swipe through templates, create an Orbit montage and replace shots while keeping their timing. Use AutoCut to sample a selection, then compare looks and transitions.
+- Split, duplicate and restyle captions. Spotlight estimates word timing within each cue. Try the included Harbor subtitles on the sample.
+- Preview and extract local audio. Adjust a photo with zoom, comparison and manually placed retouch regions.
+- Choose video or GIF settings before export. Preview playback skips redundant draws on stills and keeps the latest seek for each video pane.
+- Back up drafts before editing. Earlier builds cannot restore a backup that uses the new caption, portrait or Orbit settings.
+
 ## [CoreCut Mobile 0.1.13 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.13)
 
 - Export a video-only WebM to MP4 at normal volume when the track list confirms there is no audio. This includes recordings with an open-ended first cluster. Audio tracks and incomplete metadata still go through the decoder.

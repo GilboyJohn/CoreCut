@@ -2,9 +2,9 @@
 import {dimensions} from './export-options.js'
 import {renderGIF,renderMP4,nativeVideo} from './encode.js'
 export {nativeVideo}
-import {mosaic,mediaKeys,paneKeys,paneVideos} from './layouts.js'
+import {mosaic,mediaKeys,paneKeys,paneVideos,seekPreview} from './layouts.js'
 import {fitPhotoClock,renderPhotos} from './webm.js'
-import {frame,at,total,preview,previewSide,playbackClock,size,clamp} from './timeline.js'
+import {frame,at,total,preview,previewSide,playbackClock,holdUntil,size,clamp} from './timeline.js'
 
 export const uid=()=>crypto.randomUUID()
 export const assets=new Map()
@@ -109,22 +109,8 @@ const videoTime=(a,time)=>Math.min(a.length-.001,time)
 export function paint(model,time,seek=false){
   const pos=at(model.clips,time),id=++paintId
   const draw=()=>frame(ctx,picture(pos.c),assets.get(model.overlay?.key)?.el,model,time)
-  if(seek){
-    const videos=paneVideos(pos.c,assets)
-    // Coalesce scrubs. A late seek from another grid must not replace the
-    // current preview, and individual panes must not be drawn in isolation.
-    for(const a of videos){
-      const at=videoTime(a,pos.time)
-      a.el.onseeked=null
-      if(!a.el.seeking&&Math.abs(a.el.currentTime-at)<.001)continue
-      a.el.onseeked=()=>{
-        a.el.onseeked=null
-        if(!playing&&paintId===id&&videos.every(v=>!v.el.seeking))draw()
-      }
-      a.el.currentTime=at
-    }
-  }
-  draw()
+  if(seek)seekPreview(paneVideos(pos.c,assets),pos.time,()=>!playing&&paintId===id,draw)
+  else draw()
 }
 function initSound(){
   if(!audio){
@@ -305,7 +291,7 @@ export async function play(model,from,events,config){
     if(!playing||generation!==session)return
     const auto=!config&&quality()==='Auto'
     const [w,h]=size(model.ratio,full),next=playbackClock(fps,auto)
-    let position=startAt
+    let position=startAt,hold=startAt,painted=-1
     const currentSide=()=>Math.min(canvas.width,canvas.height)
     if(auto)restorePreview=()=>{
       if(currentSide()===full)return
@@ -343,9 +329,16 @@ export async function play(model,from,events,config){
             }
             corrected=now+180
           }
-          if(auto&&target!==null&&currentSide()!==target)resize(model.ratio,target)
+          if(auto&&target!==null&&currentSide()!==target){
+            resize(model.ratio,target)
+            hold=time
+          }
           position=time
-          paint(model,time)
+          if(config||active.length||painted!==paintId||time>=hold){
+            paint(model,time)
+            painted=paintId
+            hold=config||active.length?time:holdUntil(model,pos,time)
+          }
           events.tick(time)
         }
         if(time>=duration){stop();events.end();return}

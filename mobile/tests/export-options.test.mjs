@@ -1,11 +1,40 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {profile,dimensions,estimate,exportSize,timeLeft} from '../www/export-options.js'
+import {profile,dimensions,estimate,exportSize,timeLeft,gifSizes,loopEstimate} from '../www/export-options.js'
+import {frameCount,scale,mp4Track} from '../www/movie.js'
 import {gifTrack} from '../www/gif.js'
 import {midpoints} from '../www/flow.js'
 import {videoConfig} from '../www/encode.js'
 import {correct} from '../www/retouch.js'
+
+test('all five MP4 rates keep the same clock and frame ceiling',()=>{
+  for(const fps of [24,25,30,50,60]){
+    const track=mp4Track(640,480,2,fps)
+    assert.equal(scale%fps,0)
+    assert.equal(track.count,2*fps)
+    assert.equal(track.duration,2*scale)
+    assert.equal(frameCount(216000/fps,fps),216000)
+    assert.throws(()=>frameCount(216001/fps,fps),/216,000/)
+    assert.equal(profile(3840,2160,fps,0).bitrate,Math.min(60000000,Math.round(3840*2160*fps*.17)))
+  }
+  for(const fps of [0,20,23.976,29.97,48,120])assert.throws(()=>frameCount(2,fps))
+})
+
+test('GIF quality choices respect the encoder edge limit and the size estimate uses real sample bytes',()=>{
+  for(const ratio of ['1:1','16:9','9:16','2:1']){
+    for(const height of gifSizes(ratio)){
+      const [w,h]=dimensions(ratio,height)
+      assert.ok(Math.max(w,h)<=960)
+      assert.equal(gifTrack(w,h,10,15).count,150)
+    }
+  }
+  assert.ok(gifSizes('1:1').includes(640))
+  assert.ok(!gifSizes('9:16').includes(640))
+  assert.equal(loopEstimate(0,5),'48 MiB limit')
+  assert.equal(loopEstimate(262144,8),'≈ 2.0 MiB')
+  assert.match(loopEstimate(512000,150),/48 MiB/)
+})
 
 test('UHD keeps aspect, chooses a suitable encoder level and honours user bitrate',()=>{
   assert.deepEqual(dimensions('9:16',2160),[2160,3840])
@@ -110,4 +139,29 @@ test('auto captions require an available local language and separate pauses',asy
   assert.equal(result.length,3)
   assert.ok(result[0].start<.5&&result[0].end>=1)
   assert.ok(result[1].start<2.5&&result[2].end===10)
+})
+test('sharpening reads original neighbours and leaves borders and alpha intact',()=>{
+  const pixels=Uint8ClampedArray.from({length:7*6*4},(_,i)=>(i*73+13)%251)
+  const source=pixels.slice()
+  correct(pixels,7,{sharpness:57})
+  for(let y=0;y<6;y++)for(let x=0;x<7;x++)for(let ch=0;ch<4;ch++){
+    const i=(7*y+x)*4+ch
+    const edge=x&&y&&x<6&&y<5&&ch<3?
+      (source[i]*4-source[i-4]-source[i+4]-source[i-28]-source[i+28])*.57*.42:0
+    assert.equal(pixels[i],new Uint8ClampedArray([source[i]+edge])[0])
+  }
+})
+test('ordinary colour adjustments keep fractional rounding and do not alter alpha',()=>{
+  for(const c of [{temperature:-37,tint:33,exposure:.75},{temperature:44,tint:-11,exposure:-.3,shadows:5,highlights:-35}]){
+    const source=new Uint8ClampedArray([94,37,182,127,221,107,4,0])
+    const actual=source.slice()
+    correct(actual,2,c,true)
+    for(let i=0;i<8;i+=4){
+      const l=(source[i]*54+source[i+1]*183+source[i+2]*19)/65280
+      const shift=(c.shadows||0)*(1-l)**2+(c.highlights||0)*l**2
+      const shifts=[c.tint*.15+c.temperature*.45,-c.tint*.42,c.tint*.15-c.temperature*.45]
+      for(let j=0;j<3;j++)source[i+j]=source[i+j]*2**c.exposure+shift+shifts[j]
+    }
+    assert.deepEqual(actual,source)
+  }
 })

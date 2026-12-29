@@ -24,7 +24,10 @@
   align-items:center;
   padding-inline:var(--lib-gutter) calc(var(--lib-gutter) - 7px);
 }
-#library header {min-height:54px}
+#library header {min-height:54px;position:sticky;top:var(--top);z-index:2;background:var(--paper)}
+#home:has(#library:not([hidden])) {border-color:var(--paper)}
+#library header::before {content:"";position:absolute;inset:calc(-1 * var(--top)) 0 100%;background:var(--paper)}
+#library :is(button,input) {scroll-margin-top:calc(var(--top) + 60px)}
 #library h1 {font-size:1.42rem;font-weight:720;letter-spacing:-.025em;overflow-wrap:anywhere}
 #library header button {padding:0}
 #library header svg {width:24px;height:24px;stroke-width:2}
