@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {editions} from '../www/editions.js'
 import {templates,looks} from '../www/catalog.js'
 import {rows,mediaKeys,mosaic} from '../www/layouts.js'
 import {readLayout,applyTemplate,lengthOf} from '../www/presets.js'
@@ -75,4 +76,38 @@ test('reject unreadable or unsupported presets instead of creating an empty layo
   const grid=readLayout(JSON.stringify({materials:{},tracks:[track(3),track(3),track(3)]}))
   assert.equal(grid.grid,true)
   assert.equal(lengthOf(grid),3)
+})
+
+test('500 mobile cuts differ in their actual edits, even without title, name and artwork',()=>{
+  assert.equal(editions.length,500)
+  const names=new Set(),cuts=new Set()
+  for(const t of [...templates,...editions]){
+    assert.ok(!names.has(t.name),t.name)
+    names.add(t.name)
+    const {model}=apply(t)
+    const recipe=JSON.stringify([model.ratio,model.clips])
+    if(editions.includes(t)){
+      assert.ok(!cuts.has(recipe),t.name)
+      assert.equal(t.durations.length,t.art.length)
+      assert.ok(t.art.every(i=>Number.isInteger(i)&&i>=0&&i<18))
+      assert.ok(model.clips.every(c=>c.end>0&&c.end<=60&&c.end>(c.entrance??0)))
+      assert.ok(Math.abs(total(model.clips)-lengthOf(t))<1e-6)
+      assert.equal(model.titles.length,1)
+      assert.equal(model.titles[0].motion,t.entrance)
+      assert.equal(model.titles[0].end,model.clips[0].end)
+    }
+    cuts.add(recipe)
+  }
+  assert.equal(names.size,1036)
+})
+test('a quick cut respects shorter original footage and survives backup',async()=>{
+  const t=editions.find(t=>t.name==='Two step · Fast forward')
+  const {model,assets}=apply(t)
+  const key=crypto.randomUUID()
+  assert.deepEqual((await unpack(await pack(model,assets,key),key)).project,model)
+  model.titles=[]
+  model.clips[0].end=.4
+  applyTemplate(t,model,t.art.map(()=>({type:'video/mp4'})))
+  assert.equal(model.clips[0].end,.4)
+  assert.equal(model.titles[0].end,.4)
 })

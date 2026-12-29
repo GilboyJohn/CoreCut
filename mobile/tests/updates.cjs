@@ -8,7 +8,7 @@ const {chromium}=require('playwright-core')
 
 const root=path.join(__dirname,'../www')
 const files=new Map(fs.readdirSync(root).map(name=>[name,fs.readFileSync(path.join(root,name))]))
-const types={js:'text/javascript',css:'text/css',html:'text/html',jpg:'image/jpeg',png:'image/png',webmanifest:'application/manifest+json'}
+const types={js:'text/javascript',css:'text/css',html:'text/html',jpg:'image/jpeg',webp:'image/webp',png:'image/png',webmanifest:'application/manifest+json'}
 let revision='initial',broken=false,checks=0
 function asset(name){
   let body=files.get(name)
@@ -138,21 +138,26 @@ async function test(){
     console.log('PASS focus check, mixed revision rejected, offline editor preserved')
 
     broken=false
-    await ctx.setOffline(false)
+    // The Android bundle runs in its own WebView, never on the PWA's
+    // service worker. Isolate it from the preceding failed update trial.
+    await ctx.close()
     const android='https://appassets.androidplatform.net/'
-    await page.route('**/*',route=>{
+    const apk=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true})
+    apk.on('pageerror',error=>errors.push(error.message))
+    await apk.route('**/*',route=>{
       const url=route.request().url()
       return url.startsWith(android)?route.fulfill(asset(url.slice(android.length))):route.abort()
     })
-    await page.goto(android+'index.html')
+    await apk.goto(android+'index.html',{waitUntil:'domcontentloaded',timeout:120000})
     assert.match(fs.readFileSync(path.join(__dirname,'../android/AndroidManifest.xml'),'utf8'),/android:label="CoreCut Mobile"/)
-    await page.click('[data-page=profile]')
-    assert.equal(await page.locator('.identity strong').textContent(),'CoreCut Mobile')
-    await page.click('#settings')
-    const link=page.getByRole('link',{name:'View CoreCut Mobile releases on GitHub'})
+    await apk.click('[data-page=profile]')
+    assert.equal(await apk.locator('.identity strong').textContent(),'CoreCut Mobile')
+    await apk.click('#settings')
+    const link=apk.getByRole('link',{name:'View CoreCut Mobile releases on GitHub'})
     assert.equal(await link.getAttribute('href'),'https://github.com/GilboyJohn/CoreCut/releases?q=touch-v')
-    assert.equal(await page.evaluate(async()=>!!await navigator.serviceWorker.getRegistration()),false)
-    await shot('android-settings')
+    assert.equal(await apk.evaluate(async()=>!!await navigator.serviceWorker.getRegistration()),false)
+    assert.deepEqual(errors,[])
+    if(process.argv[2])await apk.screenshot({path:path.join(process.argv[2],'android-settings.png'),animations:'disabled'})
     console.log('PASS bundled Android page has explicit release link and no worker')
   }finally{
     server.close()

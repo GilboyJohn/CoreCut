@@ -1,4 +1,6 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
+dialog:modal{overscroll-behavior:contain}
+dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
 /* The launch mark never holds up input or waits on storage or a timer. */
 #splash{display:none}
 @media (prefers-reduced-motion:no-preference){

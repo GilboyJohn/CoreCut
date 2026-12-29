@@ -18,6 +18,8 @@
 <link rel="stylesheet" href="library.css">
 <link rel="stylesheet" href="editor.css">
 <link rel="stylesheet" href="output.css">
+<link rel="stylesheet" href="profile.css">
+<link rel="stylesheet" href="photo-mode.css">
 <script type="module" src="studio.js"></script>
 </head>
 <body>
@@ -48,27 +50,88 @@
   </section>
   <section id="templates" aria-label="Templates" hidden>
     <div class="catalog-head">
-      <label class="catalog-search"><input id="query" type="search" placeholder="Search templates" aria-label="Search templates"><span data-icon="find"></span></label>
-      <button id="mix" data-icon="mix">Montage</button>
+      <label class="catalog-search"><input id="query" type="search" placeholder="Search CoreCut" aria-label="Search templates"><span data-icon="find"></span></label>
+      <button id="mix" data-icon="mix">Auto cut</button>
     </div>
     <div id="topics" aria-label="Template categories" role="group"></div>
     <div id="filters">
       <button id="clearFilters" aria-label="Reset filters" data-icon="adjust"></button>
       <select id="amount" aria-label="Number of clips"><option value="">Clips</option><option value="1">1 clip</option><option value="2">2 clips</option><option value="3">3 clips</option><option value="4">4 clips</option><option value="5">5 clips</option><option value="6">6 clips</option><option value="7">7 clips</option><option value="8">8 clips</option><option value="9">9 clips</option><option value="10">10+ clips</option></select>
       <select id="times" aria-label="Duration"><option value="">Duration</option><option value="short">Under 6s</option><option value="long">6s or more</option></select>
+      <button id="layoutImport" data-icon="import" aria-label="Import CapCut layout">Import</button>
     </div>
-    <button id="layoutImport" data-icon="import">Import CapCut layout</button>
     <div id="gallery" aria-live="polite"></div>
   </section>
   <section id="lab" aria-label="Tools" hidden><h1>Tools</h1><div id="actions"></div><h2>Start with a format</h2><div id="formats"></div></section>
   <section id="library" aria-label="Library" hidden></section>
   <section id="profile" aria-label="Me" hidden>
-    <h1>Me</h1>
-    <div class="identity"><img src="icon.png" width="56" height="56" alt=""><div><strong>CoreCut Mobile</strong><p>On this device</p></div></div>
-    <button id="myProjects" data-icon="folder">My projects<span id="myCount"></span></button>
-    <button id="restoreProject" data-icon="import">Restore backup</button>
-    <button id="settings" data-icon="cog">Settings</button>
-    <button id="storage" data-icon="info">About local storage</button>
+    <div class="me-actions">
+      <button id="myUpdates" aria-label="App updates">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17h16l-1.5-3V10a6.5 6.5 0 0 0-13 0v4L4 17Zm6 3a2.4 2.4 0 0 0 4 0M12 2v1"/></svg>
+      </button>
+      <button id="settings" aria-label="Settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 8.7 5v10L12 22l-8.7-5V7L12 2Z"/><circle cx="12" cy="12" r="3.2"/></svg>
+      </button>
+    </div>
+    <h1><button id="myName" class="identity">
+      <img src="icon.png" width="76" height="76" alt="">
+      <span><strong id="displayName" dir="auto">CoreCut Mobile</strong><span data-icon="arrow">Edit profile</span></span>
+    </button></h1>
+    <div class="me-summary">
+      <div><h2 data-icon="folder">On this device</h2><button id="myProjects">My projects</button></div>
+      <dl>
+        <div><dt>Projects</dt><dd id="myCount">…</dd></div>
+        <div><dt>Templates</dt><dd id="myTemplates">…</dd></div>
+        <div><dt>Grids</dt><dd id="myGrids">…</dd></div>
+        <div><dt>Looks</dt><dd id="myLooks">…</dd></div>
+      </dl>
+    </div>
+    <button class="me-row" id="myFavorites">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 21V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v16L12 16.5 5.5 21Z"/></svg>
+      Favorites
+    </button>
+    <button class="me-row" id="myRecent">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v5h5M3 9a9 9 0 1 1 .5 7M12 7v5l3 2"/></svg>
+      Recently edited
+    </button>
+    <button class="me-row" id="restoreProject" data-icon="import">Restore backup</button>
+    <button class="me-row" id="meHelp">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9a2.8 2.8 0 1 1 4.1 2.5Q12 12 12 13.6M12 17v.25"/></svg>
+      Help Center
+    </button>
+    <button class="me-row" id="storage" data-icon="info">About local storage</button>
+    <dialog id="profileSettings" aria-labelledby="settingsHeading">
+      <header>
+        <button id="settingsBack" data-icon="back" aria-label="Back to Me" autofocus></button>
+        <h1 id="settingsHeading">Settings</h1>
+      </header>
+      <section>
+        <h2>Local profile</h2>
+        <button class="me-row" id="editName">Edit profile<bdi id="profileName"></bdi></button>
+        <button class="me-row" id="manageStorage">Manage projects</button>
+      </section>
+      <section>
+        <h2>Preferences</h2>
+        <button class="me-row" id="previewQuality">Preview quality<span id="qualityValue"></span></button>
+        <button class="me-row" id="newVideoRatio">New video format<span id="ratioValue"></span></button>
+        <label for="defaultEnding">Add closing title<input id="defaultEnding" type="checkbox" role="switch" aria-describedby="endingNote"></label>
+        <p id="endingNote">Add an editable CoreCut title over the last second of a new video.</p>
+        <label for="showRecents">Show recent projects on Edit<input id="showRecents" type="checkbox" role="switch"></label>
+      </section>
+      <section>
+        <h2>Feedback &amp; about</h2>
+        <button class="me-row" id="settingsHelp">Help Center</button>
+        <button class="me-row" id="settingsPrivacy">Privacy and storage</button>
+        <button class="me-row" id="softwareNotice">Open source software</button>
+        <div id="profileUpdate"></div>
+        <p class="me-version">Version<span>0.1.11</span></p>
+      </section>
+      <footer>
+        <button id="resetPreferences">Reset preferences</button>
+        <button id="removeName">Remove display name</button>
+        <p id="profileBuild"></p>
+      </footer>
+    </dialog>
   </section>
   <nav id="dock" aria-label="Main">
     <button data-page="create" data-icon="edit" aria-current="page">Edit</button>

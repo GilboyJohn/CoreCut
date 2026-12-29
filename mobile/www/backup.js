@@ -42,9 +42,10 @@ function numbers(c,limits){
 const clipLimits={rate:[.25,4],volume:[0,150],x:[-81,81],y:[-81,81],toX:[-81,81],toY:[-81,81],
   zoom:[24,321],toZoom:[24,321],light:[10,200],contrast:[10,200],sat:[0,240],gray:[0,100],sepia:[0,100],blur:[0,15]}
 function validate(m){
-  fields(m,'name ratio clips titles overlay sound')
+  fields(m,'name ratio clips titles overlay sound photoEdit')
   check(text(m.name,120)&&['9:16','16:9','1:1','4:5','4:3','3:4','2:1'].includes(m.ratio))
   check(Array.isArray(m.clips)&&m.clips.length>0&&m.clips.length<=32)
+  if(m.photoEdit!==undefined)check(m.photoEdit===true&&m.clips.length===1&&!m.clips[0]?.tiles&&!m.sound)
   check(Array.isArray(m.titles)&&m.titles.length<=4000)
   for(const c of m.clips){
     fields(c,'key tiles start end savedVolume angle fit flip curve curveStart curveEnd effect strength transition entrance keyColor background '+
@@ -86,6 +87,7 @@ export async function pack(model,assets,password,progress=()=>{}){
   const {name,ratio,clips,titles,overlay,sound}=model
   if(titles?.length>4000)throw Error('A backup can contain up to 4,000 text or caption items. No edits were removed.')
   const project={name,ratio,clips,titles,overlay,sound}
+  if(model.photoEdit===true)project.photoEdit=true
   const media=validate(project).map(key=>assets.get(key)?.file)
   // Older look links can explicitly store Still. It means no entrance.
   // Keep those titles portable without modifying the original draft.
@@ -94,6 +96,7 @@ export async function pack(model,assets,password,progress=()=>{}){
     const {motion,...still}=t
     return still
   })
+  if(project.photoEdit)check(media[0]?.type?.startsWith('image/'))
   if(!media.every(f=>f?.size&&allowedType(f.type)))throw Error('A media type in this edit cannot be backed up.')
   const info=new TextEncoder().encode(JSON.stringify({project,files:media.map(f=>({size:f.size,type:f.type}))}))
   const data=new Blob([uint(info.length),info,...media])
@@ -143,6 +146,7 @@ export async function unpack(file,password,progress=()=>{}){
     pos+=size
     return new File([slice],'Media '+(i+1),{type})
   })
+  if(project.photoEdit)check(media[0].type.startsWith('image/'))
   check(pos===length)
   progress(1)
   return {project,keys,media}

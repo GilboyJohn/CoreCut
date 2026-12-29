@@ -27,6 +27,8 @@ const clip=()=>model.clips[index],duration=()=>total(model.clips)
 const offset=i=>total(model.clips.slice(0,i))
 const snapshot=()=>JSON.parse(JSON.stringify(model))
 import {createLibrary} from './library.js'
+import {initProfile,defaultRatio,addEnding} from './profile.js'
+import {createPhotoMode} from './photo-mode.js'
 import {createBrowser} from './browse.js'
 
 const byTime=(a,b)=>b.time-a.time
@@ -50,7 +52,7 @@ async function openDraft(id,position=null){
 }
 async function home(){
   $('notice').hidden=true
-  media.clear();model=null;past.length=future.length=0;unsaved=conflict=false
+  media.clear();model=null;photoMode.sync();past.length=future.length=0;unsaved=conflict=false
   document.querySelector('meta[name="theme-color"]').content='#ffffff'
   $('editor').hidden=true;$('home').hidden=false
   let cards
@@ -152,8 +154,9 @@ async function add(files,ratio,tool,demo=false,style=null){
   enter(m);persist()
   if(tool)tool()
 }
-const start=(ratio,tool,accept='video/*,image/*')=>choose(accept,true,files=>add(files,ratio,tool))
-$('new').onclick=()=>start()
+const start=(ratio,tool,accept='video/*,image/*',newVideo=false)=>
+  choose(accept,true,files=>add(files,ratio,tool,false,newVideo?addEnding:null))
+$('new').onclick=()=>start(defaultRatio(),null,'video/*,image/*',true)
 function showImport(){
   const folders=!android&&'webkitdirectory' in $('files')
   const hint=note(folders?'Choose one local project folder. CoreCut finds the draft and matches its photos and videos on this device.':
@@ -245,29 +248,20 @@ $('demo').onclick=()=>run(async()=>{
 })
 const browse=createBrowser({
   library,openDraft:id=>run(()=>openDraft(id)),start,run,add,choose,
-  tools:{trim,adjust,transform,motion,filter,transitions,captions,speed,labels,overlay,sound,stickers,enhance,retouch,keyColor,effects,exportSettings:outputSettings,crop}
+  tools:{trim,adjust,transform,motion,filter,transitions,captions,speed,labels,overlay,sound,stickers,enhance,retouch,keyColor,effects,exportSettings:outputSettings,crop,
+    photo:()=>choose('image/*',false,files=>add(files,'1:1',null,false,m=>photoMode.prepare(m)))}
 })
+const photoMode=createPhotoMode({state:()=>model,position:()=>sec,change,
+  tools:{adjust,transform,filter,retouch,keyColor,crop,enhance,labels,stickers,overlay,effects}})
 const android=location.hostname==='appassets.androidplatform.net'
-const source=location.pathname==='/touch/'?'../touch-source.zip':'https://github.com/GilboyJohn/CoreCut/tree/touch-v0.1.10/mobile'
+const source=location.pathname==='/touch/'?'../touch-source.zip':'https://github.com/GilboyJohn/CoreCut/tree/touch-v0.1.11/mobile'
 function linkTo(text,url){
   const link=el('a',text,'link')
   link.href=url;link.rel='noreferrer'
   if(!android)link.target='_blank'
   return link
 }
-$('settings').onclick=()=>{
-  const settings={tier:media.quality()}
-  const save=()=>{try{localStorage.setItem('corecut-quality',settings.tier);close()}catch{toast('Storage is unavailable. Allow site storage to save settings.')}}
-  open('Settings',el('strong',android?'Android · local preview':'CoreCut Mobile · local preview'),
-    android?linkTo('View CoreCut Mobile releases on GitHub','https://github.com/GilboyJohn/CoreCut/releases?q=touch-v'):
-      checkUpdates?btn('Check for updates',()=>{save();checkUpdates()}):note('Reopen the app online to check for updates.'),
-    el('strong','Preview quality'),choices(settings,'tier',['Auto','Economy','Balanced','Sharp']),
-    note('Auto adapts resolution and frame rate to this device. Export quality is separate.'),
-    el('strong','Privacy and storage'),note('Media and drafts stay on this device. Move projects to Trash in Library. Delete them there to free space. Clearing app data removes all drafts.'),
-    note('CoreCut Mobile is free software under AGPL-3.0-or-later. Sample photograph by Sou Jest on Unsplash.'),
-    android?note(source):linkTo('Source and license',source),
-    primary('Save',save))
-}
+initProfile({android,source,linkTo,library,quality:()=>media.quality(),updates:()=>checkUpdates})
 function enter(m,revision=null){
   document.querySelector('meta[name="theme-color"]').content='#141414'
   savedRevision=revision;conflict=false
@@ -282,7 +276,7 @@ function enter(m,revision=null){
   render()
   samplePoster=false
   if(m.samplePoster){seek(1.6);samplePoster=true}
-  $('play').focus({preventScroll:true})
+  $(photoMode.active()?'leave':'play').focus({preventScroll:true})
 }
 function halt(){
   $('level').value=0
@@ -366,6 +360,7 @@ function render(){
   media.resize(model.ratio)
   $('rename').textContent=model.name;$('ratio').textContent=model.ratio
   $('undo').disabled=!past.length;$('redo').disabled=!future.length
+  photoMode.sync()
   $('level').hidden=!model.sound&&!model.clips.some(c=>paneVideos(c,media.assets).length)
   $('seek').max=duration()
   ruler()
@@ -514,7 +509,7 @@ $('play').onclick=()=>{
 }
 window.addEventListener('keydown',e=>{
   if(!model||sheet.open||$('update').open||e.target.matches('input,textarea,select'))return
-  if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();$('play').click()}
+  if(!photoMode.active()&&e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();$('play').click()}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}
   if(e.key==='Escape'){
     if($('editor').classList.contains('expanded'))$('expand').click()
@@ -724,6 +719,7 @@ function transitions(){
 }
 
 function timing(d){
+  if(photoMode.active())return []
   return [range('Start',d,'start',0,duration(),.01,'s'),range('End',d,'end',0,duration(),.01,'s')]
 }
 function valid(d){
@@ -734,8 +730,9 @@ function title(i=-1,sticker=''){
   const a=model.titles[i]?{motion:'Still',x:50,fade:0,...model.titles[i]}:{motion:'Still',x:50,fade:0,value:sticker,start:Math.min(sec,duration()-.01),end:duration(),y:sticker?30:76,color:'#ffffff',size:sticker?18:7,font:'sans-serif'}
   const [field,txt]=input('Text or emoji',a.value,'textarea'),[paint,color]=input('Text color',a.color,'color')
   open(i<0?'Add text':'Edit text',field,choices(a,'font',['sans-serif','serif','monospace']),paint,
-    el('strong','Text entrance'),choices(a,'motion',looks.motion),
-    range('Size',a,'size',3,32,1,'%'),range('Horizontal position',a,'x',5,95,1,'%'),range('Vertical position',a,'y',6,94,1,'%'),range('Fade in and out',a,'fade',0,2,.05,'s'),...timing(a),
+    ...(photoMode.active()?[]:[el('strong','Text entrance'),choices(a,'motion',looks.motion)]),
+    range('Size',a,'size',3,32,1,'%'),range('Horizontal position',a,'x',5,95,1,'%'),range('Vertical position',a,'y',6,94,1,'%'),
+    ...(photoMode.active()?[]:[range('Fade in and out',a,'fade',0,2,.05,'s'),...timing(a)]),
     primary('Apply',()=>{
       if(!txt.value.trim())return toast('Enter text first.')
       if(!valid(a))return
@@ -1188,7 +1185,7 @@ const checkUpdates=!android&&'serviceWorker' in navigator&&watchUpdates({
   canReload:async()=>{
     const pending=serial
     await pending
-    return pending===serial&&!busy&&!record&&!sheet.open&&!media.running()&&!(model&&unsaved)
+    return pending===serial&&!busy&&!record&&!sheet.open&&!$('profileSettings').open&&!media.running()&&!(model&&unsaved)
   },
   beforeReload(){
     if(model)sessionStorage.setItem(resumeKey,JSON.stringify({id:model.id,position:sec}))
