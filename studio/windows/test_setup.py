@@ -121,8 +121,12 @@ class WindowsSetupTests(unittest.TestCase):
         # The last matching installation is offered first on the copy page.
         previous = [line.strip() for line in script.splitlines()
                     if line.strip().startswith('!insertmacro FindPrevious ')]
-        self.assertEqual(previous, [f'!insertmacro FindPrevious "0.2.{minor}"'
-                                    for minor in range(14, 19)])
+        # Derive the upper bound from the shipping version. A hard-coded
+        # bound lets a version bump pass while skipping the newest install.
+        major, minor, patch_number = map(int, setup.workspace_version().split('.'))
+        self.assertEqual((major, minor), (0, 2), 'Review the migration list for the new release line')
+        self.assertEqual(previous, [f'!insertmacro FindPrevious "0.2.{number}"'
+                                    for number in range(14, patch_number)])
         self.assertIn('IfSilent done\n  InitPluginsDir', script)
         self.assertIn('StrCmp $Migrate 1 0 shortcut', script)
         self.assertIn(r'CoreCutTransfer.exe" copy "$OldFolder" "$INSTDIR"', script)
@@ -227,23 +231,23 @@ class WindowsSigningTests(unittest.TestCase):
                           {'manual_sha256': None}):
                 with self.subTest(other=other), self.assertRaises(ValueError):
                     setup.verify(self.base, self.setup, self.trial, **(options | other))
-            for version in ('0.2.18', '0.2.20'):
+            for version in ('0.2.19', '0.2.21'):
                 with self.subTest(version=version), patch.object(setup, 'workspace_version', return_value=version):
-                    with self.assertRaisesRegex(ValueError, r'only to 0\.2\.19'):
+                    with self.assertRaisesRegex(ValueError, r'only to 0\.2\.20'):
                         setup.verify(self.base, self.setup, self.trial, **options)
             run.assert_not_called()
 
     def test_manual_flag_is_exact_and_unavailable_to_signature_verification(self):
         digest = self.files[self.editor]
         build = ['setup.py', 'build', '--payload', str(self.base), '--nsis', 'compiler.zip',
-                 '--output', 'CoreCut-0.2.19-Windows-x64-Setup.exe']
+                 '--output', 'CoreCut-0.2.20-Windows-x64-Setup.exe']
         signatures = ['setup.py', 'verify-signatures', '--publisher', self.publisher,
                       '--payload', str(self.base), '--installer', str(self.setup)]
-        manual = ['--manual-unsigned-0.2.19', digest]
+        manual = ['--manual-unsigned-0.2.20', digest]
         with patch.object(setup.sys, 'platform', 'win32'), patch.object(setup, 'build') as pack, \
                 patch.object(setup, 'verify') as verify, patch.object(setup.sys, 'stderr', io.StringIO()):
-            for args in (build + ['--manual-unsigned-0.2.18', digest],
-                         build + ['--manual-unsigned-0.2.20', digest],
+            for args in (build + ['--manual-unsigned-0.2.19', digest],
+                         build + ['--manual-unsigned-0.2.21', digest],
                          build + ['--manual-unsigned', digest],
                          build + manual + ['--publisher', self.publisher],
                          signatures + manual):
@@ -261,13 +265,13 @@ class WindowsSigningTests(unittest.TestCase):
             self.assertIsNone(pack.call_args.kwargs['publisher'])
 
     def test_manual_release_checks_both_files_and_rejects_development_setup(self):
-        manual = self.setup.with_name('CoreCut-0.2.19-Windows-x64-Setup.exe')
+        manual = self.setup.with_name('CoreCut-0.2.20-Windows-x64-Setup.exe')
         manual.write_bytes(self.setup.read_bytes())
         editor_hash = self.files[self.editor]
         installer_hash = self.files[self.setup]
         info = dict(status='NotSigned', subject=None, timestamped=False,
-                    description='CoreCut 0.2.19 unsigned setup for manual installation', version='0.2.19')
-        with patch.object(setup, 'workspace_version', return_value='0.2.19'), \
+                    description='CoreCut 0.2.20 unsigned setup for manual installation', version='0.2.20')
+        with patch.object(setup, 'workspace_version', return_value='0.2.20'), \
                 patch.object(setup, 'manifest', return_value=self.inventory), \
                 patch.object(setup, 'authenticode') as read, \
                 patch.object(setup.subprocess, 'run') as run:
@@ -275,10 +279,10 @@ class WindowsSigningTests(unittest.TestCase):
                 ('0' * 64, installer_hash, info, info),
                 (editor_hash, '1' * 64, info, info),
                 (editor_hash, installer_hash, self.valid, info),
-                (editor_hash, installer_hash, info | {'version': '0.2.18'}, info),
-                (editor_hash, installer_hash, info, info | {'version': '0.2.18'}),
+                (editor_hash, installer_hash, info | {'version': '0.2.19'}, info),
+                (editor_hash, installer_hash, info, info | {'version': '0.2.19'}),
                 (editor_hash, installer_hash, info | {'version': None}, info),
-                (editor_hash, installer_hash, info, info | {'version': '0.2.19-beta'}),
+                (editor_hash, installer_hash, info, info | {'version': '0.2.20-beta'}),
                 (editor_hash, installer_hash, info, info | {'status': 'HashMismatch'}),
                 (editor_hash, installer_hash, info, info | {'description': 'Development'}),
             ):
@@ -297,9 +301,9 @@ class WindowsSigningTests(unittest.TestCase):
     def test_manual_check_detects_changes_during_inspection(self):
         def replace_editor(path):
             path.write_bytes(b'changed')
-            return dict(status='NotSigned', subject=None, timestamped=False, version='0.2.19')
+            return dict(status='NotSigned', subject=None, timestamped=False, version='0.2.20')
 
-        with patch.object(setup, 'workspace_version', return_value='0.2.19'), \
+        with patch.object(setup, 'workspace_version', return_value='0.2.20'), \
                 patch.object(setup, 'authenticode', side_effect=replace_editor):
             with self.assertRaisesRegex(ValueError, 'changed during inspection'):
                 setup.check_manual(self.editor, self.files[self.editor])

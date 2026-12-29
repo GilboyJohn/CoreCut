@@ -1,5 +1,14 @@
 # CoreCut changes
 
+## [Windows 0.2.20](https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.20)
+
+- Start from one of 536 templates and preview storyboards before adding media. The new variations use 21 original shot plans.
+- Right-click tracks and clips for editing commands. Check both stereo channels beside the time display and keep the main picture track centered while scrolling.
+- Import compatible motion, adjustment masks and local transitions from readable CapCut drafts. Inspect effects and masks before sharing.
+- Recover missing media in Share & Sync. Background checks now detect changed files even when the size and modification time stay the same.
+- Use the bundled 234 previews at startup. Setup recognizes 0.2.19 folders and offers to copy existing data. Back up your projects first.
+- Install manually. The editor and installer are unsigned and Windows may show **Unknown publisher**. Automatic installation still requires trusted signatures.
+
 ## [CoreCut Mobile 0.1.10 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.10)
 
 - Preview 536 templates, including 504 variations of 21 storyboards. [Start with sample footage](mobile/README.md#make-your-first-video).

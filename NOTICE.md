@@ -31,6 +31,12 @@ CoreCut 0.2.19 changes how the Windows editor resizes its timeline and
 rendering surface, schedules effect previews, recovers a detached player,
 imports shape-mask keyframes and confirms completed exports.
 
+CoreCut 0.2.20 adds stereo level meters beside the player time, centered
+timeline scrolling, track and clip menus, and template previews on hover.
+It updates how the editor finds and imports local CapCut drafts. Share &
+Sync now checks linked media in batches to detect replacements that keep
+the same file size and modification time.
+
 ## Copying and source
 
 The editor is free software under the [GNU Affero General Public License,

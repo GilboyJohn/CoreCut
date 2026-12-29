@@ -16,8 +16,8 @@
 <p align="center">
   <a href="https://corecut.org/">Website</a> ·
   <a href="https://corecut.org/#downloads">All platforms</a> ·
-  <a href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.19/CoreCut-0.2.19-Windows-x64-Setup.exe"><strong>Download for Windows x64</strong></a> ·
-  <a href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.19/CoreCut-0.2.19-Windows-x64-Portable.zip">Portable ZIP</a> ·
+  <a href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.20/CoreCut-0.2.20-Windows-x64-Setup.exe"><strong>Download for Windows x64</strong></a> ·
+  <a href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.20/CoreCut-0.2.20-Windows-x64-Portable.zip">Portable ZIP</a> ·
   <a href="#corecut-mobile-preview">Try CoreCut Mobile</a> ·
   <a href="#build-on-windows">Build from source</a> ·
   <a href="#first-edit">Try a first edit</a> ·
@@ -106,7 +106,7 @@ The standalone Android app stays offline. Open its **Settings** to view releases
 ## Get started on Windows
 
 Use a 64-bit Windows PC with an **AVX2-capable processor** for this build.
-Choose one download from [CoreCut 0.2.19 for Windows x64](https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.19).
+Choose one download from [CoreCut 0.2.20 for Windows x64](https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.20).
 
 - **Setup EXE** — Run the installer, choose a new writable folder and optionally
   copy your settings and portable projects from an earlier installation.
@@ -121,12 +121,12 @@ Windows may show **Unknown publisher**. In PowerShell, open the download
 folder and run the command for your file.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\CoreCut-0.2.19-Windows-x64-Setup.exe
-Get-FileHash -Algorithm SHA256 -LiteralPath .\CoreCut-0.2.19-Windows-x64-Portable.zip
+Get-FileHash -Algorithm SHA256 -LiteralPath .\CoreCut-0.2.20-Windows-x64-Setup.exe
+Get-FileHash -Algorithm SHA256 -LiteralPath .\CoreCut-0.2.20-Windows-x64-Portable.zip
 ```
 
 Check the SHA-256 result against the matching filename in
-[SHA256SUMS.txt](https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.19/SHA256SUMS.txt).
+[SHA256SUMS.txt](https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.20/SHA256SUMS.txt).
 Stop if the values differ. A matching checksum alone cannot establish publisher identity.
 If Windows reports a missing Visual C++ runtime, use
 [Microsoft’s x64 redistributable](https://aka.ms/vc14/vc_redist.x64.exe).
@@ -146,11 +146,15 @@ python -I -B studio/update_windows.py
 ```
 
 The command prints the installed version folder under `%LOCALAPPDATA%\CoreCutUpdates`.
-The 0.2.19 download installs `v0.2.19\CoreCut.exe` there. A repeat run checks
+The 0.2.20 download installs `v0.2.20\CoreCut.exe` there. A repeat run checks
 the executable and runtime DLLs before reusing that folder.
 Optional speech and vision models download separately.
 
-### Windows 0.2.19
+### Windows 0.2.20
+
+- **Reopen a shared edit.** Follow now checks for missing linked media and requests a fresh copy. To include an external change that preserves a file's date and size, allow time for the background check or restart sharing.
+- **Review an imported draft.** Check motion inside compound clips, masks and local transition replacements before sharing. Rising Balloons is an original approximation.
+- **Try the timeline.** Right-click a clip or track, check the stereo meters beside the player clock and scroll around the main picture row. Hover over a storyboard to preview it.
 
 - **Resize during playback.** CoreCut groups timeline redraws while you drag a window edge and applies the final size when you stop. It defers missing effect previews during playback. Large projects and high-resolution clips can still drop frames.
 - **Recover a detached player.** If a display disconnects or its scaling changes, CoreCut checks whether the title bar is reachable and moves the player into view when needed. [Learn the player controls](#edit-from-the-timeline-toolbar).
@@ -165,7 +169,7 @@ See the [update guide](studio/UPDATES.md) and
 
 ### Start from a template
 
-CoreCut Mobile 0.1.10 and the Windows source build include 536 editable templates. The 504 new variations use 21 original storyboards and 24 different cuts per story. Hover on a desktop card for a sample. On mobile, search for **Field notes** and use **Preview** to see the shot order before selecting media. The previews use bundled examples. Your own footage stays local.
+CoreCut Mobile 0.1.10 and Windows 0.2.20 include 536 editable templates. The 504 new variations use 21 original storyboards and 24 different cuts per story. Hover on a desktop card for a sample. On mobile, search for **Field notes** and use **Preview** to see the shot order before selecting media. The previews use bundled examples. Your own footage stays local.
 
 <p align="center">
   <a href="assets/desktop-templates.png"><img src="assets/desktop-templates.png" width="800" alt="The desktop Templates view shows Move in color highlighted and the complete list count of 560." /></a><br />
@@ -191,7 +195,9 @@ Startup checks are on by default and respect a saved opt-out. Open **Settings �
 
 In a signed Windows build, choose **Update now** to download a newer stable installer. Finish any export or recording and save pending settings first. CoreCut checks the publisher and download, saves the current project and closes the editor. Setup copies the portable data, swaps the application and keeps the previous folder as a backup. If a check fails, follow the [recovery guide](studio/UPDATES.md#backup-and-recovery).
 
-For 0.2.19, back up your projects and close the old editor. Run Setup, choose a new folder and select **Copy my settings and portable projects** on **Bring your data with you**. Choose the old installation folder. Setup leaves that copy intact. Check your Library, settings and projects before retiring the previous copy. Look for **CoreCut** on the Windows Start menu.
+The 0.2.20 installer also looks for 0.2.19 in the standard installation and updater folders. Check the suggested folder before copying. If you installed to a custom folder, select it yourself. The current download links still point to 0.2.19.
+
+For 0.2.20, back up your projects and close the old editor. Run Setup, choose a new folder and select **Copy my settings and portable projects** on **Bring your data with you**. Choose the old installation folder. Setup leaves that copy intact. Check your Library, settings and projects before retiring the previous copy. Look for **CoreCut** on the Windows Start menu.
 
 <p align="center">
   <a href="assets/windows-update.png"><img src="assets/windows-update.png" width="800" alt="Desktop update dialog with Later and Update now buttons over a fictional Harbor project." /></a><br />
@@ -200,7 +206,7 @@ For 0.2.19, back up your projects and close the old editor. Run Setup, choose a 
 
 ## Moving a desktop edit from CapCut
 
-[Check motion, masks and transitions after import](docs/migration.md). Reimport into a fresh folder to compare the updated source build with an older conversion. Keep your previous edits until you have reviewed both versions.
+[Check motion, masks and transitions after import](docs/migration.md). Reimport into a fresh folder to compare the new import with an older conversion. Keep your previous edits until you have reviewed both versions.
 
 Start with an editable copy on Windows. Keep your original drafts and media in place.
 
@@ -235,7 +241,7 @@ Choose **Library → Add project folder** to index a CoreCut project or a folder
 
 New desktop projects and timeline tabs begin with one lane. Place a video and a sound at the same time to put the sound below the picture. Overlapping clips create lanes as needed.
 
-[See the player and track controls](docs/player.md) for stereo peaks, centered scrolling and right-click actions. These changes are in the source build.
+[See the player and track controls](docs/player.md) for stereo peaks, centered scrolling and right-click actions.
 
 ### Edit from the timeline toolbar
 
@@ -270,7 +276,7 @@ Use the diagonal arrow in the player header to open a separate window with the s
 | Adjustments | Common normalized color, exposure, sharpness, fade and vignette controls | Values are approximate. |
 | Templates | Replaceable media slots and compatible local title layouts | Review the generic text and its placement, then use **Save as template** to reuse the result. |
 
-CoreCut 0.2.19 for Windows recognizes additional numeric mask keyframes for width, height, corner rounding, rotation, feather and opacity in readable local drafts. After import, scrub through a moving mask at the start, middle and end. Check its edges in a short export. Unknown properties and approximate mask geometry appear in the import report.
+CoreCut 0.2.20 for Windows recognizes additional numeric mask keyframes for width, height, corner rounding, rotation, feather and opacity in readable local drafts. After import, scrub through a moving mask at the start, middle and end. Check its edges in a short export. Unknown properties and approximate mask geometry appear in the import report.
 
 When a cached file is missing, CoreCut looks for its generated filename in the draft’s material folders. If several copies disagree, the file stays offline for you to relink. Move media out of linked or cloud-only folders if it will not load. Compare every privacy mask and blur against the intended result before sharing a video.
 
@@ -302,7 +308,7 @@ effects and 153 stereo sounds**. They run locally and need no catalog account.
 
 ## Continue editing on another computer
 
-Open CoreCut 0.2.19 on both computers and connect them to the same trusted
+Open CoreCut 0.2.20 on both computers and connect them to the same trusted
 private network. No account or cloud storage is required.
 
 <p align="center">
@@ -386,7 +392,7 @@ Keep the `portable` directory beside the executable. It can contain personal
 settings and recent projects after launch. Keep that folder out of pull requests.
 
 For the optimized Windows build, run `cargo build --locked --profile app -p corecut --bin corecut`
-in `src` and use `$target/app/corecut.exe` in the packaging command. The 0.2.19
+in `src` and use `$target/app/corecut.exe` in the packaging command. The 0.2.20
 build sets `CARGO_PROFILE_APP_LTO=off` and uses Rust’s `--remap-path-prefix`
 to keep local paths out of the executable. The static speech library targets
 AVX2 on the release machine. Supply `--licenses` with a directory
@@ -452,7 +458,7 @@ python -B scripts/models.py --check
 
 ### Check a shared project
 
-In the source build, save an edit on the sender while the other computer follows. Check the new revision on the receiver. A missing local file can be requested again, and conflicting local edits are preserved. If a replacement kept the same size and timestamp, leave sharing active while CoreCut checks the files in 16 MiB chunks. Large sessions can take several passes to find a change. See [Share & Sync](src/crates/corecut-sync/README.md) for recovery steps.
+Save an edit on the sender while the other computer follows. Check the new revision on the receiver. A missing local file can be requested again, and conflicting local edits are preserved. If a replacement kept the same size and timestamp, leave sharing active while CoreCut checks the files in 16 MiB chunks. Large sessions can take several passes to find a change. See [Share & Sync](src/crates/corecut-sync/README.md) for recovery steps.
 
 ### Preview the website
 

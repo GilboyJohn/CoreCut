@@ -72,6 +72,7 @@ Function .onInit
   !insertmacro FindPrevious "0.2.16"
   !insertmacro FindPrevious "0.2.17"
   !insertmacro FindPrevious "0.2.18"
+  !insertmacro FindPrevious "0.2.19"
   ${Unless} ${RunningX64}
     MessageBox MB_OK|MB_ICONSTOP "CoreCut needs 64-bit Windows." /SD IDOK
     SetErrorLevel 3
