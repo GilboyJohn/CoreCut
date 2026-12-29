@@ -64,6 +64,8 @@ JavaScript disabled, use the verified links included in the page.
 
 ## CoreCut Mobile preview
 
+**In development.** Under **Me → Settings → Error log**, [review a report](mobile/README.md#review-an-error-report) before opening a public GitHub issue. Your media, project names and raw error messages stay out of the draft.
+
 Tap a clip to open its [editing tools](mobile/README.md#edit-one-clip). Pinch the timeline or use the fixed zoom buttons beside the ruler. Drag a cyan handle to change where a video starts or ends. Split at the playhead, trim, change speed or duplicate without leaving the timeline. Tap **Back** to return to project tools. For a distinct foreground, try **Remove background → Subject** and tap the object to keep. Check the edges during movement.
 
 [Move a compatible CapCut edit into CoreCut Mobile](mobile/README.md#move-a-capcut-edit-into-corecut-mobile). Review the import, select the originals and save a new editable project. Check the result before sharing. Masks and privacy blurs do not transfer.

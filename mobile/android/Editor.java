@@ -27,7 +27,6 @@ public final class Editor extends Activity {
     private static final Pattern ASSET_NAME=Pattern.compile("[a-z]+(?:-[a-z]+)*[.](?:html|css|png|jpg|webp|webmanifest|js)");
     private static final String ORIGIN="https://appassets.androidplatform.net";
     private static final String HOME=ORIGIN+"/index.html";
-    private static final String RELEASES="https://github.com/GilboyJohn/CoreCut/releases?q=touch-v";
     private WebView view;
     private ValueCallback<Uri[]> chooser;
     private WebMessagePort port;
@@ -86,15 +85,24 @@ public final class Editor extends Activity {
             }
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req){
                 if(v==view && HOME.equals(v.getUrl()) && req.isForMainFrame() && req.hasGesture()
-                        && "GET".equals(req.getMethod()) && RELEASES.equals(req.getUrl().toString())){
+                        && !req.isRedirect() && "GET".equals(req.getMethod())){
                     try{
-                        startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(RELEASES))
+                        String link=req.getUrl().toString();
+                        String target=GitHubLinks.RELEASES;
+                        if(!target.equals(link)){
+                            String version=getPackageManager().getPackageInfo(getPackageName(),0).versionName;
+                            target=GitHubLinks.report(link,version);
+                            if(target==null)return true;
+                        }
+                        startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(target))
                             .addCategory(Intent.CATEGORY_BROWSABLE));
-                    }catch(android.content.ActivityNotFoundException | SecurityException ex){
-                        android.widget.Toast.makeText(Editor.this,"Open CoreCut releases on GitHub in a browser.",
+                    }catch(android.content.ActivityNotFoundException | SecurityException
+                            | android.content.pm.PackageManager.NameNotFoundException ex){
+                        android.widget.Toast.makeText(Editor.this,"Open the CoreCut repository on GitHub in a browser.",
                             android.widget.Toast.LENGTH_LONG).show();
                     }
                 }
+                // Always stay in the editor, including after an external browser returns.
                 return true;
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest req){

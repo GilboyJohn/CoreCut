@@ -1,5 +1,9 @@
 # CoreCut changes
 
+## Unreleased
+
+- CoreCut Mobile groups recent errors by task on this device. Review the code, platform and app version before opening a GitHub issue draft. You choose whether to submit it.
+
 ## [CoreCut Mobile 0.1.12 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.12)
 
 - Pinch the timeline or use the fixed zoom buttons. Drag either end of a selected video to trim it. Each drag is one undoable edit.

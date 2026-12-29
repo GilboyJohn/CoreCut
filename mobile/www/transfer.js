@@ -4,6 +4,7 @@ import {pack,unpack} from './backup.js'
 import * as media from './media.js'
 import {sourceLimit} from './layouts.js'
 import {deliver} from './save.js'
+import {recordFailure} from './diagnostics.js'
 
 const cancelled=()=>new DOMException('Cancelled','AbortError')
 function request(title,action,description,work,creating=false){
@@ -34,6 +35,7 @@ function request(title,action,description,work,creating=false){
       })
     }catch(e){
       if(!active())return
+      recordFailure(creating?'BACKUP':'RESTORE',e)
       warn(e.message||'Unable to process this backup.')
     }finally{
       value.value=confirm.value=''

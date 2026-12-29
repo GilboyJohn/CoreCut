@@ -221,6 +221,22 @@ Open **Me** for Favorites, recent edits and backups. **Edit profile** changes a 
   <sub>Set defaults for new projects. Reset preferences leaves drafts and saved layouts intact.</sub>
 </p>
 
+## Review an error report
+
+**In development.** This feature is in the source build. The published 0.1.12 preview does not include it.
+
+1. Open **Me → Settings → Error log**. After an export failure you can also open **Error log** directly. Select **Review** beside a task.
+2. Check the draft. Only the error category, platform and current version appear alongside fixed instructions. The time and count stay on this device.
+3. **Open GitHub draft** sends the displayed text to GitHub and opens the issue form. Check for duplicates, add steps with fictional examples and submit only if you want a public issue under your GitHub account. For sensitive issues, use [private reporting](../SECURITY.md).
+
+<p align="center">
+  <a href="assets/error-history.png"><img src="assets/error-history.png" width="285" alt="Two simulated editor errors appear together with a Review button and the most recent time." /></a>
+  <a href="assets/error-report.png"><img src="assets/error-report.png" width="285" alt="Report preview for a simulated editor error with the error code, platform and version. Open GitHub draft and Back to log are available." /></a><br />
+  <sub>Review a grouped error and see the draft before leaving the editor. These examples use simulated failures.</sub>
+</p>
+
+**Clear error log** removes the local entries after confirmation. Your drafts and any submitted GitHub issues are unaffected. If device storage is blocked, new errors last only until you close or reload the page. A crash that stops the browser or Android process may leave no entry.
+
 ## Install the preview
 
 | Device | How to start |
@@ -352,6 +368,7 @@ node mobile/tests/edit-hero.cjs
 node mobile/tests/templates.cjs
 node mobile/tests/photo-mode.cjs
 node mobile/tests/profile.cjs
+node mobile/tests/error-log.cjs
 node mobile/tests/video-grid.cjs
 node mobile/tests/clip-tools.cjs
 node mobile/tests/timeline.cjs

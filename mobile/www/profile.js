@@ -3,6 +3,7 @@ import {$,btn,choices,close,el,input,note,open,primary,toast} from './controls.j
 import {templates,looks} from './catalog.js'
 import {editions} from './editions.js'
 import {total} from './timeline.js'
+import {categories,issueDraft,log} from './diagnostics.js'
 
 // Keep the existing preview preference across upgrades. Scope new values to
 // this installation path so a second editor under the same origin starts clean.
@@ -63,6 +64,7 @@ export function initProfile({android,source,linkTo,quality,updates,library}){
       }
       if($('sheet').open)close()
     }catch{
+      log.record('SAVE')
       if($('sheet').open)toast(storageError)
       else status.textContent=storageError
     }
@@ -126,19 +128,67 @@ export function initProfile({android,source,linkTo,quality,updates,library}){
     ...android?[]:[linkTo('CoreCut Mobile guide',docs+'README.md')],done())
   $('settingsPrivacy').onclick=()=>open('Privacy and storage',
     note('Your profile, preferences, drafts and media stay on this device. Anyone using this unlocked profile may see them.'),
+    note('The error log stays here until you open a report on GitHub. Only the error code, platform and current app version go into the link.'),
     note('Move projects to Trash in Library and delete them there to free space. Clearing app or site data removes all drafts. Back up important edits first.'),
     ...android?[]:[linkTo('Read the privacy policy',docs+'PRIVACY.md')],done())
   $('softwareNotice').onclick=()=>open('Open source software',
     note('CoreCut Mobile is free software under AGPL-3.0-or-later. Sample photograph by Sou Jest on Unsplash.'),
     android?note(source):linkTo('Source and license',source),done())
   function updateAction(){
-    // The Android wrapper accepts only this fixed release destination.
+    // The Android wrapper checks this exact release link and the error codes separately.
     if(android)return linkTo('View CoreCut Mobile releases on GitHub',release)
     const check=updates()
     if(!check)return note('Reopen the app online to check for updates.')
     return btn('Check for updates',()=>{close();page.close();check()})
   }
   $('myUpdates').onclick=()=>open('App updates',note('CoreCut Mobile '+version),updateAction(),done())
+  function showLog(focusCode){
+    const records=log.recent()
+    const list=el('ul',null,'error-history')
+    const privacy=note(log.temporary()?'Storage is unavailable. New errors stay in this window only.':
+      'Only on this device. Errors are grouped by task and expire after 14 days without a repeat.')
+    for(const {code,at,count} of records){
+      const item=el('li'),row=btn('',()=>review(code))
+      const time=new Date(at)
+      const detail=el('small',time.toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+
+        ' · '+(count===999?'999+':count)+(count===1?' time':' times'))
+      row.dataset.code=code
+      row.append(el('strong',categories[code]),detail,el('span','Review'))
+      item.append(row)
+      list.append(item)
+    }
+    const clear=btn('Clear error log',()=>{
+      const cancel=btn('Cancel',()=>showLog())
+      open('Clear error log?',note('Your projects, preferences and reports already on GitHub will stay unchanged.'),
+        cancel,btn('Clear log',()=>{
+          const removed=log.clear()
+          showLog()
+          toast(removed?'Error log cleared.':'Cleared this window only. Device storage is unavailable.')
+        },null,'danger'))
+      cancel.focus()
+    },null,'danger')
+    open('Error log',...(records.length?[privacy,list,clear]:[el('strong','No recent errors'),privacy]),done())
+    const buttons=Array.from(list.querySelectorAll('button'))
+    ;(buttons.find(button=>button.dataset.code===focusCode)||buttons[0]||$('fields').querySelector('button')).focus()
+  }
+  function review(code){
+    const draft=issueDraft(code,version,android)
+    const back=btn('Back to log',()=>showLog(code))
+    if(!draft){
+      open('Report unavailable',note('Reopen CoreCut and try again.'),back)
+    }else{
+      const details=el('div',null,'error-detail')
+      details.append(el('strong',draft.title),el('p',draft.body))
+      const link=linkTo('Open GitHub draft',draft.url)
+      link.classList.add('error-report')
+      open('Review report',note('Opening GitHub sends the draft below to GitHub. Issues are public once you submit. Check for duplicates first.'),
+        details,link,back)
+    }
+    $('heading').tabIndex=-1
+    $('heading').focus()
+  }
+  $('settingsErrors').onclick=()=>showLog()
+
   $('settings').onclick=()=>{
     refresh()
     status.textContent=''
@@ -147,4 +197,5 @@ export function initProfile({android,source,linkTo,quality,updates,library}){
     page.scrollTop=0
   }
   $('settingsBack').onclick=()=>page.close()
+  return {showLog}
 }

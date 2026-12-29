@@ -2,6 +2,14 @@
 
 Effective 29 December 2026 for the CoreCut Mobile 0.1.12 preview.
 
+### Error reports in the development build
+
+CoreCut keeps a local count and the most recent time for each of up to 12 task codes. A group expires after 14 days without another occurrence and is removed on the next log read or startup. The log excludes raw messages, stack traces, project names, media, paths, device identifiers and profile details. **Me → Settings → Error log → Clear error log** clears only this history.
+
+Nothing is automatically sent. **Review** shows the proposed issue. **Open GitHub draft** sends its fixed text, error code, platform and current version to GitHub in a URL. Your external browser may retain that URL in history. Submitting on GitHub creates a public issue linked to your GitHub account. Avoid adding private details. The maintainer can receive private notifications about submitted issues. Clearing the local log does not remove a report from GitHub.
+
+### Device storage and network access
+
 - **File access.** CoreCut Mobile reads files you choose with the system picker. The Android package requests no Internet, camera, microphone or broad media-library permissions. Where folder selection is supported, the editor checks the selected files for one local draft and matching media. It does not scan private app storage. You can try the built-in templates without selecting personal media.
 - **Import from CapCut.** CoreCut Mobile reads the draft JSON you choose and matches filenames against the photos and videos you select. It saves converted edits and local media copies in a new project. It never opens paths from the draft or uploads it. Source masks and privacy blurs do not transfer. Review the full video before sharing.
 - **Saved layouts.** The optional layout picker saves a name, timing, framing format, text positions, size and color in local browser storage. It replaces source words with placeholders and drops media locations. Choose **Templates → Saved**, open a layout and select **Remove layout** to remove it. Existing projects keep their own copies. A split-screen backup includes each full original photo or video, including any sound and footage you muted or trimmed.
