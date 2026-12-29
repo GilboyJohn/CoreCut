@@ -6,7 +6,15 @@ const path=require('node:path')
 const {chromium,webkit}=require('playwright-core')
 const root=path.join(__dirname,'../www')
 const files=new Set(fs.readdirSync(root))
-const origin='http://127.0.0.1:49567/'
+const http=require('node:http')
+const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json',
+  '.webmanifest':'application/manifest+json','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.wasm':'application/wasm'}
+function serve(req,res){
+  const name=req.url.split('?')[0].slice(1)||'index.html'
+  if(!files.has(name)||req.method!=='GET')return res.writeHead(404).end()
+  res.writeHead(200,{'Content-Type':mime[path.extname(name)]||'application/octet-stream'})
+  fs.createReadStream(path.join(root,name)).pipe(res)
+}
 async function bytes(download){
   const chunks=[]
   for await(const buffer of await download.createReadStream())chunks.push(buffer)
@@ -16,19 +24,18 @@ async function check(){
   const isWebKit=!!process.env.TOUCH_WEBKIT
   const engine=isWebKit?webkit:chromium
   const browser=await engine.launch(isWebKit?{}:{executablePath:process.env.CHROME,args:['--disable-gpu','--mute-audio','--renderer-process-limit=2','--disable-quic']})
+  const server=http.createServer(serve)
   const watchdog=setTimeout(()=>{console.error('Timed out');process.exit(1)},150000)
   try{
     const page=await browser.newPage({viewport:{width:1366,height:820},reducedMotion:'reduce',serviceWorkers:'block',acceptDownloads:true})
     const errors=[]
     let pickers=0
     page.setDefaultTimeout(15000)
+    page.setDefaultNavigationTimeout(40000)
     page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
     page.on('filechooser',()=>pickers++)
-    await page.route(/^https?:/,r=>{
-      const url=r.request().url(),name=url.slice(origin.length)||'index.html'
-      if(!url.startsWith(origin)||!files.has(name))return r.abort()
-      return r.fulfill({path:path.join(root,name)})
-    })
+    await new Promise((resolve,reject)=>server.once('error',reject).listen(0,'127.0.0.1',resolve))
+    const origin='http://127.0.0.1:'+server.address().port+'/'
     const button=(name,s='body')=>page.locator(s).getByRole('button',{name,exact:true})
     const click=(name,s)=>button(name,s).click()
     const tool=name=>click(name,'[aria-label="Project tools"]')
@@ -38,10 +45,16 @@ async function check(){
       const [chooser]=await Promise.all([page.waitForEvent('filechooser'),click(name,s)])
       await chooser.setFiles(file)
     }
-    await page.goto(origin)
+    await page.goto(origin,{waitUntil:'domcontentloaded'})
     await page.evaluate(()=>localStorage.setItem('corecut-profile:/:ratio','4:5'))
     await click('Create new')
     assert.equal(await page.getByLabel('New project aspect ratio').inputValue(),'4:5')
+    console.log('Opened blank project')
+    await tool('Filters')
+    await click('View all Cinema')
+    assert.ok(await page.locator('.wb-catalog').isVisible())
+    await click('Return to all categories from Cinema')
+    await tool('Media')
     assert.equal(pickers,0)
     await page.getByLabel('New project aspect ratio').selectOption('16:9')
     await upload('Upload','dialog[open]',{name:'sample.jpg',mimeType:'image/jpeg',buffer:fs.readFileSync(path.join(root,'sample.jpg'))})
@@ -50,13 +63,43 @@ async function check(){
     assert.equal(await clips.count(),1)
     await click('Theme · Light','#editor')
     await click('Dark','#sheet')
+    await click('Mirror picture')
+    await click('Undo')
+    await click('Rotate clockwise')
+    await click('Undo')
+    const scale=page.getByRole('slider',{name:'Timeline scale',exact:true})
+    await scale.fill('1.5')
+    assert.equal(await page.locator('#zoomLevel').innerText(),'1.5×')
+    await scale.fill('1')
+    await page.locator('#seek').fill('0.5')
+    assert.equal(await page.locator('.wb-clock span').first().textContent(),'00:00:15')
+    console.log('Checked ratio, rotate, mirror, history, timecode and timeline scale')
     for(const name of ['Media','Templates','Elements','Audio','Text','Captions','Transcript','Effects','Transitions','Filters','Brand kit']){
       await tool(name)
       assert.equal(await page.locator('.wb-shelf h2').textContent(),name)
       assert.equal((await page.locator('#editor').boundingBox()).y,0)
     }
-    console.log('Created a local landscape project and checked all eleven shelves')
+    assert.equal(await page.locator('.wb-brand [data-media]').count(),1)
+    await tool('Effects')
+    await click('Portrait tools','.wb-content')
+    assert.ok(await button('Retouch','.wb-content').isVisible())
+    await click('Video effects','.wb-content')
+    await click('Favorite Orbit','.wb-content')
+    await tool('Media')
+    await tool('Effects')
+    await click('Show favorite effects','.wb-content')
+    assert.equal(await page.locator('.wb-row .wb-card').count(),1)
+    assert.ok(await button('Orbit','.wb-content').isVisible())
+    await click('Favorite Orbit','.wb-content')
+    assert.equal(await page.locator('.wb-row .wb-card').count(),0)
+    console.log('Created a local landscape project and checked all eleven shelves, favorites and portrait controls')
     await tool('Filters')
+    const image=()=>page.locator('#screen').evaluate(c=>c.toDataURL())
+    const original=await image()
+    await button('Mono','.wb-content').focus()
+    assert.notEqual(await image(),original)
+    await page.getByLabel('Search filters').focus()
+    assert.equal(await image(),original)
     await page.getByLabel('Search filters').fill('Mono')
     await click('Mono','.wb-content')
     await save()
@@ -65,6 +108,17 @@ async function check(){
     await tool('Elements')
     await click('Palms','.wb-content')
     await page.waitForFunction(()=>document.querySelectorAll('#clips button').length===2)
+    await tool('Media')
+    if(isWebKit){
+      const transfer=await page.evaluateHandle(()=>new DataTransfer())
+      await page.locator('.wb-source .wb-card').first().dispatchEvent('dragstart',{dataTransfer:transfer})
+      await clips.last().dispatchEvent('dragover',{dataTransfer:transfer})
+      await clips.last().dispatchEvent('drop',{dataTransfer:transfer})
+      await transfer.dispose()
+    }else await page.locator('.wb-source .wb-card').first().dragTo(clips.last())
+    assert.equal(await clips.count(),3)
+    await click('Undo')
+    assert.equal(await clips.count(),2)
     await click('Duplicate clip')
     assert.equal(await clips.count(),3)
     await click('Delete clip','.wb-commands')
@@ -94,9 +148,24 @@ async function check(){
     assert.equal(await page.locator('.wb-content').isVisible(),false)
     await click('Show side panel')
     await tool('Captions')
+    await upload('Import SRT','.wb-content',{name:'example.lrc',mimeType:'text/plain',buffer:Buffer.from('[00:00.2]Arrival\n[00:01.9]Return')})
+    await page.locator('.wb-word').first().waitFor()
+    await click('Undo')
     await upload('Import SRT','.wb-content',{name:'example.srt',mimeType:'text/plain',buffer:Buffer.from('1\n00:00:00,300 --> 00:00:01,900\nFirst light\n\n2\n00:00:02,010 --> 00:00:03,500\nMorning')})
     await page.locator('.wb-word').first().waitFor()
     await tool('Transcript')
+    const durationBefore=Number(await page.locator('#seek').getAttribute('max'))
+    await page.getByLabel('Search transcript').fill('First')
+    assert.equal(await page.locator('.wb-word:visible').count(),1)
+    await page.getByLabel('Search transcript').fill('')
+    await click('Cut footage at 00:00')
+    await click('Cut footage','#sheet')
+    assert.equal(await page.locator('.wb-word').count(),1)
+    assert.ok(Math.abs(Number(await page.locator('#seek').getAttribute('max'))-durationBefore+1.6)<.001)
+    await click('Undo')
+    assert.equal(await page.locator('.wb-word').count(),2)
+    assert.equal(Number(await page.locator('#seek').getAttribute('max')),durationBefore)
+    console.log('Imported LRC and SRT, removed transcript footage and restored it')
     await page.locator('.wb-word').last().click()
     assert.equal(await page.locator('#seek').inputValue(),'2.01')
     await page.locator('.wb-cue .wb-icon').first().click()
@@ -139,6 +208,13 @@ async function check(){
     await click('Pause')
     await click('Export','#editor')
     await page.getByLabel('File name',{exact:true}).fill('First cut.mp4')
+    const setting=name=>page.locator('.wb-settings').getByRole('combobox',{name,exact:true})
+    await setting('Resolution').selectOption('480')
+    await setting('Frame rate').selectOption('24')
+    await setting('Format').selectOption('gif')
+    await page.getByRole('button',{name:'Export GIF'}).waitFor()
+    await setting('Format').selectOption('mp4')
+    assert.equal(await setting('Frame rate').inputValue(),'24')
     await page.setViewportSize({width:760,height:820})
     await page.getByRole('button',{name:'Save current frame'}).waitFor()
     await click('Save current frame')
@@ -150,7 +226,7 @@ async function check(){
     if(!isWebKit){
       // A short video fits within the timeline. Its scroll range is zero,
       // but pointer trims and scrubbing still need a nonzero scale.
-      await page.goto(origin)
+      await page.goto(origin,{waitUntil:'domcontentloaded'})
       const movie=await page.evaluate(async()=>{
         const {renderPhotos}=await import('./webm.js')
         const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')
@@ -212,7 +288,34 @@ async function check(){
       assert.match(await subtitles(),/00:00:03,900\nOutside/)
       console.log('Shortened captions respected the clip duration and Undo restored hidden cues')
     }
+    // A tool chosen before upload must wait for the multi-file review step.
+    await page.goto(origin,{waitUntil:'domcontentloaded'})
+    await click('Create new')
+    await tool('Filters')
+    const photos=['first.jpg','second.jpg'].map(name=>({
+      name,mimeType:'image/jpeg',buffer:fs.readFileSync(path.join(root,'sample.jpg'))}))
+    await upload('Mono','.wb-content',photos)
+    await click('Next','#mediaPicker')
+    await save()
+    assert.equal(await clips.count(),2)
+    assert.equal(await page.locator('.wb-shelf h2').textContent(),'Filters')
+    assert.ok(await button('Undo','#editor').isEnabled(),'Apply the selected filter after confirming the file order')
+    const filtered=await image()
+    await click('Undo')
+    assert.notEqual(await image(),filtered)
+    assert.equal(await clips.count(),2)
+    console.log('A filter selected before import survived two-file review and Undo preserved the footage')
     assert.deepEqual(errors,[])
-  }finally{await browser.close();clearTimeout(watchdog)}
+  }finally{
+    server.close()
+    clearTimeout(watchdog)
+    // Keep slow browser shutdown on Windows separate from the edit assertions.
+    let timer
+    try{
+      await Promise.race([browser.close(),new Promise(resolve=>{
+        timer=setTimeout(()=>{console.warn('Browser shutdown exceeded 8 seconds');resolve()},8000)
+      })])
+    }finally{clearTimeout(timer)}
+  }
 }
-check().catch(e=>{console.error(e);process.exitCode=1})
+check().then(()=>process.exit(0)).catch(e=>{console.error(e);process.exit(1)})

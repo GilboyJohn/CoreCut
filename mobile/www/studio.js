@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import {$,icon,el,sheet,fields,open,close,btn,group,toast,error,primary,note,input,range,choices} from './controls.js'
 import {workbench} from './workbench.js'
+import {readCues,cutCue} from './web-cues.js'
 import {soundtrackBrowser} from './soundtrack-browser.js'
 import {regions} from './portrait.js'
 import {looksShelf} from './looks-shelf.js'
@@ -1279,9 +1280,10 @@ function autoCaptions(){
     label,status,el('strong','Templates'),styleRibbon(draft),advanced,begin,btn('Back to captions',captions))
   check()
 }
-const importSrt=()=>choose('.srt,text/plain,application/x-subrip',false,async([file])=>{
+const importSrt=()=>choose(desk?.active()?'.srt,.ass,.ssa,.lrc,.vtt,text/plain,text/vtt,application/x-subrip':'.srt,text/plain,application/x-subrip',false,async([file])=>{
       if(file.size>1024*1024)throw Error('Choose a caption file under 1 MB.')
-      const cues=timedTitles(await file.text(),duration())
+      const text=await file.text()
+      const cues=desk?.active()?readCues(file.name,text,duration()):timedTitles(text,duration())
       if(!cues.length)throw Error('No valid subtitles overlap this timeline.')
       addCues(cues,captionPreset)
     })
@@ -1642,9 +1644,9 @@ function outputSettings(){
   finishRemix(true)
   halt()
   const webm=media.webmFormat(model)
-  const showName=!!desk?.active()
+  const wideExport=!!desk?.active()
   const photo=()=>media.ctx.canvas.toBlob(blob=>{
-    if(blob)deliver(blob,(showName&&desk.exportName(fileName.value,'png'))||'frame.png')
+    if(blob)deliver(blob,(wideExport&&desk.exportName(fileName.value,'png'))||'frame.png')
     else toast('Frame capture is unavailable.')
   },'image/png')
   const seconds=duration()
@@ -1655,7 +1657,7 @@ function outputSettings(){
   fold.setAttribute('aria-label','Close')
   const [fileLabel,fileName]=input('File name',model.name)
   fileLabel.classList.add('wb-filename')
-  const encode=settings=>startOutput({...settings,name:showName?fileName.value:undefined})
+  const encode=settings=>startOutput({...settings,name:wideExport?fileName.value:undefined})
   const submit=primary('Export',()=>encode(isGif?
     {...loop,mime:'image/gif'}:{...output,motionJPEG,mime:'video/mp4'}))
   submit.setAttribute('aria-describedby','mp4-size')
@@ -1671,9 +1673,7 @@ function outputSettings(){
   alternative.title='Live WebM recording can skip frames'
   const extras=group(alternative,btn('Save current frame',photo),btn('Back up project',()=>backUp(snapshot()),'up'))
   extras.classList.add('output-extras')
-  panel.append(bar)
-  if(showName)panel.append(fileLabel)
-  panel.append(controls,footer,extras)
+  if(!wideExport)panel.append(bar,controls,footer,extras)
 
   const audio=!!model.sound||model.clips.some(c=>c.volume&&paneVideos(c,media.assets).length)
   const sizes=outputScale('Resolution',[480,720,1080,1440,2160],n=>{output.height=n;update()})
@@ -1708,6 +1708,49 @@ function outputSettings(){
   previousLoop={signature,settings:loop}
   let request,timer,motionJPEG=false,isGif=gifProject===model.id
   const cards=gifControls(loop,seconds,summary)
+  const options=el('div',null,'wb-output'),advanced=el('details',null,'wb-advanced')
+  const settings=el('div',null,'wb-settings')
+  let preset=output.rate?'Custom':'Recommended',heightChoice,rateChoice,qualityChoice,formatChoice
+  function field(name,items,apply){
+    const label=el('label',name),select=el('select')
+    for(const [value,title] of items){
+      const item=el('option',title)
+      item.value=String(value);select.append(item)
+    }
+    select.setAttribute('aria-label',name)
+    select.onchange=()=>apply(select.value)
+    label.append(select)
+    return label
+  }
+  if(wideExport){
+    const closeOutput=btn('Export settings',close,'back')
+    const frame=el('canvas')
+    frame.width=96;frame.height=54
+    const preview=media.ctx.canvas
+    const fit=Math.min(96/preview.width,54/preview.height),w=preview.width*fit,h=preview.height*fit
+    frame.getContext('2d').drawImage(preview,(96-w)/2,(54-h)/2,w,h)
+    frame.setAttribute('aria-hidden','true')
+    const saveStill=btn('Save current frame',photo)
+    saveStill.append(frame)
+    heightChoice=field('Resolution',[480,720,1080,1440,2160].map(n=>[n,resolutionName(n)]),v=>{output.height=Number(v);update()})
+    qualityChoice=field('Quality',['Recommended','Smaller file','Higher quality','Custom'].map(v=>[v,v]),v=>{
+      preset=v
+      if(preset==='Custom')advanced.open=true
+      update()
+    })
+    rateChoice=field('Frame rate',frameRates.map(n=>[n,n+' fps']),v=>{output.fps=Number(v);update()})
+    formatChoice=field('Format',[['mp4','MP4'],['gif','GIF']],v=>select(v==='gif'))
+    options.append(heightChoice,qualityChoice,rateChoice)
+    advanced.append(el('summary','Advanced settings'),controls)
+    settings.append(closeOutput,saveStill,fileLabel,options,formatChoice)
+    extras.children[1].remove()
+    panel.classList.add('wb-export')
+    panel.append(settings,advanced,footer,submit,extras)
+    row.addEventListener('input',()=>{preset='Custom'},true)
+    row.addEventListener('click',e=>{
+      if(e.target.closest('button'))preset=e.target.closest('button')===auto?'Recommended':'Custom'
+    },true)
+  }
   function cancelProbe(){
     clearTimeout(timer)
     request?.abort()
@@ -1715,6 +1758,12 @@ function outputSettings(){
   function select(animated){
     cancelProbe()
     isGif=animated
+    if(wideExport){
+      options.hidden=isGif
+      formatChoice.querySelector('select').value=isGif?'gif':'mp4'
+      advanced.open=isGif||preset==='Custom'
+      advanced.querySelector('summary').textContent=isGif?'GIF settings':'Advanced settings'
+    }
     gifProject=isGif?model.id:null
     syncOutput()
     video.setAttribute('aria-pressed',!isGif)
@@ -1740,6 +1789,15 @@ function outputSettings(){
     request=new AbortController()
     const {signal}=request
     const [w,h]=dimensions(model.ratio,output.height)
+    if(wideExport){
+      heightChoice.querySelector('select').value=String(output.height)
+      rateChoice.querySelector('select').value=String(output.fps)
+      qualityChoice.querySelector('select').value=preset
+      if(preset!=='Custom'){
+        const target=profile(w,h,output.fps,0).bitrate/1e6
+        output.rate=preset==='Recommended'?0:clamp(Math.round(target*(preset==='Smaller file'?.65:1.45)),1,60)
+      }
+    }
     const {bitrate:bits}=profile(w,h,output.fps,output.rate)
     output.bitrate=bits
     auto.setAttribute('aria-pressed',!output.rate)
@@ -1779,12 +1837,13 @@ function outputSettings(){
       advice.textContent=size.advice
       motionJPEG=!avc&&!high
       row.hidden=motionJPEG&&!showWebM
+      if(wideExport)qualityChoice.hidden=motionJPEG
       submit.disabled=high&&!avc
     },150)
   }
   sheet.addEventListener('close',cancelProbe,{once:true})
   select(isGif)
-  const selected=isGif?gif:video
+  const selected=wideExport?fileName:isGif?gif:video
   selected.autofocus=true
   open('Export',panel)
   selected.focus({preventScroll:true})
@@ -1844,6 +1903,22 @@ if(!android)desk=workbench({
   model:()=>model,clip,index:()=>index,media,run,halt,change,seek,offset,start,add,choose,title,create,defaultRatio,hideRecents,
   load:id=>run(()=>openDraft(id),'STORAGE'),time:()=>sec,busy:()=>busy||record,align:alignTimeline,
   selectClip:()=>showClipTools(true),
+  scale:value=>{setZoom(value);announceZoom()},
+  cutCaption:i=>{
+    const cue=model.titles[i]
+    let plan
+    try{plan=cutCue(model,i)}catch(e){toast(e.message);return}
+    halt()
+    open('Cut footage and caption?',el('p',cue.value),
+      note('Remove '+(Math.min(cue.end,duration())-cue.start).toFixed(2)+' seconds of picture and clip audio. Later titles and overlays will shift earlier. You can undo this cut.'),
+      primary('Cut footage',()=>change(()=>{
+        closeCue()
+        showClipTools(false)
+        Object.assign(model,plan)
+        sec=Math.min(cue.start,total(model.clips))
+        index=at(model.clips,sec).i
+      })))
+  },
   soundFile:file=>{
     halt()
     const attach=()=>run(async()=>{

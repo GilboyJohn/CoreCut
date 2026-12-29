@@ -78,6 +78,8 @@ unavailable, the page shows the last successful check for up to 24 hours.
 
 [Open the web editor](https://corecut.org/touch/) or [run it locally](mobile/README.md#run-locally). Choose **Try a sample** to open a four-second project. On a wide screen with a mouse or trackpad, select a clip and use the tools beside the canvas. Drag the clip’s edge to trim it or right-click for more actions. Open the same site and browser profile each time to find saved drafts.
 
+Pause playback and hover over a filter to preview it. Zoom the timeline beside the playback clock or import subtitles to search and cut footage by caption. Use **Export** to save a frame or render the project.
+
 The hosted editor and [GitHub Pages](https://gilboyjohn.github.io/CoreCut/) use the same layout. Each site keeps its own drafts. The Android app and downloadable 0.1.14 ZIP retain the compact editor.
 
 <p align="center">
