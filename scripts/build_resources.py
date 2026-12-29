@@ -271,6 +271,10 @@ def render(p, pages):
   <meta property="og:description" content="{esc(p.lead)}">
   <meta property="og:url" content="{url}">
   <meta property="og:image" content="{image}">
+  <meta name="twitter:title" content="{esc(title)}">
+  <meta name="twitter:description" content="{esc(p.lead)}">
+  <meta name="twitter:image" content="{image}">
+  <link rel="apple-touch-icon" href="{back}assets/corecut_logo_256.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="{back}assets/corecut_logo_256.png">
   <link rel="stylesheet" href="{back}style.css">
@@ -293,6 +297,7 @@ def render(p, pages):
     <h1>{esc(p.title)}</h1>
     <p class="lede">{esc(p.lead)}</p>
     {content(p, pages, back)}
+    {walkthrough(p, back)}
   </main>
   <footer>
     <div class="wrap">
@@ -310,6 +315,24 @@ def render(p, pages):
 </body>
 </html>
 """
+
+
+def walkthrough(p, back):
+    # The links leave animations opt-in and avoid loading full GIFs on article lists.
+    if any(word in p.path for word in ("phone", "mobile", "touch", "android", "web-app")):
+        name, ext, label = "touch-editor", "png", "Select a clip and open its editing controls on mobile"
+    elif any(word in p.path for word in ("sharing", "sync", "transfer", "remote")):
+        name, ext, label = "sharing", "png", "Open Share &amp; sync and choose a transfer mode"
+    elif any(word in p.path for word in ("install", "download", "start", "library", "import")):
+        name, ext, label = "home", "jpg", "Find the project library and start a Windows edit"
+    else:
+        name, ext, label = "editor", "jpg", "Explore effects, color controls and the timeline on Windows"
+    return f'''<aside class="howto" aria-label="Editor walkthrough">
+      <a href="{back}assets/{name}.gif">
+        <img src="{back}assets/{name}.{ext}" loading="lazy" decoding="async" alt="">
+        <span><strong>{label}</strong>Open the animated walkthrough (GIF) ↗</span>
+      </a>
+    </aside>'''
 
 
 def build(check):

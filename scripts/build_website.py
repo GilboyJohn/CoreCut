@@ -57,7 +57,7 @@ def build(out):
         stamped = f"{path.stem}.{sha256(data).hexdigest()[:12]}{path.suffix}"
         (out / stamped).write_bytes(data)
         stamps[name] = stamped
-    for name in pages:
+    for name in [*pages, "404.html"]:
         data = read(name)
         for src, dest in stamps.items():
             data = data.replace(f'{src}"'.encode(), f'{dest}"'.encode())

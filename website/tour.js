@@ -13,69 +13,41 @@ const notes = {
 const fullMotion = matchMedia('(prefers-reduced-motion: no-preference)');
 const autoplay = () => fullMotion.matches && !navigator.connection?.saveData && 'IntersectionObserver' in window;
 
-// A GIF has no native pause control. Stop restores the original still. Loading
-// only visible walkthroughs also keeps closed questions out of the network.
-function walkthrough(button) {
-  const images = button.getAttribute('aria-controls').split(' ').map(id => document.getElementById(id));
-  const frames = images.map(image => ({ image, still: image.getAttribute('src') }));
-  const noun = images.length > 1 ? ' demos' : ' demo';
-  let enabled = autoplay();
-  let visible = !('IntersectionObserver' in window);
-  let overview = true;
-  let playing = false;
-  let suspended = false;
-
+// A short introduction, once per visible entry. The adjacent link opens
+// the complete walkthrough on demand, including when motion is disabled.
+function walkthrough(image) {
+  const still = image.getAttribute('src');
+  let visible = false, suspended = false, overview = true, timer;
   function sync() {
-    // Swapping a GIF for its still during dismissal can initiate a
-    // fetch after the document's image loader has already shut down.
     if (suspended) return;
-    playing = enabled && overview && visible && !document.hidden;
-    for (const {image, still} of frames) {
-      const src = playing ? image.dataset.gif : still;
-      if (image.getAttribute('src') !== src) image.src = src;
-    }
-    button.textContent = (playing ? 'Stop' : 'Play') + noun;
-    button.dataset.action = playing ? 'stop' : 'play';
-    button.hidden = !overview;
+    clearTimeout(timer);
+    const play = visible && overview && !document.hidden && autoplay();
+    const src = play ? image.dataset.gif : still;
+    if (image.getAttribute('src') !== src) image.src = src;
+    if (play) timer = setTimeout(() => {
+      if (!suspended && image.getAttribute('src') !== still) image.src = still;
+    }, 4600);
   }
-  for (const {image} of frames) {
-    image.addEventListener('error', () => {
-      if (suspended || image.getAttribute('src') !== image.dataset.gif) return;
-      enabled = false;
-      sync();
-      button.textContent = 'Retry' + noun;
-    });
-  }
-  button.addEventListener('click', () => {
-    enabled = !playing;
-    sync();
+  image.addEventListener('error', () => {
+    if (!suspended && image.getAttribute('src') === image.dataset.gif) image.src = still;
   });
   if ('IntersectionObserver' in window) {
-    const observer = new IntersectionObserver(([entry]) => {
+    new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       sync();
-    });
-    observer.observe(images[0]);
+    }).observe(image);
   }
-  fullMotion.addEventListener('change', () => {
-    if (!fullMotion.matches) enabled = false;
-    sync();
-  });
-  window.addEventListener('pagehide', () => { suspended = true; });
-  window.addEventListener('pageshow', () => {
-    if (!suspended) return;
-    suspended = false;
-    sync();
-  });
+  fullMotion.addEventListener('change', sync);
+  window.addEventListener('pagehide', () => { suspended = true; clearTimeout(timer); });
+  window.addEventListener('pageshow', () => { suspended = false; sync(); });
   document.addEventListener('visibilitychange', sync);
-  sync();
   return active => { overview = active; sync(); };
 }
 
 let showOverview;
-for (const button of document.querySelectorAll('.playback')) {
-  const show = walkthrough(button);
-  if (button.closest('.tour')) showOverview = show;
+for (const image of document.querySelectorAll('img[data-gif]')) {
+  const show = walkthrough(image);
+  if (image.id === 'editor-demo') showOverview = show;
 }
 const views = controls.querySelectorAll('button');
 for (const view of views) {
