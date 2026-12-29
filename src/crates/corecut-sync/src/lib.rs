@@ -270,7 +270,7 @@ fn serve(
     key: [u8; 32],
     root: PathBuf,
 ) -> Result<()> {
-    let mut version = Arc::new(transfer::Version::prepare(control, &root, None)?);
+    let mut version = Arc::new(transfer::Version::prepare(control, &root)?);
     let mut refreshed = Instant::now();
     let mut clients: Vec<thread::JoinHandle<()>> = Vec::new();
     type Update = thread::JoinHandle<Result<Option<Arc<transfer::Version>>>>;
@@ -296,17 +296,16 @@ fn serve(
                 thread::Builder::new()
                     .name("share-index".into())
                     .spawn(move || {
-                        if !current.changed(&base)? {
+                        if !current.changed(&task, &base)? {
                             return Ok(None);
                         }
                         // The ordered save writes the edit and then its settings. Allow
                         // that pair to settle if polling landed in the middle of a save.
                         task.pause(Duration::from_millis(150))?;
-                        let next = transfer::Version::prepare(&task, &base, Some(&current))
-                            .or_else(|_| {
-                                task.pause(Duration::from_millis(400))?;
-                                transfer::Version::prepare(&task, &base, Some(&current))
-                            })?;
+                        let next = transfer::Version::prepare(&task, &base).or_else(|_| {
+                            task.pause(Duration::from_millis(400))?;
+                            transfer::Version::prepare(&task, &base)
+                        })?;
                         Ok(Some(Arc::new(next)))
                     })?,
             );
