@@ -3,19 +3,19 @@
 <h1 align="center">CoreCut Mobile</h1>
 
 <p align="center"><strong>Edit a short video on your phone and move the editable draft to another device.</strong></p>
-<p align="center"><a href="https://gilboyjohn.github.io/CoreCut/">Open the editor</a> · <a href="https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.11">0.1.11 preview downloads</a> · <a href="#move-an-edit-between-devices">Move a project</a> · <a href="#try-a-four-second-edit">Try a sample</a> · <a href="#run-locally">Run locally</a> · <a href="../CONTRIBUTING.md">Contribute</a></p>
+<p align="center"><a href="https://gilboyjohn.github.io/CoreCut/">Open the editor</a> · <a href="https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.12">0.1.12 preview downloads</a> · <a href="#move-an-edit-between-devices">Move a project</a> · <a href="#try-a-four-second-edit">Try a sample</a> · <a href="#run-locally">Run locally</a> · <a href="../CONTRIBUTING.md">Contribute</a></p>
 
 <p align="center">
   <a href="../assets/touch-home.png"><img src="../assets/touch-home.png" width="300" alt="The Edit tab shows a winter portrait, Try a sample, New video, Edit photo and four starter templates." /></a>
   <a href="../assets/touch-editor.png"><img src="../assets/touch-editor.png" width="300" alt="Sunset drive in the portrait editor with a five-second filmstrip and Vignette on the purple effect track." /></a><br />
-  <sub>The Edit banner shown here is in the development build. Start with your footage or open Sunset drive from Templates. Add a vignette and scrub the timeline to see it on the moving image.</sub>
+  <sub>Start with your footage or open Sunset drive from Templates. Add a vignette and scrub the timeline to see it on the moving image.</sub>
 </p>
 
-> **0.1.11 preview.** Browse 1,036 templates, edit a single photo or set defaults for your next video. Higher video resolutions and on-device captions depend on your browser and device. Keep an encrypted backup of important drafts before you update.
+> **0.1.12 preview.** Pinch the timeline to zoom, drag a video edge to trim or tap a subject to replace its background. Higher video resolutions and on-device captions depend on your browser and device. Keep an encrypted backup of important drafts before you update.
 
 ## Swipe through editing ideas
 
-**Development build.** [Run the local editor](#run-locally) to try the new Edit screen. The 0.1.11 downloads still have the previous banner.
+Open **Edit** to explore four animated examples. The same artwork is available in the offline download.
 
 1. On **Edit**, swipe the banner left or right. Tap the four short bars to advance one scene, or use the arrow keys while a banner control has focus.
 2. Tap the headline to try the sample, browse templates, add motion or make a montage. For a montage, select several photos or clips. The editor puts them in order with short cuts and a wipe between shots.
@@ -97,6 +97,15 @@ Tap a clip in the filmstrip to open its editing tools. The rest of the timeline 
 2. Choose **Trim**, **Split**, **Speed**, **Duplicate** or **Delete**. Split needs at least 0.1 seconds on each side of the playhead. You can undo a change with the curved arrow above the timeline. Delete is unavailable on the only clip in a project.
 3. Swipe the tools for more options, including **Transform**, **Adjust** and **Move left**. Video clips also have **Volume**. Tap **Back** in the bottom row or tap the preview to return to the project tools.
 
+**Zoom and trim a video.** Open **New video** and pick a clip. Spread two fingers on the timeline or tap **+** beside the ruler to zoom in. Pinch inward or tap **−** to zoom out. The center line stays on your frame. The range is 0.25× to 8× with a lower maximum for very long edits. Drag with one finger to scroll.
+
+Tap the clip to show its two cyan handles. Drag either edge inward to shorten it or back out to restore footage. Release to commit one change. Tap a handle for numeric Trim controls, or focus it and press Left or Right for a 0.01 second source adjustment. Hold Shift for 0.1 second steps. For a still picture, use **Duration**.
+
+<p align="center">
+  <a href="assets/handles.png"><img src="assets/handles.png" width="300" alt="At 2× zoom the second sunrise clip has cyan trim handles on its left and right edges." /></a><br />
+  <sub>Drag a cyan edge to set the start or end of a video. Undo restores the previous cut.</sub>
+</p>
+
 With a keyboard, focus the clip and press **Enter**. Use the arrow keys to move between tools and **Escape** to return to the clip.
 
 <p align="center">
@@ -123,13 +132,22 @@ Choose **Edit photo**, select an image and open **Crop**, **Smart lighting** or 
   <sub>Use the lower row to switch tools while keeping the picture in view.</sub>
 </p>
 
-Choose **Studio → Back up project** to keep an encrypted editable copy, or **Studio → Video editor** to open the timeline. Use Mobile 0.1.11 or later to restore a photo-mode backup. Existing video backups still open.
+Choose **Studio → Back up project** to keep an encrypted editable copy, or **Studio → Video editor** to open the timeline. Photo-mode backups require Mobile 0.1.11 or later. Use 0.1.12 or later to restore projects with Subject cutouts. Existing video backups still open.
 
 ### Crop a photo and remove a solid background
 
 1. Open **Try a sample** and swipe through the editing tools. Use **Crop** to trim each edge and straighten the shot. **Compare** switches to the original and back.
 2. In **Retouch**, adjust exposure, warmth, tint, shadows, highlights and sharpness. Choose **Apply**, reopen the draft and check that the changes are still there.
-3. Choose **Remove background**, tap a plain color in the picture and adjust **Tolerance** and **Feather**. Save a transparent PNG or apply a replacement color to the clip. The tool removes matching colors anywhere in the frame, including on the subject. It works best with an evenly lit backdrop.
+3. Choose **Remove background → Subject** for a photo or video. Tap inside the object to keep, or move the **Subject X** and **Subject Y** sliders. Choose **Replace with**, adjust **Tolerance** and **Feather**, then use **Compare** before you apply. **Save transparent PNG** saves a single frame.
+4. For a solid backdrop choose **Color key** and tap its color. Matching areas on the subject can also disappear.
+
+**Subject works best with distinct edges.** It estimates the foreground locally on each frame using a fixed guide point. Busy backgrounds, fine hair or objects moving away from that point may leave gaps or flicker. Check the entire clip before sharing. For a silent WebM with an audio decoding error, mute the clip before exporting to MP4.
+
+<p align="center">
+  <a href="assets/subject.png"><img src="assets/subject.png" width="260" alt="Subject controls with a foreground selection and adjustable X and Y position." /></a>
+  <a href="assets/subject-video.png"><img src="assets/subject-video.png" width="260" alt="A moving orange circle against the new charcoal background. The filmstrip shows the original blue background." /></a><br />
+  <sub>Keep one object and replace the surrounding color. The original footage stays in the filmstrip.</sub>
+</p>
 
 <p align="center">
   <a href="assets/crop.png"><img src="assets/crop.png" width="250" alt="Crop with a left edge trim and three degrees of straightening." /></a>
@@ -210,7 +228,7 @@ Open **Me** for Favorites, recent edits and backups. **Edit profile** changes a 
 | iPhone and iPad | Open [CoreCut Mobile](https://gilboyjohn.github.io/CoreCut/) in Safari, tap Share and choose **Add to Home Screen**. Enable **Open as Web App** if offered. |
 | Mac | Open the same link. In a supported Safari version use **File → Add to Dock**, or install from Chrome. |
 | Linux | Open the same link in a current browser. Chrome and Chromium can install it through their app menu on supported distributions. |
-| Android | Install from Chrome, or get the [signed Android preview](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.11/CoreCut-Mobile-0.1.11-Android.apk) for Android 10 or later. Use an up-to-date Android System WebView. |
+| Android | Install from Chrome, or get the [signed Android preview](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.12/CoreCut-Mobile-0.1.12-Android.apk) for Android 10 or later. Use an up-to-date Android System WebView. |
 | Windows | Open the web editor or build the [Rust desktop editor](../README.md#build-on-windows). |
 
 Install before importing important footage. Browsers, installed web apps and the Android package can use separate storage. The Android app uses the system file picker and requests no Internet, camera, microphone or broad media-library permissions. **Save to device** writes completed exports and backups to **Downloads → CoreCut**. Wait for the saved message before closing the app. If a save times out, check Downloads before trying again.
@@ -222,18 +240,18 @@ The APK signature identifies Android updates. Windows checks publisher identity 
 ### Update CoreCut Mobile
 
 <p align="center">
-  <a href="assets/android-home.png"><img src="assets/android-home.png" width="245" alt="The Android development build shows the winter scene on Edit and the creation buttons above the tool grid." /></a>
+  <a href="assets/android-home.png"><img src="assets/android-home.png" width="245" alt="The Android preview shows the winter scene on Edit and the creation buttons above the tool grid." /></a>
   <a href="assets/android-grid.png"><img src="assets/android-grid.png" width="245" alt="Android 0.1.8 editing a four-photo grid with a four-second timeline." /></a><br />
-  <sub>On Android, open Templates and try Split screen · 4. The Edit screen shows the development build on Android 13. The grid example was captured on 0.1.8.</sub>
+  <sub>On Android, open Templates and try Split screen · 4. The Edit screen shows a sample project retained after upgrading on Android 13. The grid example was captured on 0.1.8.</sub>
 </p>
 
-For an Android upgrade, install **0.1.11** directly over the previous CoreCut Mobile preview. Keep the app installed and avoid clearing storage. Open **Library** to check your saved projects. The [checksums](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.11/SHA256SUMS.txt) cover the Android APK and offline web ZIP.
+For an Android upgrade, install **0.1.12** directly over the previous CoreCut Mobile preview. Keep the app installed and avoid clearing storage. Open **Library** to check your saved projects. The [checksums](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.12/SHA256SUMS.txt) cover the Android APK and offline web ZIP.
 
-CoreCut Touch became CoreCut Mobile in 0.1.6. The Android package and browser storage identifiers stay the same in 0.1.11. Keep the app installed and use the same browser profile and site address to access existing drafts. Your `.cctouch` backups still work.
+CoreCut Touch became CoreCut Mobile in 0.1.6. The Android package and browser storage identifiers stay the same in 0.1.12. Keep the app installed and use the same browser profile and site address to access existing drafts. Your `.cctouch` backups still work.
 
 The hosted editor works offline after its first successful download. **Coming from 0.1.1 or earlier?** Open CoreCut online, allow the update to download, then close all its windows and reopen it once. The prompt is available from 0.1.2 onward.
 
-When you return to the editor or reconnect, CoreCut checks for a new release. It waits for the complete download, a saved draft and an idle editor before showing the prompt. Finish playback or export and close any open tool first. Save your work and close older tabs before opening the same project in 0.1.11. Tabs running builds older than 0.1.5 lack conflict checks.
+When you return to the editor or reconnect, CoreCut checks for a new release. It waits for the complete download, a saved draft and an idle editor before showing the prompt. Finish playback or export and close any open tool first. Save your work and close older tabs before opening the same project in 0.1.12. Tabs running builds older than 0.1.5 lack conflict checks.
 
 - **Update now** reloads the editor. Close other CoreCut windows if prompted, then try again. CoreCut reopens your saved project when session storage is available. Undo history resets on reload.
 - **Later** or Escape lets you keep editing. To bring the prompt back, choose **Me → Settings → Check for updates**. The browser can also apply a waiting release after all CoreCut windows close.
@@ -301,7 +319,7 @@ duration=4.000000
 - **New video** accepts up to 32 supported videos or pictures. Select a clip to trim, reorder, duplicate or remove it. Still images start at three seconds outside templates and Montage. Choose **Duration** to change a photo’s timing or **Mute clip** to silence a video.
 - Use **Transform** to fit or fill, mirror, rotate, scale and position. Set a different end position or scale with **Keyframe**. The editor interpolates between the two values.
 - Add text, emoji stickers, a timed image overlay, and one audio bed with a loop switch. Clip and audio bed levels are independent. The editor accepts SRT subtitles up to 1 MB and 1,000 cues.
-- **Me → Settings → Preview quality** offers Auto, Economy, Balanced and Sharp. Auto uses processor count, memory and data-saver hints when available. Economy targets 360p at 15 fps for editing. Export resolution is separate.
+- **Me → Settings → Preview quality** offers Auto, Economy, Balanced and Sharp. Auto adjusts the preview to the visible picture and lowers resolution if frames keep arriving late. Pause to check detail at the normal preview size. Choose a fixed setting to keep resolution steady. Economy targets 360p at 15 fps for editing. Export resolution is separate.
 - MP4 renders the timeline frame by frame and mixes the soundtrack locally. Files are limited to 192 MiB. A Motion JPEG fallback at up to 1080p can be much larger and less widely supported. GIF has a 48 MiB limit. Silent WebM photo projects use frame-by-frame export on supported VP8 devices, with a 96 MB encoded video limit. Other WebM exports can use real-time recording, which can drop frames.
 - Real-time recording stops at 128 MB in the Android app and in browsers reporting 4 GB of device memory or less. Other browsers use a 512 MB limit. Devices can run out of memory sooner. Retry at a lower resolution or with a shorter edit. Check your video before sharing. If video recording is unavailable, save a PNG frame. Browser support for blur varies.
 
@@ -322,7 +340,7 @@ python -I -B mobile/version.py --check
 python -I -B -m http.server 49627 --directory mobile/www --bind 127.0.0.1
 ```
 
-Open [the local editor](http://127.0.0.1:49627/) in a current browser. Use HTTPS for any non-loopback host. For the [offline ZIP](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.11/CoreCut-Mobile-0.1.11-Web.zip), extract it, open a terminal in the folder containing `www` and run the server command with `--directory www`.
+Open [the local editor](http://127.0.0.1:49627/) in a current browser. Use HTTPS for any non-loopback host. For the [offline ZIP](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.12/CoreCut-Mobile-0.1.12-Web.zip), extract it, open a terminal in the folder containing `www` and run the server command with `--directory www`.
 
 ### Tests and Android builds
 
@@ -336,6 +354,9 @@ node mobile/tests/photo-mode.cjs
 node mobile/tests/profile.cjs
 node mobile/tests/video-grid.cjs
 node mobile/tests/clip-tools.cjs
+node mobile/tests/timeline.cjs
+node mobile/tests/menu.cjs
+node mobile/tests/cutout.cjs
 node mobile/tests/conflicts.cjs
 node mobile/tests/recovery.cjs
 node mobile/tests/browse.cjs
@@ -350,6 +371,7 @@ node mobile/tests/updates.cjs
 - [Recovery](tests/recovery.cjs) compares the enhanced sample with its original, tests undo and redo, downloads an encrypted backup, retries a wrong passphrase and reopens the restored edit in a second browser profile. This checks the file workflow independently of a physical device or cloud provider.
 - [Browse](tests/browse.cjs) creates five template drafts, checks search, favorites, restore and permanent deletion, then verifies the five tabs at six viewport widths. [Migration](tests/migration.cjs) checks local linking, ambiguous filenames and the slow-loading Library. Set `TOUCH_WEBKIT=1` to run Recovery, Browse and Migration in WebKit. The export progress check in Browse runs in Chromium.
 - [Video panes](tests/video-grid.cjs) uses Chrome with VP8 encoding to generate two short clips from bundled artwork. It checks playback sync, sound selection, replacement, trimming, undo, encrypted restore and motion in both panes of a decoded export.
+- [Timeline](tests/timeline.cjs) uses Chrome touch events and generated video to check pinch, dragging both edges at 2× speed, cancellation, undo and reopen. [Menu](tests/menu.cjs) checks keyboard access and reuse of controls. [Cutout](tests/cutout.cjs) checks subject selection, transparent PNG output and video frames in Chrome.
 - [Clip tools](tests/clip-tools.cjs) tests selection, edits, keyboard access, reopening a draft and simulated screen insets. Set `TOUCH_WEBKIT=1` for WebKit. Chrome also checks volume and speed on a generated video when VP8 encoding is available.
 - [Updates](tests/updates.cjs) starts a separate loopback server and tests the prompt, multiple windows, draft recovery, offline reload and rejection of mismatched assets. Set TOUCH_IPV6=1 to use IPv6 loopback for this test.
 - [Output](tests/output.cjs) checks editing, reopening, local import, GIF, UHD availability, a simulated encoder failure and Motion JPEG size guidance, interpolation and the caption availability screen using bundled media. Run <code>node mobile/tests/output.cjs</code> with Playwright Core installed and the Chrome path set in <code>CHROME</code>. Set <code>TOUCH_WEBKIT=1</code> to use WebKit.

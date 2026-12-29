@@ -4,12 +4,18 @@ import {renderGIF,renderMP4,nativeVideo} from './encode.js'
 export {nativeVideo}
 import {mosaic,mediaKeys,paneKeys,paneVideos} from './layouts.js'
 import {fitPhotoClock,renderPhotos} from './webm.js'
-import {frame,at,total,preview,size,clamp} from './timeline.js'
+import {frame,at,total,preview,previewSide,playbackClock,size,clamp} from './timeline.js'
 
 export const uid=()=>crypto.randomUUID()
 export const assets=new Map()
 const canvas=document.querySelector('#screen')
 export const ctx=canvas.getContext('2d',{alpha:false})
+let stage,restorePreview
+// Follow rotation and full-screen changes without forcing layout on each tick.
+new ResizeObserver(([entry])=>{
+  const {width,height}=entry.contentRect
+  stage={width:width*devicePixelRatio,height:height*devicePixelRatio}
+}).observe(canvas)
 let audio,output,monitor,render,analyser,wave
 export function peak(){
   if(!analyser||!playing)return 0
@@ -48,12 +54,14 @@ export function dispose(key){
   if(grid?.ids.includes(key))grid=null
   const a=assets.get(key)
   if(!a)return
+  a.el.onseeked=null
   a.el.pause?.();a.node?.disconnect();a.gain?.disconnect()
   a.el.removeAttribute('src');a.el.load?.()
   URL.revokeObjectURL(a.url)
   assets.delete(key)
 }
 export function clear(){
+  restorePreview=null
   stop()
   for(const key of assets.keys())dispose(key)
 }
@@ -139,6 +147,7 @@ function wire(a,gain){
   a.gain.gain.value=gain/100
 }
 export function stop(abort=false){
+  if(!playing&&!recording)return
   generation++
   playing=false
   render?.abort();render=null
@@ -150,6 +159,9 @@ export function stop(abort=false){
     cancelled=abort
     if(recording.state!=='inactive')recording.stop()
   }
+  const restore=restorePreview
+  restorePreview=null
+  restore?.()
 }
 const stills=model=>!model.sound&&model.clips.every(c=>!paneVideos(c,assets).length)
 export function photoExport(model,mime){
@@ -168,9 +180,9 @@ export async function play(model,from,events,config){
   const deliver=(blob,info)=>{
     try{events.file(blob,info)}catch(e){events.error(e)}
   }
-  const duration=total(model.clips),fps=config?.fps||tier()[1]
+  const duration=total(model.clips),[full,rate]=tier(),fps=config?.fps||rate
   const hasSound=!!model.sound||model.clips.some(c=>c.volume&&paneVideos(c,assets).length)
-  let startAt=from>=duration?0:from,begin,last=-Infinity,lastClip=-1
+  let startAt=from>=duration?0:from,begin,lastClip=-1
   try{
     if(config?.mime==='video/mp4'||config?.mime==='image/gif'){
       const job=render=new AbortController()
@@ -291,12 +303,33 @@ export async function play(model,from,events,config){
     }
     await activate(at(model.clips,startAt))
     if(!playing||generation!==session)return
+    const auto=!config&&quality()==='Auto'
+    const [w,h]=size(model.ratio,full),next=playbackClock(fps,auto)
+    let position=startAt
+    const currentSide=()=>Math.min(canvas.width,canvas.height)
+    if(auto)restorePreview=()=>{
+      if(currentSide()===full)return
+      resize(model.ratio,full)
+      paint(model,position,true)
+    }
+    // A lone video already has a clock synchronized to its sound. Account
+    // for decoder startup latency but never hang on a stalled media clock.
+    const source=!config&&!model.sound&&model.clips.length===1&&active.length===1?active[0].el:null
     begin=performance.now()
     const tick=now=>{
-      if(!playing)return
+      if(!playing||generation!==session)return
       try{
-        const time=clamp(startAt+(now-begin)/1000,0,duration)
-        if(now-last>=1000/fps-.6||time===duration){
+        const elapsed=startAt+(now-begin)/1000
+        let time=clamp(elapsed,position,duration)
+        if(source&&!source.seeking&&!source.ended){
+          const c=model.clips[0],mediaTime=(source.currentTime-c.start)/c.rate
+          if(Math.abs(mediaTime-elapsed)<.35)time=clamp(mediaTime,position,duration)
+        }
+        const budget=auto&&stage?previewSide(w,h,full,stage.width,stage.height):full
+        // Audio clocks update in uneven chunks. Pace draws from rAF while
+        // using media time for the playhead, captions and motion.
+        const target=next(now-begin,budget)
+        if((target!==null&&(time>position||now===begin))||time===duration){
           const pos=at(model.clips,time)
           if(pos.i!==lastClip)activate(pos)?.catch(e=>{if(playing&&generation===session){stop(true);events.error(e)}})
           else if(pos.c.tiles&&now>=corrected){
@@ -310,9 +343,10 @@ export async function play(model,from,events,config){
             }
             corrected=now+180
           }
+          if(auto&&target!==null&&currentSide()!==target)resize(model.ratio,target)
+          position=time
           paint(model,time)
           events.tick(time)
-          last=now-((now-last<200)?(now-last)%(1000/fps):0)
         }
         if(time>=duration){stop();events.end();return}
         handle=requestAnimationFrame(tick)

@@ -47,15 +47,27 @@ html:has(#editor:not([hidden])) {background:#141414}
 #editor #ratio {font-size:.69rem;font-weight:600;font-variant-numeric:tabular-nums;position:relative;padding:0 7px}
 #ratio::before {content:"";position:absolute;inset:12px 5px;border:1.5px solid;border-radius:4px}
 #editor #undo svg,#editor #redo svg {width:19px;height:19px}
-#editor .tracks {min-width:0;position:relative;background:var(--tracks);padding:0 0 clamp(12px,3.5vh,36px);font-variant-numeric:tabular-nums}
+#editor .tracks {min-width:0;position:relative;background:var(--tracks);padding:0 0 clamp(12px,3.5vh,36px);font-variant-numeric:tabular-nums;container-type:inline-size}
 #editor .time-readout {position:absolute;inset:0 auto auto 0;z-index:2;height:calc(var(--ruler) - 8px);font-size:.7rem;color:var(--secondary);display:flex;align-items:center;gap:2px;font-variant-numeric:tabular-nums;background:var(--tracks);padding:0 12px;pointer-events:none}
 #clock span {color:var(--key)}
 #editor #level {width:26px;height:12px;margin-left:4px}
 #editor #level::-webkit-meter-bar {background:var(--lane);border:0}
 #editor #level::-webkit-meter-optimum-value {background:var(--action)}
 #editor #level::-moz-meter-bar {background:var(--action)}
+#editor .timeline-zoom {position:absolute;top:0;right:0;display:flex;align-items:center;z-index:3;background:var(--tracks)}
+#editor .timeline-zoom button {min-height:var(--ruler);min-width:44px;border-radius:4px}
+#editor .timeline-zoom svg {width:18px;height:18px}
+#editor #zoomLevel {font-size:.76rem;text-align:center;width:3.25em;color:var(--secondary)}
+#timelineStatus {position:absolute;clip-path:inset(50%);overflow:hidden;width:1px;height:1px;white-space:nowrap}
+@container (max-width:310px) {
+  #editor #zoomLevel {position:absolute;clip-path:inset(50%)}
+  #editor .time-readout {padding-inline:4px}
+}
+@media (pointer:coarse) and (min-height:540px) {
+  #editor .tracks {--ruler:44px}
+}
 /* The two half-viewport margins let both endpoints reach the fixed playhead. */
-#editor #scroll {overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;cursor:grab;touch-action:pan-x pinch-zoom}
+#editor #scroll {overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;cursor:grab;touch-action:pan-x}
 #scroll::-webkit-scrollbar,:is(#tools,#clipTools)::-webkit-scrollbar {display:none}
 #editor #scroll.dragging {cursor:grabbing}
 #editor #strip {position:relative;margin-inline:50%;-webkit-user-select:none;user-select:none}
@@ -88,11 +100,44 @@ html:has(#editor:not([hidden])) {background:#141414}
 #editor #clips button[aria-pressed=true] span {background:var(--action);color:var(--chrome);font-weight:650}
 #editor #clips canvas {position:absolute;top:0;width:52px;height:100%;object-fit:cover;pointer-events:none}
 #editor #clips span {position:sticky;left:4px;background:#101010b8;border-radius:4px;padding:1px 4px;margin:3px;font-size:.70rem;white-space:nowrap}
+#editor #trimEdges {
+  position:absolute;top:var(--ruler);height:var(--film);z-index:3;pointer-events:none;
+  --inset:min(16px,25%);
+}
+#editor #trimEdges::before {
+  content:"";position:absolute;inset:0;border-block:3px solid var(--action);
+}
+#editor #trimEdges button {
+  position:absolute;top:0;height:100%;min-width:44px;min-height:0;pointer-events:auto;
+  cursor:ew-resize;touch-action:none;border-radius:4px;
+}
+#editor #trimEdges button:active {background:none}
+#editor #trimEdges [data-edge=start] {right:calc(100% - var(--inset));justify-content:flex-end}
+#editor #trimEdges [data-edge=end] {left:calc(100% - var(--inset));justify-content:flex-start}
+#editor #trimEdges button::before {
+  content:"";height:100%;width:16px;background:var(--action);border-radius:4px;
+}
+#editor #trimEdges button::after {
+  content:"";position:absolute;height:38%;width:3px;background:var(--chrome);border-radius:2px;margin-inline:6.5px;
+}
+#editor #trimEdges :is(:active,:focus-visible)::before {background:var(--key)}
+#editor #trimTime {color:var(--action)}
+#editor .trimming :is(#clock,#level) {display:none}
+#editor .trimming #clips button[aria-pressed=true] {border-color:var(--tracks);opacity:.55}
+#editor .trimming #clips button[aria-pressed=true]::after,
+#editor .trimming #clips button[aria-pressed=true] span {visibility:hidden}
+#editor .tracks:has(#trimEdges:not([hidden])) .lead-in {right:calc(100% + 40px)}
+#editor .tracks:has(#trimEdges:not([hidden])) #clips button[aria-pressed=true] span {margin-left:20px}
 #editor #append {
   position:absolute;right:9px;top:calc(var(--ruler) + var(--film)/2);transform:translateY(-50%);
   color:var(--chrome);background:white;min-width:34px;min-height:34px;border-radius:7px;
 }
 #editor #append svg {width:20px;height:20px;stroke-width:2.3}
+/* Keep the fixed Add media control reachable when the out point is
+   directly beneath it. The full audio lane remains clickable alongside. */
+#editor .tracks:has(#trimEdges:not([hidden])) #append {
+  top:calc(var(--ruler) + var(--film) + var(--gutter)*2 + var(--rail)/2);
+}
 #editor #effectTrack {position:relative;display:flex;margin-top:var(--gutter)}
 #editor #strip>button,#editor #effectTrack button {
   position:relative;display:flex;min-height:var(--rail);width:100%;min-width:0;justify-content:start;
@@ -123,6 +168,8 @@ html:has(#editor:not([hidden])) {background:#141414}
 #editor #clipTools .remove:not([aria-disabled=true]) {color:var(--red)}
 @media(forced-colors:active){
   #editor #clips button[aria-pressed=true]::after {border-color:Highlight}
+  #editor #trimEdges button::before {background:Highlight}
+  #editor #trimEdges button::after {background:HighlightText}
 }
 #editor.expanded {grid-template-columns:100%;grid-template-rows:minmax(0,1fr) auto}
 #editor.expanded .stage {grid-row:1;grid-column:1}

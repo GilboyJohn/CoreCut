@@ -1,6 +1,11 @@
 # CoreCut changes
 
-## In development
+## [CoreCut Mobile 0.1.12 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.12)
+
+- Pinch the timeline or use the fixed zoom buttons. Drag either end of a selected video to trim it. Each drag is one undoable edit.
+- Auto preview scales to the visible picture and adapts to missed frames. Export settings stay separate.
+- Use Subject for local edge-based background removal on photos and video. Color key remains available for plain backdrops.
+- Open menus sooner with a shorter transition, reuse search controls while typing and load gallery cards on the first visit.
 
 - [Swipe through four animated scenes on Edit](mobile/README.md#swipe-through-editing-ideas) in CoreCut Mobile. Pause the animation or switch scenes with the arrow keys.
 - Scroll to keep the video and photo buttons in reach while browsing the full tool grid. Return to the top to see your last scene and recent projects.

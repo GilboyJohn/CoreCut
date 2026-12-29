@@ -122,6 +122,7 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
   const tabs=Array.from($('dock').querySelectorAll('button'))
   const show=page=>{
     stopPreview()
+    if(page==='templates'&&!gallery.hasChildNodes())filter()
     for(const tab of tabs){
       const active=tab.dataset.page===page
       $(tab.dataset.page).hidden=!active
@@ -316,6 +317,7 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
     for(const select of $('filters').querySelectorAll('select'))select.toggleAttribute('data-active',!!select.value)
     const q=$('query').value.trim().toLowerCase(),count=Number($('amount').value),time=$('times').value
     if(extend!==true)gallery.replaceChildren()
+    const rows=document.createDocumentFragment(),shown=gallery.childElementCount
     let matches=0,firstNew
     for(const t of [...saved,...catalogue]){
       if(active!=='For you'&&active!==t.category)continue
@@ -324,7 +326,7 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
       if(ratio.value&&t.ratio!==ratio.value)continue
       if(look.value&&t.look!==look.value)continue
       if(q&&![t.name,t.category,t.look,t.ratio].join(' ').toLowerCase().includes(q))continue
-      if(++matches>limit||matches<=gallery.childElementCount)continue
+      if(++matches>limit||matches<=shown)continue
       const b=btn('',()=>{stopPreview();use(t)}),card=cover(t)
       firstNew??=b
       card.setAttribute('aria-hidden','true')
@@ -336,8 +338,9 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
       const details=el('small',t.category+' · '+nClips(t)+' · '+t.ratio)
       details.prepend(icon(t.grid?'overlay':'edit'))
       b.append(card,el('strong',t.name),details)
-      gallery.append(b)
+      rows.append(b)
     }
+    gallery.append(rows)
     result.textContent=matches===1?'1 template':matches+' templates'
     more.hidden=matches<=limit
     if(extend===true)firstNew?.focus()
@@ -359,7 +362,6 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
   $('query').oninput=filter
   $('times').onchange=$('amount').onchange=filter
   $('clearFilters').onclick=()=>reset()
-  filter()
   return {render(cards){
     const recent=$('recents')
     recent.replaceChildren()
