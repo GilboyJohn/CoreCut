@@ -27,6 +27,10 @@ async function check(){
     })
     const button=name=>page.getByRole('button',{name,exact:true})
     const tap=name=>button(name).click()
+    const waitForCodec=()=>page.waitForFunction(()=>{
+      const summary=document.querySelector('.export-summary')
+      return summary&&!summary.textContent.includes('Checking')
+    })
     const shot=async name=>{
       if(!out)return
       await page.locator('#notice').waitFor({state:'hidden'})
@@ -90,6 +94,8 @@ async function check(){
     await tap('Retouch');await tap('Reset')
     await tap('Export')
     console.log('Opening export')
+    await waitForCodec()
+    assert.match(await page.locator('.export-summary').innerText(),/^H\.264 ≈ .* MiB$|^Motion JPEG$/)
     await shot('export')
     for(const [width,height] of [[320,568],[568,320],[390,844],[768,1024],[1440,960]]){
       await page.setViewportSize({width,height})
@@ -108,10 +114,11 @@ async function check(){
     await tap('4K')
     await tap('24')
     await slider('Video bitrate',28)
-    await page.waitForFunction(()=>!document.querySelector('.sub')||!document.querySelector('#fields').textContent.includes('Checking this device'))
+    await waitForCodec()
     assert.match(await page.locator('.output-details').innerText(),/2160 × 3840/)
     await shot('uhd')
     if(await button('Export MP4').isEnabled()){
+      assert.match(await page.locator('.export-summary').innerText(),/^H\.264 ≈ 1\.7 MiB$/)
       await tap('Export MP4')
       await save('uhd','mp4')
       await tap('Export')
@@ -158,6 +165,35 @@ async function check(){
     await tap('Vignette')
     await shot('effects')
     await tap('Apply')
+    // Simulate an Android encoder that passes isConfigSupported but cannot
+    // start a real session. A known failure must not show an H.264 estimate.
+    await page.evaluate(()=>{
+      window.VideoFrame??=class {}
+      window.VideoEncoder=class {
+        static async isConfigSupported(){return {supported:true}}
+        configure(){window.triedEncoder=true;throw Error('Test encoder refused')}
+        close(){window.closedEncoder=true}
+      }
+    })
+    await tap('Export')
+    await tap('480')
+    await tap('24')
+    await waitForCodec()
+    assert.equal(await page.evaluate(()=>window.triedEncoder&&window.closedEncoder),true)
+    assert.equal(await page.locator('.export-summary').innerText(),'Motion JPEG')
+    const advice=await page.locator('#fields [role=status]').innerText()
+    assert.match(advice,/No size estimate for Motion JPEG. MP4 limit 192 MiB/)
+    if(await button('Export WebM').isVisible())assert.match(advice,/only to WebM ./)
+    else assert.doesNotMatch(advice,/WebM/)
+    await shot('motion-jpeg')
+    await tap('Optical flow')
+    await waitForCodec()
+    assert.equal(await page.locator('.bitrate-row').isVisible(),false)
+    assert.doesNotMatch(await page.locator('#fields [role=status]').innerText(),/WebM/)
+    await tap('4K')
+    await waitForCodec()
+    assert.equal(await button('Export MP4').isEnabled(),false)
+    assert.equal(await page.locator('.export-summary').innerText(),'Unavailable')
     assert.deepEqual(errors,[])
   }finally{
     clearTimeout(watchdog)

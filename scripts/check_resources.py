@@ -31,6 +31,11 @@ class HTML(HTMLParser):
         if tag in ("title", "h1") or (tag == "script" and attrs.get("type") == "application/ld+json"):
             self.current = tag
             self.chunks = []
+        if tag == "img":
+            for axis in ("width", "height"):
+                value = attrs.get(axis) or ""
+                require(value.isdecimal() and int(value) > 0,
+                        f"{self.url} missing {axis} on {attrs.get('src')}")
         if tag == "meta":
             self.add(attrs.get("name") or attrs.get("property"), attrs.get("content"))
         if tag == "link" and attrs.get("rel") == "canonical":

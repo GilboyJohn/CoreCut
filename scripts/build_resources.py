@@ -327,9 +327,11 @@ def walkthrough(p, back):
         name, ext, label = "home", "jpg", "Find the project library and start a Windows edit"
     else:
         name, ext, label = "editor", "jpg", "Explore effects, color controls and the timeline on Windows"
+    width, height = {"touch-editor": (390, 844), "sharing": (1312, 920),
+                     "home": (1400, 900), "editor": (1400, 900)}[name]
     return f'''<aside class="howto" aria-label="Editor walkthrough">
       <a href="{back}assets/{name}.gif">
-        <img src="{back}assets/{name}.{ext}" loading="lazy" decoding="async" alt="">
+        <img src="{back}assets/{name}.{ext}" width="{width}" height="{height}" loading="lazy" decoding="async" alt="">
         <span><strong>{label}</strong>Open the animated walkthrough (GIF) ↗</span>
       </a>
     </aside>'''

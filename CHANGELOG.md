@@ -1,5 +1,12 @@
 # CoreCut changes
 
+## [CoreCut Mobile 0.1.10 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.10)
+
+- Preview 536 templates, including 504 variations of 21 storyboards. [Start with sample footage](mobile/README.md#make-your-first-video).
+- Choose local draft files and match media, adjust photos, sample a background color or add captions. Automatic transcription requires compatible on-device speech support.
+- Save a short GIF or choose the video bitrate and check the estimated size. Up to 4K is available on compatible devices. Check fast movement carefully when using experimental interpolation.
+- Back up important drafts. Install the signed Android preview over the existing app and use the same website and browser profile for web drafts.
+
 ## [Windows 0.2.19](https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.19)
 
 - Group timeline and display size changes during a resize. Defer missing effect previews during playback.
