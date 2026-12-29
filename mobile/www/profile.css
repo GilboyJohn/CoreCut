@@ -1,0 +1,267 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+#profile {
+  --row: 3.4rem;
+  --action: 3rem;
+  --g: var(--gutter);
+  --plain: #f3f4f6;
+  --tint: #e0f2ff;
+  --violet: #e9e0ff;
+  --sky: #c8d9ff;
+  --summary-copy: #384463;
+  --rule: #f4f4f5;
+  --edge: #6c7884;
+  --tone: #036b76;
+  background: linear-gradient(0deg,var(--paper),transparent) top / 100% 10rem no-repeat,
+    linear-gradient(105deg,var(--violet),var(--tint)) top / 100% 10rem no-repeat;
+  overflow-wrap: anywhere;
+}
+#profile .me-actions {
+  display: flex;
+  justify-content: end;
+  padding: .25rem max(0px,calc(var(--g) - .75rem)) 0;
+}
+#profile .me-actions button,#profile #settingsBack {
+  justify-content: center;
+  min-width: var(--action);
+  min-height: var(--action);
+  width: var(--action);
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+}
+#profile svg {
+  width: 1.4rem;
+  height: 1.4rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#profile h1 {
+  padding: 0;
+  letter-spacing: normal;
+  font-size: 1.125rem;
+}
+#profile .identity {
+  display: flex;
+  justify-content: start;
+  align-items: center;
+  text-align: start;
+  gap: .9rem;
+  padding: .25rem var(--g) 1.35rem;
+  width: 100%;
+  border: 0;
+}
+#profile .identity img {
+  width: clamp(4.125rem,20vw,5rem);
+  height: auto;
+  padding: .35rem;
+  background: var(--bg);
+  border: .18rem solid var(--accent);
+  border-radius: 50%;
+}
+#profile .identity strong {
+  display: block;
+  letter-spacing: -.025em;
+  font-size: 1.2rem;
+  line-height: 1.18;
+  font-weight: 640;
+}
+#profile .identity span span {
+  display: flex;
+  align-items: center;
+  flex-direction: row-reverse;
+  justify-content: end;
+  gap: .25rem;
+  color: var(--muted);
+  margin-top: .35rem;
+  font-size: .94rem;
+  font-weight: 400;
+}
+#profile .identity svg { width: 1rem; height: 1rem }
+#profile .me-summary {
+  margin: 0 var(--g) 1rem;
+  background: linear-gradient(115deg,var(--violet),var(--sky));
+  padding: .875rem 1rem 1.125rem;
+  border-radius: var(--r);
+}
+.me-summary>div,.me-summary h2 {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+}
+.me-summary>div { justify-content: space-between; flex-wrap: wrap }
+#profile .me-summary h2 { font-size: 1rem; letter-spacing: -.015em }
+#profile .me-summary h2 svg { width: 1.2rem }
+#profile #myProjects {
+  border: 0;
+  border-radius: .55rem;
+  background: var(--copy);
+  color: var(--paper);
+  width: auto;
+  padding: .4rem .8rem;
+  min-height: var(--action);
+  font-size: .92rem;
+  font-weight: 600;
+}
+#profile #myProjects:focus-visible { outline-color: var(--accent) }
+.me-summary dl {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  margin: 1rem -.625rem 0;
+  text-align: center;
+}
+.me-summary dl div { display: flex; flex-direction: column-reverse; justify-content: start }
+.me-summary dt { font-size: .8rem; color: var(--summary-copy) }
+.me-summary dd {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -.025em;
+  font-variant-numeric: tabular-nums;
+}
+#profile #myCount { margin: 0; color: inherit }
+#profile .me-row,#profileSettings label,.me-version,#profileUpdate>* {
+  display: flex;
+  align-items: center;
+  justify-content: start;
+  gap: .825rem;
+  width: 100%;
+  min-height: var(--row);
+  padding: .75rem var(--g);
+  text-align: start;
+  color: var(--copy);
+  font: inherit;
+  line-height: 1.35;
+  font-size: 1.05rem;
+  border: 0;
+  border-radius: 0;
+  text-decoration: none;
+}
+#profile #meHelp { border-top: 1px solid var(--border); margin-top: .5rem }
+.me-row::after,#profileUpdate :is(a,button)::after {
+  content: "";
+  width: .53rem;
+  height: .53rem;
+  margin-inline: auto .25rem;
+  border: solid currentColor;
+  border-width: .105rem .105rem 0 0;
+  transform: rotate(45deg);
+  flex: none;
+}
+#profile>.me-row::after { color: var(--edge) }
+#profileSettings {
+  margin: 0 auto;
+  width: min(100%,980px);
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  padding: 0 env(safe-area-inset-right,0px) var(--safe) env(safe-area-inset-left,0px);
+  background: var(--paper);
+  color: var(--copy);
+  border-radius: 0;
+  scroll-padding-top: calc(var(--top) + 4rem);
+}
+#profileSettings::backdrop { background: var(--paper) }
+#profileSettings header {
+  display: grid;
+  --action: clamp(48px,16vw,3rem);
+  grid-template-columns: var(--action) 1fr var(--action);
+  align-items: center;
+  position: sticky;
+  inset-block-start: 0;
+  padding-top: var(--top);
+  min-height: calc(var(--top) + 3.8rem);
+  background: var(--paper);
+  z-index: 1;
+  text-align: center;
+}
+#profileSettings [role=status]:not(:empty) {
+  color: #a11f2d;
+  padding: .5rem var(--g);
+  position: sticky;
+  inset-block-start: calc(var(--top) + 3.8rem);
+  background: var(--paper);
+  z-index: 1;
+}
+#profileSettings h2 {
+  font-size: 1.15rem;
+  letter-spacing: -.02em;
+  line-height: 1.4;
+  padding: 1rem var(--g) .75rem;
+}
+#profileSettings section { padding-bottom: .8rem; border-bottom: .4rem solid var(--rule) }
+#profileSettings .me-row,#profileSettings label,#profileUpdate>* { gap: .6rem; font-weight: 400 }
+#profileSettings :is(.me-row,.me-version)>:is(span,bdi) {
+  margin-inline-start: auto;
+  color: var(--muted);
+  max-width: 46%;
+  font-size: .91rem;
+}
+#profileSettings .me-row>:is(span,bdi) { text-overflow: ellipsis; white-space: nowrap; overflow: hidden }
+#profileSettings .me-row:has(span,bdi)::after { margin-inline-start: 0 }
+#profileSettings label { justify-content: space-between; cursor: pointer }
+#profile #profileSettings input[type=checkbox] {
+  flex: none;
+  appearance: none;
+  width: 2.875rem;
+  min-height: 1.625rem;
+  height: 1.625rem;
+  margin: 0;
+  padding: .125rem;
+  border-radius: 1rem;
+  border: 1px solid var(--edge);
+  background: var(--tile);
+  cursor: pointer;
+}
+#profile #profileSettings input:checked { background: var(--accent); border-color: var(--tone) }
+#profile #profileSettings input:focus-visible { outline-offset: .2rem }
+#profileSettings input::before {
+  content: "";
+  display: block;
+  border-radius: 50%;
+  height: 100%;
+  aspect-ratio: 1;
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  box-sizing: border-box;
+}
+#profileSettings input:checked::before { transform: translateX(1.25rem); border-color: var(--tone) }
+#profileSettings #endingNote {
+  padding: 0 var(--g) .4rem;
+  color: var(--muted);
+  font-size: .86rem;
+  max-width: 60ch;
+}
+#profileSettings footer { padding: 1.25rem var(--g) 2rem; display: grid; gap: .65rem }
+#profileSettings footer button {
+  width: 100%;
+  min-height: var(--action);
+  padding: .6rem;
+  background: var(--plain);
+  border: 0;
+  border-radius: .5rem;
+  justify-content: center;
+}
+#profileSettings footer p { margin-top: 1rem; color: var(--muted); font-size: .9rem; text-align: center }
+/* Never hide the unavailable-storage warning that can replace these buttons. */
+#recents.hide-recents:has(button) { display: none }
+#profileForm { display: grid; gap: .9rem }
+#profileForm input { min-width: 0; caret-color: var(--mint) }
+#profile #myProjects:active:enabled { opacity: .8 }
+#profileSettings footer button:active:enabled,#profileSettings a:active { background: var(--tile) }
+@media (hover:hover) {
+  #profile .me-row:hover,#profileUpdate :is(button,a):hover,#profileSettings footer button:hover,
+  #profile .me-actions button:hover,#profile #settingsBack:hover { background: var(--tile) }
+}
+@media (prefers-reduced-motion:no-preference) {
+  #profileSettings input::before { transition: transform .15s ease-out }
+}
+@media (forced-colors:active) {
+  #profile #profileSettings input[type=checkbox] { appearance: auto }
+  #profileSettings input::before { content: none }
+}
+@media (max-width:22rem) {
+  .me-summary dl { grid-template-columns: repeat(2,minmax(0,1fr)); row-gap: .75rem }
+}

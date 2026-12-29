@@ -30,12 +30,12 @@ async function check(){
     assert.equal(await page.locator('#gallery button').count(),1)
     await page.selectOption('#times','long')
     await click('Clear filters')
-    for(const index of [0,2,3,5,1]){
-      await page.locator('#gallery button').nth(index).click()
+    for(const title of ['Move in color','Two step','Street eats','Island light','Sunset drive']){
+      await page.locator('#gallery button').filter({has:page.getByText(title,{exact:true})}).click()
       await click('Try template')
       await page.locator('#editor:not([hidden])').waitFor()
       await page.waitForFunction(()=>!document.querySelector('#sheet').open)
-      if(index===1){
+      if(title==='Sunset drive'){
         await click('Effects');await click('Vignette');await click('Apply')
         await shot('editor')
         await page.setViewportSize({width:844,height:390})

@@ -81,6 +81,15 @@ Tap a clip to open its [editing tools](mobile/README.md#edit-one-clip). The cyan
   <sub>Resume a draft on Edit or try a template, then adjust the effect on its own timeline row.</sub>
 </p>
 
+On Mobile, search **Templates** for **Two step** to compare 20 cuts. Choose **Try template** to edit the sample or **Use my media** to replace the shots. For a still, choose **Edit photo**, adjust the picture and save a PNG. **Me → Settings** remembers your preferred video format on this device.
+
+<p align="center">
+  <a href="mobile/assets/templates.png"><img src="mobile/assets/templates.png" width="260" alt="Portrait sample templates with search, filters and Auto cut." /></a>
+  <a href="mobile/assets/photo-editor.png"><img src="mobile/assets/photo-editor.png" width="260" alt="A sunset in Edit photo with the HD size selector and Save action." /></a>
+  <a href="mobile/assets/me.png"><img src="mobile/assets/me.png" width="260" alt="The fictional River Films profile shows locally available projects, templates and looks." /></a><br />
+  <sub>Try an editable cut, save a still or find a favorite project. <a href="mobile/README.md#set-up-this-device">Set up your preferences</a>.</sub>
+</p>
+
 Open **Templates → Split screen** and select **Split screen · 4**. Choose **Try template**, tap the clip, then choose **Edit → Replace a pane → Photo 2** and pick a local video. The other three panes stay in place. You can also start with one of 24 sequences, or use a saved layout. The launch animation stops on tap and respects reduced motion.
 
 <p align="center">
@@ -93,7 +102,7 @@ Open **Library** to search, favorite, rename or restore projects from Trash. Fin
 
 CoreCut Mobile can render silent photo projects one frame at a time on devices with a compatible WebM encoder. The four-second sample produced 120 frames at 30 fps in an Android 15 emulator. Projects with video or audio still record in real time. Android WebView can close under memory pressure, so keep original media and check the duration and smoothness of each export.
 
-The [CoreCut Mobile 0.1.10 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.10) saves drafts locally in its own format. If you’re on 0.1.1 or earlier, open the hosted editor online, let it download the update, close all its tabs and reopen it once. Future web updates offer **Update now** or **Later** when work is saved. Recheck in **Settings**. Reloading clears undo history.
+The [CoreCut Mobile 0.1.11 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.11) saves drafts locally in its own format. If you’re on 0.1.1 or earlier, open the hosted editor online, let it download the update, close all its tabs and reopen it once. Future web updates offer **Update now** or **Later** when work is saved. Recheck in **Settings**. Reloading clears undo history.
 
 <p align="center">
   <a href="mobile/assets/update.png"><img src="mobile/assets/update.png" width="285" alt="The update dialog over the Golden hour sample offers Later and Update now." /></a>
@@ -169,7 +178,7 @@ See the [update guide](studio/UPDATES.md) and
 
 ### Start from a template
 
-CoreCut Mobile 0.1.10 and Windows 0.2.20 include 536 editable templates. The 504 new variations use 21 original storyboards and 24 different cuts per story. Hover on a desktop card for a sample. On mobile, search for **Field notes** and use **Preview** to see the shot order before selecting media. The previews use bundled examples. Your own footage stays local.
+Windows 0.2.20 and CoreCut Mobile 0.1.11 share 536 editable templates, including 21 original storyboards with 24 cuts each. Mobile adds 500 sequences from 25 more storyboards with 20 cuts each, for a total of 1,036. Hover on a desktop card for a sample. On mobile, search for **Field notes** and use **Preview** to see the shot order before selecting media. The previews use bundled examples. Your own footage stays local.
 
 <p align="center">
   <a href="assets/desktop-templates.png"><img src="assets/desktop-templates.png" width="800" alt="The desktop Templates view shows Move in color highlighted and the complete list count of 560." /></a><br />

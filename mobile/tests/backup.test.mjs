@@ -114,3 +114,17 @@ test('invalid timeline fields are rejected before packing',async()=>{
     await assert.rejects(pack(model,assets,password),invalid,String(mutate))
   }
 })
+
+test('a photo reopens in the still editor and a movie cannot masquerade as one',async()=>{
+  const {model,assets}=fixture()
+  model.photoEdit=true
+  await assert.rejects(pack(model,assets,password),invalid)
+  model.sound=null
+  model.clips=[model.clips[0]]
+  await assert.rejects(pack(model,assets,password),invalid)
+  model.clips[0].key='photo'
+  const restored=await unpack(await pack(model,assets,password),password)
+  assert.equal(restored.project.photoEdit,true)
+  assert.equal(restored.media[0].type,'image/jpeg')
+  assert.equal(restored.project.overlay.key,'logo')
+})

@@ -1,0 +1,144 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+#editor.photo-mode {
+  --chrome:#0f0f11;
+  --frame:#0f0f11;
+  --photo-panel:#17171a;
+  --photo-chip:#202024;
+  --photo-dock:#1b1b20;
+  --photo-muted:#c4c4cc;
+  --photo-control:clamp(48px,16vw,62px);
+  --control:44px;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto minmax(100px,1fr) auto auto;
+  min-height:0;
+}
+#editor.photo-mode :is(#findTool,.bar h1,#resolution,#export,.transport,.tracks,#tools,#clipTools) {
+  display:none;
+}
+#editor.photo-mode .bar {
+  gap:8px;
+  min-height:58px;
+  padding:6px 12px;
+  flex-wrap:wrap;
+  background:var(--chrome);
+}
+#editor.photo-mode #leave {
+  border-radius:50%;
+  background:var(--photo-chip);
+  margin-inline-end:auto;
+}
+#editor.photo-mode #leave svg {width:21px;height:21px}
+#editor.photo-mode .photo-history {color:var(--photo-muted)}
+#editor.photo-mode :is(.photo-quality,.photo-save) {
+  padding-inline:13px;
+  font-size:.96rem;
+  border-radius:9px;
+}
+#editor.photo-mode .photo-quality {background:var(--lane)}
+#editor.photo-mode .photo-quality::after {
+  content:"";
+  border:5px solid transparent;
+  border-top-color:currentColor;
+  border-bottom:0;
+}
+#editor.photo-mode .photo-save {
+  background:var(--action);
+  color:var(--teal);
+  font-weight:650;
+}
+#editor.photo-mode .photo-save:focus-visible {outline-color:var(--teal)}
+#editor.photo-mode :is(#photoGroups,#photoTools) {
+  display:flex;
+  overflow-x:auto;
+  min-width:0;
+  overscroll-behavior-inline:contain;
+  scroll-snap-type:x proximity;
+  scrollbar-width:none;
+}
+#editor.photo-mode :is(#photoGroups,#photoTools)::-webkit-scrollbar {display:none}
+#editor.photo-mode :is(#photoGroups,#photoTools) button {
+  flex-direction:column;
+  font-size:.78rem;
+  line-height:1.2;
+  flex-shrink:0;
+  min-width:var(--control);
+  scroll-snap-align:start;
+  overflow-wrap:anywhere;
+  text-wrap:balance;
+  white-space:normal;
+  padding:4px;
+}
+#editor.photo-mode #photoTools {
+  grid-row:3;
+  background:var(--photo-panel);
+  padding:clamp(12px,3dvh,28px) 7px;
+}
+#editor.photo-mode #photoTools button {
+  flex-basis:clamp(68px,19.25%,92px);
+  justify-content:flex-start;
+  min-height:calc(var(--photo-control) + 2.4em + 18px);
+  color:#e4e4e9;
+  gap:9px;
+}
+#editor.photo-mode #photoTools :is(svg,canvas) {
+  background:var(--photo-chip);
+  height:var(--photo-control);
+  width:var(--photo-control);
+  border-radius:50%;
+  flex-shrink:0;
+}
+#editor.photo-mode #photoTools svg {
+  padding:calc((var(--photo-control) - 24px)/2);
+  stroke-width:1.6;
+}
+#editor.photo-mode #photoTools canvas {border-radius:9px}
+#editor.photo-mode #photoTools [aria-pressed=true] canvas {outline:2px solid var(--action)}
+#editor.photo-mode #photoGroups {
+  grid-row:4;
+  background:var(--photo-dock);
+  padding:5px 2% max(var(--safe),6px);
+}
+#editor.photo-mode #photoGroups button {
+  position:relative;
+  flex:1 0 60px;
+  min-height:66px;
+  padding-bottom:9px;
+  gap:4px;
+  color:var(--photo-muted);
+}
+#editor.photo-mode #photoGroups svg {width:23px;height:23px}
+#editor.photo-mode #photoGroups [aria-pressed=true] {color:var(--key)}
+#editor.photo-mode #photoGroups [aria-pressed=true]::after {
+  content:"";
+  position:absolute;
+  width:21px;
+  bottom:1px;
+  border-bottom:4px solid var(--action);
+}
+@media(min-width:580px) {
+  #editor.photo-mode :is(#photoTools,#photoGroups) {padding-inline:max(12px,calc((100% - 860px)/2))}
+  #editor.photo-mode #photoTools button:first-child {margin-inline-start:auto}
+  #editor.photo-mode #photoTools button:last-child {margin-inline-end:auto}
+}
+@media(max-width:354px) {
+  #editor.photo-mode .bar {gap:4px;padding-inline:7px}
+  #editor.photo-mode :is(.photo-quality,.photo-save) {padding-inline:8px}
+}
+@media(max-height:620px) {
+  #editor.photo-mode {--photo-control:44px}
+  #editor.photo-mode .bar {min-height:48px;padding-block:2px}
+  #editor.photo-mode #photoTools {padding-block:5px}
+  #editor.photo-mode #photoTools button {gap:3px;min-height:calc(var(--photo-control) + 2.4em + 12px)}
+  #editor.photo-mode #photoGroups {padding-block:0 max(var(--safe),3px)}
+  #editor.photo-mode #photoGroups button {min-height:54px;gap:2px}
+}
+@media(orientation:landscape) and (max-height:540px) {
+  #editor.photo-mode {grid-template-columns:minmax(0,1fr) minmax(280px,44%);grid-template-rows:auto minmax(120px,1fr) auto}
+  #editor.photo-mode .stage {grid-row:2/4}
+  #editor.photo-mode #photoTools {grid-column:2;grid-row:2;align-items:center}
+  #editor.photo-mode #photoGroups {grid-column:2;grid-row:3}
+}
+@media(forced-colors:active) {
+  #editor.photo-mode #photoGroups [aria-pressed=true]::after {border-color:Highlight}
+  #editor.photo-mode #photoTools [aria-pressed=true] canvas {outline-color:Highlight}
+}

@@ -222,8 +222,8 @@ export function createLibrary(root,handlers){
       const li=el('li');li.append(empty);list.append(li)
     }
   }
-  function reset(){
-    clearSelection();collection='Projects';filter='All'
+  function reset(target='Projects'){
+    clearSelection();collection=Object.hasOwn(collections,target)?target:'Projects';filter='All'
     query.value='';searchBox.hidden=true;find.setAttribute('aria-expanded','false');display()
   }
   return {
