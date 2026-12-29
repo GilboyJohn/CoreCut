@@ -11,3 +11,7 @@ src/patches/** linguist-vendored
 
 # Serve the same static site bytes on Windows and Unix.
 website/** text=auto eol=lf
+
+# Embedded shaders contribute to the cache keys of bundled effect previews.
+src/crates/corecut-effects/packages/**/*.wgsl text eol=lf
+src/crates/corecut-effects/packages/**/*.toml text eol=lf

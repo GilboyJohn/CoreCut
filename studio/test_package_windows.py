@@ -2,6 +2,7 @@
 """Synthetic file tests for the Windows staging helper."""
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import tomllib
 import unittest
 
 from unittest.mock import patch
@@ -38,8 +39,36 @@ class PackagingTests(unittest.TestCase):
             self.assertIn('Unknown publisher', instructions)
             self.assertIn('require a trusted signature', instructions)
 
+    def test_embedded_shaders_use_the_release_line_endings(self):
+        # A change to the shader bytes changes its preview filename at runtime.
+        packages = setup.ROOT / "src/crates/corecut-effects/packages"
+        shaders = list(packages.glob("*/effect.wgsl"))
+        self.assertTrue(shaders)
+        for shader in shaders:
+            self.assertFalse(b"\r" in shader.read_bytes(),
+                             f"Use a clean LF checkout before building {shader.parent.name}")
+
+    def test_factory_previews_match_visual_packages(self):
+        import effects
+        import optics
+        import transitions
+
+        packages = setup.ROOT / "src/crates/corecut-effects/packages"
+        expected = []
+        with TemporaryDirectory() as tmp:
+            generated = Path(tmp).resolve() / "effects"
+            for module in (effects, transitions, optics):
+                module.generate(generated)
+            for folder in (packages, generated):
+                for path in folder.glob("*/effect.toml"):
+                    item = tomllib.loads(path.read_text(encoding="utf-8"))["effect"]
+                    if item["kind"] != "audio":
+                        expected.append(item["id"])
+        packaged = [Path(name).stem.rsplit("-", 1)[0] for name in setup.reviewed_cards()]
+        self.assertCountEqual(packaged, expected)
+
     def test_factory_images_only(self):
-        self.assertEqual(len(setup.reviewed_cards()), 233)
+        self.assertEqual(len(setup.reviewed_cards()), 234)
         with TemporaryDirectory() as directory:
             folder = Path(directory)
             image = folder / 'card.jpg'

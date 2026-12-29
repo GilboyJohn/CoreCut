@@ -58,8 +58,8 @@ def reviewed_cards() -> dict[str, str]:
                 or name in cards):
             raise ValueError('Invalid effect preview manifest')
         cards[name] = checksum
-    if len(cards) != 233:
-        raise ValueError('Expected 233 factory previews')
+    if len(cards) != 234:
+        raise ValueError('Expected 234 factory previews')
     return cards
 
 
