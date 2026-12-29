@@ -34,12 +34,20 @@ async function page(feed, storage = new Map(), start = Date.UTC(2026, 11, 28), m
   const ids = Object.fromEntries(Array.from(markup.matchAll(/<span id="([\w-]+)">([^<]+)/g),
     ([,id,textContent]) => [id,{textContent}]));
   const events = {};
-  const state = {feed, now:start, requests:[], links, labels, ids,
+  const numbers = Array.from(markup.matchAll(/data-count="(\w+)"/g),
+    ([,count]) => ({dataset:{count},textContent:''}));
+  const rows = [...markup.matchAll(/data-downloads hidden/g)].map(() => ({hidden:true}));
+  for (const id of ['download-status','download-stats']) {
+    if (markup.includes('id="'+id+'"')) ids[id] = {hidden:true,textContent:''};
+  }
+  const state = {rows, numbers:()=>Object.fromEntries(numbers.map(n=>[n.dataset.count,n.textContent])),feed, now:start, requests:[], links, labels, ids,
     href: key => links.find(link => link.dataset.release === key).href};
   const addEventListener = (type, fn) => { events[type] = fn; };
   const document = {hidden:false, addEventListener,
     querySelector: key => labels.find(label => key.includes('"'+label.dataset.version+'"')),
-    querySelectorAll: key => key === '[data-release]' ? links : labels,
+    querySelectorAll: key => ({
+      '[data-release]':links, '[data-version]':labels, '[data-count]':numbers, '[data-downloads]':rows
+    })[key] || [],
     getElementById: id => ids[id]
   };
   const context = {
@@ -49,6 +57,7 @@ async function page(feed, storage = new Map(), start = Date.UTC(2026, 11, 28), m
     setInterval:(fn,ms)=>{state.check=fn;state.interval=ms},clearTimeout,setTimeout,
     fetch:async (url, options)=>{
       state.requests.push({url,options});
+      if(typeof state.feed==='function') return state.feed(url);
       if(state.feed instanceof Error) throw state.feed;
       if(state.feed === 403) return {ok:false};
       return {ok:true,json:async()=>state.feed};
@@ -235,4 +244,71 @@ test('opening a local file leaves its offline links alone without contacting Git
   const file = {location: {protocol: 'file:'}};
   source.runInNewContext({window: file, fetch() { calls++; }});
   assert.equal(calls, 0);
+});
+
+function counted(version, mobile, one, two, brand) {
+  const data = release(version, mobile, brand);
+  data.assets[0].download_count = one;
+  data.assets[1].download_count = two;
+  data.assets[2].download_count = 9000; // checksums are never applications
+  return data;
+}
+
+test('counts package downloads across releases, keeping a single shared web total', async () => {
+  const desktop = counted('0.2.20',false,90,3);
+  const mobile = counted('0.1.14',true,1250,5);
+  const old = counted('0.1.4',true,7,9,'Touch');
+  const alias = counted('0.1.14',true,12,11,'Touch');
+  mobile.assets.push(...alias.assets.slice(0,2));
+  const bad = counted('0.3.0',false,6000,69);
+  bad.assets.pop();
+  const broken = counted('4.0.0',true,7889,400);
+  broken.assets[0].browser_download_url='https://unrelated.invalid/app.apk';
+  const view = await page([desktop, mobile, old, mobile, bad, broken, { ...desktop, draft:true },
+    { ...counted('0.2.21',false,10000,10000), prerelease:true }, counted('0.2.19',false,10,1)]);
+  assert.equal(view.rows.length,3);
+  assert.ok(view.rows.every(row=>!row.hidden));
+  assert.deepEqual(view.numbers(),{windows:'104', setup:'100', portable:'4', web:'25', apk:'1,269'});
+  assert.match(view.ids['download-status'].textContent,/^Checked /);
+  assert.equal(view.requests.length,1);
+  assert.equal(view.requests[0].options.priority,'low');
+});
+
+test('counts use a separate cache, expire, retain zero, and cannot change executable links', async () => {
+  const cache = new Map();
+  const data=[counted('0.2.20',false,10,0),counted('0.1.14',true,2,0)];
+  const first=await page(data,cache);
+  assert.equal(first.numbers().web,'0');
+  const hit=await page(403,cache,first.now+1);
+  assert.equal(hit.requests.length,0);
+  assert.equal(hit.numbers().setup,'10');
+  await hit.refresh(403);
+  assert.match(hit.ids['download-status'].textContent,/Last available/);
+  for (const n of [-1, 2.5, null, '80', Number.MAX_SAFE_INTEGER+1, '<img>']) {
+    await hit.refresh([counted('0.2.20',false,15,12),counted('0.1.14',true,7,n)]);
+    assert.equal(hit.numbers().setup,'10');
+  }
+  await hit.refresh(403,86400000);
+  assert.ok(hit.rows.every(row=>row.hidden));
+  assert.match(hit.ids['download-status'].textContent,/unavailable/);
+  assert.equal(hit.href('setup'),first.href('setup'));
+  cache.set('corecut.packages.v1',JSON.stringify({at:hit.now,values:{setup:1,portable:2,apk:'6',web:7}}));
+  assert.ok((await page(403,cache,hit.now)).rows.every(row=>row.hidden));
+  const denied=await page(data,null);
+  assert.equal(denied.numbers().windows,'10');
+  await denied.refresh([counted('0.2.20',false,15,2),data[1]]);
+  assert.equal(denied.numbers().windows,'17');
+});
+
+test('pagination stays on the fixed feed and never replaces totals with the first page alone',async()=>{
+  const front = [counted('0.2.20',false,17,1),counted('0.1.14',true,1,5)];
+  const back = [counted('0.2.18',false,50,2)];
+  const feed=url=>url.endsWith('&page=2') ? {ok:true,json:async()=>back} :
+    {ok:true,headers:{get:()=>'<https://wrong.invalid/>; rel="next"'},json:async()=>front};
+  const view=await page(feed);
+  assert.equal(view.requests[1].url,'https://api.github.com/repos/GilboyJohn/CoreCut/releases?per_page=100&page=2');
+  assert.equal(view.numbers().windows,'70');
+  await view.refresh(url=>url.endsWith('&page=2')?{ok:false}:feed(url));
+  assert.equal(view.numbers().windows,'70');
+  assert.match(view.ids['download-status'].textContent,/Last available/);
 });

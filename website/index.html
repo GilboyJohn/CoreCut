@@ -13,8 +13,8 @@
   <link rel="apple-touch-icon" href="assets/corecut_logo_256.png">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="CoreCut">
-  <meta property="og:title" content="CoreCut | Open-source video editor for Windows and the web">
-  <meta property="og:description" content="A free, open-source video editor for Windows, plus CoreCut Mobile for Android and the web.">
+  <meta property="og:title" content="CoreCut | A free, open-source CapCut alternative">
+  <meta property="og:description" content="Try a four-second edit in your browser. Trim clips, change colors and add captions on your own device, without an account.">
   <meta property="og:url" content="https://corecut.org/">
   <meta property="og:image" content="https://corecut.org/assets/editor.jpg">
   <meta property="og:image:width" content="1400">
@@ -55,7 +55,7 @@
 <main id="main" tabindex="-1">
   <section aria-labelledby="headline" class="intro">
     <h1 id="headline">Video editing, <em>wide open.</em></h1>
-    <p>CoreCut is a free, open-source video editor. Cut clips, mix audio<br class="break"> and add captions without uploading your footage.</p>
+    <p>A free, open-source CapCut alternative for Windows, Android and the web.<br class="break"> Trim clips, mix audio and add captions without uploading your footage.</p>
     <div class="buttons">
       <a class="btn aqua" href="#downloads"><svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-download"/></svg> Download CoreCut</a>
       <a id="demo" class="btn outline" href="#demo-editor" hidden><svg class="i" aria-hidden="true" width="24" height="24"><use href="#i-film"/></svg> Try the timeline</a>
@@ -99,7 +99,14 @@
         </div>
       </div>
     </section>
-    <div class="demofoot" hidden><span><svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-cut"/></svg> <strong>City Sessions</strong> · Silent slideshow</span><span>Drag the playhead or adjust the color.</span></div>
+    <div class="demofoot" hidden><span><svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-cut"/></svg> <strong>City Sessions</strong> · Silent slideshow</span><span>Drag the playhead or adjust the color.</span>
+      <div class="copy-look">
+        <button type="button" id="copy-look" aria-describedby="copy-scope"><svg class="i" aria-hidden="true" viewBox="0 0 24 24" width="24" height="24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.8 1.8M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.8-1.8"/></svg>Copy demo link</button>
+        <span id="copy-status" role="status"></span>
+        <span id="copy-scope" hidden>Share this frame and its color settings from City Sessions. No personal media is included.</span>
+      </div>
+      <input id="manual-link" aria-label="Link to this demo frame and color settings" type="text" readonly hidden>
+    </div>
   </div>
   <div class="systems wrap" id="editions">
     <span>Available on</span>
@@ -156,12 +163,12 @@
       <div class="walkcopy" id="make">
         <h2 id="st">Make your <em>first cut.</em></h2>
         <ol>
-          <li><h3>Start with a clip</h3><p>Open the web editor and choose New video. Pick a file on your device or try the sample project.</p></li>
-          <li><h3>Choose what stays</h3><p>Tap a clip on the timeline. Drag its handles to trim the ends, or move the playhead and choose Split.</p></li>
+          <li><h3>Start with a clip</h3><p>Open the web editor and choose <strong>Try a sample</strong> for a four-second clip. Choose New video to use your own footage.</p></li>
+          <li><h3>Choose what stays</h3><p>Pause at two seconds and choose Split. Select the second clip, add a filter and play back the change.</p></li>
           <li><h3>Save the finished video</h3><p>Choose Export, pick a size your device supports and save the file. Keep a project backup if you want to edit it again.</p></li>
         </ol>
         <a class="btn aqua" href="touch/">Try in browser <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-diag"/></svg></a>
-        <a class="try-link" href="guides/enhance/">Try effects and transitions</a>
+        <div class="practice"><a class="try-link" href="guides/enhance/">Try effects and transitions</a><a class="try-link" href="https://github.com/GilboyJohn/CoreCut/discussions/2">How did your edit go?</a></div>
       </div>
       <div class="mobile-art">
         <div class="stills" aria-hidden="true"><span class="still n2" aria-hidden="true"></span><span class="still n5" aria-hidden="true"></span></div>
@@ -219,7 +226,14 @@
     <div class="switch" role="group" aria-label="Download details" hidden><button aria-pressed="true" data-detail="get">Downloads</button><button aria-pressed="false" data-detail="help">Installation</button></div>
     <div class="platforms">
       <article id="browser">
-        <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-globe"/></svg><h3>Web editor</h3>
+        <div class="platform-signal">
+          <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-globe"/></svg>
+          <div data-downloads hidden>
+            <strong><span data-count="web"></span> downloads</strong>
+            <span>Offline ZIP · all platforms</span>
+          </div>
+        </div>
+        <h3>Web editor</h3>
         <p>Mobile <span data-version="touch">0.1.14</span> · macOS, Linux and iOS</p>
         <div class="info get">Edit on this site, or serve the web ZIP locally. Return to the same site, browser and profile to find your drafts.</div>
         <div class="info help">On macOS, open the editor in Safari and choose Add to Dock. On Linux, choose Install in a compatible Chromium browser. <a data-release="serverGuide" href="https://github.com/GilboyJohn/CoreCut/blob/touch-v0.1.14/mobile/README.md#run-locally">Serve the ZIP locally</a>.</div>
@@ -227,14 +241,28 @@
         <div class="extras"><a id="macos" aria-label="Download macOS web ZIP" data-release="web" href="https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.14/CoreCut-Mobile-0.1.14-Web.zip">macOS web ZIP</a><a id="linux" aria-label="Download Linux web ZIP" data-release="web" href="https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.14/CoreCut-Mobile-0.1.14-Web.zip">Linux web ZIP</a></div>
       </article>
       <article id="windows">
-        <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-windows"/></svg><h3>Windows</h3>
+        <div class="platform-signal">
+          <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-windows"/></svg>
+          <div data-downloads hidden>
+            <strong><span data-count="windows"></span> downloads</strong>
+            <span><span id="setup-n" data-count="setup"></span> Setup · <span id="portable-n" data-count="portable"></span> portable</span>
+          </div>
+        </div>
+        <h3>Windows</h3>
         <p>Desktop <span data-version="windows">0.2.20</span> · x64 with AVX2</p>
         <div class="info" id="windows-requirements"><span id="signing">Setup and CoreCut.exe are unsigned. Windows may show “Unknown publisher.”</span> <span class="get">Install manually. You can also use the portable ZIP.</span><span class="help">Compare the downloaded file’s SHA-256 with the release checksums before running it.</span></div>
         <a class="btn aqua" aria-describedby="windows-requirements" data-release="setup" href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.20/CoreCut-0.2.20-Windows-x64-Setup.exe"><svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-download"/></svg> Download Setup</a>
         <div class="extras"><a data-release="portable" href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.20/CoreCut-0.2.20-Windows-x64-Portable.zip" aria-describedby="windows-requirements">Portable ZIP</a><a data-release="windowsChecksums" href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.20/SHA256SUMS.txt">Checksums</a></div>
       </article>
       <article id="android">
-        <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-android"/></svg><h3>Android</h3>
+        <div class="platform-signal">
+          <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-android"/></svg>
+          <div data-downloads hidden>
+            <strong><span data-count="apk"></span> downloads</strong>
+            <span>Android APK</span>
+          </div>
+        </div>
+        <h3>Android</h3>
         <p id="android-requirements">Mobile <span data-version="touch">0.1.14</span> · Android 10 and up</p>
         <div class="info get">This APK <span id="android-build">is a signed preview</span>. Keep Android System WebView up to date for playback and export.</div>
         <div class="info help">Back up your drafts first. Install the APK over the existing app to update it. For a browser-only option, use the web editor.</div>
@@ -242,6 +270,7 @@
         <div class="extras"><a data-release="touchNotes" href="https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.14">Release notes</a><a data-release="touchChecksums" href="https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.14/SHA256SUMS.txt">Checksums</a></div>
       </article>
     </div>
+    <p id="download-stats" hidden>File downloads across <a href="https://github.com/GilboyJohn/CoreCut/releases">GitHub releases</a>. The web ZIP is shared by macOS and Linux. <span id="download-status"></span></p>
   </section>
   <section class="wrap ideas" id="learn" aria-labelledby="inspo">
     <div class="heading"><h2 id="inspo">What will you make?</h2><a href="guides/" class="textlink">More tutorials <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-arrow"/></svg></a></div>
@@ -255,7 +284,7 @@
       <details>
         <summary>Where does my footage go? <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-plus"/></svg></summary>
         <p>Both editors process your media on your device. Desktop projects link to the original files, so keep the footage with your project backups. The Windows editor can check GitHub for updates and download optional models.</p>
-        <p>This page checks GitHub for published downloads. Your browser may keep the last available versions and check times for up to a day so the links still work if GitHub’s API is unavailable.</p>
+        <p>This page checks GitHub for published downloads. Your browser can keep release versions, file download totals and check times for up to a day. Totals include repeat downloads and legacy package names. They exclude source archives and visits to the web editor.</p>
       </details>
       <details>
         <summary>What carries over from CapCut? <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-plus"/></svg></summary>

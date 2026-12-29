@@ -14,16 +14,22 @@
   <meta property="og:title" content="Windows 0.2.17 keeps long volume rides editable | CoreCut">
   <meta property="og:description" content="An audio curve with thousands of keys could stop a render after the picture was complete. This release changes how the mixer reads those keys.">
   <meta property="og:url" content="https://corecut.org/blog/windows-0-2-17/">
-  <meta property="og:image" content="https://corecut.org/assets/windows-editor.png">
+  <meta property="og:image" content="https://corecut.org/assets/blog-windows-0-2-17.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A two-second waveform with a yellow volume curve that dips near the one-second mark, then rises again.">
+  <meta name="twitter:image:alt" content="A two-second waveform with a yellow volume curve that dips near the one-second mark, then rises again.">
   <meta name="twitter:title" content="Windows 0.2.17 keeps long volume rides editable | CoreCut">
   <meta name="twitter:description" content="An audio curve with thousands of keys could stop a render after the picture was complete. This release changes how the mixer reads those keys.">
-  <meta name="twitter:image" content="https://corecut.org/assets/windows-editor.png">
+  <meta name="twitter:image" content="https://corecut.org/assets/blog-windows-0-2-17.jpg">
   <link rel="apple-touch-icon" href="../../assets/corecut_logo_256.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../../assets/corecut_logo_256.png">
   <link rel="stylesheet" href="../../style.css">
   <link rel="stylesheet" href="../../resources.css">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "name": "Windows 0.2.17 keeps long volume rides editable", "url": "https://corecut.org/blog/windows-0-2-17/", "description": "An audio curve with thousands of keys could stop a render after the picture was complete. This release changes how the mixer reads those keys.", "inLanguage": "en", "headline": "Windows 0.2.17 keeps long volume rides editable", "author": {"@type": "Organization", "name": "CoreCut", "url": "https://corecut.org/"}, "mainEntityOfPage": "https://corecut.org/blog/windows-0-2-17/", "image": "https://corecut.org/assets/windows-editor.png"}</script>
+  <link rel="stylesheet" href="../../blog.css">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "name": "Windows 0.2.17 keeps long volume rides editable", "url": "https://corecut.org/blog/windows-0-2-17/", "description": "An audio curve with thousands of keys could stop a render after the picture was complete. This release changes how the mixer reads those keys.", "inLanguage": "en", "headline": "Windows 0.2.17 keeps long volume rides editable", "author": {"@type": "Organization", "name": "CoreCut", "url": "https://corecut.org/"}, "mainEntityOfPage": "https://corecut.org/blog/windows-0-2-17/", "thumbnailUrl": "https://corecut.org/assets/blog-windows-0-2-17-small.jpg", "image": "https://corecut.org/assets/blog-windows-0-2-17.jpg"}</script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "CoreCut", "item": "https://corecut.org/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://corecut.org/blog/"}, {"@type": "ListItem", "position": 3, "name": "Windows 0.2.17 keeps long volume rides editable", "item": "https://corecut.org/blog/windows-0-2-17/"}]}</script>
 
 </head>
@@ -40,7 +46,11 @@
     <div class="trail"><a href="../../">CoreCut</a><span aria-hidden="true"> / </span><a href="../../blog/">Blog</a><span aria-hidden="true"> / </span><span aria-current="page">Windows 0.2.17 keeps long volume rides editable</span></div>
     <h1>Windows 0.2.17 keeps long volume rides editable</h1>
     <p class="lede">An audio curve with thousands of keys could stop a render after the picture was complete. This release changes how the mixer reads those keys.</p>
-    <div class="reader"><article><h2>Why a cut could fail at the end</h2><p>A gain change on every frame creates many small segments. The previous mixer nested each decision inside the previous one. FFmpeg could reach its expression depth limit while building the mix, long after the video render began.</p>
+    <div class="reader"><article><figure class="post-cover">
+        <a href="../../assets/blog-windows-0-2-17.jpg"><img src="../../assets/blog-windows-0-2-17.jpg" width="1200" height="630"
+          srcset="../../assets/blog-windows-0-2-17-small.jpg 600w, ../../assets/blog-windows-0-2-17.jpg 1200w"
+          sizes="(max-width: 46rem) 93vw, 43rem" fetchpriority="high" alt="A two-second waveform with a yellow volume curve that dips near the one-second mark, then rises again."></a>
+        <figcaption>The diamonds mark volume changes. Listen through each dip and the very end of the exported track.</figcaption></figure><h2>Why a cut could fail at the end</h2><p>A gain change on every frame creates many small segments. The previous mixer nested each decision inside the previous one. FFmpeg could reach its expression depth limit while building the mix, long after the video render began.</p>
 <h2>What changed</h2><p>CoreCut now divides the curve into balanced sections. A ramp stays editable without making the mixer descend through every prior key. The regression test compares the same two seconds of tone with 2 and 2,049 keys, allowing one unit of 16-bit sample difference.</p>
 <h2>Check a project after updating</h2><p>Install manually into a new folder and copy your settings and portable projects in Setup. Windows 0.2.17 is unsigned. Keep the previous installation available, export a familiar project and listen through its final second.</p>
 <p><a href="https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.17">Read the original v0.2.17 release notes</a></p></article>
