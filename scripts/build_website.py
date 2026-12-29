@@ -11,7 +11,7 @@ from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "website"
-SHELL = ("style.css", "home.css", "player.js", "tour.js", "looks.js", "downloads.js")
+SHELL = ("style.css", "home.css", "player.js", "tour.js", "looks.js", "downloads.js", "blog.css")
 ASSETS = (
     "corecut-symbol.svg", "corecut_logo_256.png", "HankenGrotesk-Bold.ttf",
     "HankenGrotesk-Regular.ttf", "LICENSE-HankenGrotesk.txt", "home.jpg",
@@ -45,10 +45,16 @@ def build(out):
         if not match or match[1].startswith("touch/"):
             raise ValueError(f"Unexpected page {loc.text}")
         pages.append(match[1] + "index.html")
+    # Include only cover pairs belonging to checked blog posts in the sitemap.
+    covers = ["blog-index.jpg"]
+    for page in pages:
+        post = re.fullmatch(r"blog/([a-z0-9-]+)/index\.html", page)
+        if post:
+            covers.extend((f"blog-{post[1]}.jpg", f"blog-{post[1]}-small.jpg"))
     out.mkdir(parents=True)
     (out / "assets").mkdir()
     for name in ("robots.txt", "sitemap.xml", "resources.css", "tool-math.js", "tools.js",
-                 *("assets/" + name for name in ASSETS)):
+                 *("assets/" + name for name in (*ASSETS, *covers))):
         (out / name).write_bytes(read(name))
     # Reuse cached homepage scripts when their contents have not changed.
     stamps = {}

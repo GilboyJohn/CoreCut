@@ -1,0 +1,10 @@
+# Post slug | cover description | caption. Store 1200×630 and 600×315 JPEGs in website/assets.
+windows-0-2-19|An oval mask around a surfer and the Windows export settings for the Harbor sample.|Check the mask at the start, middle and end of the shot. Play the exported clip to confirm it stays in place.
+windows-0-2-18|Four shots above a timeline with caption, video and audio tracks lined up at the playhead.|Place the playhead inside the clip you want to split. Drag the bottom of the audio row to see more of the waveform.
+windows-0-2-17|A two-second waveform with a yellow volume curve that dips near the one-second mark, then rises again.|The diamonds mark volume changes. Listen through each dip and the very end of the exported track.
+windows-0-2-15|A skateboarder next to the three playback settings, Full at 100%, Half at 50% and Quarter at 25%.|Try Half on a fast shot. Return to Full to check the edges before exporting.
+touch-0-1-10|Sunset drive beside the template gallery and GIF export controls set to 320p and 10 frames per second.|Try a one-second loop at 10 frames per second. Check that the last frame flows into the first.
+touch-0-1-4|Sunset drive, Island light and Street eats beside their entries in the Mobile Library.|Look for the matching thumbnail in Projects. If you removed the draft, check Trash in the same browser or app.
+touch-0-1-3|A sample shot beside the Bay walk import report showing two clips, one text layer and a matched photo.|Review the matched files before import. Check the caption and any missing effects after you open the edit.
+touch-0-1-2|A sunset edit beside the CoreCut update prompt with Later and Update now.|Choose Later if you still need to undo an edit. Reloading the editor clears the undo history.
+preview-performance|The same city street shown at Full, Half and Quarter preview dimensions.|Half reduces both dimensions by half. Compare the same section at each setting and keep the export size fixed.
