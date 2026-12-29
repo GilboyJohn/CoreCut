@@ -2573,7 +2573,7 @@ impl WgpuCompositor {
             let mut draws = Vec::new();
             let mut vertices = Vec::new();
             if let Some(index) = ground {
-                self.push_pooled(&mut draws, &mut vertices, width, height, index, 1.0);
+                self.push_pooled(&mut draws, &mut vertices, (width, height), index, 1.0, None);
             }
             while next < plan.layers.len() && plan.layers[next].track < treatment.track {
                 self.push_layer(&mut draws, &mut vertices, plan, &plan.layers[next]);
@@ -2595,20 +2595,31 @@ impl WgpuCompositor {
                 seconds,
                 treatment.start as f32,
             );
-            ground = Some(if strength >= 1.0 {
+            // An adjustment masks the result of its entire effect chain,
+            // not the media below it. Keep the untreated stack underneath
+            // even at full strength when the treatment has a shape.
+            let masks = treatment.masks.cuts().then_some(&treatment.masks);
+            ground = Some(if strength >= 1.0 && masks.is_none() {
                 treated
             } else {
                 let mut draws = Vec::new();
                 let mut vertices = Vec::new();
-                self.push_pooled(&mut draws, &mut vertices, width, height, below, 1.0);
-                self.push_pooled(&mut draws, &mut vertices, width, height, treated, strength);
+                self.push_pooled(&mut draws, &mut vertices, (width, height), below, 1.0, None);
+                self.push_pooled(
+                    &mut draws,
+                    &mut vertices,
+                    (width, height),
+                    treated,
+                    strength,
+                    masks,
+                );
                 self.render_pooled(width, height, &draws, &vertices, clear_of(plan.canvas))
             });
         }
         let mut draws = Vec::new();
         let mut vertices = Vec::new();
         if let Some(index) = ground {
-            self.push_pooled(&mut draws, &mut vertices, width, height, index, 1.0);
+            self.push_pooled(&mut draws, &mut vertices, (width, height), index, 1.0, None);
         }
         for layer in &plan.layers[next..] {
             self.push_layer(&mut draws, &mut vertices, plan, layer);
@@ -2682,7 +2693,12 @@ impl WgpuCompositor {
             )
         };
         let mask = match layer.stack_uniform(&geometry) {
-            Some(stack) => self.mask_pass(layer.mask.as_deref(), &stack, &geometry),
+            Some(stack) => self.mask_pass(
+                layer.mask.as_deref(),
+                &stack,
+                geometry.fitted,
+                geometry.scale,
+            ),
             None => self.mask_of(layer.mask.as_deref()),
         };
         let ground = matches!(layer.blend, Blend::Lighten | Blend::Darken)
@@ -2715,7 +2731,8 @@ impl WgpuCompositor {
         &mut self,
         matte: Option<&Frame>,
         stack: &StackUniform,
-        geometry: &Geometry,
+        (fitted_w, fitted_h): (u32, u32),
+        (scale_x, scale_y): (f32, f32),
     ) -> (u32, u32, usize) {
         let pass = ShaderPass {
             package: "corecut.mask-stack".to_owned(),
@@ -2732,8 +2749,6 @@ impl WgpuCompositor {
         if !self.shaders.contains_key(MASK_STACK_KEY) {
             return self.mask_of(matte);
         }
-        let (fitted_w, fitted_h) = geometry.fitted;
-        let (scale_x, scale_y) = geometry.scale;
         let side = |fitted: u32, scale: f32| {
             ((fitted as f32 * scale).round() as u32).clamp(1, fitted.max(1))
         };
@@ -2856,12 +2871,18 @@ impl WgpuCompositor {
         &mut self,
         draws: &mut Vec<Draw>,
         vertices: &mut Vec<Vertex>,
-        width: u32,
-        height: u32,
+        (width, height): (u32, u32),
         index: usize,
         opacity: f32,
+        masks: Option<&MaskStack>,
     ) {
-        let mask = self.mask_of(None);
+        let mask = if let Some(masks) = masks {
+            let pixel = 1.0 / width.min(height).max(1) as f32;
+            let stack = masks.uniform(width as f32, height as f32, pixel);
+            self.mask_pass(None, &stack, (width, height), (1.0, 1.0))
+        } else {
+            self.mask_of(None)
+        };
         draws.push(Draw {
             size: (width, height),
             texture: index,

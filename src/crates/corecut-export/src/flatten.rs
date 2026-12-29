@@ -148,6 +148,7 @@ fn clip_of(
         Content::Layer => Some(ExportClip {
             muted: true,
             volume: 0.0,
+            masks: masks(item),
             fade_in: dur(item.sound.fade_in),
             fade_out: dur(item.sound.fade_out),
             effects: links(item, &item.effects),

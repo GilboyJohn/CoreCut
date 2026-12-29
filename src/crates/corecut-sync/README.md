@@ -19,7 +19,15 @@ receiver chooses a single download or follows the sender's saves.
   under your cursor. Use **Open latest** to switch when ready.
 - The receiver keeps earlier revisions. Repeated polls for the same version
   skip the download. The next edit in the same session fetches only missing
-  media. Local changes to shared footage can affect multiple local revisions,
+  media. If a linked download is missing, Follow checks the current revision
+  again and restores missing bytes without replacing modified local files.
+  Every poll checks all media sizes and modification times. While idle, the
+  sender verifies up to 16 MiB of media per poll, resuming where it stopped.
+  Even a large replacement with unchanged size and time can trigger a revision
+  without a timeline edit. A full pass takes several polls on large projects.
+  If the replacement touched an already checked part of a file, detection
+  can take another pass. Start a new share to recheck everything immediately.
+  Local changes to shared footage can affect multiple local revisions,
   so edit a separate copy of the footage.
 - Personal preferences, login data, project backups, caches and unrelated
   files are excluded. Install matching effects and fonts separately on each
@@ -74,4 +82,6 @@ cargo clippy --locked -p corecut-sync --all-targets --no-deps -- -D warnings
 
 The two-receiver test exercises a single download alongside a follower,
 independent local edits, media reuse, replacement footage and revocation.
+The sender tests cover a replacement larger than 16 MiB with a preserved
+timestamp, later files in a long list, a missing source and cancellation.
 The interruption tests check cleanup and prevent opening an incomplete project.

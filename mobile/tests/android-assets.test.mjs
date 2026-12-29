@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import {test} from 'node:test'
+import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
 import {readFileSync,readdirSync} from 'node:fs'
 
@@ -28,4 +29,16 @@ test('the privacy notice and source link match the Android preview',()=>{
   assert.ok(version)
   assert.ok(file('PRIVACY.md').includes('CoreCut Mobile '+version+' preview'))
   assert.ok(file('www/studio.js').includes('/tree/touch-v'+version+'/mobile'))
+})
+
+test('offline installation verifies the actual bytes served from the Android and web source',()=>{
+  const root=new URL('../www/',import.meta.url)
+  const worker=readFileSync(new URL('sw.js',root),'utf8')
+  const expected=JSON.parse(worker.match(/^const integrity=(\{.*\})$/m)[1])
+  const files=readdirSync(root).filter(name=>name!=='sw.js').sort()
+  assert.deepEqual(Object.keys(expected).sort(),files)
+  for(const name of files){
+    const raw=readFileSync(new URL(name,root))
+    assert.equal('sha256-'+createHash('sha256').update(raw).digest('base64'),expected[name],name)
+  }
 })

@@ -102,8 +102,8 @@ export component NumberField inherits Rectangle {
     }
 
     HorizontalLayout {
-        padding-left: 8px;
-        padding-right: root.unit != "" ? 0px : 4px;
+        padding-left: root.time-readout ? 1px : 8px;
+        padding-right: root.time-readout ? 1px : root.unit != "" ? 0px : 4px;
         spacing: 5px;
 
         if root.prefix != "": Text {
@@ -125,6 +125,7 @@ export component NumberField inherits Rectangle {
         ti := TextInput {
             horizontal-stretch: 1;
             text: root.display;
+            horizontal-alignment: root.time-readout ? right : left;
             color: root.time-readout ? Theme.accent : root.quiet && !self.has-focus ? Theme.fg-dim : Theme.fg;
             // A number, so the technical face — this is the control the rest
             // of the app reaches for whenever it needs a dimension typed.

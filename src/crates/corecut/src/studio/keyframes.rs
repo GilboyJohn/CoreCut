@@ -2390,6 +2390,44 @@ impl Studio {
             ));
             rows.push(rule());
         }
+        // Use the same applicability rules as the toolbar, including
+        // linked selections and the active crop session.
+        let (picture, _, reversible) = self.transform_tools();
+        if matches!(kind, Kind::Video | Kind::Audio) {
+            rows.push(action(
+                "reverse",
+                t("common.reverse"),
+                Glyph::EditReverse,
+                "",
+                !locked && reversible,
+            ));
+        }
+        if kind.is_visual() {
+            rows.push(action(
+                "mirror",
+                t("timelinePane.mirror"),
+                Glyph::EditMirror,
+                "",
+                !locked && picture,
+            ));
+            rows.push(action(
+                "rotate",
+                t("timelinePane.rotate"),
+                Glyph::EditRotate,
+                "",
+                !locked && picture,
+            ));
+            rows.push(action(
+                "crop",
+                t("clipInspector.crop"),
+                Glyph::Crop,
+                &keymap::label(&self.prefs, "crop"),
+                !locked && (self.croppable() || self.cropping().is_some()),
+            ));
+        }
+        if kind.is_visual() || kind == Kind::Audio {
+            rows.push(rule());
+        }
         // One slot, two verbs: the sound is either on its picture or off it.
         // Shown on every video clip, so the verb is where a person looks for
         // it, and greyed rather than gone when the file has no sound.

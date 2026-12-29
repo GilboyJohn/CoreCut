@@ -404,8 +404,7 @@ impl StartPane {
                 crate::host::spawn_long(
                     move || {
                         use corecut_host::capcut;
-                        capcut::drafts_folder()
-                            .and_then(|root| capcut::import_latest(&root, &location))
+                        capcut::import_home(&location)
                     },
                     |studio, _, _, result| {
                         studio.start.busy = false;

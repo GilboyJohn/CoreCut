@@ -168,6 +168,11 @@ pub(super) fn apply(
                     if let Some(mask) = mask(id, c, l, clip, frame, note) {
                         item.masks.push(Entry::Known(mask));
                         note("editable mask geometry and feathering may differ");
+                        if matches!(item.content, Content::Layer) {
+                            note(
+                                "review masked effects frame by frame before sharing, especially privacy blurs",
+                            );
+                        }
                     } else {
                         note("unsupported mask shape or configuration");
                     }
@@ -179,16 +184,30 @@ pub(super) fn apply(
                         note("missing animation duration");
                         continue;
                     };
-                    let (slot, name) = match a["name"].as_str() {
-                        Some("Bounce Left" | "Slide Left") => {
-                            (&mut item.picture.motion.enter, "slide-left")
-                        }
-                        Some("Fade Out") => (&mut item.picture.motion.exit, "fade"),
-                        Some("Fade In") => (&mut item.picture.motion.enter, "fade"),
+                    if animation::is_bounce(a) {
+                        continue; // Converted to position keys by animation::geometry.
+                    }
+                    let name = match a["name"].as_str() {
+                        Some("Slide Left") => "slide-left",
+                        Some("Slide Right") => "slide-right",
+                        Some("Slide Up") => "slide-up",
+                        Some("Slide Down") => "slide-down",
+                        Some("Zoom In") => "zoom-in",
+                        Some("Zoom Out") => "zoom-out",
+                        Some("Pop" | "Pop Up") => "pop",
+                        Some("Swing") => "swing",
+                        Some("Spin") => "spin",
+                        Some("Flip") => "flip",
+                        Some("Fade In" | "Fade Out" | "Fade") => "fade",
                         _ => {
                             note("unsupported material animation");
                             continue;
                         }
+                    };
+                    let slot = if a["type"] == "out" || a["name"] == "Fade Out" {
+                        &mut item.picture.motion.exit
+                    } else {
+                        &mut item.picture.motion.enter
                     };
                     *slot = Some(Move {
                         name: name.into(),
@@ -224,6 +243,12 @@ pub(super) fn apply(
                 note("chroma key approximated by local controls");
                 continue;
             }
+            if matches!(
+                group,
+                "video_trackings" | "vocal_beautifys" | "log_color_wheels" | "hsl"
+            ) {
+                note("tracking, voice and color metadata may need manual adjustment");
+            }
             let Some(kind) = (Material { group, raw }).kind() else {
                 continue;
             };
@@ -256,6 +281,9 @@ pub(super) fn apply(
             if kind == Kind::Transition {
                 if l.end != clip.end || clip.material.group == "audios" {
                     continue;
+                }
+                if package == "corecut.rising-balloons" && raw["name"] != "Rising Balloons" {
+                    note("balloon transitions use CoreCut’s original Rising Balloons animation");
                 }
                 if let Some(len) = micros(raw.get("duration")).and_then(TickLen::new) {
                     pending = Some((Tick::new(clip.end), package, len.min(item.len)));

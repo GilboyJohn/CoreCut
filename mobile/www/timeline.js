@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import {finishPicture} from './retouch.js'
 export const clamp=(x,min,max)=>Math.max(min,Math.min(max,x))
 export const length=c=>(c.end-c.start)/c.rate
 export const total=clips=>clips.reduce((n,c)=>n+length(c),0)
@@ -56,17 +57,56 @@ export function timedTitles(text,limit){
     return start<end&&value?[{value,start,end,y:83,color:'#ffffff',size:6,font:'sans-serif'}]:[]
   }).slice(0,1000)
 }
-export function frame(ctx,source,stamp,model,sec){
+// Keep the website preview, editor and exported frames on one rendering path.
+export const looks={
+  effect:['None','Light leak','Twilight','Scanlines'],
+  transition:['Cut','Diagonal','Doors','Wheel'],
+  motion:['Still','Lift','Reveal','Pop']
+}
+
+// A link from the website can suggest a look. Only a tap on Try a sample
+// creates a draft. No media URLs, filenames or title text come from the link.
+export function sampleLook(hash){
+  if(!hash.startsWith('#sample?'))return null
+  const params=new URLSearchParams(hash.slice(8))
+  const look={}
+  for(const [key,list] of Object.entries(looks)){
+    const value=params.get(key)
+    if(!list.includes(value))return null
+    look[key]=value
+  }
+  return look
+}
+export function styleSample(clip,title,{effect,transition,motion}){
+  Object.assign(clip,{effect,strength:75,transition,entrance:.8})
+  Object.assign(title,{motion,start:transition==='Cut'?0:.55})
+}
+
+export function frame(ctx,source,stamp,model,sec,transparent=false){
   const {width:w,height:h}=ctx.canvas
   const {c,duration,elapsed}=at(model.clips,sec)
   const p=ease(c,elapsed/duration)
   const t=c.transition==='Cut'?1:clamp(elapsed/Math.min(c.entrance??.48,duration*.5),0,1)
-  const sw=source.videoWidth||source.naturalWidth||source.width,sh=source.videoHeight||source.naturalHeight||source.height
+  const width=source.videoWidth||source.naturalWidth||source.width,height=source.videoHeight||source.naturalHeight||source.height
+  const sx=width*(c.cropLeft||0)/100,sy=height*(c.cropTop||0)/100
+  const sw=width-sx-width*(c.cropRight||0)/100,sh=height-sy-height*(c.cropBottom||0)/100
   ctx.fillStyle=c.transition==='Flash'?'#fff':'#000'
-  ctx.fillRect(0,0,w,h)
+  if(transparent)ctx.clearRect(0,0,w,h)
+  else ctx.fillRect(0,0,w,h)
   if(sw&&sh){
     ctx.save()
-    if(c.transition==='Wipe'){
+    if(c.transition==='Diagonal'&&t<1){
+      const x=(w+h*.45)*t
+      ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(x,0)
+      ctx.lineTo(x-h*.45,h);ctx.lineTo(0,h);ctx.closePath();ctx.clip()
+    }else if(c.transition==='Doors'&&t<1){
+      ctx.beginPath();ctx.rect(w*(1-t)/2,0,w*t,h);ctx.clip()
+    }else if(c.transition==='Wheel'&&t<1){
+      const top=-Math.PI/2
+      ctx.beginPath();ctx.moveTo(w/2,h/2)
+      ctx.arc(w/2,h/2,Math.hypot(w,h)/2,top,top+Math.PI*2*t)
+      ctx.closePath();ctx.clip()
+    }else if(c.transition==='Wipe'){
       ctx.beginPath();ctx.rect(0,0,w*t,h);ctx.clip()
     }else if(c.transition==='Slide')ctx.translate((1-t)*w,0)
     else if(c.transition==='Rise')ctx.translate(0,h*(1-t))
@@ -80,12 +120,15 @@ export function frame(ctx,source,stamp,model,sec){
       ctx.translate(w/2,h/2);ctx.scale(t,t);ctx.translate(-w/2,-h/2)
     }else ctx.globalAlpha=t
     const turn=c.angle%180,dx=w/(turn?sh:sw),dy=h/(turn?sw:sh)
-    const k=(c.fit==='Fill'?Math.max:Math.min)(dx,dy)*(c.zoom+(c.toZoom-c.zoom)*p)/100
+    const tilt=Math.abs(c.straighten||0)*Math.PI/180
+    const cover=Math.max((w*Math.cos(tilt)+h*Math.sin(tilt))/(turn?sh:sw),
+      (h*Math.cos(tilt)+w*Math.sin(tilt))/(turn?sw:sh))
+    const k=(c.fit==='Fill'?cover:Math.min(dx,dy))*(c.zoom+(c.toZoom-c.zoom)*p)/100
     ctx.translate(w/2+w*(c.x+(c.toX-c.x)*p)/100,h/2+h*(c.y+(c.toY-c.y)*p)/100)
-    ctx.rotate(c.angle*Math.PI/180)
+    ctx.rotate((c.angle+(c.straighten||0))*Math.PI/180)
     ctx.scale(c.flip?-1:1,1)
     if('filter' in ctx&&(c.light!==100||c.contrast!==100||c.sat!==100||c.gray||c.sepia||c.blur))ctx.filter='brightness('+c.light+'%) contrast('+c.contrast+'%) saturate('+c.sat+'%) grayscale('+c.gray+'%) sepia('+c.sepia+'%) blur('+c.blur*w/720+'px)'
-    ctx.drawImage(source,-sw*k/2,-sh*k/2,sw*k,sh*k)
+    ctx.drawImage(source,sx,sy,sw,sh,-sw*k/2,-sh*k/2,sw*k,sh*k)
     ctx.restore()
     if(!('filter' in ctx)&&(c.light!==100||c.contrast!==100||c.sat!==100||c.gray||c.sepia)){
       const pixels=ctx.getImageData(0,0,w,h),data=pixels.data
@@ -103,10 +146,26 @@ export function frame(ctx,source,stamp,model,sec){
       ctx.putImageData(pixels,0,0)
     }
   }
+  finishPicture(ctx,c,transparent)
   if(c.effect&&c.effect!=='None'&&c.strength){
     ctx.save()
     ctx.globalAlpha=c.strength/100
-    if(c.effect==='Letterbox'){
+    if(c.effect==='Scanlines'){
+      const pitch=Math.max(3,Math.round(Math.min(w,h)/145))
+      ctx.fillStyle='rgba(6,15,33,.48)'
+      ctx.beginPath()
+      for(let y=0;y<h;y+=pitch)ctx.rect(0,y,w,Math.round(pitch*.32))
+      ctx.fill()
+    }else if(c.effect==='Light leak'){
+      const glow=ctx.createRadialGradient(0,h*.16,0,0,h*.16,w*.9)
+      glow.addColorStop(0,'#fff1a8');glow.addColorStop(.38,'#ff5f2caa')
+      glow.addColorStop(1,'#ff391800')
+      ctx.globalCompositeOperation='screen';ctx.fillStyle=glow;ctx.fillRect(0,0,w,h)
+    }else if(c.effect==='Twilight'){
+      const tint=ctx.createLinearGradient(w,0,0,h)
+      tint.addColorStop(0,'#4563c9');tint.addColorStop(.52,'#893773');tint.addColorStop(1,'#ff9564')
+      ctx.globalCompositeOperation='soft-light';ctx.fillStyle=tint;ctx.fillRect(0,0,w,h)
+    }else if(c.effect==='Letterbox'){
       ctx.fillStyle='#000'
       ctx.fillRect(0,0,w,h*.09);ctx.fillRect(0,h*.91,w,h*.09)
     }else{
@@ -129,14 +188,27 @@ export function frame(ctx,source,stamp,model,sec){
     if(sec<a.start||sec>=a.end)continue
     ctx.save()
     if(a.fade)ctx.globalAlpha=clamp(Math.min(sec-a.start,a.end-sec)/Math.min(a.fade,(a.end-a.start)/2),0,1)
-    const x=w*(a.x??50)/100
+    const x=w*(a.x??50)/100,center=h*a.y/100
+    const progress=clamp((sec-a.start)/Math.min(.55,(a.end-a.start)/2),0,1)
+    const arrive=1-(1-progress)**3
     const fs=Math.min(w,h)*a.size/100
+    if(progress<1){
+      if(a.motion==='Lift'){
+        ctx.translate(0,(1-arrive)*fs*1.4);ctx.globalAlpha*=arrive
+      }else if(a.motion==='Pop'){
+        const k=.64+.36*arrive+.085*Math.sin(progress*Math.PI)
+        ctx.translate(x,center);ctx.scale(k,k);ctx.translate(-x,-center)
+        ctx.globalAlpha*=arrive
+      }else if(a.motion==='Reveal'){
+        ctx.beginPath();ctx.rect(0,0,w*progress,h);ctx.clip()
+      }
+    }
     ctx.font='700 '+fs+'px '+a.font
     ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round'
     ctx.fillStyle=a.color;ctx.strokeStyle='rgba(0,0,0,.8)';ctx.lineWidth=fs*.105
     const lines=a.value.split('\n').slice(0,6)
     lines.forEach((line,i)=>{
-      const y=h*a.y/100+fs*1.12*(i-(lines.length-1)/2)
+      const y=center+fs*1.12*(i-(lines.length-1)/2)
       ctx.strokeText(line,x,y,w*.94);ctx.fillText(line,x,y,w*.94)
     })
     ctx.restore()

@@ -255,6 +255,7 @@ export component IconButton inherits Rectangle {
     in property <brush> idle: Theme.fg-muted;
 
     callback clicked();
+    callback context-requested();
 
     property <bool> lit: touch.has-hover && root.enabled;
     // Checked is a lime *glyph* on a darker chip, never dark ink on a lime
@@ -354,6 +355,11 @@ export component IconButton inherits Rectangle {
         touch := TouchArea {
             enabled: root.enabled;
             mouse-cursor: pointer;
+            pointer-event(event) => {
+                if (event.button == PointerEventButton.right && event.kind == PointerEventKind.up) {
+                    root.context-requested();
+                }
+            }
             clicked => {
                 fs.focus();
                 root.clicked();

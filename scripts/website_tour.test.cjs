@@ -19,11 +19,9 @@ function tour({motion = true, saveData = false} = {}) {
     get: () => src,
     set: value => { writes.push(value); src = value; }
   });
-  const button = Object.assign(new EventTarget(), {
-    dataset: {}, closest: () => true, getAttribute: () => 'editor-demo'
-  });
-  document.querySelectorAll = () => [button];
-  document.getElementById = id => id === 'editor-demo' ? image : {};
+  let finish;
+  image.id = 'editor-demo';
+  document.querySelectorAll = () => [image];
   document.querySelector = () => ({querySelectorAll: () => []});
   let intersect;
   window.IntersectionObserver = class {
@@ -31,10 +29,11 @@ function tour({motion = true, saveData = false} = {}) {
     observe() {}
   };
   runInNewContext(script, {document, window, IntersectionObserver: window.IntersectionObserver,
+    setTimeout(fn, ms) { assert.ok(ms < 5000); finish = fn; }, clearTimeout() { finish = null; },
     navigator: {connection: {saveData}}, matchMedia: () => preference});
   intersect(true);
   return {
-    button, image, writes, intersect,
+    image, writes, intersect, finish: () => finish(),
     hide(persisted) {
       window.dispatchEvent(Object.assign(new Event('pagehide'), {persisted}));
       this.visible(false);
@@ -57,14 +56,14 @@ function tour({motion = true, saveData = false} = {}) {
 test('a departing page never requests the still while the animated tour is visible', () => {
   for (const persisted of [false, true]) {
     const t = tour();
-    assert.equal(t.button.textContent, 'Stop demo');
+    assert.equal(t.image.src, 'editor.gif');
     t.hide(persisted);
     t.intersect(false);
     t.intersect(true);
     assert.deepEqual(t.writes, ['editor.gif']);
     if (persisted) {
       t.show();
-      assert.equal(t.button.textContent, 'Stop demo');
+      assert.equal(t.image.src, 'editor.gif');
       assert.deepEqual(t.writes, ['editor.gif']);
     }
   }
@@ -84,20 +83,18 @@ test('restoring a cached page uses current motion and viewport state', () => {
   assert.equal(t.image.src, 'editor.gif');
   t.show();
   assert.equal(t.image.src, 'editor.jpg');
-  assert.equal(t.button.textContent, 'Play demo');
+  assert.equal(t.image.src, 'editor.jpg');
 });
 
-test('ordinary backgrounding pauses playback and an explicit stop survives navigation', () => {
+test('ordinary backgrounding pauses playback and the timed preview restores the still', () => {
   const t = tour();
   t.visible(false);
   assert.equal(t.image.src, 'editor.jpg');
   t.visible(true);
   assert.equal(t.image.src, 'editor.gif');
-  t.button.dispatchEvent(new Event('click'));
-  t.hide(true);
-  t.show();
+  t.finish();
   assert.equal(t.image.src, 'editor.jpg');
-  assert.equal(t.button.textContent, 'Play demo');
+  assert.equal(t.image.src, 'editor.jpg');
 });
 
 test('reduced motion and data saving keep the original still on restore', () => {

@@ -187,6 +187,21 @@ impl Studio {
                 self.split_at(at, true);
             }
             "freeze" => self.freeze_at_playhead(),
+            "mirror" | "rotate" | "crop" | "reverse" => {
+                // A cut can change while the popup is open. Never operate
+                // on a replacement selection or a newly locked lane.
+                if !self.lane_locked(clip.lane) && self.selection.iter().any(|held| held == id) {
+                    let (picture, _, reversible) = self.transform_tools();
+                    match action {
+                        "mirror" | "rotate" if picture => self.shortcut(action),
+                        "crop" if self.croppable() || self.cropping().is_some() => {
+                            self.shortcut(action)
+                        }
+                        "reverse" if reversible => self.shortcut(action),
+                        _ => {}
+                    }
+                }
+            }
             // The selection, as the tray's button takes it: a merge is of
             // two clips or more, never of the one right-clicked alone.
             "merge" => self.merge(),

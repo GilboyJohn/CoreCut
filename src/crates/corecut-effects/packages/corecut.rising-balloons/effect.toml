@@ -1,0 +1,14 @@
+format = 2
+
+[effect]
+id = "corecut.rising-balloons"
+name = "Rising Balloons"
+kind = "transition"
+category = "Wipe"
+order = 35
+description = "Three rows of colorful balloons float upward and reveal the next shot."
+
+[transition]
+fallback = "cross-fade"
+xfade = "fade"
+entry = "effect.wgsl"

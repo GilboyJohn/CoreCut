@@ -166,6 +166,7 @@ fn match_package(material: &Value, kind: Kind) -> Option<&'static str> {
         .find(|s| !s.trim().is_empty())?;
     let normalized = name.trim().to_lowercase().replace(['_', '-'], " ");
     let alias = match (kind, normalized.as_str()) {
+        (Kind::Transition, "balloon party" | "balloon wipe") => "rising balloons",
         (Kind::Transition, "crossfade" | "cross fade" | "mix") => "dissolve",
         (Kind::Transition, "fade to black" | "black fade") => "fade black",
         (Kind::Transition, "fade to white" | "white fade") => "fade white",
@@ -223,20 +224,32 @@ fn adjustment(material: &Value) -> Option<(&'static str, f64)> {
 /// tracks on a lane of its own track, the bottom track the main lane.
 /// Local treatments are approximate. Keep track of substitutions and
 /// unsupported content so a migration can be checked against the original.
-fn import_draft(draft: &Draft) -> Result<Imported, String> {
-    let first = &draft.timelines.first().ok_or("No editable timeline.")?.edit;
-    let width = number(first, &["canvas_config", "width"]).unwrap_or(1920.0) as u32;
-    let height = number(first, &["canvas_config", "height"]).unwrap_or(1080.0) as u32;
+fn timeline_frame(edit: &Value, fallback: &Frame) -> Result<Frame, String> {
+    let dimension = |key: &str, default: u32| {
+        number(edit, &["canvas_config", key])
+            .filter(|n| *n >= 1.)
+            .map_or(default, |n| n as u32)
+    };
+    let width = dimension("width", fallback.width.get());
+    let height = dimension("height", fallback.height.get());
     if width.max(height) > corecut_core::frame::MAX_SIDE {
         return Err("The draft canvas exceeds CoreCut's maximum frame size.".to_owned());
     }
-    let fps = first.get("fps").and_then(Value::as_f64).unwrap_or(30.0);
-    let frame = Frame {
+    let rate = edit["fps"]
+        .as_f64()
+        .and_then(|n| corecut_doc::Rate::from_decimal(n).ok())
+        .unwrap_or(fallback.rate);
+    Ok(Frame {
         width: std::num::NonZeroU32::new(width).unwrap_or(std::num::NonZeroU32::MIN),
         height: std::num::NonZeroU32::new(height).unwrap_or(std::num::NonZeroU32::MIN),
-        rate: corecut_doc::Rate::from_decimal(fps).unwrap_or(corecut_doc::Rate::FPS_30),
-        ..Frame::hd()
-    };
+        rate,
+        ..fallback.clone()
+    })
+}
+
+fn import_draft(draft: &Draft) -> Result<Imported, String> {
+    let first = &draft.timelines.first().ok_or("No editable timeline.")?.edit;
+    let frame = timeline_frame(first, &Frame::hd())?;
     let mut document = Document::<Model>::new();
     let mut notes: Vec<String> = Vec::new();
     let mut note = |what: &str| {
@@ -255,6 +268,7 @@ fn import_draft(draft: &Draft) -> Result<Imported, String> {
     let mut budget = expand::Budget::default();
     let mut links = links::Resolver::new(Path::new(&draft.folder));
     for timeline in &draft.timelines {
+        let frame = timeline_frame(&timeline.edit, &frame)?;
         let applied = made(&mut document, Command::AddSingleLaneTimeline)?;
         let sequence: SequenceId = applied
             .created
@@ -521,28 +535,31 @@ fn import_draft(draft: &Draft) -> Result<Imported, String> {
 /// CapCut's drafts on this machine, where it keeps them: the folder holding
 /// one folder a draft. `None` where there is none.
 pub fn drafts_folder() -> Option<PathBuf> {
+    draft_roots().into_iter().next()
+}
+
+fn draft_roots() -> Vec<PathBuf> {
     let under = |base: Option<PathBuf>, tail: &str| base.map(|base| base.join(tail));
     let home = std::env::var_os("HOME").map(PathBuf::from);
     let candidates = [
         // The download from capcut.com, then the App Store's, which is
         // sandboxed into a container of its own.
-        under(
-            home.clone(),
-            "Movies/CapCut/User Data/Projects/com.lveditor.draft",
-        ),
+        under(home.clone(), "Movies/CapCut/User Data"),
         under(
             home,
-            "Library/Containers/com.lemon.lvoverseas/Data/Movies/CapCut/User Data/Projects/com.lveditor.draft",
+            "Library/Containers/com.lemon.lvoverseas/Data/Movies/CapCut/User Data",
         ),
         under(
             std::env::var_os("LOCALAPPDATA").map(PathBuf::from),
-            "CapCut/User Data/Projects/com.lveditor.draft",
+            "CapCut/User Data",
         ),
     ];
     candidates
         .into_iter()
         .flatten()
-        .find(|folder| local(folder).is_some_and(|m| m.is_dir()))
+        .filter(|user| user.is_absolute() && direct_path(user, true))
+        .flat_map(|user| onboarding::local_roots(&user))
+        .collect()
 }
 
 /// Apply the same link policy when reading an edit as when finding it.
@@ -692,22 +709,22 @@ fn local_video_audio(path: &Path) -> Option<bool> {
 /// Find the newest direct, local draft by the saved edit's timestamp.
 /// Ignore links, junctions, backups in subdirectories and incomplete files.
 pub fn latest_draft(root: &Path) -> Option<PathBuf> {
-    newest_candidates(root).pop()
+    newest_candidates(&[root]).pop()
 }
 
 // Keep both the candidate count and the combined bytes examined bounded.
 // Only direct draft folders qualify. Ties are resolved by path, as before.
-fn newest_candidates(root: &Path) -> Vec<PathBuf> {
+fn newest_candidates(roots: &[&Path]) -> Vec<PathBuf> {
     use std::cmp::Reverse;
     use std::collections::BinaryHeap;
     const LIMIT: usize = 128;
-    if !direct_path(root, true) {
-        return Vec::new();
-    }
     let mut latest = BinaryHeap::new();
-    std::fs::read_dir(root)
-        .into_iter()
-        .flatten()
+    let mut seen = HashSet::new();
+    roots
+        .iter()
+        .copied()
+        .filter(|root| direct_path(root, true) && seen.insert(*root))
+        .flat_map(|root| std::fs::read_dir(root).into_iter().flatten())
         .flatten()
         .filter_map(|entry| {
             let path = entry.path();
@@ -898,8 +915,22 @@ pub struct Import {
 /// retried. A write error must never silently select a different project.
 /// Return None for the manual folder picker when no candidate is compatible.
 pub fn import_latest(root: &Path, location: &str) -> Option<Result<Import, String>> {
+    import_newest(&[root], location)
+}
+
+/// Home searches CapCut’s dedicated local draft folders together. A newer
+/// unreadable save in a custom folder cannot hide an older readable edit.
+pub fn import_home(location: &str) -> Option<Result<Import, String>> {
+    let roots = draft_roots();
+    import_newest(
+        &roots.iter().map(PathBuf::as_path).collect::<Vec<_>>(),
+        location,
+    )
+}
+
+fn import_newest(roots: &[&Path], location: &str) -> Option<Result<Import, String>> {
     let mut remaining = DRAFT_BUDGET;
-    for (skipped, folder) in newest_candidates(root).into_iter().rev().enumerate() {
+    for (skipped, folder) in newest_candidates(roots).into_iter().rev().enumerate() {
         if remaining == 0 {
             break;
         }
@@ -915,7 +946,7 @@ pub fn import_latest(root: &Path, location: &str) -> Option<Result<Import, Strin
             ));
         }
         // Protect every draft folder, including the skipped ones.
-        return Some(save_import(root, location, imported, skipped));
+        return Some(save_import(roots, location, imported, skipped));
     }
     None
 }
@@ -926,29 +957,28 @@ pub fn import_latest(root: &Path, location: &str) -> Option<Result<Import, Strin
 pub fn import(folder: &Path, location: &str) -> Result<Import, String> {
     let draft = read(folder)?;
     let imported = import_draft(&draft)?;
-    save_import(folder, location, imported, 0)
+    save_import(&[folder], location, imported, 0)
 }
 
 fn save_import(
-    folder: &Path,
+    folders: &[&Path],
     location: &str,
     imported: Imported,
     skipped_newer: usize,
 ) -> Result<Import, String> {
     // Check the nearest existing ancestor before creating any directories.
     // A user can select the source itself or a link pointing back into it.
-    let source = folder.canonicalize().map_err(|e| e.to_string())?;
     let destination = std::path::absolute(location).map_err(|e| e.to_string())?;
     let mut existing = destination.as_path();
     while !existing.try_exists().map_err(|e| e.to_string())? {
         existing = existing.parent().ok_or("Choose a project folder.")?;
     }
-    if existing
-        .canonicalize()
-        .map_err(|e| e.to_string())?
-        .starts_with(&source)
-    {
-        return Err("Choose a project folder outside the original draft.".to_owned());
+    let existing = existing.canonicalize().map_err(|e| e.to_string())?;
+    for folder in folders {
+        let source = folder.canonicalize().map_err(|e| e.to_string())?;
+        if existing.starts_with(&source) {
+            return Err("Choose a project folder outside the original draft.".to_owned());
+        }
     }
     std::fs::create_dir_all(&destination).map_err(|e| e.to_string())?;
     let base = imported.name.trim();
@@ -984,9 +1014,7 @@ fn save_import(
     )
     .map_err(|error| format!("could not save the imported project: {error}"))?;
     log::info!(
-        "capcut: imported {} as {} ({} timeline(s), {} media)",
-        folder.display(),
-        project.path,
+        "capcut: imported local project ({} timeline(s), {} media)",
         imported.document.sequences.len(),
         imported.document.media.len()
     );

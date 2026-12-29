@@ -86,3 +86,44 @@
 @media(max-width: 21rem) {
   .resource .topbar nav ul {justify-content: space-between}
 }
+
+/* Project chapters share the spacing and type of the existing editor tour. */
+.chapter,.band{padding-block:var(--space)}
+.indexline{color:var(--ice);font-weight:700;margin-block:0 1.1rem}
+.features,.steps,.editions{display:grid;gap:1.8rem 3rem;margin:2.4rem 0 0;padding:0}
+.features{grid-template-columns:repeat(2,minmax(0,1fr))}
+.features a,.editions a,.steps li{display:grid;align-content:start;gap:.65rem;color:var(--sub);text-decoration:none}
+.features a,.steps li{padding:1.2rem 0;border-top:1px solid var(--edge)}
+.chapter strong,.howto strong{display:block;color:var(--text);font-size:1.35rem;line-height:1.2}
+.features a:hover strong,.editions a:hover strong,.howto a:hover strong{color:var(--ice)}
+.steps,.editions{grid-template-columns:repeat(3,minmax(0,1fr));counter-reset:step}
+.steps li{display:block}
+.steps strong{margin:.7rem 0}
+.steps li:before{counter-increment:step;content:"0" counter(step);color:var(--ice);font-variant-numeric:tabular-nums}
+.band{background:#11212c;text-align:center}
+.formats,.finale .actions{display:flex;justify-content:center;flex-wrap:wrap;gap:1rem 2.3rem;padding:0;margin:1.7rem 0}
+.formats{list-style:none;font-size:clamp(1.35rem,3vw,2.6rem);font-weight:700;letter-spacing:-.045em}
+.editions{gap:1rem}
+.editions a{background:var(--surface);border-radius:1rem;padding:1.65rem;grid-template-rows:auto 1fr auto}
+.editions em{color:var(--ice);font-style:normal;margin-top:.8rem}
+.howto{margin:3rem auto;border-block:1px solid var(--edge);padding:1.3rem 0}
+.howto a{display:flex;gap:clamp(.9rem,3vw,2rem);align-items:center;color:var(--ice);text-decoration:none}
+.howto strong{margin-bottom:.5rem}
+.howto img{display:block;width:clamp(80px,25%,250px);height:auto;max-height:180px;object-fit:contain}
+.missing{margin:0;display:grid;place-items:center;min-height:100vh;background:#0c141b;color:#f5f8fb;font:1.2rem/1.5 'Hanken Grotesk',sans-serif}
+.missing main{max-width:36rem;margin:6vw}
+.missing p{margin:1.25rem 0;color:var(--sub)}
+.missing h1{font-size:clamp(2.6rem,6vw,5rem);line-height:1.03;letter-spacing:-.055em}
+.missing a{color:#27e0e8;margin-right:1rem;display:inline-block;padding:.5rem 0;text-decoration:underline}
+@media(max-width:700px){
+  .features,.steps,.editions{grid-template-columns:1fr;gap:.85rem}
+  .howto strong{font-size:1.04rem}
+}
+@media(prefers-reduced-motion:no-preference){
+  .editions a,.features a{transition:color .2s,border-color .2s}
+  .editions a:is(:hover,:focus-visible),.features a:is(:hover,:focus-visible){border-color:var(--ice);color:var(--ice)}
+  @supports(animation-timeline:view()){
+    main>section:not(.intro),.howto,.reader h2{animation:reveal-section linear both;animation-timeline:view();animation-range:entry 0% entry 24%}
+    @keyframes reveal-section{from{transform:translateY(18px);opacity:.7}to{transform:translateY(0);opacity:1}}
+  }
+}

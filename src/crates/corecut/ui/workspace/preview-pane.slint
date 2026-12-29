@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Jareer Abdullah
 
+import { Meters } from "../timeline/vu-meter.slint";
 import { Editor } from "../editor.slint";
 import { I18n } from "../i18n.slint";
 import { Theme } from "../theme/theme.slint";
@@ -865,6 +866,39 @@ component StageOverlay inherits Rectangle {
     }
 }
 
+component PeakSide inherits Rectangle {
+    in property <float> level;
+    in property <float> peak;
+    y: 2px;
+    width: 9px;
+    height: 20px;
+    for n in 10: Rectangle {
+        y: (9 - n) * 2px;
+        height: 1.5px;
+        background: n == 9 ? Theme.meter-high : n >= 7 ? Theme.meter-mid : Theme.meter-low;
+        opacity: root.level * 10 > n || (root.peak > 0 && Math.ceil(root.peak * 10) == n + 1)
+            ? 1 : Theme.dark ? 0.14 : 0.10;
+    }
+}
+
+// The compact pair uses the same -60..0 dB signal and held peaks as
+// the timeline. Keep it in the transport so the stage never moves.
+component StereoPeak inherits Rectangle {
+    width: 24px;
+    height: 24px;
+    accessible-role: text;
+    accessible-label: I18n.t("meters.peak");
+    accessible-value: "L " + root.reading(Meters.hold-left) + "  R " + root.reading(Meters.hold-right);
+    pure function reading(value: float) -> string {
+        return value < 0 ? "–" : "\{Math.round((value - 1) * 60)} dB";
+    }
+
+    PeakSide { x: 2px; level: Meters.left; peak: Meters.hold-left; }
+    PeakSide { x: 13px; level: Meters.right; peak: Meters.hold-right; }
+    read := TouchArea { }
+    Tip { text: root.accessible-value; active: read.has-hover; }
+}
+
 export component PreviewPane inherits Rectangle {
     // ── what the output is ───────────────────────────────────────────────
     in property <int> output-width: 1920;
@@ -1402,14 +1436,8 @@ export component PreviewPane inherits Rectangle {
                 background: Theme.line;
             }
 
-            // A narrow pane sheds the row's least-used parts first, so the
-            // right end - the full-screen button with it - is never cut
-            // off. In order, from widths measured off the row (buttons 26,
-            // the timecode 116, the ratio 46, the quality about 70, the
-            // total about 105): the quality under 612 px, the ratio under
-            // 536, the total under 484, and the four frame and skip
-            // buttons under 370. What always stays fits a 250 px pane:
-            // the timecode, play, the way back to fit and full screen.
+            // Keep the transport and crop controls available on a narrow
+            // monitor. The time readout stays editable in either display mode.
             HorizontalLayout {
                 padding-left: 10px;
                 padding-right: 10px;
@@ -1418,13 +1446,13 @@ export component PreviewPane inherits Rectangle {
                 // Keep the crop controls usable in a narrow monitor.
                 if !root.cropping || root.width >= 440px: HorizontalLayout {
                     horizontal-stretch: 1;
-                    spacing: 8px;
+                    spacing: 3px;
                     alignment: start;
 
                     VerticalLayout {
                         alignment: center;
                         NumberField {
-                            width: 92px;
+                            width: 80px;
                             time-readout: true;
                             value <=> root.shown-frames;
                             minimum: 0;
@@ -1443,12 +1471,18 @@ export component PreviewPane inherits Rectangle {
                         }
                     }
 
-                    if root.width >= 484px: Text {
+                    if root.width >= (root.cropping ? 620px : 320px): Text {
                         text: "/ " + Fmt.format-frames(root.total-frames, root.frame-rate, Fmt.time-display);
-                        color: Theme.fg-dim;
+                        color: Theme.fg-muted;
                         font-family: Theme.font-technical;
                         font-size: Theme.fs;
                         vertical-alignment: center;
+                    }
+
+                    if Editor.meters-shown && root.width >= (root.cropping ? 650px : 320px): VerticalLayout {
+                        padding-left: 3px;
+                        alignment: center;
+                        StereoPeak { }
                     }
                 }
 

@@ -44,18 +44,38 @@ impl Studio {
             }
         };
         let editor = app.global::<Editor>();
-        sync(
-            &models.templates,
-            self.saved_templates
+        // Keep the preview strip models stable while the playhead moves.
+        let mut rows = models.template_rows.borrow_mut();
+        if !rows.iter().map(|(p, n, w, h)| (p, n, *w, *h)).eq(self
+            .saved_templates
+            .iter()
+            .map(|t| (&t.path, &t.name, t.width, t.height)))
+        {
+            *rows = self
+                .saved_templates
                 .iter()
-                .map(|template| TemplateCardData {
-                    path: template.path.clone().into(),
-                    name: template.name.clone().into(),
-                    dimensions: format!("{} × {}", template.width, template.height).into(),
-                })
-                .collect(),
-        );
-        editor.set_templates(ModelRc::from(Rc::clone(&models.templates)));
+                .map(|t| (t.path.clone(), t.name.clone(), t.width, t.height))
+                .collect();
+            sync(
+                &models.templates,
+                self.saved_templates
+                    .iter()
+                    .map(|template| TemplateCardData {
+                        path: template.path.clone().into(),
+                        name: template.name.clone().into(),
+                        art: ModelRc::new(VecModel::from(
+                            corecut_host::templates::preview_art(&template.path)
+                                .iter()
+                                .map(|&v| v as i32)
+                                .collect::<Vec<_>>(),
+                        )),
+                        dimensions: format!("{} × {}", template.width, template.height).into(),
+                    })
+                    .collect(),
+            );
+            editor.set_templates(ModelRc::from(Rc::clone(&models.templates)));
+        }
+        drop(rows);
         editor.set_keys_undo(hint("undo").into());
         editor.set_keys_redo(hint("redo").into());
         editor.set_keys_split(hint("split").into());
@@ -406,6 +426,9 @@ impl Studio {
                 .collect(),
         );
 
+        // Anchor the cut to its picture track, including projects with audio below.
+        let primary = doc_view::picture_lane(doc);
+        let mut main_row = 0;
         let mut top = 0.0;
         sync(
             &models.tracks,
@@ -413,8 +436,12 @@ impl Studio {
                 .into_iter()
                 .rev()
                 .filter_map(|id| Some((id, doc_view::lane(doc, id)?)))
-                .map(|(id, lane)| {
-                    let (kind, height) = self.lane_display(id);
+                .enumerate()
+                .map(|(index, (id, lane))| {
+                    if primary == Some(id) {
+                        main_row = index as i32;
+                    }
+                    let (kind, height) = self.lane_display(id, primary);
                     let key = id.to_string();
                     let shows_eye = !lane.visible || kind != ClipKind::Audio;
                     let row = TrackData {
@@ -433,6 +460,8 @@ impl Studio {
                 })
                 .collect(),
         );
+
+        editor.set_main_row(main_row);
 
         // Only the clips near the view: what the lanes show plus a screen
         // either side; see `TimelinePane::published_span`.

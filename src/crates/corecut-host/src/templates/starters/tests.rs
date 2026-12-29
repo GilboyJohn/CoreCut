@@ -22,7 +22,7 @@ fn pictures(s: &Starter) -> Vec<SlotFill> {
 #[test]
 fn every_recipe_creates_editable_items_and_reopens() {
     let scratch = tempfile::tempdir().unwrap();
-    assert_eq!(catalogue().len(), 56);
+    assert_eq!(catalogue().len(), 560);
     let mut names = std::collections::HashSet::new();
     for (i, s) in catalogue().iter().enumerate() {
         let r = &s.recipe;
@@ -65,7 +65,11 @@ fn every_recipe_creates_editable_items_and_reopens() {
                     .iter()
                     .filter(|(_, item)| item.cut_in.is_some())
                     .count(),
-                r.art.len() - 1
+                if r.transition == "Cut" {
+                    0
+                } else {
+                    r.art.len() - 1
+                }
             );
         }
     }

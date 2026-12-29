@@ -65,6 +65,30 @@ fn fields(path: &Path, mut take: impl FnMut(&str, &str)) {
     }
 }
 
+// Home and the first-run import must use the same discovery rules.
+// Read only the explicitly configured local draft folder, never a parent
+// or a cloud account folder that happens to sit next to the saved edits.
+pub(super) fn local_roots(user: &Path) -> Vec<PathBuf> {
+    let default = user.join("Projects/com.lveditor.draft");
+    let mut roots = vec![default];
+    fields(&user.join("Config/globalSetting"), |k, v| {
+        if k != "currentCustomDraftPath" || v.len() > 4096 {
+            return;
+        }
+        let path = PathBuf::from(v);
+        if path.is_absolute()
+            && path.file_name().is_some_and(|f| f == "com.lveditor.draft")
+            && direct_path(&path, true)
+            && !roots.contains(&path)
+            && roots.len() == 1
+        {
+            roots.push(path);
+        }
+    });
+    roots.retain(|path| path.is_absolute() && direct_path(path, true));
+    roots
+}
+
 fn settings(config: &Path) -> Settings {
     let mut out = Settings::default();
     let (mut n, mut d) = (None, None);
@@ -231,21 +255,7 @@ impl Pass {
     pub fn scan(mut self) -> io::Result<Self> {
         let mut roots = BTreeSet::new();
         for user in &self.roots {
-            roots.insert(user.join("Projects/com.lveditor.draft"));
-            // Only a configured, dedicated local CapCut draft directory
-            // qualifies; never enumerate an arbitrary parent like Documents.
-            fields(&user.join("Config/globalSetting"), |k, v| {
-                if k != "currentCustomDraftPath" || v.len() > 4096 {
-                    return;
-                }
-                let path = PathBuf::from(v);
-                if path.is_absolute()
-                    && path.file_name().is_some_and(|f| f == "com.lveditor.draft")
-                    && direct_path(&path, true)
-                {
-                    roots.insert(path);
-                }
-            });
+            roots.extend(local_roots(user));
         }
         let mut seen = BTreeSet::new();
         let mut examined = 0;

@@ -108,9 +108,12 @@ pub(super) fn keys(
         return;
     }
     let source_anchored = volume
-        || (matches!(prop, "KFTypePositionX" | "KFTypePositionY")
-            && layer.source > 0
-            && first.abs_diff(layer.source) <= 706);
+        || (layer.source > 0
+            && first.abs_diff(layer.source) <= 706
+            && (matches!(prop, "KFTypePositionX" | "KFTypePositionY")
+                || layer
+                    .source_end
+                    .is_some_and(|end| points.last().is_some_and(|p| p.0.abs_diff(end) <= 706))));
     for (at, v) in points {
         let global = if source_anchored {
             layer.from_source(at)
@@ -148,7 +151,20 @@ fn geometry(
     let s = layer.segment;
     let raw = &s["clip"];
     let mut p = Picture::default();
-    let stretch = s.pointer("/uniform_scale/on").and_then(Value::as_bool) == Some(false);
+    let curves = s["common_keyframes"]
+        .as_array()
+        .map_or(&[][..], Vec::as_slice);
+    let has = |property: &str| {
+        curves.iter().any(|v| {
+            v["property_type"] == property
+                && v["keyframe_list"]
+                    .as_array()
+                    .is_some_and(|list| !list.is_empty())
+        })
+    };
+    let stretch = s.pointer("/uniform_scale/on").and_then(Value::as_bool) == Some(false)
+        || (s.pointer("/uniform_scale/on").is_none() && has("KFTypeScaleY"));
+    let paired_scale = !stretch && has("KFTypeScaleX");
     let scale = |axis: &str| {
         number(raw, &["scale", axis])
             .filter(|s| *s > 0.)
@@ -166,7 +182,7 @@ fn geometry(
     p.offset_y.value = -number(raw, &["transform", "y"]).unwrap_or_default() / 2.;
     p.rotation.value = raw["rotation"].as_f64().unwrap_or_default();
     p.opacity.value = raw["alpha"].as_f64().unwrap_or(1.).clamp(0., 1.);
-    for c in s["common_keyframes"].as_array().into_iter().flatten() {
+    for c in curves {
         let prop = c["property_type"].as_str().unwrap_or_default();
         let (target, factor) = match prop {
             "KFTypeVolume" => (&mut *volume, 1.),
@@ -175,6 +191,10 @@ fn geometry(
             "KFTypeRotation" => (&mut p.rotation, 1.),
             "KFTypeAlpha" => (&mut p.opacity, 1.),
             "KFTypeScaleX" if !stretch => (&mut p.scale, 1.),
+            // Some versions save identical X and Y curves even with the
+            // aspect lock on. Applying Y as stretch as well squares height.
+            "KFTypeScaleY" if paired_scale => continue,
+            "KFTypeScaleY" if !stretch => (&mut p.scale, 1.),
             "KFTypeScaleX" => (&mut p.stretch_x, 1.),
             "KFTypeScaleY" => (&mut p.stretch_y, 1.),
             p if p.starts_with("KFTypeCommonMask") => continue,
@@ -197,7 +217,59 @@ fn geometry(
             note,
         );
     }
+    // A horizontal bounce is not a constant-speed slide. Preserve the
+    // underlying position animation, including inside a trimmed compound.
+    // These are editable offsets in frame units, not package resources.
+    if let Some(a) = layer
+        .refs
+        .iter()
+        .filter(|m| m.group == "material_animations")
+        .flat_map(|m| m.raw["animations"].as_array().into_iter().flatten())
+        .find(|a| is_bounce(a))
+        && let Some(duration) = micros(a.get("duration")).filter(|n| *n > 0)
+    {
+        let direction = if a["name"] == "Bounce Left" {
+            1.0
+        } else {
+            -1.0
+        };
+        let start = micros(a.get("start")).unwrap_or(0).max(0);
+        let mut offset = Curve::fixed(0.);
+        for (percent, x) in [
+            (0, 1.),
+            (22, 0.33),
+            (45, -0.055),
+            (62, 0.025),
+            (81, -0.009),
+            (100, 0.),
+        ] {
+            let Some(at) = corecut_doc::rescale(duration, percent, 100)
+                .and_then(|delta| start.checked_add(delta))
+                .and_then(|t| layer.at(t))
+                .map(|t| t.min(layer.end) - clip.start)
+            else {
+                continue;
+            };
+            let key = Key::linear(Tick::new(at), x * direction);
+            if let Some(last) = offset.keys.last_mut().filter(|k| k.at == key.at) {
+                *last = key;
+            } else {
+                offset.keys.push(key);
+            }
+        }
+        fit(&mut offset, clip.end - clip.start);
+        p.offset_x = sum(&p.offset_x, &offset);
+        note("bounce entrance converted to editable local position keys");
+    }
+    if s["visible"] == false {
+        p.opacity = Animated::fixed(0.);
+        note("hidden pictures imported with zero opacity");
+    }
     p
+}
+
+pub(super) fn is_bounce(raw: &Value) -> bool {
+    matches!(raw["name"].as_str(), Some("Bounce Left" | "Bounce Right")) && raw["type"] != "out"
 }
 
 fn inherit(p: &mut Picture, parent: Picture, aspect: f64) {

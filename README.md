@@ -23,7 +23,9 @@
   <a href="#first-edit">Try a first edit</a> ·
   <a href="CONTRIBUTING.md">Contribute</a> ·
   <a href="https://github.com/GilboyJohn/CoreCut/issues/new/choose">Report a bug</a> ·
-  <a href="CHANGELOG.md">What's new</a>
+  <a href="CHANGELOG.md">What's new</a> &middot;
+  <a href="https://www.facebook.com/profile.php?id=61598230499934">Facebook</a> &middot;
+  <a href="https://www.youtube.com/@CoreCutOrg">YouTube</a>
 </p>
 
 <p align="center">
@@ -163,9 +165,16 @@ See the [update guide](studio/UPDATES.md) and
 
 ### Start from a template
 
+The source build includes 536 editable templates. The 504 new variations use 21 original storyboards and 24 different cuts per story. Hover on a desktop card for a sample. On mobile, search for **Field notes** and use **Preview** to see the shot order before selecting media. The previews use bundled examples. Your own footage stays local.
+
+<p align="center">
+  <a href="assets/desktop-templates.png"><img src="assets/desktop-templates.png" width="800" alt="The desktop Templates view shows Move in color highlighted and the complete list count of 560." /></a><br />
+  <sub>Hover over Move in color to preview the shot order. The desktop count includes 536 templates and 24 color looks.</sub>
+</p>
+
 Open **Templates** and choose a sequence, a **Look** or **Split screen · 4**. For the four-pane layout, pick one local photo or video for each slot. CoreCut creates a project with editable layers. Save a copy, then replace or trim one clip. The other panes keep their positions.
 
-Windows includes 24 sequences, eight split screens and 24 color looks. The gallery also checks the current Windows user’s local CapCut Presets folder for readable text layouts. These appear as **CapCut · Text layout** entries with generic text. Restart CoreCut after saving a new layout. Check timing, scale and position before export. Encrypted projects, premium assets and the online catalog are outside this import.
+Windows includes 528 sequences, eight split screens and 24 color looks. The gallery also checks the current Windows user’s local CapCut Presets folder for readable text layouts. These appear as **CapCut · Text layout** entries with generic text. Restart CoreCut after saving a new layout. Check timing, scale and position before export. Encrypted projects, premium assets and the online catalog are outside this import.
 
 ### Set up the desktop editor
 
@@ -190,6 +199,8 @@ For 0.2.19, back up your projects and close the old editor. Run Setup, choose a 
 </p>
 
 ## Moving a desktop edit from CapCut
+
+[Check motion, masks and transitions after import](docs/migration.md). Reimport into a fresh folder to compare the updated source build with an older conversion. Keep your previous edits until you have reviewed both versions.
 
 Start with an editable copy on Windows. Keep your original drafts and media in place.
 
@@ -224,6 +235,8 @@ Choose **Library → Add project folder** to index a CoreCut project or a folder
 
 New desktop projects and timeline tabs begin with one lane. Place a video and a sound at the same time to put the sound below the picture. Overlapping clips create lanes as needed.
 
+[See the player and track controls](docs/player.md) for stereo peaks, centered scrolling and right-click actions. These changes are in the source build.
+
 ### Edit from the timeline toolbar
 
 Select a video and move the playhead inside it. The left group puts Split, Delete left, Delete right and Delete beside Freeze, Reverse, Mirror, Rotate and Crop. Use the arrow beside the pointer to change tools, add a track or find Merge. On narrow panes, **More** holds commands that no longer fit.
@@ -233,7 +246,7 @@ Select a video and move the playhead inside it. The left group puts Split, Delet
   <sub>Select a picture clip to edit it. Use the slider at the right to zoom the timeline.</sub>
 </p>
 
-Use the padlock to protect a track from edits, the eye to hide picture and the speaker to mute sound. Select the track type icon for **Row height** and track management. Drag the lower edge to resize a row for this session or double-click it to reset. Auto uses 34 logical pixels for text, 60 for audio and 72 for picture or mixed tracks. Changing the height leaves export dimensions unchanged.
+Use the padlock to protect a track from edits, the eye to hide picture and the speaker to mute sound. Select the track type icon for **Row height** and track management. Drag the lower edge to resize a row for this session or double-click it to reset. Auto uses 34 logical pixels for text, 60 for audio, 96 for the main picture track and 72 for additional picture or mixed tracks. Changing the height leaves export dimensions unchanged.
 
 Choose **Full**, **Half** or **Quarter** in the player to adjust preview resolution. Narrow panes show **100%**, **50%** and **25%** in the header. Use **Tab** to focus the menu, **Space** to open it, the arrow keys to move, and **Enter** to select. Press **Esc** to cancel. This setting leaves export dimensions unchanged.
 
@@ -437,7 +450,18 @@ python -B scripts/locales.py --check
 python -B scripts/models.py --check
 ```
 
+### Check a shared project
+
+In the source build, save an edit on the sender while the other computer follows. Check the new revision on the receiver. A missing local file can be requested again, and conflicting local edits are preserved. If a replacement kept the same size and timestamp, leave sharing active while CoreCut checks the files in 16 MiB chunks. Large sessions can take several passes to find a change. See [Share & Sync](src/crates/corecut-sync/README.md) for recovery steps.
+
 ### Preview the website
+
+<p align="center">
+  <a href="assets/website-home.png"><img src="assets/website-home.png" width="260" alt="CoreCut on a phone with links to downloads, the web editor and the effects preview." /></a>
+  <a href="assets/website-404.png"><img src="assets/website-404.png" width="260" alt="CoreCut recovery page with shortcuts to the editor, release files and page index." /></a><br />
+  <sub>The source build opens with the editor tour. A missing link offers three ways back.</sub>
+</p>
+
 
 The [download site](website) is plain HTML, CSS and JavaScript. From the
 repository root, use Python 3.11 or later to check the links and start a

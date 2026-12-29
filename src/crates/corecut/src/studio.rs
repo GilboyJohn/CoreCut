@@ -146,6 +146,7 @@ pub const MIN_DURATION: f32 = 1.0 / 60.0;
 const LANE_TEXT: f32 = 34.;
 const LANE_AUDIO: f32 = 60.;
 const LANE_AUTO: f32 = 72.;
+const LANE_MAIN: f32 = 96.;
 const LANE_MAX: f32 = 240.;
 const LANE_LARGE: f32 = 108.0;
 const LANE_MEDIUM: f32 = 80.0;
@@ -159,6 +160,7 @@ fn drag_height(height: f32) -> Option<f32> {
 #[test]
 fn default_and_dragged_track_heights_are_in_logical_pixels() {
     assert_eq!(LANE_AUTO * 1.25, 90.);
+    assert_eq!(LANE_MAIN * 1.25, 120.);
     assert_eq!(drag_height(-25.), Some(34.));
     assert_eq!(drag_height(93.7), Some(94.));
     assert_eq!(drag_height(320.), Some(240.));
@@ -802,6 +804,7 @@ pub struct Models {
     pub media: Rc<VecModel<MediaItemData>>,
     pub media_way: Rc<VecModel<crate::ui::MediaCrumb>>,
     pub templates: Rc<VecModel<TemplateCardData>>,
+    template_rows: RefCell<Vec<(String, String, u32, u32)>>,
     pub video_effects: Rc<VecModel<EffectData>>,
     pub audio_effects: Rc<VecModel<EffectData>>,
     /// The catalogue's shelves, one list per kind, and the shelf labels.
@@ -932,6 +935,7 @@ impl Models {
             media: Rc::new(VecModel::default()),
             media_way: Rc::new(VecModel::default()),
             templates: Rc::new(VecModel::default()),
+            template_rows: RefCell::new(Vec::new()),
             video_effects: Rc::new(VecModel::default()),
             audio_effects: Rc::new(VecModel::default()),
             catalogue_effects: Rc::new(VecModel::default()),

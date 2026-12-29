@@ -2019,7 +2019,9 @@ export component Lanes inherits Rectangle {
             width: parent.width;
             height: parent.height;
             items: root.menu-items;
+            keyboard: true;
             menu-height: root.menu-height;
+            height-limit: Math.max(96px, root.height);
             token: root.own-token;
             selected(id) => { root.menu-selected(id); }
         }

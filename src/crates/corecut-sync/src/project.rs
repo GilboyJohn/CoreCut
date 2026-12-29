@@ -318,7 +318,7 @@ fn known_item(item: &Item) -> bool {
         && item.unheard.iter().all(known_item)
 }
 
-fn read(path: &Path, left: &mut usize) -> Result<Option<Vec<u8>>> {
+pub(super) fn read(path: &Path, left: &mut usize) -> Result<Option<Vec<u8>>> {
     let Some(meta) = inspect(path)? else {
         return Ok(None);
     };

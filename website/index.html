@@ -20,6 +20,8 @@
   <meta property="og:image:width" content="1400">
   <meta property="og:image:height" content="900">
   <meta property="og:image:alt" content="CoreCut on Windows with a portrait video, effects, color controls and two audio clips on a timeline.">
+  <meta name="twitter:title" content="CoreCut | Free open-source video editor">
+  <meta name="twitter:image" content="https://corecut.org/assets/editor.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" as="font" type="font/ttf" href="assets/HankenGrotesk-Bold.ttf" crossorigin>
   <link rel="stylesheet" href="style.css">
@@ -75,13 +77,23 @@
           </div>
           <p id="view-copy" aria-live="polite">Follow the highlighted controls from Effects to Adjust and the timeline.</p>
           <div class="demo-bar">
-            <button type="button" class="playback" aria-controls="editor-demo" hidden>Play demo</button>
+
             <a class="small-link" href="assets/editor.gif">Full Windows walkthrough</a>
           </div>
         </figcaption>
       </figure>
     </section>
 
+    <section class="wrap chapter" aria-labelledby="organize">
+      <p class="indexline">01 &nbsp; | &nbsp; The workspace</p>
+      <h2 id="organize">From rough cut to final sound</h2>
+      <div class="features">
+        <a href="guides/"><strong>Start a timeline</strong><span>Bring in footage and trim your first clip.</span></a>
+        <a href="#looks"><strong>Match the color</strong><span>Compare looks on the same shot below.</span></a>
+        <a href="#help"><strong>Move a project</strong><span>Follow saved revisions on another computer.</span></a>
+        <a href="tools/"><strong>Prepare media</strong><span>Check an aspect ratio or convert a clip locally.</span></a>
+      </div>
+    </section>
     <section id="looks" class="wrap section" aria-labelledby="looks-title" hidden>
       <div class="look-intro">
         <h2 id="looks-title">Style a clip in CoreCut Mobile.</h2>
@@ -108,6 +120,31 @@
       </div>
     </section>
 
+    <section class="wrap chapter" aria-labelledby="make">
+      <p class="indexline">02 &nbsp; | &nbsp; Quick start</p>
+      <h2 id="make">Try one cut in your browser</h2>
+      <ol class="steps">
+        <li><strong>Open the sample</strong>Choose <b>Try a sample</b> in <a href="touch/">CoreCut Mobile</a>. Your camera roll stays private.</li>
+        <li><strong>Find your frame</strong>Scrub to the cut, tap the clip and choose <b>Split</b>. Trim either side.</li>
+        <li><strong>Keep a copy</strong>Choose <b>Export</b> and save the file to your device. Keep a project backup for later edits.</li>
+      </ol>
+    </section>
+    <section class="band" aria-label="Compatibility">
+      <div class="wrap">
+        <p class="indexline">Works with your files</p>
+        <ul class="formats"><li>MP4</li><li>WebM</li><li>PNG</li><li>JPEG</li><li>SRT</li></ul>
+        <p>Video support depends on your browser and codecs. <a href="tools/">Explore local tools</a></p>
+      </div>
+    </section>
+    <section class="wrap chapter" aria-labelledby="editions">
+      <p class="indexline">03 &nbsp; | &nbsp; Choose an editor</p>
+      <h2 id="editions">Three ways to edit for free</h2>
+      <div class="editions">
+        <a href="#downloads"><strong>Windows</strong><span>Multitrack editing, offline captions and color tools.</span><em>See downloads ↘</em></a>
+        <a href="touch/"><strong>Browser</strong><span>Start with sample footage and keep drafts in this browser.</span><em>Open editor ↗</em></a>
+        <a href="#touch"><strong>Android preview</strong><span>Install a signed APK and edit on the go.</span><em>Explore mobile ↘</em></a>
+      </div>
+    </section>
     <section id="downloads" class="wrap section">
       <h2>Get CoreCut</h2>
       <p class="lede">Choose the desktop editor for Windows or the lighter CoreCut Mobile preview for Android and the web.</p>
@@ -159,7 +196,7 @@
           </div>
           <figcaption>
             Split a clip, then style its picture and title.
-            <div class="demo-bar"><button type="button" class="playback" aria-controls="touch-home touch-editor" hidden>Play demos</button></div>
+
           </figcaption>
         </figure>
       </div>
@@ -178,7 +215,7 @@
       <figure>
         <a class="screenshot" href="assets/home.gif"><img src="assets/home.jpg" data-gif="assets/home.gif" id="home-demo" width="1400" height="900" loading="lazy" alt="Find Create project on Windows Home, then search for a recent edit and reopen it."></a>
         <figcaption>Create a project or reopen a recent edit from Home.
-          <div class="demo-bar"><button type="button" class="playback" aria-controls="home-demo" hidden>Play demo</button></div>
+
         </figcaption>
       </figure>
     </section>
@@ -219,7 +256,7 @@
         <figure>
           <a class="screenshot" href="assets/sharing.gif"><img src="assets/sharing.png" data-gif="assets/sharing.gif" id="sharing" width="1312" height="920" loading="lazy" alt="Use Receive to paste an invite, choose a folder and decide whether to sync future changes."></a>
           <figcaption>Use Receive to paste an invite, choose a folder and decide whether to sync future changes.
-            <div class="demo-bar"><button type="button" class="playback" aria-controls="sharing" hidden>Play demo</button></div>
+
           </figcaption>
         </figure>
       </details>
@@ -229,7 +266,7 @@
         <figure>
           <a class="screenshot" href="assets/touch-landscape.gif"><img src="assets/touch-landscape.png" data-gif="assets/touch-landscape.gif" id="touch-landscape" width="844" height="390" loading="lazy" alt="Choose the Diagonal entrance and scrub through the second clip in landscape mode."></a>
           <figcaption>Choose the Diagonal entrance and scrub through the second clip in landscape mode.
-            <div class="demo-bar"><button type="button" class="playback" aria-controls="touch-landscape" hidden>Play demo</button></div>
+
           </figcaption>
         </figure>
       </details>
@@ -238,6 +275,20 @@
         <p>Open PowerShell in the download folder. For the <span data-version="windows">0.2.19</span> installer, run the command below and compare the result with the matching filename in the <a data-release="windowsChecksums" href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.19/SHA256SUMS.txt">published checksum list</a>.</p>
         <pre><code>Get-FileHash -Algorithm SHA256 -LiteralPath .\<span id="setup-name">CoreCut-0.2.19-Windows-x64-Setup.exe</span></code></pre>
       </details>
+    </section>
+    <section class="wrap chapter" aria-labelledby="voices">
+      <p class="indexline">04 &nbsp; | &nbsp; Open development</p>
+      <h2 id="voices">See what changed</h2>
+      <div class="features">
+        <a href="blog/"><strong>Field notes</strong><span>Read about recent fixes and what to test on your own clips.</span></a>
+        <a href="https://github.com/GilboyJohn/CoreCut/discussions"><strong>Join the discussion</strong><span>Share editing tips and suggest improvements.</span></a>
+      </div>
+    </section>
+    <section class="band finale">
+      <div class="wrap">
+        <h2>Make your first cut</h2>
+        <div class="actions"><a class="button primary" href="#downloads">Get CoreCut</a><a class="button" href="https://github.com/GilboyJohn/CoreCut/releases">Follow releases</a></div>
+      </div>
     </section>
   </main>
 
@@ -252,6 +303,8 @@
           <h2>Community</h2>
           <ul role="list">
             <li><a href="#help">Common questions</a></li>
+            <li><a href="https://www.facebook.com/profile.php?id=61598230499934">CoreCut on Facebook</a></li>
+            <li><a href="https://www.youtube.com/@CoreCutOrg">CoreCut on YouTube</a></li>
             <li><a href="https://github.com/GilboyJohn/CoreCut/discussions">Ask a question</a></li>
             <li><a href="https://github.com/GilboyJohn/CoreCut/issues">Report an issue</a></li>
             <li><a href="https://github.com/GilboyJohn/CoreCut/blob/main/CONTRIBUTING.md">Contribute</a></li>

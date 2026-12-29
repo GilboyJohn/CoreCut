@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Jareer Abdullah
 
 import { I18n } from "i18n.slint";
-import { TemplateCardData } from "workspace/media-pane.slint";
+import { TemplateCardData, ShotPreview } from "workspace/media-pane.slint";
 import { AvatarData } from "primitives/avatar.slint";
 import { Theme } from "theme/theme.slint";
 import { CopyChip, Modal } from "primitives/modal.slint";
@@ -1708,12 +1708,11 @@ component TemplateRow inherits Pressable {
                 width: root.width > 520px ? 72px : 42px;
                 background: Theme.launch-well;
                 border-radius: 5px;
-                Icon {
-                    x: (parent.width - self.width) / 2;
-                    y: (parent.height - self.height) / 2;
-                    glyph: Glyph.slot;
-                    size: 21px;
-                    tint: Theme.accent;
+                ShotPreview {
+                    width: parent.width;
+                    height: parent.height;
+                    art: root.entry.art;
+                    playing: root.lit || root.ring;
                 }
             }
         }

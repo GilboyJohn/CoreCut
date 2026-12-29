@@ -29,6 +29,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{media, projects};
 mod starters;
+pub use starters::preview_art;
 
 const MANIFEST: &str = "template.json";
 const DOCUMENT: &str = "template.corecut";

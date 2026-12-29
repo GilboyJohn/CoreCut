@@ -930,6 +930,7 @@ mod tests {
         };
         let mut frame_plan = plan(8, 8, vec![red, blue]);
         frame_plan.treatments = vec![PlannedTreatment {
+            masks: Default::default(),
             track: 1,
             effects: vec![unknown],
             strength: 1.0,

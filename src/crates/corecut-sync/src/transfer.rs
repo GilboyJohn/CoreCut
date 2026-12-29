@@ -4,9 +4,10 @@
 
 use std::collections::{HashMap, HashSet};
 use std::fs::{self, File};
-use std::io::{Read, Write};
+use std::io::{Read, Seek, SeekFrom, Write};
 use std::net::{SocketAddr, TcpStream};
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use std::time::{Duration, SystemTime};
 
 use anyhow::{Context, Result, ensure};
@@ -19,6 +20,7 @@ type Hash = [u8; 32];
 const CAP: u64 = 256 * 1024 * 1024 * 1024;
 const RESERVE: u64 = 512 * 1024 * 1024;
 const BUFFER: usize = 256 * 1024;
+const POLL_BYTES: u64 = 16 * 1024 * 1024;
 const SETTINGS: [&str; 3] = ["corecut.json", "wolfcut.json", "project.corecut"];
 
 #[derive(Clone, Copy, Eq, PartialEq)]
@@ -32,10 +34,16 @@ fn stamp(path: &Path) -> Result<Option<Stamp>> {
     Ok(Some(Stamp(metadata.len(), metadata.modified()?)))
 }
 
-fn settings(root: &Path) -> Result<Vec<Option<Stamp>>> {
+// A same-size save on a coarse filesystem can retain its old mtime.
+type Settings = Vec<Option<Hash>>;
+fn settings(root: &Path) -> Result<Settings> {
+    let mut left = project::LIMIT;
     SETTINGS
         .iter()
-        .map(|name| stamp(&root.join(name)))
+        .map(|name| {
+            Ok(project::read(&root.join(name), &mut left)?
+                .map(|bytes| Sha256::digest(bytes).into()))
+        })
         .collect()
 }
 
@@ -50,7 +58,9 @@ fn hash_file(control: &Control, path: &Path, size: u64, start: u64, total: u64) 
         file.read_exact(&mut buf[..n])?;
         hasher.update(&buf[..n]);
         read += n as u64;
-        control.update(|s| s.progress = Some((start + read) as f32 / total.max(1) as f32));
+        if total > 0 {
+            control.update(|s| s.progress = Some((start + read) as f32 / total as f32));
+        }
     }
     Ok(hasher.finalize().into())
 }
@@ -61,27 +71,81 @@ struct Asset {
     hash: Hash,
 }
 
+// Only the background indexer touches this cursor. Readers of a published
+// snapshot never wait for a media read, and no file stays open between polls.
+#[derive(Default)]
+struct Scan {
+    next: usize,
+    offset: u64,
+    hash: Sha256,
+}
+
+impl Scan {
+    fn advance(&mut self, control: &Control, assets: &[Asset], mut budget: u64) -> Result<bool> {
+        let mut buffer = vec![0; BUFFER];
+        while self.next < assets.len() && budget > 0 {
+            control.check()?;
+            let asset = &assets[self.next];
+            let mut file = File::open(&asset.path)?;
+            if self.offset != 0 {
+                file.seek(SeekFrom::Start(self.offset))?;
+            }
+            while self.offset < asset.stamp.0 {
+                if budget == 0 {
+                    return Ok(false);
+                }
+                control.check()?;
+                let n = (asset.stamp.0 - self.offset).min(budget).min(BUFFER as u64);
+                let bytes = &mut buffer[..n as usize];
+                file.read_exact(bytes)?;
+                self.hash.update(&*bytes);
+                self.offset += n;
+                budget -= n;
+            }
+            let hash: Hash = std::mem::take(&mut self.hash).finalize().into();
+            self.offset = 0;
+            self.next += 1;
+            if hash != asset.hash {
+                return Ok(true);
+            }
+        }
+        // Do not spend spare budget re-reading a short project.
+        if self.next == assets.len() {
+            self.next = 0;
+        }
+        Ok(false)
+    }
+}
+
 pub(super) struct Version {
-    settings: Vec<Option<Stamp>>,
+    scan: Mutex<Scan>,
+    settings: Settings,
     assets: Vec<Asset>,
     revision: Hash,
     header: Vec<u8>,
 }
 
 impl Version {
-    pub(super) fn changed(&self, root: &Path) -> Result<bool> {
+    pub(super) fn changed(&self, control: &Control, root: &Path) -> Result<bool> {
+        control.check()?;
         if settings(root)? != self.settings {
             return Ok(true);
         }
+        // Check every stamp first so a large file cannot delay detection of
+        // a save, a missing link, or a size change elsewhere in the project.
         for asset in &self.assets {
+            control.check()?;
             if stamp(&asset.path)? != Some(asset.stamp) {
                 return Ok(true);
             }
         }
-        Ok(false)
+        self.scan
+            .lock()
+            .unwrap()
+            .advance(control, &self.assets, POLL_BYTES)
     }
 
-    pub(super) fn prepare(control: &Control, root: &Path, old: Option<&Self>) -> Result<Self> {
+    pub(super) fn prepare(control: &Control, root: &Path) -> Result<Self> {
         let before = settings(root)?;
         let (manifest, paths) = project::pack(root)?;
         ensure!(
@@ -92,11 +156,6 @@ impl Version {
             paths.len() <= project::MAX_MEDIA,
             "Too many linked media files."
         );
-        let known = old
-            .into_iter()
-            .flat_map(|v| &v.assets)
-            .map(|a| (a.path.as_path(), a))
-            .collect::<HashMap<_, _>>();
         let mut total = 0_u64;
         let mut assets = Vec::new();
         for path in paths {
@@ -122,15 +181,25 @@ impl Version {
         let mut done = 0;
         for asset in &mut assets {
             control.check()?;
-            asset.hash = match known.get(asset.path.as_path()) {
-                Some(prev) if prev.stamp == asset.stamp => prev.hash,
-                _ => hash_file(control, &asset.path, asset.stamp.0, done, total)?,
-            };
+            // Metadata cannot prove content equality: the scan may have just
+            // found a replacement that preserved both size and timestamp.
+            asset.hash = hash_file(control, &asset.path, asset.stamp.0, done, total)?;
             done += asset.stamp.0;
             header.extend(asset.stamp.0.to_be_bytes());
             header.extend(asset.hash);
         }
+        ensure!(
+            settings(root)? == before,
+            "The timeline changed during indexing."
+        );
+        for asset in &assets {
+            ensure!(
+                stamp(&asset.path)? == Some(asset.stamp),
+                "Media changed during indexing."
+            );
+        }
         let version = Self {
+            scan: Mutex::default(),
             settings: before,
             assets,
             revision: Sha256::digest(&header).into(),
@@ -224,12 +293,23 @@ struct Inbox {
     revision: Hash,
     // Only media verified by this session may be reused.
     stored: HashMap<PathBuf, Stamp>,
+    current: HashSet<PathBuf>,
     received: u64,
     number: u32,
 }
 
 impl Inbox {
     fn pull(&mut self, control: &Control, invite: &Invite) -> Result<()> {
+        // Re-request the current manifest if a linked asset disappeared.
+        // Never overwrite a locally modified file to repair another one.
+        let mut prior = self.revision;
+        for path in &self.current {
+            control.check()?;
+            if stamp(path)?.is_none() {
+                prior = [0; 32];
+                break;
+            }
+        }
         let socket =
             TcpStream::connect_timeout(&SocketAddr::V4(invite.endpoint), Duration::from_secs(6))
                 .context(
@@ -238,9 +318,9 @@ impl Inbox {
         let _guard = control.track(&socket)?;
         let mut channel = wire::connect(socket, &invite.key)
             .context("Could not pair. Check the invite and ask the sender to keep sharing.")?;
-        channel.write_all(&self.revision)?;
+        channel.write_all(&prior)?;
         let revision: Hash = read(&mut channel)?;
-        if revision == self.revision {
+        if revision == prior {
             return Ok(());
         }
         self.install(control, &mut channel, revision)?;
@@ -302,6 +382,9 @@ impl Inbox {
         let mut wanted = Vec::with_capacity(count);
         let mut needed = 0;
         for (path, &size) in paths.iter().zip(&sizes) {
+            if self.stored.contains_key(path) && stamp(path)?.is_none() {
+                self.stored.remove(path);
+            }
             let need = if let Some(prev) = self.stored.get(path) {
                 ensure!(
                     prev.0 == size && stamp(path)? == Some(*prev),
@@ -389,6 +472,7 @@ impl Inbox {
         }
         control.check()?;
         write("corecut.json", &settings)?;
+        self.current = paths.into_iter().collect();
         self.revision = revision;
         self.number += 1;
         let folder = project_dir.keep();
@@ -419,6 +503,7 @@ pub(super) fn receive(
         root: group.path().to_owned(),
         revision: [0; 32],
         stored: HashMap::new(),
+        current: HashSet::new(),
         received: 0,
         number: 0,
     };
@@ -433,5 +518,100 @@ pub(super) fn receive(
     loop {
         control.pause(POLL)?;
         inbox.pull(control, &invite)?;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn replace_byte(path: &Path, at: u64) -> Result<()> {
+        let modified = fs::metadata(path)?.modified()?;
+        {
+            let mut file = File::options().write(true).open(path)?;
+            file.seek(SeekFrom::Start(at))?;
+            file.write_all(&[29])?;
+        }
+        File::options()
+            .write(true)
+            .open(path)?
+            .set_modified(modified)?;
+        Ok(())
+    }
+
+    #[test]
+    fn verification_resumes_across_budgets_and_visits_later_files() -> Result<()> {
+        let temp = tempfile::tempdir()?;
+        let control = Control::new();
+        let mut assets = Vec::new();
+        for (index, size) in [4, 4, 7, 2].into_iter().enumerate() {
+            let path = temp.path().join(index.to_string());
+            let bytes = vec![11; size];
+            fs::write(&path, &bytes)?;
+            assets.push(Asset {
+                stamp: stamp(&path)?.unwrap(),
+                path,
+                hash: Sha256::digest(&bytes).into(),
+            });
+        }
+        let mut scan = Scan::default();
+        // Two files fit exactly. The next pass must not start at zero.
+        assert!(!scan.advance(&control, &assets, 8)?);
+        assert_eq!((scan.next, scan.offset), (2, 0));
+        assert!(!scan.advance(&control, &assets, 8)?);
+        assert_eq!((scan.next, scan.offset), (3, 1));
+        assert!(!scan.advance(&control, &assets, 8)?);
+        assert_eq!((scan.next, scan.offset), (0, 0));
+        replace_byte(&assets[3].path, 1)?;
+        assert!(!scan.advance(&control, &assets, 8)?);
+        assert!(!scan.advance(&control, &assets, 8)?);
+        assert!(scan.advance(&control, &assets, 8)?);
+        Ok(())
+    }
+
+    #[test]
+    fn same_size_large_replacement_changes_revision_without_a_timeline_save() -> Result<()> {
+        let temp = tempfile::tempdir()?;
+        let root = crate::tests::source(temp.path())?;
+        let control = Control::new();
+        let path = root.join("test.mp4");
+        File::options()
+            .write(true)
+            .open(&path)?
+            .set_len(POLL_BYTES + 42)?;
+        let before = Version::prepare(&control, &root)?;
+        assert!(!before.changed(&control, &root)?);
+        assert_eq!(before.scan.lock().unwrap().offset, POLL_BYTES);
+        replace_byte(&path, POLL_BYTES + 17)?;
+        assert!(stamp(&path)? == Some(before.assets[0].stamp));
+        assert!(before.changed(&control, &root)?);
+        let after = Version::prepare(&control, &root)?;
+        assert_ne!(before.revision, after.revision);
+        assert_ne!(before.assets[0].hash, after.assets[0].hash);
+        assert!(!after.changed(&control, &root)?);
+        assert!(!after.changed(&control, &root)?);
+        assert_eq!(after.scan.lock().unwrap().offset, 0);
+        Ok(())
+    }
+
+    #[test]
+    fn metadata_and_cancellation_preempt_a_partial_scan() -> Result<()> {
+        let temp = tempfile::tempdir()?;
+        let root = crate::tests::source(temp.path())?;
+        let control = Control::new();
+        let version = Version::prepare(&control, &root)?;
+        assert!(
+            !version
+                .scan
+                .lock()
+                .unwrap()
+                .advance(&control, &version.assets, 1)?
+        );
+        fs::remove_file(root.join("test.mp4"))?;
+        assert!(version.changed(&control, &root)?);
+        assert_eq!(version.scan.lock().unwrap().offset, 1);
+        control.finish(None);
+        assert!(version.changed(&control, &root).is_err());
+        Ok(())
     }
 }

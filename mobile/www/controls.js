@@ -90,8 +90,9 @@ export function input(label,value,type='text'){
 export function range(title,obj,key,min,max,step=1,suffix='',preview=()=>{}){
   const l=el('label'),row=el('span',title),label=el('b'),x=el('input')
   x.type='range';x.min=min;x.max=max;x.step=step;x.value=obj[key];x.setAttribute('aria-label',title)
-  label.textContent=x.value+suffix
-  x.oninput=()=>{obj[key]=Number(x.value);label.textContent=x.value+suffix;preview()}
+  const sync=()=>{label.textContent=x.value+suffix;x.setAttribute('aria-valuetext',label.textContent)}
+  sync()
+  x.oninput=()=>{obj[key]=Number(x.value);sync();preview()}
   row.append(label);l.append(row,x);return l
 }
 export function choices(obj,key,values,preview=()=>{}){

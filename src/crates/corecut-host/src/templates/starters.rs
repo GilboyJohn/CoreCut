@@ -159,6 +159,25 @@ fn info(s: &Starter) -> TemplateInfo {
             .collect(),
     }
 }
+/// Shot order for an original built-in template, using only bundled samples.
+/// Saved projects and personal layouts never contribute frames to this model.
+pub fn preview_art(path: &str) -> &'static [usize] {
+    static ART: OnceLock<HashMap<&str, &[usize]>> = OnceLock::new();
+    let Some(name) = path.strip_prefix(PREFIX) else {
+        return &[];
+    };
+    ART.get_or_init(|| {
+        catalogue()
+            .iter()
+            .filter(|s| !s.recipe.name.starts_with("Look · "))
+            .map(|s| (s.recipe.name.as_str(), s.recipe.art.as_slice()))
+            .collect()
+    })
+    .get(name)
+    .copied()
+    .unwrap_or_default()
+}
+
 pub(super) fn list() -> impl Iterator<Item = TemplateInfo> {
     catalogue().iter().chain(personal()).map(info)
 }

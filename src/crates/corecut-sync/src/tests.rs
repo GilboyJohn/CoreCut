@@ -37,7 +37,7 @@ fn edit(root: &Path, volume: f64) -> Result<()> {
     Ok(())
 }
 
-fn source(dir: &Path) -> Result<PathBuf> {
+pub(super) fn source(dir: &Path) -> Result<PathBuf> {
     let root = dir.join("Sender");
     fs::create_dir(&root)?;
     fs::write(root.join("corecut.json"), json!({
@@ -224,5 +224,35 @@ fn incomplete_corrupt_and_cancelled_transfers_leave_no_project() -> Result<()> {
         }
         assert!(original.is_dir());
     }
+    Ok(())
+}
+
+#[test]
+fn follow_detects_preserved_timestamps_and_repairs_a_missing_copy() -> Result<()> {
+    let temp = tempfile::tempdir()?;
+    let root = source(temp.path())?;
+    let sender = Session::share(root.clone(), Ipv4Addr::LOCALHOST, || Ok(()))?;
+    wait(&sender, |s| s.ready);
+    let client = Session::receive(&sender.invite().unwrap(), temp.path().into(), true)?;
+    let first = wait(&client, |s| s.completed == 1).latest.unwrap();
+    let (_, before) = project::pack(&first)?;
+    let file = root.join("test.mp4");
+    let timestamp = fs::metadata(&file)?.modified()?;
+    let mut updated = fs::read(&file)?;
+    updated[301_001] = 23;
+    fs::write(&file, &updated)?;
+    fs::File::options()
+        .write(true)
+        .open(&file)?
+        .set_modified(timestamp)?;
+    let second = wait(&client, |s| s.completed == 2).latest.unwrap();
+    let (_, after) = project::pack(&second)?;
+    assert_ne!(before, after);
+    assert_eq!(fs::read(&after[0])?, updated);
+    fs::remove_file(&after[0])?;
+    wait(&client, |s| s.completed == 3);
+    assert_eq!(fs::read(&after[0])?, updated);
+    assert_ne!(fs::read(&before[0])?, updated);
+    assert_eq!(project::pack(&second)?.0, project::pack(&root)?.0);
     Ok(())
 }

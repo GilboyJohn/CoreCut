@@ -27,7 +27,7 @@ fn track_mark(kinds: impl IntoIterator<Item = Kind>) -> ClipKind {
     result.unwrap_or(ClipKind::Video)
 }
 
-fn track_pitch(mark: ClipKind, size: TrackSize, custom: Option<f32>) -> f32 {
+fn track_pitch(mark: ClipKind, size: TrackSize, custom: Option<f32>, primary: bool) -> f32 {
     custom.unwrap_or(match size {
         TrackSize::Small => LANE_SMALL,
         TrackSize::Medium => LANE_MEDIUM,
@@ -35,6 +35,7 @@ fn track_pitch(mark: ClipKind, size: TrackSize, custom: Option<f32>) -> f32 {
         TrackSize::Auto => match mark {
             ClipKind::Text => LANE_TEXT,
             ClipKind::Audio => LANE_AUDIO,
+            ClipKind::Video | ClipKind::Image if primary => LANE_MAIN,
             _ => LANE_AUTO,
         },
     })
@@ -51,13 +52,36 @@ fn lane_controls_and_height_follow_the_entire_lane() {
     for mixed in [[Audio, Text], [Text, Audio], [Audio, Video], [Image, Other]] {
         assert_eq!(track_mark(mixed), ClipKind::Video);
     }
-    let pitch = |kind| track_pitch(track_mark([kind]), TrackSize::Auto, None);
+    let pitch = |kind| track_pitch(track_mark([kind]), TrackSize::Auto, None, false);
     assert_eq!(pitch(Text), 34.);
     assert_eq!(pitch(Audio), 60.);
     assert_eq!(pitch(Video), 72.);
-    assert_eq!(track_pitch(ClipKind::Text, TrackSize::Large, None), 108.);
     assert_eq!(
-        track_pitch(ClipKind::Audio, TrackSize::Auto, Some(93.)),
+        track_pitch(ClipKind::Video, TrackSize::Auto, None, true),
+        96.
+    );
+    assert_eq!(
+        track_pitch(ClipKind::Image, TrackSize::Auto, None, true),
+        96.
+    );
+    assert_eq!(
+        track_pitch(ClipKind::Audio, TrackSize::Auto, None, true),
+        60.
+    );
+    assert_eq!(
+        track_pitch(ClipKind::Text, TrackSize::Large, None, false),
+        108.
+    );
+    assert_eq!(
+        track_pitch(ClipKind::Video, TrackSize::Small, None, true),
+        44.
+    );
+    assert_eq!(
+        track_pitch(ClipKind::Video, TrackSize::Auto, Some(57.), true),
+        57.
+    );
+    assert_eq!(
+        track_pitch(ClipKind::Audio, TrackSize::Auto, Some(93.), false),
         93.
     );
 }
@@ -301,27 +325,34 @@ impl Studio {
             .map_or(TrackSize::Auto, |view| view.size)
     }
 
-    pub(super) fn lane_display(&self, lane: LaneId) -> (ClipKind, f32) {
+    pub(super) fn lane_display(&self, lane: LaneId, primary: Option<LaneId>) -> (ClipKind, f32) {
         let key = lane.to_string();
         let mark = track_mark(doc_view::on_lane(self.doc(), lane).map(|(_, item)| self.kind(item)));
         let view = self.lanes.lane_view.get(&key);
         let size = view.map_or(TrackSize::Auto, |v| v.size);
         (
             mark,
-            track_pitch(mark, size, view.and_then(|v| v.custom_height)),
+            track_pitch(
+                mark,
+                size,
+                view.and_then(|v| v.custom_height),
+                primary == Some(lane),
+            ),
         )
     }
 
     pub(super) fn lane_height(&self, lane: LaneId) -> f32 {
-        self.lane_display(lane).1
+        self.lane_display(lane, doc_view::picture_lane(self.doc()))
+            .1
     }
 
     /// Every lane's height, top-most first.
     pub fn lane_heights(&self) -> Vec<f32> {
+        let primary = doc_view::picture_lane(self.doc());
         doc_view::lanes(self.doc())
             .into_iter()
             .rev()
-            .map(|lane| self.lane_height(lane))
+            .map(|lane| self.lane_display(lane, primary).1)
             .collect()
     }
 
