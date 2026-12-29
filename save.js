@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import {open,close,btn,primary,note,toast,fields,sheet,error} from './controls.js'
+import {el,open,close,btn,primary,note,toast,fields,sheet,error} from './controls.js'
 
 const origin='https://appassets.androidplatform.net'
 const android=location.origin===origin
@@ -64,7 +64,7 @@ async function sendNext(job){
     post(job,'chunk:'+id+':'+data)
   }catch{abort(job,'Could not read this file. Try again.')}
 }
-export function deliver(blob,name){
+export function deliver(blob,name,info){
   const file=new File([blob],name,{type:blob.type})
   const back=file.type==='application/octet-stream'?'Done':'Back to editor'
   const leave=btn(back,close)
@@ -98,7 +98,11 @@ export function deliver(blob,name){
     job.progress('Saving…')
     post(job,'save:'+job.id+':'+blob.type+':'+file.size)
   })
-  open('Ready to save',note(name+' • '+(file.size/1048576).toFixed(2)+' MB'),save)
-  if(navigator.canShare?.({files:[file]}))fields.append(share)
+  const summary=info?[el('strong',[info.video,info.audio,info.fps+' fps',info.frames.toLocaleString()+' frames'].filter(Boolean).join(' · '))]:[]
+  const status=note('')
+  status.setAttribute('role','status')
+  open('Ready to save',status,...summary,note(name+' • '+(file.size/1048576).toFixed(2)+' MB'),save)
+  status.textContent=file.type==='application/octet-stream'?'Encrypted backup ready. Save a copy to keep it.':'Export complete. Save a copy to keep it.'
+  try{if(navigator.share&&navigator.canShare?.({files:[file]}))fields.append(share)}catch{}
   fields.append(leave)
 }

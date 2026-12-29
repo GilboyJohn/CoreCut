@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // User-selected backups. No network, persistent password or remote file references.
+import {corrections} from './retouch.js'
 import {mediaKeys} from './layouts.js'
 const magic=new TextEncoder().encode('CCTOUCH1')
 const block=1024*1024,max=128*block,headerSize=36
@@ -46,19 +47,23 @@ function validate(m){
   check(Array.isArray(m.clips)&&m.clips.length>0&&m.clips.length<=32)
   check(Array.isArray(m.titles)&&m.titles.length<=4000)
   for(const c of m.clips){
-    fields(c,'key tiles start end savedVolume angle fit flip curve curveStart curveEnd effect strength transition entrance '+Object.keys(clipLimits).join(' '))
+    fields(c,'key tiles start end savedVolume angle fit flip curve curveStart curveEnd effect strength transition entrance keyColor background '+
+      [...Object.keys(clipLimits),...Object.keys(corrections)].join(' '))
+    for(const [key,limits] of Object.entries(corrections))if(c[key]!==undefined)check(inRange(c[key],...limits))
+    for(const key of ['keyColor','background'])if(c[key]!==undefined)check(typeof c[key]==='string'&&/^#[a-f0-9]{6}$/i.test(c[key]))
     if(c.tiles!==undefined)check(Array.isArray(c.tiles)&&c.tiles.length>=1&&c.tiles.length<=8&&c.tiles.every(k=>text(k,80)))
     span(c);numbers(c,clipLimits)
     if(c.savedVolume!==undefined)check(inRange(c.savedVolume,0,150))
     check(text(c.key,80)&&[0,90,180,270].includes(c.angle)&&typeof c.flip==='boolean'&&['Fit','Fill'].includes(c.fit))
-    check(['Cut','Fade','Flash','Slide','Wipe','Iris','Rise','Push in','Blinds'].includes(c.transition))
-    check([undefined,'None','Vignette','Warm wash','Cool wash','Letterbox','Soft matte'].includes(c.effect))
+    check(['Cut','Fade','Flash','Slide','Wipe','Iris','Rise','Push in','Blinds','Diagonal','Doors','Wheel'].includes(c.transition))
+    check([undefined,'None','Vignette','Warm wash','Cool wash','Letterbox','Soft matte','Light leak','Twilight','Scanlines'].includes(c.effect))
     check([undefined,'Linear','Smooth','Ease in','Ease out'].includes(c.curve))
     check(inRange(c.curveStart??0,0,1)&&inRange(c.curveEnd??1,0,1)&&(c.curveStart??0)<=(c.curveEnd??1))
     check(inRange(c.entrance??.48,.1,2)&&inRange(c.strength??50,0,100))
   }
   for(const t of m.titles){
-    fields(t,'value x y start end color font size fade')
+    fields(t,'value x y start end color font size fade motion')
+    check([undefined,'Still','Lift','Reveal','Pop'].includes(t.motion))
     span(t);numbers(t,{y:[0,100],size:[1,32]})
     check(inRange(t.x??50,0,100)&&inRange(t.fade??0,0,2)&&text(t.value,1024))
     check(['sans-serif','serif','monospace'].includes(t.font)&&text(t.color,7)&&/^#[a-f\d]{6}$/i.test(t.color))
@@ -82,6 +87,13 @@ export async function pack(model,assets,password,progress=()=>{}){
   if(titles?.length>4000)throw Error('A backup can contain up to 4,000 text or caption items. No edits were removed.')
   const project={name,ratio,clips,titles,overlay,sound}
   const media=validate(project).map(key=>assets.get(key)?.file)
+  // Older look links can explicitly store Still. It means no entrance.
+  // Keep those titles portable without modifying the original draft.
+  project.titles=titles.map(t=>{
+    if(t.motion!=='Still')return t
+    const {motion,...still}=t
+    return still
+  })
   if(!media.every(f=>f?.size&&allowedType(f.type)))throw Error('A media type in this edit cannot be backed up.')
   const info=new TextEncoder().encode(JSON.stringify({project,files:media.map(f=>({size:f.size,type:f.type}))}))
   const data=new Blob([uint(info.length),info,...media])

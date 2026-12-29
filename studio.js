@@ -1,16 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import {$,icon,el,sheet,fields,open,close,btn,group,toast,error,primary,note,input,range,choices} from './controls.js'
-import {size,clock,total,length,split,at,clamp,timedTitles,frame as drawFrame} from './timeline.js'
+import {localEngine,transcribe} from './auto-captions.js'
+import {corrections} from './retouch.js'
+import {videoConfig} from './encode.js'
+import {dimensions,profile,estimate,timeLeft} from './export-options.js'
+import {frameCount} from './movie.js'
+import {looks,sampleLook,styleSample,size,clock,total,length,split,at,clamp,timedTitles,frame as drawFrame} from './timeline.js'
 import * as media from './media.js'
 import {paneKeys,paneVideos,sourceLimit} from './layouts.js'
+import {projectFiles} from './project-files.js'
 import {draftLimit,readDraft,matchFiles,assemble} from './migration.js'
 import {deliver} from './save.js'
 import {backUp,restoreProject,backupHelp} from './transfer.js'
 import {inspect} from './enhance.js'
 import {watchUpdates} from './updates.js'
 
-let model,index=0,sec=0,zoom=1,serial=Promise.resolve(),unsaved=false,busy=false,record=false
 import {looks as filters} from './catalog.js'
+let model,samplePoster=false,index=0,sec=0,zoom=1,serial=Promise.resolve(),unsaved=false,busy=false,record=false
 const past=[],future=[]
 const splash=$('splash')
 const dismissLaunch=()=>splash.remove()
@@ -30,7 +36,7 @@ const library=createLibrary($('library'),{
   open:id=>run(()=>openDraft(id)),create:()=>start(),rename:(card,name)=>manage([card],{name}),
   update:manage,remove:cards=>manage(cards,null),importDraft:showImport,
 })
-async function openDraft(id,position=0){
+async function openDraft(id,position=null){
   const {draft,revision}=await media.loadDraft(id)
   for(const key of media.keys(draft)){
     const file=await media.read('media',id+'/'+key)
@@ -40,7 +46,7 @@ async function openDraft(id,position=0){
   for(const c of draft.clips)if(c.tiles&&c.end>sourceLimit(c,media.assets)+.01)throw Error('A saved pane is shorter than its trim. Check the original video.')
   if((await media.loadDraft(id)).revision!==revision)throw new media.DraftConflict()
   enter(draft,revision)
-  if(position)seek(position)
+  if(position!=null)seek(position)
 }
 async function home(){
   $('notice').hidden=true
@@ -107,8 +113,10 @@ function persist(){
   serial=pending
   return serial
 }
-function choose(accept,multiple,fn){
-  const files=$('files');files.value='';files.accept=accept;files.multiple=multiple
+function choose(accept,multiple,fn,directory=false){
+  const files=$('files')
+  files.value='';files.accept=accept;files.multiple=multiple
+  files.toggleAttribute('webkitdirectory',directory)
   files.onchange=()=>{
     const chosen=Array.from(files.files)
     if(chosen.length)run(()=>fn(chosen))
@@ -136,6 +144,10 @@ async function add(files,ratio,tool,demo=false,style=null){
     more[0].end=4;more[0].toZoom=114
     m.titles.push({value:'Golden hour',start:0,end:4,color:'#ffffff',size:9,y:75,font:'serif'})
   }
+  if(demo&&suggested){
+    styleSample(more[0],m.titles[0],suggested)
+    m.samplePoster=true
+  }
   if(style)style(m)
   enter(m);persist()
   if(tool)tool()
@@ -143,14 +155,27 @@ async function add(files,ratio,tool,demo=false,style=null){
 const start=(ratio,tool,accept='video/*,image/*')=>choose(accept,true,files=>add(files,ratio,tool))
 $('new').onclick=()=>start()
 function showImport(){
-  const hint=note('Choose a readable draft_content.json or draft_info.json, then its original photos and videos. Files stay on this device.')
+  const folders=!android&&'webkitdirectory' in $('files')
+  const hint=note(folders?'Choose one local project folder. CoreCut finds the draft and matches its photos and videos on this device.':
+    'Select a local draft and its photos and videos together. CoreCut matches files on this device.')
   hint.setAttribute('aria-live','polite')
-  open('Import from CapCut',hint,
-    primary('Choose draft JSON',()=>choose('application/json,text/plain',false,async([file])=>{
-      let plan
+  const review=async (picked,manual=false)=>{
+      let plan,automatic
       try{
-        if(file.size>draftLimit)throw Error('Choose a draft under 12 MB.')
-        plan=readDraft(await file.text())
+        const {drafts,files}=manual?{drafts:picked,files:[]}:projectFiles(picked)
+        let issue
+        for(const file of drafts){
+          if(file.size>draftLimit)throw Error('Choose a draft under 12 MB.')
+          try{plan=readDraft(await file.text());break}catch(e){
+            issue=e
+            // Do not replace an unsupported picture track with a sibling draft.
+            if(!/unreadable|with local tracks/.test(e.message))throw e
+          }
+        }
+        if(!plan)throw issue
+        if(files.length){
+          try{automatic=matchFiles(plan,files)}catch(e){plan.notes.push(e.message)}
+        }
       }catch(e){
         if(sheet.open&&hint.isConnected){
           hint.textContent=e instanceof DOMException?'Could not read this file. Choose a local copy.':e.message
@@ -161,8 +186,9 @@ function showImport(){
       if(!sheet.open||!hint.isConnected)return
       const names=el('ul',null,'filelist')
       for(const name of plan.files)names.append(el('li',name))
-      const select=primary('Link media and import',()=>choose('video/*,image/*',true,async files=>{
-        const linked=matchFiles(plan,files),loaded=new Map()
+      const select=(automatic?btn:primary)('Link media and import',()=>choose('video/*,image/*',true,files=>link(matchFiles(plan,files))))
+      const link=async linked=>{
+        const loaded=new Map()
         const status=note('Reading local files…')
         status.setAttribute('role','status')
         const progress=el('progress')
@@ -188,16 +214,30 @@ function showImport(){
           if(!model&&!cancelled())open('Check your media',note(e.message),select,btn('Start over',showImport))
           throw e
         }
-      }))
+      }
       open('Review import',el('strong',plan.name),note(plan.cuts.length+(plan.cuts.length===1?' clip · ':' clips · ')+plan.titles.length+(plan.titles.length===1?' text layer · ':' text layers · ')+clock(plan.duration)+' · '+plan.ratio),
-        ...plan.notes.map(note),el('strong','Choose these original files'),names,select,btn('Start over',showImport))
-    })),
+        ...plan.notes.map(note),el('strong',automatic?'Matched in your selection':'Choose these original files'),names,
+        ...(automatic?[primary('Import matched files',()=>run(()=>link(automatic)))]:[]),select,btn('Start over',showImport))
+  }
+  open('Import from CapCut',hint,
+    primary(folders?'Choose project folder':'Choose project files',()=>choose('',true,review,folders)),
+    btn('Choose draft JSON',()=>choose('application/json,text/plain',false,files=>review(files,true))),
     el('strong','Encrypted draft or complex edit?'),
     note('Export a video from CapCut. You can add new edits and import an SRT file under Captions. Original layers stay flattened.'),
     btn('Use exported video',()=>choose('video/*',false,async files=>{await add(files);close()}),'movie'))
 }
 $('migrate').onclick=showImport
 $('restoreProject').onclick=()=>backupHelp(()=>choose('',false,([file])=>restoreProject(file,enter,persist)))
+// The homepage proposes a validated look. Create a project only on tap.
+const suggested=sampleLook(location.hash)
+if(suggested){
+  const sample=$('demo')
+  if(sample.querySelector('span'))sample.querySelector('span').textContent='Try this look'
+  const label=[suggested.effect,suggested.transition,suggested.motion].join(' · ')
+  if(sample.querySelector('strong')?.firstChild)sample.querySelector('strong').firstChild.textContent=label+' '
+  sample.setAttribute('aria-label','Try this look')
+  sample.title=label
+}
 $('demo').onclick=()=>run(async()=>{
   const r=await fetch('sample.jpg')
   if(!r.ok)throw Error('Sample unavailable. Choose your own photo instead.')
@@ -205,10 +245,10 @@ $('demo').onclick=()=>run(async()=>{
 })
 const browse=createBrowser({
   library,openDraft:id=>run(()=>openDraft(id)),start,run,add,choose,
-  tools:{trim,adjust,transform,motion,filter,transitions,captions,speed,labels,overlay,sound,stickers,enhance}
+  tools:{trim,adjust,transform,motion,filter,transitions,captions,speed,labels,overlay,sound,stickers,enhance,retouch,keyColor,effects,exportSettings:outputSettings,crop}
 })
 const android=location.hostname==='appassets.androidplatform.net'
-const source='https://github.com/GilboyJohn/CoreCut/tree/touch-v0.1.9/mobile'
+const source=location.pathname==='/touch/'?'../touch-source.zip':'https://github.com/GilboyJohn/CoreCut/tree/touch-v0.1.10/mobile'
 function linkTo(text,url){
   const link=el('a',text,'link')
   link.href=url;link.rel='noreferrer'
@@ -233,14 +273,19 @@ function enter(m,revision=null){
   savedRevision=revision;conflict=false
   model=m;unsaved=false;index=sec=0;zoom=1;past.length=future.length=0
   $('home').hidden=true;$('editor').hidden=false
+  $('editor').scrollTop=0
   $('editor').classList.remove('expanded')
   $('expand').setAttribute('aria-pressed','false')
   showClipTools(false)
   $('tools').scrollLeft=0
   window.scrollTo(0,0)
-  render();$('play').focus({preventScroll:true})
+  render()
+  samplePoster=false
+  if(m.samplePoster){seek(1.6);samplePoster=true}
+  $('play').focus({preventScroll:true})
 }
 function halt(){
+  $('level').value=0
   media.stop(record);record=false
   $('play').replaceChildren(icon('play'));$('play').setAttribute('aria-label','Play')
 }
@@ -321,6 +366,7 @@ function render(){
   media.resize(model.ratio)
   $('rename').textContent=model.name;$('ratio').textContent=model.ratio
   $('undo').disabled=!past.length;$('redo').disabled=!future.length
+  $('level').hidden=!model.sound&&!model.clips.some(c=>paneVideos(c,media.assets).length)
   $('seek').max=duration()
   ruler()
   $('clips').replaceChildren()
@@ -365,6 +411,7 @@ function render(){
 }
 function tick(t,scroll=true){
   const d=duration()
+  $('level').value=media.peak()
   sec=t;$('seek').value=t
   const label=clock(t)+' / '+clock(d)
   if($('clock').value!==label){
@@ -382,6 +429,7 @@ function tick(t,scroll=true){
   if(scroll)$('scroll').scrollLeft=span*t/d
 }
 function seek(value,scroll=true){
+  samplePoster=false
   tick(clamp(value,0,duration()),scroll)
   media.paint(model,sec,true)
 }
@@ -418,6 +466,8 @@ function change(fn,next,stay=false){
   halt()
   const old=snapshot()
   try{fn()}catch(e){model=old;error(e);return}
+  delete model.samplePoster
+  samplePoster=false
   past.push(old);if(past.length>35)past.shift();future.length=0
   if(next!==undefined){index=clamp(next,0,model.clips.length-1);sec=offset(index)}
   if(!stay)close()
@@ -458,6 +508,7 @@ $('ratio').onclick=()=>{
 $('play').onclick=()=>{
   if(media.running()){halt();return}
   showClipTools(false)
+  if(samplePoster)seek(0)
   $('play').replaceChildren(icon('pause'));$('play').setAttribute('aria-label','Pause')
   media.play(model,sec,{tick,end:halt,error:e=>{halt();error(e)}})
 }
@@ -559,7 +610,87 @@ function adjust(){
   const c={...clip()}
   open('Adjust',range('Brightness',c,'light',10,200,1,'%'),range('Contrast',c,'contrast',10,200,1,'%'),
     range('Saturation',c,'sat',0,240,1,'%'),'filter' in media.ctx?range('Blur',c,'blur',0,15,.5,'px'):note('Blur is unavailable in this browser.'),
-    primary('Apply',()=>change(()=>Object.assign(clip(),c))))
+    primary('Apply',()=>change(()=>Object.assign(clip(),c))),
+    group(btn('Retouch',retouch),btn('Crop',crop),btn('Remove background',keyColor)))
+}
+function retouch(){pictureTools('Retouch')}
+function keyColor(){pictureTools('Remove background')}
+function crop(){pictureTools('Crop')}
+function pictureTools(mode){
+  const source=media.picture(clip())
+  const canvas=el('canvas',null,'compare-frame retouch-frame')
+  const [width,height]=size(model.ratio,240)
+  canvas.width=width;canvas.height=height
+  const context=canvas.getContext('2d',{willReadFrequently:true})
+  const preview=snapshot(),target=preview.clips[index]
+  const keyed=mode==='Remove background'
+  const changes=keyed?{keyColor:'#00ff00',background:'#111111',tolerance:20,softness:10,...target}:
+    mode==='Crop'?{cropLeft:0,cropRight:0,cropTop:0,cropBottom:0,straighten:0,...target}:
+    {exposure:0,temperature:0,tint:0,shadows:0,highlights:0,sharpness:0,...target}
+  const keys=keyed?['keyColor','background','tolerance','softness']:
+    mode==='Crop'?['cropLeft','cropRight','cropTop','cropBottom','straighten']:
+    ['exposure','temperature','tint','shadows','highlights','sharpness']
+  const copyTo=dest=>{
+    for(const key of keys)dest[key]=changes[key]
+  }
+  const still=at(model.clips,sec).i===index?sec:offset(index)+length(clip())/2
+  const overlay=media.assets.get(model.overlay?.key)?.el
+  let pending
+  const draw=(original=false)=>{
+    cancelAnimationFrame(pending)
+    copyTo(target)
+    drawFrame(context,source,overlay,original?model:preview,still)
+  }
+  const update=()=>{cancelAnimationFrame(pending);pending=requestAnimationFrame(()=>draw())}
+  const original=btn('Compare',()=>{
+    const before=original.getAttribute('aria-pressed')!=='true'
+    original.setAttribute('aria-pressed',before)
+    draw(before)
+  })
+  const apply=primary('Apply',()=>change(()=>copyTo(clip())))
+  const reset=btn('Reset',()=>change(()=>{for(const key of keys)delete clip()[key]}))
+  const controls=[]
+  canvas.setAttribute('aria-label',mode+' preview')
+  const image=el('div',null,'retouch-preview')
+  image.append(canvas,group(original,reset,apply))
+  const onChange=()=>{original.setAttribute('aria-pressed','false');update()}
+  const labels={cropLeft:'Left',cropTop:'Top',cropRight:'Right',cropBottom:'Bottom',
+    straighten:'Straighten',exposure:'Exposure',temperature:'Warmth',tint:'Tint',
+    shadows:'Shadows',highlights:'Highlights',sharpness:'Sharpness',tolerance:'Tolerance',softness:'Feather'}
+  if(keyed){
+    const [pick,color]=input('Remove color',changes.keyColor,'color')
+    const [matte,paint]=input('Replace with',changes.background,'color')
+    color.oninput=()=>{changes.keyColor=color.value;onChange()}
+    paint.oninput=()=>{changes.background=paint.value;onChange()}
+    controls.push(note('Tap the picture to sample a solid color. Use a plain backdrop for best results.'),group(pick,matte))
+    canvas.onclick=e=>{
+      const r=canvas.getBoundingClientRect()
+      draw(true)
+      const pixel=context.getImageData(Math.floor((e.clientX-r.left)*width/r.width),Math.floor((e.clientY-r.top)*height/r.height),1,1).data
+      changes.keyColor=color.value='#'+Array.from(pixel.slice(0,3),n=>n.toString(16).padStart(2,'0')).join('')
+      onChange()
+    }
+  }
+  for(const key of keys){
+    if(!corrections[key])continue
+    controls.push(range(labels[key],changes,key,...corrections[key],
+      key==='exposure'?.05:1,key==='exposure'?' EV':key==='straighten'?'°':'%',onChange))
+  }
+  if(keyed)controls.push(btn('Save transparent PNG',()=>{
+    const output=el('canvas')
+    ;[output.width,output.height]=dimensions(model.ratio,1080)
+    copyTo(target)
+    const ctx=output.getContext('2d',{willReadFrequently:true})
+    const current=media.picture(clip(),output.width,output.height)
+    drawFrame(ctx,current,overlay,preview,still,true)
+    output.toBlob(blob=>{
+      if(!canvas.isConnected)return
+      if(blob)deliver(blob,'cutout.png')
+      else toast('This device could not save the cutout.')
+    })
+  }))
+  open(mode,image,...controls)
+  draw()
 }
 function enhance(){
   const source=media.picture(clip())
@@ -587,7 +718,7 @@ function enhance(){
 }
 function transitions(){
   const c={entrance:.48,...clip()}
-  open('Clip entrance',choices(c,'transition',['Cut','Fade','Flash','Slide','Wipe','Iris','Rise','Push in','Blinds']),
+  open('Clip entrance',choices(c,'transition',['Cut','Fade','Flash','Slide','Wipe','Iris','Rise','Push in','Blinds',...looks.transition.slice(1)]),
     range('Entrance duration',c,'entrance',.1,2,.01,'s'),note('Up to half the length of this clip.'),
     primary('Apply',()=>change(()=>Object.assign(clip(),c),index)))
 }
@@ -600,14 +731,17 @@ function valid(d){
   return true
 }
 function title(i=-1,sticker=''){
-  const a=model.titles[i]?{x:50,fade:0,...model.titles[i]}:{x:50,fade:0,value:sticker,start:Math.min(sec,duration()-.01),end:duration(),y:sticker?30:76,color:'#ffffff',size:sticker?18:7,font:'sans-serif'}
+  const a=model.titles[i]?{motion:'Still',x:50,fade:0,...model.titles[i]}:{motion:'Still',x:50,fade:0,value:sticker,start:Math.min(sec,duration()-.01),end:duration(),y:sticker?30:76,color:'#ffffff',size:sticker?18:7,font:'sans-serif'}
   const [field,txt]=input('Text or emoji',a.value,'textarea'),[paint,color]=input('Text color',a.color,'color')
   open(i<0?'Add text':'Edit text',field,choices(a,'font',['sans-serif','serif','monospace']),paint,
+    el('strong','Text entrance'),choices(a,'motion',looks.motion),
     range('Size',a,'size',3,32,1,'%'),range('Horizontal position',a,'x',5,95,1,'%'),range('Vertical position',a,'y',6,94,1,'%'),range('Fade in and out',a,'fade',0,2,.05,'s'),...timing(a),
     primary('Apply',()=>{
       if(!txt.value.trim())return toast('Enter text first.')
       if(!valid(a))return
       a.value=txt.value.trim();a.color=color.value
+      // Avoid an unnecessary hosted-only field in still-title backups.
+      if(a.motion==='Still')delete a.motion
       change(()=>{model.titles[i<0?model.titles.length:i]=a;sec=a.start})
     }))
   if(i>=0)fields.append(btn('Remove text',()=>change(()=>model.titles.splice(i,1)),null,'danger'))
@@ -616,8 +750,50 @@ function labels(){
   if(!model.titles.length)return title()
   open('Text',primary('Add text',()=>title()),...model.titles.map((a,i)=>btn(clock(a.start)+'   '+a.value.slice(0,30),()=>title(i))))
 }
+function autoCaptions(){
+  const [label,field]=input('Spoken language',navigator.language||'en-US')
+  const description=note('Use a language code such as en-US, fil-PH or es-ES. Only installed on-device languages work here. No audio is uploaded.')
+  const status=note('')
+  status.setAttribute('role','status')
+  const begin=primary('Generate captions',async()=>{
+    const progress=note('Preparing your soundtrack…')
+    progress.setAttribute('role','status')
+    const request=new AbortController()
+    const abort=()=>request.abort()
+    open('Auto captions',progress,btn('Cancel',close))
+    sheet.addEventListener('close',abort,{once:true})
+    try{
+      const cues=await transcribe(snapshot(),media.assets,duration(),field.value.trim(),request.signal,
+        (index,total)=>{progress.textContent='Transcribing '+index+' of '+total})
+      if(request.signal.aborted||!progress.isConnected)return
+      const review=cues.map(cue=>{
+        const [row,area]=input(clock(cue.start)+' – '+clock(cue.end),cue.value,'textarea')
+        area.oninput=()=>{cue.value=area.value.trim()}
+        return row
+      })
+      open('Review captions',note('Check the wording and timing. Clear a line to leave it out.'),
+        ...review,primary('Add captions',()=>change(()=>model.titles.push(...cues.filter(cue=>cue.value)))))
+    }catch(e){
+      if(!request.signal.aborted&&progress.isConnected)open('Auto captions',note(e.message),btn('Back to captions',captions))
+    }finally{sheet.removeEventListener('close',abort)}
+  })
+  const check=async()=>{
+    const lang=field.value.trim()
+    begin.disabled=true
+    status.textContent='Checking this language…'
+    const supported=typeof AudioContext!=='undefined'&&await localEngine(lang)
+    if(field.value.trim()!==lang)return
+    status.textContent=supported?'Ready on this device. Review the result before adding captions.':
+      'Offline speech recognition is unavailable for this language or browser. Import SRT or write captions instead.'
+    begin.disabled=!supported
+  }
+  field.onchange=check
+  field.oninput=()=>{begin.disabled=true;status.textContent='Finish entering the language code to check it.'}
+  open('Auto captions',label,description,status,begin,btn('Back to captions',captions))
+  check()
+}
 function captions(){
-  open('Captions',primary('Import SRT',()=>choose('.srt,text/plain,application/x-subrip',false,async([file])=>{
+  open('Captions',btn('Auto captions',autoCaptions),primary('Import SRT',()=>choose('.srt,text/plain,application/x-subrip',false,async([file])=>{
     if(file.size>1024*1024)throw Error('Choose a caption file under 1 MB.')
     const cues=timedTitles(await file.text(),duration())
     if(!cues.length)throw Error('No valid subtitles overlap this timeline.')
@@ -663,7 +839,7 @@ const editTools=[
   ['Overlay',overlay,'overlay'],['Captions',captions,'title'],['Filters',filter,'photo'],
   ['Adjust',adjust,'adjust'],['Split',cut,'edit'],['Speed',speed,'speed'],['Transform',transform,'transform'],
   ['Keyframe',motion,'frame'],['Transitions',transitions,'transition'],['Stickers',stickers,'sticker'],
-  ['Auto enhance',enhance,'wand'],['Back up project',()=>backUp(snapshot()),'up']
+  ['Auto enhance',enhance,'wand'],['Retouch',retouch,'adjust'],['Crop',crop,'transform'],['Remove background',keyColor,'photo'],['Back up project',()=>backUp(snapshot()),'up']
 ]
 for(const [label,fn,ico] of editTools)$('tools').append(btn(label,()=>{halt();fn()},ico))
 
@@ -679,7 +855,7 @@ const clipActions=[
   ['Transitions',transitions,'transition'],['Keyframe',motion,'frame'],
   ['Move left',()=>move(-1),'left',()=>index===0],
   ['Move right',()=>move(1),'right',()=>index===model.clips.length-1],
-  ['Auto enhance',enhance,'wand']
+  ['Auto enhance',enhance,'wand'],['Retouch',retouch,'adjust'],['Crop',crop,'transform'],['Remove background',keyColor,'photo']
 ]
 const clipButtons=clipActions.map(([label,fn,ico,unavailable,cls])=>{
   const b=btn(label,()=>{if(!unavailable?.()){halt();fn()}},ico,cls)
@@ -749,7 +925,7 @@ $('findTool').onclick=()=>{
 
 function effects(){
   const c={effect:'None',strength:50,...clip()}
-  open('Effects',choices(c,'effect',['None','Vignette','Warm wash','Cool wash','Letterbox','Soft matte']),
+  open('Effects',choices(c,'effect',['None','Vignette','Warm wash','Cool wash','Letterbox','Soft matte',...looks.effect.slice(1)]),
     range('Intensity',c,'strength',0,100,1,'%'),
     primary('Apply',()=>change(()=>Object.assign(clip(),c),index)))
 }
@@ -761,9 +937,9 @@ function cancelRender(){
   toast('Export cancelled. Your project is still open.')
 }
 
-const output={height:720,fps:30}
+const output={height:720,fps:30,rate:0,flow:false}
 function syncOutput(){
-  $('resolution').textContent=media.format(model)?output.height+'p':'PNG'
+  $('resolution').textContent=output.height===2160?'4K':output.height+'p'
 }
 
 function finishOutput(){
@@ -799,7 +975,7 @@ document.addEventListener('visibilitychange',()=>{
 
 // Copy one frame before the encoder resizes its canvas. Capturing each
 // output frame would compete with the recorder, especially on mobile.
-function outputPreview(){
+function outputPreview(seconds){
   const source=media.ctx.canvas
   const frame=el('div',null,'output-frame')
   const image=el('canvas')
@@ -821,12 +997,12 @@ function outputPreview(){
   const value=el('span','0%')
   value.setAttribute('aria-hidden','true')
   const bar=el('progress')
-  bar.max=duration()
+  bar.max=seconds
   bar.value=0
   bar.setAttribute('aria-label','Export progress')
   frame.append(image,svg,value,bar)
   function tick(t){
-    if(t-bar.value<.1&&t<bar.max)return
+    if(t===bar.value)return
     bar.value=t
     const percent=Math.floor(bar.position*1000)/10
     line.setAttribute('stroke-dashoffset',100-percent)
@@ -838,7 +1014,10 @@ function outputPreview(){
 
 function startOutput(config){
   if(record)return
-  const {frame,tick}=outputPreview()
+  const seconds=config.seconds??duration()
+  const {frame,tick}=outputPreview(seconds)
+  const left=el('p','Preparing…','output-eta')
+  const started=performance.now()
   const status=el('p','Keep CoreCut open and your screen unlocked.','output-status')
   status.setAttribute('role','status')
   const question=el('section')
@@ -851,19 +1030,28 @@ function startOutput(config){
   dismiss.replaceChildren(icon('back'))
   dismiss.setAttribute('aria-label','Cancel')
   record=true
-  open('Exporting in '+config.height+'p…',status,frame,question)
+  open(config.mime==='image/gif'?'Creating GIF…':'Exporting in '+(config.height===2160?'4K':config.height+'p')+'…',status,frame,left,question)
   dismiss.focus()
   const failed=e=>{
     if(record&&frame.isConnected)outputIssue('Export failed',e.message||'Try a lower resolution or frame rate.')
   }
   media.play(model,0,{
-    tick,
+    fallback:()=>{status.textContent='H.264 unavailable. Retrying with Motion JPEG…';tick(0)},
+    tick:(t,i,n)=>{
+      if(!record||!frame.isConnected)return
+      tick(t)
+      if(t>0){
+        const remaining=(performance.now()-started)/1000*(seconds-t)/t
+        left.textContent=(i&&n?i.toLocaleString()+' / '+n.toLocaleString()+' frames · ':'')+
+          (t>=seconds?'Finishing…':'About '+timeLeft(remaining)+' left')
+      }
+    },
     end:()=>{status.textContent='Finishing the file…'},
     error:failed,
-    file:blob=>{
+    file:(blob,info)=>{
       if(!record||!frame.isConnected)return
       finishOutput()
-      deliver(blob,'CoreCut-'+Date.now()+'.'+(blob.type==='video/mp4'?'mp4':'webm'))
+      deliver(blob,'CoreCut-'+Date.now()+'.'+(blob.type==='image/gif'?'gif':blob.type==='video/mp4'?'mp4':'webm'),info)
       fields.querySelector('button').focus()
     }
   },config).catch(failed)
@@ -871,25 +1059,110 @@ function startOutput(config){
 
 function outputSettings(){
   halt()
-  const mime=media.format(model)
+  const webm=media.webmFormat(model)
   const photo=()=>media.ctx.canvas.toBlob(blob=>{
     if(blob)deliver(blob,'frame.png')
     else toast('Frame capture is unavailable.')
   },'image/png')
-  const backup=btn('Back up project',()=>backUp(snapshot()),'up')
-  if(!mime){open('Save frame',note('Video recording is unavailable on this device. Open this app in a browser with MediaRecorder for video export.'),primary('Save PNG',photo),backup);return}
   const details=el('p',null,'output-details')
+  const summary=el('p',null,'export-summary')
+  const advice=note('')
+  const mp4=primary('Export MP4',()=>startOutput({...output,mime:'video/mp4'}))
+  const alternative=btn('Export WebM',()=>startOutput({...output,flow:false,mime:webm}))
+  const audio=!!model.sound||model.clips.some(c=>c.volume&&paneVideos(c,media.assets).length)
+  const fps=choices(output,'fps',[24,30,60],update)
+  const sizes=choices(output,'height',[480,720,1080,1440,2160],update)
+  sizes.lastChild.textContent='4K'
+  const bitrate=range('Video bitrate',output,'rate',1,60,1,' Mbps',update)
+  const auto=btn('Auto',()=>{output.rate=0;update()})
+  const row=el('div',null,'bitrate-row')
+  row.append(bitrate,auto)
+  const flow=btn('Optical flow',()=>{
+    output.flow=!output.flow
+    if(output.flow){output.fps=60;fps.lastChild.click()}else update()
+  })
+  const motion=note('Render smoother motion from 30 to 60 fps. Fast cuts may show artifacts.')
+  const modes=group(flow,motion)
+  modes.classList.add('motion-mode')
+  const formats=group(btn('GIF',gifSettings),btn('Save current frame',photo))
+  const footer=el('div',null,'export-footer')
+  footer.append(summary,mp4)
+  const request=new AbortController()
+  let revision=0
   function update(){
     syncOutput()
-    details.textContent=size(model.ratio,output.height).join(' × ')+' · '+output.fps+' fps'
+    const id=++revision
+    const [w,h]=dimensions(model.ratio,output.height)
+    const {bitrate:bits}=profile(w,h,output.fps,output.rate)
+    output.bitrate=bits
+    auto.setAttribute('aria-pressed',!output.rate)
+    if(!output.rate){
+      const input=bitrate.querySelector('input')
+      input.value=Math.round(bits/1e6)
+      const label=Number((bits/1e6).toFixed(1))+' Mbps'
+      bitrate.querySelector('b').textContent=label
+      input.setAttribute('aria-valuetext',label)
+    }
+    const high=output.height>1080
+    flow.disabled=high
+    if(high||output.fps!==60)output.flow=false
+    alternative.hidden=!webm||high||output.flow
+    flow.setAttribute('aria-pressed',output.flow)
+    motion.textContent=high?'Select 1080p or lower for optical flow.':
+      'Fill between 30 fps frames at 60 fps. Fast motion can cause artifacts.'
+    details.textContent=w+' × '+h+' · '+output.fps+' fps'
+    summary.textContent='About '+estimate(duration(),bits,audio)
+    mp4.disabled=high
+    try{frameCount(duration(),output.fps)}
+    catch(e){mp4.disabled=true;advice.textContent=e.message;return}
+    advice.textContent=high?'Checking this device for UHD support…':
+      'Keep CoreCut visible until the file is ready. File size can vary.'
+    // A missing AVC encoder can still produce a Motion JPEG file at HD sizes.
+    // Ignore late results from obsolete settings and closed dialogs.
+    videoConfig(w,h,output.fps,request.signal,output.rate).then(config=>{
+      if(id!==revision||!details.isConnected)return
+      mp4.disabled=high&&!config
+      if(!config&&!high){
+        summary.textContent='Size varies'
+        advice.textContent='This browser uses Motion JPEG for MP4. Bitrate applies only to WebM. Some players may need conversion.'
+      }else if(!config)advice.textContent='UHD encoding is unavailable. Try fewer frames per second or select 1080p.'
+      else advice.textContent='Keep CoreCut visible until the file is ready. MP4 exports are limited to 192 MiB.'
+    }).catch(()=>{})
   }
+  sheet.addEventListener('close',()=>request.abort(),{once:true})
+  open('Export',group(el('strong','Resolution'),details),sizes,el('strong','Frames per second'),fps,row,
+    modes,advice,footer,formats,alternative,btn('Back up project',()=>backUp(snapshot()),'up'))
+  fields.firstChild.className='export-line'
+  sizes.classList.add('export-choices')
+  fps.classList.add('export-choices')
+  formats.classList.add('export-formats')
+  alternative.title='Live WebM recording can skip frames'
   update()
-  open('Export',details,el('strong','Resolution'),choices(output,'height',[480,720,1080],update),el('strong','Frames per second'),
-    choices(output,'fps',[24,30,60],update),note(media.photoExport(model,mime)?
-      'Keep this window visible. Rendering each frame can take longer than playback.':
-      'Keep this window visible. Real-time recording can drop frames on busy devices.'),
-    primary('Export '+(mime.includes('mp4')?'MP4':'WebM'),()=>startOutput({...output,mime})),
-    btn('Save current frame',photo),backup)
+}
+function gifSettings(){
+  const limit=duration()
+  const settings={height:320,fps:10,start:0,seconds:Math.min(10,limit)}
+  const details=note('')
+  const length=range('Length',settings,'seconds',Math.min(limit,.1),Math.min(10,limit),.01,'s',update)
+  const start=range('Start',settings,'start',0,Math.max(0,limit-.1),.01,'s',update)
+  const submit=primary('Export GIF',()=>startOutput({...settings,mime:'image/gif'}))
+  function update(){
+    const input=length.querySelector('input')
+    const max=Math.min(10,limit-settings.start)
+    input.max=max
+    settings.seconds=Math.min(max,Number(input.value))
+    const label=Number(settings.seconds.toFixed(2))+'s'
+    length.querySelector('b').textContent=label
+    input.setAttribute('aria-valuetext',label)
+    const count=Math.ceil(settings.fps*settings.seconds-1e-7)
+    const [w,h]=dimensions(model.ratio,settings.height)
+    details.textContent=w+' × '+h+' · '+count+' frames · Silent loop'
+  }
+  open('Animated GIF',details,el('strong','Resolution'),choices(settings,'height',[240,320,480],update),
+    el('strong','Frames per second'),choices(settings,'fps',[6,10,12,15],update),start,length,
+    note('Choose up to 10 seconds. GIF uses a limited color palette and has no sound.'),submit,btn('Video settings',outputSettings))
+  fields.querySelectorAll('.options').forEach(el=>el.classList.add('export-choices'))
+  update()
 }
 $('export').onclick=outputSettings
 $('resolution').onclick=outputSettings
