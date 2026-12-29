@@ -1,6 +1,6 @@
 # Sign a Windows release
 
-For the manual unsigned 0.2.19 distribution, follow the [manual packaging and checksum checks](README.md#manual-unsigned-0219-release). That path does not grant publisher trust, authorize automatic installation or turn a development package into a release. The instructions here apply to signed releases.
+For the manual unsigned 0.2.20 distribution, follow the [manual packaging and checksum checks](README.md#manual-unsigned-0220-release). That path does not grant publisher trust, authorize automatic installation or turn a development package into a release. The instructions here apply to signed releases.
 
 Windows shows the identity on a trusted code signing certificate. The name in a version resource or a GitHub profile does not establish that identity. Review the [Microsoft signing guidance](https://learn.microsoft.com/en-us/windows/apps/develop/smart-app-control/code-signing-for-smart-app-control) and the [SignTool reference](https://learn.microsoft.com/en-us/windows/win32/seccrypto/signtool).
 
