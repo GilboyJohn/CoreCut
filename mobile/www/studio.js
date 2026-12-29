@@ -248,7 +248,7 @@ const browse=createBrowser({
   tools:{trim,adjust,transform,motion,filter,transitions,captions,speed,labels,overlay,sound,stickers,enhance,retouch,keyColor,effects,exportSettings:outputSettings,crop}
 })
 const android=location.hostname==='appassets.androidplatform.net'
-const source=location.pathname==='/touch/'?'../touch-source.zip':'https://github.com/GilboyJohn/CoreCut/tree/touch-v0.1.9/mobile'
+const source=location.pathname==='/touch/'?'../touch-source.zip':'https://github.com/GilboyJohn/CoreCut/tree/touch-v0.1.10/mobile'
 function linkTo(text,url){
   const link=el('a',text,'link')
   link.href=url;link.rel='noreferrer'
