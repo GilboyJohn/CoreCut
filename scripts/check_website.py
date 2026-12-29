@@ -29,11 +29,16 @@ class Page(HTMLParser):
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
         if "id" in attrs:
+            if attrs["id"] in self.ids:
+                raise SystemExit(f"Repeated homepage ID {attrs['id']}")
             self.ids.add(attrs["id"])
-        if tag == "li":
+        if tag == "article":
             self.row = attrs.get("id")
-        if tag == "a" and "button" in attrs.get("class", "").split() and self.row:
-            self.downloads[self.row] = attrs.get("href")
+        if tag == "a" and self.row:
+            if self.row == "browser" and attrs.get("data-release") == "web":
+                self.downloads[attrs.get("id")] = attrs.get("href")
+            elif "btn" in attrs.get("class", "").split():
+                self.downloads[self.row] = attrs.get("href")
         if tag == "a" and "data-release" in attrs:
             self.release_links.setdefault(attrs["data-release"], []).append(attrs.get("href"))
         if tag == "span":
@@ -51,7 +56,7 @@ class Page(HTMLParser):
             self.labels.setdefault(self.field, []).append(data)
 
     def handle_endtag(self, tag):
-        if tag == "li":
+        if tag == "article":
             self.row = None
         if tag == "span":
             self.field = None
@@ -108,15 +113,21 @@ def main():
     }.items():
         if page.labels.get(key) != values:
             raise SystemExit(f"Check static release labels for {key}")
-    required = {"tour.js", "looks.js", "downloads.js", "touch-source.zip?v=mobile0111", "resources.css"}
-    if required - page.refs or page.launches < 4 or "looks" not in page.ids:
+    # The source ZIP matches the editor hosted here, independent of APK releases.
+    hosted_source = "touch-source.zip?v=mobile0113"
+    required = {"home.css", "player.js", "tour.js", "looks.js", "downloads.js", hosted_source,
+                "assets/LICENSE-HankenGrotesk.txt", "assets/LICENSE-InstrumentSerif.txt"}
+    anchors = {"downloads", "editor", "looks", "touch", "help", "demo-editor", "play", "seek"}
+    if required - page.refs or page.launches < 4 or anchors - page.ids:
         raise SystemExit("Check the tour, preview, local editor links and automatic downloads")
+    for name in re.findall(r"url\(([^)]+)\)", (SITE / "home.css").read_text(encoding="utf-8")):
+        page.refs.add(name.strip("'\""))
     demos = {"assets/" + name + ".gif" for name in
              ("editor", "home", "sharing", "touch-home", "touch-editor", "touch-landscape")}
     if page.demos != demos:
         raise SystemExit("Check the six homepage demos")
     for ref in page.refs:
-        if ref.startswith("https://") or ref in ("touch/", "touch-source.zip?v=mobile0111"):
+        if ref.startswith("https://") or ref in ("touch/", hosted_source):
             continue
         if ref.startswith("#"):
             if ref[1:] not in page.ids:

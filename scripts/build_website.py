@@ -11,14 +11,15 @@ from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "website"
-SHELL = ("style.css", "tour.js", "looks.js", "downloads.js")
+SHELL = ("style.css", "home.css", "player.js", "tour.js", "looks.js", "downloads.js")
 ASSETS = (
     "corecut-symbol.svg", "corecut_logo_256.png", "HankenGrotesk-Bold.ttf",
     "HankenGrotesk-Regular.ttf", "LICENSE-HankenGrotesk.txt", "home.jpg",
     "editor.jpg", "sharing.png", "touch-home.png", "touch-editor.png",
     "touch-landscape.png", "home.gif", "editor.gif", "sharing.gif",
     "touch-home.gif", "touch-editor.gif", "touch-landscape.gif",
-    "windows-editor.png", "windows-home.png",
+    "windows-editor.png", "windows-home.png", "scenes.webp", "stories.jpg",
+    "InstrumentSerif-Italic.ttf", "LICENSE-InstrumentSerif.txt",
 )
 
 

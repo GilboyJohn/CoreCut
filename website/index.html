@@ -7,7 +7,7 @@
   <meta name="referrer" content="no-referrer">
   <title>CoreCut | Free Open-Source Video Editor &amp; CapCut Alternative</title>
   <meta name="description" content="Looking for a CapCut alternative? Edit local video, mix sound, add captions and import compatible drafts with CoreCut for Windows. Try CoreCut Mobile on Android or the web.">
-  <meta name="theme-color" content="#0c141b">
+  <meta name="theme-color" content="#fcfefe">
   <link rel="canonical" href="https://corecut.org/">
   <link rel="icon" type="image/png" sizes="256x256" href="assets/corecut_logo_256.png">
   <link rel="apple-touch-icon" href="assets/corecut_logo_256.png">
@@ -24,48 +24,117 @@
   <meta name="twitter:image" content="https://corecut.org/assets/editor.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" as="font" type="font/ttf" href="assets/HankenGrotesk-Bold.ttf" crossorigin>
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="resources.css">
+  <link rel="stylesheet" href="home.css">
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"CoreCut","url":"https://corecut.org/"},{"@type":"SoftwareApplication","name":"CoreCut","description":"An open-source desktop video editor with local editing, captions and audio mixing.","applicationCategory":"MultimediaApplication","operatingSystem":"Windows x64","url":"https://corecut.org/","downloadUrl":"https://corecut.org/#windows","image":"https://corecut.org/assets/editor.jpg","license":"https://github.com/GilboyJohn/CoreCut/blob/main/LICENSE","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}]}</script>
   <script src="tour.js" defer></script>
   <script type="module" src="looks.js"></script>
   <script src="downloads.js" defer></script>
+  <script src="player.js" defer></script>
 </head>
-<body>
-  <header id="top">
-    <a class="skip" href="#main">Skip to content</a>
-    <div class="wrap topbar">
-      <a class="brand" href="#top" aria-current="page"><img src="assets/corecut-symbol.svg" alt="" width="44" height="44">CoreCut</a>
-      <nav aria-label="Main">
-        <ul>
-          <li><a href="#editor">Editor tour</a></li>
-          <li><a href="#touch">Mobile</a></li>
-          <li><a href="guides/">Guides</a></li>
-          <li><a class="github" href="https://github.com/GilboyJohn/CoreCut"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1a11 11 0 0 0-3.48 21.43c.55.1.75-.24.75-.53v-2.05c-3.06.67-3.7-1.29-3.7-1.29-.5-1.28-1.23-1.62-1.23-1.62-1.01-.69.08-.67.08-.67 1.11.08 1.69 1.14 1.69 1.14.99 1.68 2.59 1.2 3.22.91.1-.71.39-1.2.71-1.48-2.44-.28-5.01-1.22-5.01-5.44 0-1.2.43-2.18 1.13-2.95-.12-.28-.49-1.4.11-2.91 0 0 .92-.29 3.03 1.13A10.5 10.5 0 0 1 12 6.3c.93 0 1.86.12 2.74.37 2.1-1.42 3.02-1.13 3.02-1.13.6 1.51.23 2.63.11 2.91.71.77 1.13 1.75 1.13 2.95 0 4.23-2.57 5.16-5.02 5.43.4.34.75 1.01.75 2.04v3.03c0 .3.2.64.76.53A11 11 0 0 0 12 1Z"/></svg>GitHub</a></li>
-        </ul>
-      </nav>
-      <a class="button compact" href="#downloads">Downloads</a>
+<body id="top">
+<svg class="symbols" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs><symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></symbol><symbol id="i-up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" /></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6" /></symbol><symbol id="i-diag" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13" /></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" /></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18" /></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19" /></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M6 3.7v16.6L20 12z" fill="currentColor" stroke="none"/></symbol><symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor" stroke="none"/></symbol><symbol id="i-next" viewBox="0 0 24 24"><path d="M5 4v16l12-8zM19 4v16" /></symbol><symbol id="i-prev" viewBox="0 0 24 24"><path d="M19 4v16L7 12zM5 4v16" /></symbol><symbol id="i-reset" viewBox="0 0 24 24"><path d="M4.5 6A9 9 0 1 1 3 15M4 2v5h5" /></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6" /></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" /></symbol><symbol id="i-wave" viewBox="0 0 24 24"><path d="M2 10v4m4-9v14m4-16v18m4-14v10m4-13v16m4-11v6" /></symbol><symbol id="i-image" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 16l5-5 5 5 3-3 5 5M14 9a1 1 0 1 1 2 0 1 1 0 1 1-2 0" /></symbol><symbol id="i-adjust" viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 18h10m4 0h4M7 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0m6 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M3 12h10m4 0h4m-8 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0" /></symbol><symbol id="i-film" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4M7 12h10" /></symbol><symbol id="i-folder" viewBox="0 0 24 24"><path d="M2 6a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z" /></symbol><symbol id="i-sound" viewBox="0 0 24 24"><path d="M9 18V6l11-3v12M9 18a3 2.5 0 1 1-6 0 3 2.5 0 1 1 6 0M20 15a3 2.5 0 1 1-6 0 3 2.5 0 1 1 6 0" /></symbol><symbol id="i-cut" viewBox="0 0 24 24"><path d="M9 7a3 3 0 1 0-6 0 3 3 0 1 0 6 0M9 17a3 3 0 1 0-6 0 3 3 0 1 0 6 0M8.5 8.5 21 19M8.5 15.5 21 5" /></symbol><symbol id="i-full" viewBox="0 0 24 24"><path d="M3 9V3h6M3 15v6h6M15 3h6v6M15 21h6v-6" /></symbol><symbol id="i-grid" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z" /></symbol><symbol id="i-caption" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM6 15h3m3 0h6M6 11h6m3 0h3" /></symbol><symbol id="i-screen" viewBox="0 0 24 24"><path d="M2 4h20v13H2zM8 21h8m-4-4v4" /></symbol><symbol id="i-smartphone" viewBox="0 0 24 24"><path d="M7 2h10a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM11 18h2" /></symbol><symbol id="i-globe" viewBox="0 0 24 24"><path d="M2 12a10 10 0 1 1 20 0 10 10 0 1 1-20 0M2 12h20M12 2c-5 4-5 16 0 20 5-4 5-16 0-20z" /></symbol><symbol id="i-windows" viewBox="0 0 24 24"><path d="M2 3h9v8H2zm11 0h9v8h-9zM2 13h9v8H2zm11 0h9v8h-9z" fill="currentColor" stroke="none"/></symbol><symbol id="i-apple" viewBox="0 0 24 24"><path d="M16 5c-.6.7-2.2 1.6-3.6 1.5 0-1.6.5-2.6 1.5-3.6C15.1 1.7 16.3 1.2 17.5 1c.1 1.4-.6 3-1.5 4Zm3.1 8.7c0 2.9 2.4 4 2.4 4s-1.8 5.3-4.5 5.3c-1.6 0-2.3-1-4.4-1-1.7 0-2.6 1-4 1C6.3 23 3 17.9 3 13.2 3 9 5.8 7 8.4 7c1.7 0 3 1 4.2 1s2.6-1 4.6-1c1.9 0 3.2.6 4.1 2.1-1.6 1.1-2.2 2.5-2.2 4.6Z" fill="currentColor" stroke="none"/></symbol><symbol id="i-android" viewBox="0 0 24 24"><path d="M2 16a10 10 0 0 1 20 0zM7 8 4 3M17 8l3-5M7 12h.1m9.9 0h.1M3 19h18" /></symbol><symbol id="i-linux" viewBox="0 0 24 24"><path d="M4 19h16M4 4h16v15H4zM7 8l3 3-3 3m6 0h4" /></symbol><symbol id="i-github" viewBox="0 0 24 24"><path d="M12 1a11 11 0 0 0-3.48 21.44c.55.1.75-.24.75-.53v-2.05c-3.06.66-3.7-1.3-3.7-1.3-.5-1.27-1.22-1.61-1.22-1.61-1-.69.08-.68.08-.68 1.1.08 1.69 1.14 1.69 1.14.99 1.69 2.59 1.2 3.22.92.1-.72.38-1.2.7-1.48-2.45-.28-5.02-1.22-5.02-5.44 0-1.2.43-2.19 1.13-2.96-.1-.27-.49-1.4.12-2.91 0 0 .92-.3 3.03 1.13a10.72 10.72 0 0 1 5.5 0c2.1-1.43 3.03-1.13 3.03-1.13.6 1.51.23 2.64.11 2.91a4.29 4.29 0 0 1 1.14 2.96c0 4.23-2.58 5.16-5.04 5.43.4.34.75 1.02.75 2.06v3.01c0 .3.2.64.76.53A11 11 0 0 0 12 1Z" fill="currentColor" stroke="none"/></symbol></defs></svg>
+<a href="#main" class="skip">Skip to content</a>
+<div class="sky">
+<header class="wrap">
+  <a class="brand" href="#top" aria-label="CoreCut home"><svg class="mark" aria-hidden="true" viewBox="36 36 188 188" width="34" height="34"><path fill="currentColor" d="M220 40H88L40 88V168L88 216H116L156 176H104L84 156V100L104 80H180Z M116 96L171.43 128L116 160Z"/><path fill="#20dce5" d="M220 136L140 216H196L220 192Z"/></svg>CoreCut</a>
+  <nav aria-label="Primary" id="nav">
+    <a href="#features">Features</a>
+    <a href="#touch">How it works</a>
+    <details class="resources"><summary>Resources <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-down"/></svg></summary>
+      <div><a href="guides/">Editing guides</a><a href="tools/">Free video tools</a><a href="docs/">Developer docs</a><a href="blog/">Blog</a><a href="#editor">Editor tour</a><a href="#help">FAQ</a></div>
+    </details>
+    <a href="#downloads">Downloads</a>
+    <a class="git small" href="https://github.com/GilboyJohn/CoreCut"><svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-github"/></svg> GitHub</a>
+  </nav>
+  <div class="actions">
+    <a class="git" href="https://github.com/GilboyJohn/CoreCut"><svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-github"/></svg> GitHub</a>
+    <a class="btn ink compact" href="touch/">Open editor <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-diag"/></svg></a>
+    <button class="menu" aria-label="Open navigation" aria-controls="nav" aria-expanded="false" hidden><svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-menu"/></svg><svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-close"/></svg></button>
+  </div>
+</header>
+<main id="main" tabindex="-1">
+  <section aria-labelledby="headline" class="intro">
+    <h1 id="headline">Video editing, <em>wide open.</em></h1>
+    <p>CoreCut is a free, open-source video editor. Cut clips, mix audio<br class="break"> and add captions without uploading your footage.</p>
+    <div class="buttons">
+      <a class="btn aqua" href="#downloads"><svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-download"/></svg> Download CoreCut</a>
+      <a id="demo" class="btn outline" href="#demo-editor" hidden><svg class="i" aria-hidden="true" width="24" height="24"><use href="#i-film"/></svg> Try the timeline</a>
+      <noscript><a class="btn outline" href="touch/">Open editor <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-diag"/></svg></a></noscript>
     </div>
-  </header>
-
-  <main id="main" tabindex="-1">
-    <section class="intro">
-      <div class="wrap">
-        <h1>Edit video. <span>Keep it local.</span></h1>
-        <p>CoreCut is a free, open-source video editor. Cut clips, mix sound and add captions without uploading your footage.</p>
-        <div class="actions">
-          <a class="button primary" href="#downloads"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Download CoreCut</a>
-          <a class="button" href="touch/"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m7 4 13 8-13 8Z"/></svg>Open CoreCut Mobile</a>
+  </section>
+  <div class="showcase">
+    <svg class="ribbons" width="1550" height="600" aria-hidden="true" viewBox="0 0 1550 600" preserveAspectRatio="none"><defs><linearGradient id="ink" x1="0" y1=".3" x2="1" y2="0"><stop stop-color="#00b7ce"/><stop offset=".35" stop-color="#69dcd4"/><stop offset=".65" stop-color="#37b3ef"/><stop offset="1" stop-color="#009bb5"/></linearGradient></defs><g fill="none" stroke="url(#ink)" stroke-width="1"><path d="M-100 110C170 15 280 540 704 400 S1200 90 1690 50"/><path d="M-100 121C170 33 280 528 704 400 S1200 105 1690 59"/><path d="M-100 132C170 51 280 516 704 400 S1200 120 1690 68"/><path d="M-100 143C170 69 280 504 704 400 S1200 135 1690 77"/><path d="M-100 154C170 87 280 492 704 400 S1200 150 1690 86"/><path d="M-100 165C170 105 280 480 704 400 S1200 165 1690 95"/><path d="M-100 176C170 123 280 468 704 400 S1200 180 1690 104"/><path d="M-100 187C170 141 280 456 704 400 S1200 195 1690 113"/><path d="M-100 198C170 159 280 444 704 400 S1200 210 1690 122"/><path d="M-100 209C170 177 280 432 704 400 S1200 225 1690 131"/><path d="M-100 220C170 195 280 420 704 400 S1200 240 1690 140"/><path d="M-100 231C170 213 280 408 704 400 S1200 255 1690 149"/><path d="M-100 242C170 231 280 396 704 400 S1200 270 1690 158"/><path d="M-100 253C170 249 280 384 704 400 S1200 285 1690 167"/><path d="M-100 264C170 267 280 372 704 400 S1200 300 1690 176"/><path d="M-100 275C170 285 280 360 704 400 S1200 315 1690 185"/><path d="M-100 286C170 303 280 348 704 400 S1200 330 1690 194"/><path d="M-100 297C170 321 280 336 704 400 S1200 345 1690 203"/><path d="M-100 308C170 339 280 324 704 400 S1200 360 1690 212"/><path d="M-100 319C170 357 280 312 704 400 S1200 375 1690 221"/><path d="M-100 330C170 375 280 300 704 400 S1200 390 1690 230"/><path d="M-100 341C170 393 280 288 704 400 S1200 405 1690 239"/><path d="M-100 352C170 411 280 276 704 400 S1200 420 1690 248"/><path d="M-100 363C170 429 280 264 704 400 S1200 435 1690 257"/><path d="M-100 374C170 447 280 252 704 400 S1200 450 1690 266"/><path d="M-100 385C170 465 280 240 704 400 S1200 465 1690 275"/><path d="M-100 396C170 483 280 228 704 400 S1200 480 1690 284"/></g></svg>
+    <section class="studio" id="demo-editor" tabindex="-1" aria-label="Interactive color and timeline demo">
+      <noscript><img class="actual" src="assets/windows-editor.png" width="1800" height="1124" alt="CoreCut desktop with filters, video preview and audio tracks"></noscript>
+      <div class="interactive" hidden>
+        <div class="appbar"><div><img src="assets/corecut-symbol.svg" width="24" height="24" alt="">CoreCut</div><span>City Sessions <span>/</span> Demo</span>
+          <a href="touch/">Open editor <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-diag"/></svg></a></div>
+        <div class="workspace">
+          <div class="bin"><div class="subline"><svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-folder"/></svg> Project media <span>6 clips</span></div><div class="shots"><button class="shot" data-shot="0" aria-label="Show Tram ride" aria-pressed="true"><span class="still n0" aria-hidden="true"></span><span class="duration">0:05</span></button><button class="shot" data-shot="1" aria-label="Show Crosswalk" aria-pressed="false"><span class="still n1" aria-hidden="true"></span><span class="duration">0:03</span></button><button class="shot" data-shot="2" aria-label="Show Afternoon" aria-pressed="false"><span class="still n2" aria-hidden="true"></span><span class="duration">0:04</span></button><button class="shot" data-shot="3" aria-label="Show Skatepark" aria-pressed="false"><span class="still n3" aria-hidden="true"></span><span class="duration">0:03</span></button><button class="shot" data-shot="4" aria-label="Show Ocean" aria-pressed="false"><span class="still n4" aria-hidden="true"></span><span class="duration">0:04</span></button><button class="shot" data-shot="5" aria-label="Show Blue hour" aria-pressed="false"><span class="still n5" aria-hidden="true"></span><span class="duration">0:05</span></button></div></div>
+          <div class="monitor">
+            <div class="scene" role="img" aria-label="A smiling musician on a city tram" id="scene"><span class="still n0" aria-hidden="true"><img src="assets/stories.jpg" alt="" fetchpriority="high" width="1254" height="1254"></span></div>
+            <div class="player-controls">
+              <div class="counter"><span id="clock">00:00</span> / 00:24</div>
+              <div class="transportBtns">
+                <button aria-label="Previous clip" id="prev"><svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-prev"/></svg></button>
+                <button aria-label="Play preview" id="play"><svg class="i starter" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-play"/></svg><svg class="i pauser" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-pause"/></svg></button>
+                <button aria-label="Next clip" id="next"><svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-next"/></svg></button>
+              </div>
+              <button id="expand" aria-label="Enlarge preview" aria-pressed="false"><svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-full"/></svg></button>
+            </div>
+          </div>
+          <div class="inspector">
+            <div class="subline"><svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-adjust"/></svg> Adjust <button title="Reset adjustments" aria-label="Reset adjustments" id="reset"><svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-reset"/></svg></button></div>
+            <div class="sliders"><label class="slider" for="level0">Exposure<output for="level0">8</output><input type="range" min="-50" max="50" step="1" value="8" id="level0" aria-label="Exposure"></label><label class="slider" for="level1">Contrast<output for="level1">12</output><input type="range" min="-50" max="50" step="1" value="12" id="level1" aria-label="Contrast"></label><label class="slider" for="level2">Saturation<output for="level2">10</output><input type="range" min="-50" max="50" step="1" value="10" id="level2" aria-label="Saturation"></label><label class="slider" for="level3">Warmth<output for="level3">0</output><input type="range" min="-50" max="50" step="1" value="0" id="level3" aria-label="Warmth"></label></div>
+          </div>
         </div>
-        <a class="try-link" href="#touch">Try effects and transitions <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m-6-6 6 6 6-6"/></svg></a>
+        <div class="timeline">
+          <div class="ruler" aria-hidden="true"><span>00:00</span><span>00:04</span><span>00:08</span><span>00:12</span><span>00:16</span><span>00:20</span><span>00:24</span></div>
+          <div class="lanes" aria-hidden="true">
+            <div class="strip"><div><span class="still n0" aria-hidden="true"></span><span class="still n0" aria-hidden="true"></span><span class="still n0" aria-hidden="true"></span><span class="still n0" aria-hidden="true"></span><span class="still n0" aria-hidden="true"></span></div><div><span class="still n1" aria-hidden="true"></span><span class="still n1" aria-hidden="true"></span><span class="still n1" aria-hidden="true"></span></div><div><span class="still n2" aria-hidden="true"></span><span class="still n2" aria-hidden="true"></span><span class="still n2" aria-hidden="true"></span><span class="still n2" aria-hidden="true"></span></div><div><span class="still n3" aria-hidden="true"></span><span class="still n3" aria-hidden="true"></span><span class="still n3" aria-hidden="true"></span></div><div><span class="still n4" aria-hidden="true"></span><span class="still n4" aria-hidden="true"></span><span class="still n4" aria-hidden="true"></span><span class="still n4" aria-hidden="true"></span></div><div><span class="still n5" aria-hidden="true"></span><span class="still n5" aria-hidden="true"></span><span class="still n5" aria-hidden="true"></span><span class="still n5" aria-hidden="true"></span><span class="still n5" aria-hidden="true"></span></div></div>
+            <div class="audio"><svg class="waveform" aria-hidden="true" viewBox="0 0 1200 40" preserveAspectRatio="none"><path d="M0 8v24M3 10v20M6 11v18M9 13v14M12 13v15M15 9v23M18 11v18M21 12v17M24 16v9M27 13v15M30 11v18M33 13v14M36 6v28M39 6v28M42 12v16M45 12v16M48 12v16M51 7v27M54 10v20M57 15v11M60 14v12M63 10v20M66 6v29M69 13v14M72 12v16M75 10v20M78 13v14M81 10v20M84 5v30M87 10v21M90 12v16M93 5v30M96 11v19M99 10v21M102 10v21M105 7v27M108 12v16M111 8v24M114 7v26M117 10v20M120 10v21M123 14v13M126 9v22M129 12v16M132 12v17M135 11v19M138 13v15M141 10v20M144 13v15M147 12v17M150 6v28M153 12v16M156 14v12M159 8v24M162 14v12M165 16v9M168 9v23M171 13v15M174 19v3M177 9v22M180 8v25M183 16v9M186 15v11M189 14v12M192 8v24M195 15v11M198 17v7M201 21v-1M204 15v11M207 15v10M210 11v18M213 15v11M216 10v20M219 12v16M222 16v8M225 16v8M228 18v5M231 17v6M234 19v2M237 19v3M240 18v4M243 17v6M246 16v9M249 18v4M252 12v17M255 11v18M258 13v14M261 17v7M264 21v-2M267 20v0M270 20v0M273 15v10M276 14v13M279 17v7M282 20v1M285 24v-7M288 17v6M291 18v5M294 18v5M297 17v6M300 21v-2M303 17v7M306 14v12M309 23v-6M312 18v4M315 16v9M318 22v-3M321 14v12M324 20v1M327 16v9M330 12v17M333 16v8M336 17v6M339 18v4M342 19v2M345 12v16M348 19v3M351 14v13M354 16v9M357 11v18M360 14v13M363 14v12M366 12v17M369 13v15M372 12v17M375 15v10M378 10v21M381 13v15M384 16v8M387 13v14M390 15v10M393 15v11M396 9v22M399 17v6M402 12v17M405 11v19M408 11v18M411 15v10M414 9v23M417 6v28M420 14v12M423 14v12M426 14v12M429 12v17M432 9v22M435 10v20M438 14v13M441 14v13M444 13v14M447 15v10M450 8v25M453 6v29M456 7v27M459 8v25M462 10v21M465 7v27M468 8v25M471 5v30M474 7v26M477 9v23M480 10v20M483 10v20M486 5v31M489 10v20M492 11v19M495 9v22M498 14v13M501 14v13M504 10v21M507 10v20M510 10v21M513 7v27M516 16v8M519 17v6M522 13v14M525 8v25M528 8v24M531 15v11M534 13v14M537 12v17M540 14v13M543 14v13M546 8v25M549 9v22M552 19v2M555 9v22M558 13v15M561 19v3M564 11v19M567 17v7M570 16v9M573 14v13M576 14v12M579 15v10M582 15v11M585 9v22M588 17v7M591 13v14M594 21v-1M597 13v15M600 18v4M603 13v15M606 16v9M609 19v2M612 17v7M615 22v-4M618 12v16M621 17v7M624 20v1M627 12v16M630 16v8M633 19v3M636 13v14M639 15v10M642 21v-1M645 15v10M648 17v7M651 20v1M654 20v0M657 20v0M660 14v12M663 17v7M666 15v10M669 21v-2M672 19v3M675 19v2M678 13v14M681 13v15M684 17v7M687 17v7M690 19v3M693 18v5M696 22v-3M699 22v-4M702 19v2M705 22v-4M708 21v-2M711 21v-1M714 19v3M717 17v7M720 20v1M723 13v15M726 13v15M729 10v21M732 15v10M735 15v11M738 18v4M741 14v12M744 18v5M747 14v13M750 12v16M753 8v24M756 12v17M759 20v1M762 12v17M765 8v24M768 15v10M771 14v13M774 10v21M777 11v18M780 12v17M783 12v17M786 7v27M789 15v10M792 16v9M795 9v22M798 15v11M801 7v26M804 11v19M807 14v13M810 11v18M813 17v7M816 5v31M819 14v12M822 7v27M825 12v16M828 6v29M831 12v17M834 7v27M837 12v17M840 7v27M843 9v22M846 11v18M849 10v20M852 11v18M855 11v19M858 12v16M861 16v9M864 4v32M867 9v22M870 10v20M873 11v18M876 10v21M879 16v8M882 10v20M885 11v19M888 13v15M891 11v18M894 15v11M897 11v19M900 6v29M903 12v16M906 16v8M909 12v16M912 17v7M915 15v11M918 11v19M921 10v21M924 8v24M927 13v15M930 10v20M933 14v12M936 12v16M939 16v8M942 13v14M945 15v10M948 17v7M951 17v6M954 17v6M957 12v17M960 15v10M963 15v11M966 10v20M969 17v7M972 20v1M975 17v6M978 22v-3M981 18v4M984 16v8M987 12v16M990 14v12M993 20v1M996 17v6M999 16v8M1002 15v10M1005 20v1M1008 15v11M1011 12v16M1014 21v-1M1017 21v-2M1020 17v7M1023 17v6M1026 23v-5M1029 17v6M1032 18v5M1035 21v-1M1038 18v4M1041 20v0M1044 17v7M1047 21v-2M1050 18v4M1053 17v7M1056 13v14M1059 17v6M1062 17v7M1065 21v-1M1068 16v9M1071 19v3M1074 11v18M1077 18v5M1080 17v7M1083 20v1M1086 19v3M1089 14v13M1092 22v-4M1095 17v7M1098 13v14M1101 22v-3M1104 16v8M1107 13v14M1110 21v-1M1113 16v8M1116 14v12M1119 13v14M1122 15v11M1125 14v12M1128 11v19M1131 15v11M1134 16v9M1137 17v7M1140 11v18M1143 10v21M1146 12v16M1149 13v15M1152 16v9M1155 13v14M1158 18v4M1161 18v4M1164 12v16M1167 16v8M1170 16v9M1173 10v20M1176 15v11M1179 14v13M1182 13v14M1185 12v17M1188 10v20M1191 15v11M1194 12v17M1197 15v11"/></svg></div>
+          </div>
+          <div class="lane-icons" aria-hidden="true"><svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-film"/></svg><svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-wave"/></svg></div>
+          <div class="track"><div class="needle"></div><input type="range" id="seek" aria-label="Demo timeline" aria-valuetext="0 of 24 seconds" min="0" max="24" step="0.1" value="0"></div>
+        </div>
       </div>
     </section>
+    <div class="demofoot" hidden><span><svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-cut"/></svg> <strong>City Sessions</strong> · Silent slideshow</span><span>Drag the playhead or adjust the color.</span></div>
+  </div>
+  <div class="systems wrap" id="editions">
+    <span>Available on</span>
+    <a href="#windows"><svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-windows"/></svg>Windows</a><a href="#browser"><svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-apple"/></svg>macOS</a><a href="#browser"><svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-linux"/></svg>Linux</a><a href="#android"><svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-android"/></svg>Android</a><a href="#browser"><svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-globe"/></svg>Web</a>
+  </div>
 
-    <section class="tour" id="editor">
-      <h2 class="visually-hidden">Tour the Windows editor</h2>
-      <figure class="wrap">
+  <section class="wrap block" id="features" aria-labelledby="ft">
+    <div class="heading" id="organize"><h2 id="ft">Inside the editor</h2><a class="textlink" href="guides/">Explore all guides <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-arrow"/></svg></a></div>
+    <div class="mosaic">
+      <a class="feature hero-feature" href="guides/cut-on-the-timeline/">
+        <h3>Cut on the timeline <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-diag"/></svg></h3><p>Trim a pause, split a shot and line up the next one with a beat.</p>
+        <div class="crop"><img src="assets/windows-editor.png" alt="Desktop editor with the playhead at a cut above two audio tracks" width="1800" height="1124" loading="lazy"></div>
+      </a>
+      <a class="feature captions" href="guides/auto-captions/">
+        <h3>Caption every word <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-diag"/></svg></h3><p>Generate captions, then fix the wording and timing on your timeline.</p>
+        <div class="caption-shot"><span class="still n2" aria-hidden="true"></span><span>Find your <mark>rhythm.</mark></span></div>
+      </a>
+      <a class="feature" href="guides/clean-up-a-voice/">
+        <h3>Clean up a voice <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-diag"/></svg></h3><p>Reduce background noise and balance levels against the rest of your mix.</p>
+        <div class="soundcard"><svg class="waveform" aria-hidden="true" viewBox="0 0 1200 40" preserveAspectRatio="none"><path d="M0 8v24M3 10v20M6 11v18M9 13v14M12 13v15M15 9v23M18 11v18M21 12v17M24 16v9M27 13v15M30 11v18M33 13v14M36 6v28M39 6v28M42 12v16M45 12v16M48 12v16M51 7v27M54 10v20M57 15v11M60 14v12M63 10v20M66 6v29M69 13v14M72 12v16M75 10v20M78 13v14M81 10v20M84 5v30M87 10v21M90 12v16M93 5v30M96 11v19M99 10v21M102 10v21M105 7v27M108 12v16M111 8v24M114 7v26M117 10v20M120 10v21M123 14v13M126 9v22M129 12v16M132 12v17M135 11v19M138 13v15M141 10v20M144 13v15M147 12v17M150 6v28M153 12v16M156 14v12M159 8v24M162 14v12M165 16v9M168 9v23M171 13v15M174 19v3M177 9v22M180 8v25M183 16v9M186 15v11M189 14v12M192 8v24M195 15v11M198 17v7M201 21v-1M204 15v11M207 15v10M210 11v18M213 15v11M216 10v20M219 12v16M222 16v8M225 16v8M228 18v5M231 17v6M234 19v2M237 19v3M240 18v4M243 17v6M246 16v9M249 18v4M252 12v17M255 11v18M258 13v14M261 17v7M264 21v-2M267 20v0M270 20v0M273 15v10M276 14v13M279 17v7M282 20v1M285 24v-7M288 17v6M291 18v5M294 18v5M297 17v6M300 21v-2M303 17v7M306 14v12M309 23v-6M312 18v4M315 16v9M318 22v-3M321 14v12M324 20v1M327 16v9M330 12v17M333 16v8M336 17v6M339 18v4M342 19v2M345 12v16M348 19v3M351 14v13M354 16v9M357 11v18M360 14v13M363 14v12M366 12v17M369 13v15M372 12v17M375 15v10M378 10v21M381 13v15M384 16v8M387 13v14M390 15v10M393 15v11M396 9v22M399 17v6M402 12v17M405 11v19M408 11v18M411 15v10M414 9v23M417 6v28M420 14v12M423 14v12M426 14v12M429 12v17M432 9v22M435 10v20M438 14v13M441 14v13M444 13v14M447 15v10M450 8v25M453 6v29M456 7v27M459 8v25M462 10v21M465 7v27M468 8v25M471 5v30M474 7v26M477 9v23M480 10v20M483 10v20M486 5v31M489 10v20M492 11v19M495 9v22M498 14v13M501 14v13M504 10v21M507 10v20M510 10v21M513 7v27M516 16v8M519 17v6M522 13v14M525 8v25M528 8v24M531 15v11M534 13v14M537 12v17M540 14v13M543 14v13M546 8v25M549 9v22M552 19v2M555 9v22M558 13v15M561 19v3M564 11v19M567 17v7M570 16v9M573 14v13M576 14v12M579 15v10M582 15v11M585 9v22M588 17v7M591 13v14M594 21v-1M597 13v15M600 18v4M603 13v15M606 16v9M609 19v2M612 17v7M615 22v-4M618 12v16M621 17v7M624 20v1M627 12v16M630 16v8M633 19v3M636 13v14M639 15v10M642 21v-1M645 15v10M648 17v7M651 20v1M654 20v0M657 20v0M660 14v12M663 17v7M666 15v10M669 21v-2M672 19v3M675 19v2M678 13v14M681 13v15M684 17v7M687 17v7M690 19v3M693 18v5M696 22v-3M699 22v-4M702 19v2M705 22v-4M708 21v-2M711 21v-1M714 19v3M717 17v7M720 20v1M723 13v15M726 13v15M729 10v21M732 15v10M735 15v11M738 18v4M741 14v12M744 18v5M747 14v13M750 12v16M753 8v24M756 12v17M759 20v1M762 12v17M765 8v24M768 15v10M771 14v13M774 10v21M777 11v18M780 12v17M783 12v17M786 7v27M789 15v10M792 16v9M795 9v22M798 15v11M801 7v26M804 11v19M807 14v13M810 11v18M813 17v7M816 5v31M819 14v12M822 7v27M825 12v16M828 6v29M831 12v17M834 7v27M837 12v17M840 7v27M843 9v22M846 11v18M849 10v20M852 11v18M855 11v19M858 12v16M861 16v9M864 4v32M867 9v22M870 10v20M873 11v18M876 10v21M879 16v8M882 10v20M885 11v19M888 13v15M891 11v18M894 15v11M897 11v19M900 6v29M903 12v16M906 16v8M909 12v16M912 17v7M915 15v11M918 11v19M921 10v21M924 8v24M927 13v15M930 10v20M933 14v12M936 12v16M939 16v8M942 13v14M945 15v10M948 17v7M951 17v6M954 17v6M957 12v17M960 15v10M963 15v11M966 10v20M969 17v7M972 20v1M975 17v6M978 22v-3M981 18v4M984 16v8M987 12v16M990 14v12M993 20v1M996 17v6M999 16v8M1002 15v10M1005 20v1M1008 15v11M1011 12v16M1014 21v-1M1017 21v-2M1020 17v7M1023 17v6M1026 23v-5M1029 17v6M1032 18v5M1035 21v-1M1038 18v4M1041 20v0M1044 17v7M1047 21v-2M1050 18v4M1053 17v7M1056 13v14M1059 17v6M1062 17v7M1065 21v-1M1068 16v9M1071 19v3M1074 11v18M1077 18v5M1080 17v7M1083 20v1M1086 19v3M1089 14v13M1092 22v-4M1095 17v7M1098 13v14M1101 22v-3M1104 16v8M1107 13v14M1110 21v-1M1113 16v8M1116 14v12M1119 13v14M1122 15v11M1125 14v12M1128 11v19M1131 15v11M1134 16v9M1137 17v7M1140 11v18M1143 10v21M1146 12v16M1149 13v15M1152 16v9M1155 13v14M1158 18v4M1161 18v4M1164 12v16M1167 16v8M1170 16v9M1173 10v20M1176 15v11M1179 14v13M1182 13v14M1185 12v17M1188 10v20M1191 15v11M1194 12v17M1197 15v11"/></svg></div>
+      </a>
+      <a class="feature color-sample" href="guides/enhance/">
+        <h3>Shape the light <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-diag"/></svg></h3><p>Bring back shadow detail or warm up a shot before sunset.</p>
+        <div class="compare"><span class="still n4" aria-hidden="true"></span><span class="still n4" aria-hidden="true"></span><span aria-hidden="true"></span></div>
+      </a>
+      <a class="feature formats" href="guides/vertical-video/">
+        <h3>Reframe for mobile <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-diag"/></svg></h3><p>Turn a widescreen scene into a vertical clip and keep your subject in view.</p>
+        <div class="aspects"><span class="still n3" aria-hidden="true"></span><span class="still n3" aria-hidden="true"></span></div>
+      </a>
+    </div>
+    <details class="tour" id="editor">
+      <summary>Tour the Windows editor</summary>
+      <figure>
         <div class="viewport" id="stage">
-          <img src="assets/editor.jpg" data-gif="assets/editor.gif" id="editor-demo" width="1400" height="900" fetchpriority="high"
+          <img src="assets/editor.jpg" data-gif="assets/editor.gif" id="editor-demo" width="1400" height="900" loading="lazy"
             alt="The Windows editor shows a selected portrait clip between the effects library and color controls. Two waveforms sit above the clip on the timeline.">
         </div>
         <figcaption>
@@ -77,34 +146,40 @@
           </div>
           <p id="view-copy" aria-live="polite">Follow the highlighted controls from Effects to Adjust and the timeline.</p>
           <div class="demo-bar">
-
             <a class="small-link" href="assets/editor.gif">Full Windows walkthrough</a>
           </div>
         </figcaption>
       </figure>
-    </section>
-
-    <section class="wrap chapter" aria-labelledby="organize">
-      <p class="indexline">01 &nbsp; | &nbsp; The workspace</p>
-      <h2 id="organize">From rough cut to final sound</h2>
-      <div class="features">
-        <a href="guides/"><strong>Start a timeline</strong><span>Bring in footage and trim your first clip.</span></a>
-        <a href="#looks"><strong>Match the color</strong><span>Compare looks on the same shot below.</span></a>
-        <a href="#help"><strong>Move a project</strong><span>Follow saved revisions on another computer.</span></a>
-        <a href="tools/"><strong>Prepare media</strong><span>Check an aspect ratio or convert a clip locally.</span></a>
+  </section>
+  <section class="walk block" id="touch" aria-labelledby="st">
+    <div class="wrap">
+      <div class="walkcopy" id="make">
+        <h2 id="st">Make your <em>first cut.</em></h2>
+        <ol>
+          <li><h3>Start with a clip</h3><p>Open the web editor and choose New video. Pick a file on your device or try the sample project.</p></li>
+          <li><h3>Choose what stays</h3><p>Tap a clip on the timeline. Drag its handles to trim the ends, or move the playhead and choose Split.</p></li>
+          <li><h3>Save the finished video</h3><p>Choose Export, pick a size your device supports and save the file. Keep a project backup if you want to edit it again.</p></li>
+        </ol>
+        <a class="btn aqua" href="touch/">Try in browser <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-diag"/></svg></a>
+        <a class="try-link" href="guides/enhance/">Try effects and transitions</a>
       </div>
-    </section>
-    <section id="looks" class="wrap section" aria-labelledby="looks-title" hidden>
+      <div class="mobile-art">
+        <div class="stills" aria-hidden="true"><span class="still n2" aria-hidden="true"></span><span class="still n5" aria-hidden="true"></span></div>
+        <img src="assets/touch-editor.png" alt="CoreCut Mobile editing a portrait project with text and an audio track" loading="lazy" width="390" height="844">
+      </div>
+    </div>
+  </section>
+    <section id="looks" class="wrap block" aria-labelledby="looks-title" hidden>
       <div class="look-intro">
-        <h2 id="looks-title">Style a clip in CoreCut Mobile.</h2>
+        <h2 id="looks-title">Style a clip in <em>CoreCut Mobile.</em></h2>
         <p class="lede">Pick an effect, a transition and a title entrance. Drag the playhead to check the result.</p>
       </div>
       <div class="look-stage">
         <canvas width="450" height="800" role="img" aria-label="Golden hour portrait with the selected effect, transition and text entrance"></canvas>
         <div class="transport">
           <button type="button" aria-label="Play preview" data-state="play">
-            <svg class="icon start" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 4 13 8-13 8Z"/></svg>
-            <svg class="icon stop" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14m8-14v14"/></svg>
+            <svg class="i start" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 4 13 8-13 8Z"/></svg>
+            <svg class="i stop" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14m8-14v14"/></svg>
           </button>
           <input type="range" min="0" max="3.99" value="1.6" step=".01" aria-label="Preview playhead">
           <span aria-hidden="true">0:04</span>
@@ -113,219 +188,128 @@
       <div class="choices">
         <div id="presets"></div>
         <div class="actions">
-          <a href="touch/" class="button primary" id="open-look">Try in CoreCut Mobile</a>
+          <a href="touch/" class="btn ink" id="open-look">Try in CoreCut Mobile</a>
           <button type="button" class="reset">Reset</button>
         </div>
         <p class="hint">Choose <strong>Try this look</strong> in CoreCut Mobile to create an editable copy on this device.</p>
       </div>
     </section>
-
-    <section class="wrap chapter" aria-labelledby="make">
-      <p class="indexline">02 &nbsp; | &nbsp; Quick start</p>
-      <h2 id="make">Try one cut in your browser</h2>
-      <ol class="steps">
-        <li><strong>Open the sample</strong>Choose <b>Try a sample</b> in <a href="touch/">CoreCut Mobile</a>. Your camera roll stays private.</li>
-        <li><strong>Find your frame</strong>Scrub to the cut, tap the clip and choose <b>Split</b>. Trim either side.</li>
-        <li><strong>Keep a copy</strong>Choose <b>Export</b> and save the file to your device. Keep a project backup for later edits.</li>
-      </ol>
-    </section>
-    <section class="band" aria-label="Compatibility">
-      <div class="wrap">
-        <p class="indexline">Works with your files</p>
-        <ul class="formats"><li>MP4</li><li>WebM</li><li>PNG</li><li>JPEG</li><li>SRT</li></ul>
-        <p>Video support depends on your browser and codecs. <a href="tools/">Explore local tools</a></p>
-      </div>
-    </section>
-    <section class="wrap chapter" aria-labelledby="editions">
-      <p class="indexline">03 &nbsp; | &nbsp; Choose an editor</p>
-      <h2 id="editions">Three ways to edit for free</h2>
-      <div class="editions">
-        <a href="#downloads"><strong>Windows</strong><span>Multitrack editing, offline captions and color tools.</span><em>See downloads ↘</em></a>
-        <a href="touch/"><strong>Browser</strong><span>Start with sample footage and keep drafts in this browser.</span><em>Open editor ↗</em></a>
-        <a href="#touch"><strong>Android preview</strong><span>Install a signed APK and edit on the go.</span><em>Explore mobile ↘</em></a>
-      </div>
-    </section>
-    <section id="downloads" class="wrap section">
-      <h2>Get CoreCut</h2>
-      <p class="lede">Choose the desktop editor for Windows or the lighter CoreCut Mobile preview for Android and the web.</p>
-      <ul class="platforms" role="list">
-        <li id="windows">
-          <h3><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2 4.4 10.6 3v8.2H2Zm0 8.2h8.6V21L2 19.6ZM12 2.8 22 1v10.2H12Zm0 9.8h10V23l-10-1.8Z"/></svg>Windows</h3>
-          <div><p id="windows-requirements">CoreCut <span data-version="windows">0.2.20</span> for Windows x64 requires an AVX2 processor. Install manually. <span id="signing">Setup and CoreCut.exe are unsigned, so Windows may show “Unknown publisher”.</span></p>
-          <p class="links"><a aria-describedby="windows-requirements" data-release="portable" href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.20/CoreCut-0.2.20-Windows-x64-Portable.zip">Portable ZIP</a><a data-release="windowsChecksums" href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.20/SHA256SUMS.txt">SHA-256 checksums</a><a data-release="windowsNotes" href="https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.20">Windows release notes</a></p></div>
-          <a class="button primary" aria-describedby="windows-requirements" data-release="setup" href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.20/CoreCut-0.2.20-Windows-x64-Setup.exe">Download setup EXE</a>
-        </li>
-        <li id="macos">
-          <h3><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-5 0h10M2 14h20"/></svg>macOS</h3>
-          <div><p>Open CoreCut Mobile in Safari and choose <strong>File → Add to Dock</strong> if available. You can also install the web app from Chrome.</p>
-          <p class="links"><a href="touch/">Open the web app on macOS</a></p></div>
-          <a class="button" data-release="web" href="https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.13/CoreCut-Mobile-0.1.13-Web.zip">Download web ZIP<span class="visually-hidden"> for macOS</span></a>
-        </li>
-        <li id="linux">
-          <h3><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="3"/><path d="m6 8 4 4-4 4m7 0h5"/></svg>Linux</h3>
-          <div><p>Use CoreCut Mobile in a current browser. For a launcher shortcut, choose the install option in Chrome or Chromium where supported.</p>
-          <p class="links"><a href="touch/">Open the web app on Linux</a></p></div>
-          <a class="button" data-release="web" href="https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.13/CoreCut-Mobile-0.1.13-Web.zip">Download web ZIP<span class="visually-hidden"> for Linux</span></a>
-        </li>
-        <li id="android">
-          <h3><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="1.5" width="14" height="21" rx="2.5"/><path d="M10 19h4"/></svg>Android</h3>
-          <div><p id="android-requirements">CoreCut Mobile <span data-version="touch">0.1.13</span> <span id="android-build">is a signed preview</span> for Android 10 or later. Keep Android System WebView up to date.</p>
-          <p class="links"><a data-release="touchNotes" href="https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.13">Android release notes</a></p></div>
-          <a class="button" aria-describedby="android-requirements" data-release="apk" href="https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.13/CoreCut-Mobile-0.1.13-Android.apk">Download APK</a>
-        </li>
-      </ul>
-      <p class="note">The macOS and Linux ZIPs contain CoreCut Mobile <span data-version="touch">0.1.13</span>. Choose from 536 templates, including 504 variations of 21 storyboards and eight split screens. For a browser edit, open <a href="touch/">CoreCut Mobile on this site</a>. Drafts stay where you created them. <a href="https://gilboyjohn.github.io/CoreCut/">Open older GitHub Pages drafts</a>. Extract the ZIP and serve the <code>www</code> folder using the <a data-release="serverGuide" href="https://github.com/GilboyJohn/CoreCut/blob/touch-v0.1.13/mobile/README.md#run-locally">local server guide</a>. <a data-release="touchChecksums" href="https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.13/SHA256SUMS.txt">Get SHA-256 checksums for the APK and web ZIP</a>.</p>
-    </section>
-
-    <section class="touch" id="touch">
-      <div class="wrap split">
-        <div>
-          <h2>Make a quick cut in your browser.</h2>
-          <p class="lede">Open the CoreCut Mobile preview and choose <strong>Try a sample</strong>. Pause where you want the cut, tap the clip and choose <strong>Split</strong>. Select one segment to trim it or change its look.</p>
-          <p>Try a timed title, add an audio track, or bring in an SRT file for captions. Choose <strong>Export</strong> and keep the editor open until your file is ready.</p>
-          <p>Drafts stay in the browser and on the site where you created them. For projects started on GitHub Pages, open the original bookmark in the same browser to finish or export them.</p>
-          <div class="actions">
-            <a class="button primary" href="touch/">Open CoreCut Mobile</a>
-            <a data-release="touchGuide" href="https://github.com/GilboyJohn/CoreCut/blob/touch-v0.1.13/mobile/README.md">Preview guide</a>
-          </div>
-        </div>
-        <figure class="phone-demos">
-          <div class="phones">
-            <a href="assets/touch-home.gif"><img src="assets/touch-home.png" data-gif="assets/touch-home.gif" id="touch-home" width="390" height="844" loading="lazy" alt="Open the sample in CoreCut Mobile, split the clip and return to the saved project."></a>
-            <a href="assets/touch-editor.gif"><img src="assets/touch-editor.png" data-gif="assets/touch-editor.gif" id="touch-editor" width="390" height="844" loading="lazy" alt="Apply Twilight to a clip and give the Golden hour title a Lift entrance."></a>
-          </div>
-          <figcaption>
-            Split a clip, then style its picture and title.
-
-          </figcaption>
-        </figure>
-      </div>
-    </section>
-
-    <section class="wrap section split desktop">
-      <div>
-        <h2>Start a Windows project</h2>
-        <ol class="steps">
-          <li>Create a project, choose a frame size and import a clip. Drag it from Media to the timeline.</li>
-          <li>Press <kbd>Space</kbd> to play. Add a second track for sound and use the waveform to line it up with the picture.</li>
-          <li>Choose <strong>Export</strong>, pick an output size and save a copy. Play it back to check the final frame and audio.</li>
-        </ol>
-        <a data-release="desktopGuide" href="https://github.com/GilboyJohn/CoreCut/blob/v0.2.20/README.md#first-edit">Follow the desktop guide</a>
-      </div>
-      <figure>
-        <a class="screenshot" href="assets/home.gif"><img src="assets/home.jpg" data-gif="assets/home.gif" id="home-demo" width="1400" height="900" loading="lazy" alt="Find Create project on Windows Home, then search for a recent edit and reopen it."></a>
-        <figcaption>Create a project or reopen a recent edit from Home.
-
-        </figcaption>
-      </figure>
-    </section>
-
-    <section class="learn" id="learn">
-      <div class="wrap split">
-        <div>
-          <h2>Moving from CapCut?</h2>
-          <p>See which parts of a local draft carry over, how to check your captions and when to finish a shot in the original editor.</p>
-          <p><a href="capcut-alternative/">Explore CoreCut as a CapCut alternative</a></p>
-        </div>
-        <ul class="learn-links">
-          <li><a href="guides/">Editing guides</a></li>
-          <li><a href="tools/">Video tools</a></li>
-          <li><a href="docs/">Developer API</a></li>
-          <li><a href="blog/">Release notes</a></li>
-          <li><a href="best-open-source-video-editor/">Compare open-source editors</a></li>
-          <li><a href="sitemap/">All resources</a></li>
-        </ul>
-      </div>
-    </section>
-
-    <section class="wrap section answers" id="help" aria-labelledby="questions">
-      <h2 id="questions">Questions about CoreCut</h2>
+  <section class="wrap tools block" aria-labelledby="tools-title">
+    <div class="toolintro">
+      <h2 id="tools-title">Before and after<br> the timeline</h2>
+      <p>Check a file before importing it, then prepare the final cut for wherever you plan to share it. These free tools run in your browser.</p>
+      <a class="textlink" href="tools/">See all video tools <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-arrow"/></svg></a>
+    </div>
+    <div class="tool-list">
+      <a href="tools/video-info/"><svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-film"/></svg>Inspect a video<svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-diag"/></svg></a><a href="tools/subtitle-converter/"><svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-caption"/></svg>Convert subtitles<svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-diag"/></svg></a><a href="tools/extract-audio/"><svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-sound"/></svg>Extract the audio<svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-diag"/></svg></a><a href="tools/aspect-ratio-calculator/"><svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-full"/></svg>Calculate aspect ratio<svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-diag"/></svg></a><a href="tools/video-to-gif/"><svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-image"/></svg>Make a GIF<svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-diag"/></svg></a>
+    </div>
+  </section>
+  <section class="local wrap" aria-label="Working locally">
+    <h2>Your files stay<br> <em>with you.</em></h2>
+    <div class="benefits">
+      <div><h3>Start without an account</h3><p>Open a project without signing up or sending your footage to a server.</p></div>
+      <div><h3>Keep a project backup</h3><p>Export an encrypted Mobile backup and keep the password somewhere safe.</p></div>
+      <div><h3>Move between PCs</h3><p>Use Share on two Windows PCs on the same trusted network. Keep the invite private.</p></div>
+      <div><h3>See how it works</h3><p>Read the <a href="https://github.com/GilboyJohn/CoreCut">source code</a>, report an issue or contribute your own improvements.</p></div>
+    </div>
+  </section>
+  <section class="wrap block choose" id="downloads" aria-labelledby="device">
+    <h2 id="device">Get CoreCut</h2>
+    <p>Choose the Windows editor or try the Mobile preview on Android and the web.</p>
+    <div class="switch" role="group" aria-label="Download details" hidden><button aria-pressed="true" data-detail="get">Downloads</button><button aria-pressed="false" data-detail="help">Installation</button></div>
+    <div class="platforms">
+      <article id="browser">
+        <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-globe"/></svg><h3>Web editor</h3>
+        <p>Mobile <span data-version="touch">0.1.13</span> · macOS, Linux and iOS</p>
+        <div class="info get">Edit on this site, or serve the web ZIP locally. Return to the same site, browser and profile to find your drafts.</div>
+        <div class="info help">On macOS, open the editor in Safari and choose Add to Dock. On Linux, choose Install in a compatible Chromium browser. <a data-release="serverGuide" href="https://github.com/GilboyJohn/CoreCut/blob/touch-v0.1.13/mobile/README.md#run-locally">Serve the ZIP locally</a>.</div>
+        <a class="btn ink" href="touch/">Open web editor <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-diag"/></svg></a>
+        <div class="extras"><a id="macos" aria-label="Download macOS web ZIP" data-release="web" href="https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.13/CoreCut-Mobile-0.1.13-Web.zip">macOS web ZIP</a><a id="linux" aria-label="Download Linux web ZIP" data-release="web" href="https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.13/CoreCut-Mobile-0.1.13-Web.zip">Linux web ZIP</a></div>
+      </article>
+      <article id="windows">
+        <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-windows"/></svg><h3>Windows</h3>
+        <p>Desktop <span data-version="windows">0.2.20</span> · x64 with AVX2</p>
+        <div class="info" id="windows-requirements"><span id="signing">Setup and CoreCut.exe are unsigned. Windows may show “Unknown publisher.”</span> <span class="get">Install manually. You can also use the portable ZIP.</span><span class="help">Compare the downloaded file’s SHA-256 with the release checksums before running it.</span></div>
+        <a class="btn aqua" aria-describedby="windows-requirements" data-release="setup" href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.20/CoreCut-0.2.20-Windows-x64-Setup.exe"><svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-download"/></svg> Download Setup</a>
+        <div class="extras"><a data-release="portable" href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.20/CoreCut-0.2.20-Windows-x64-Portable.zip" aria-describedby="windows-requirements">Portable ZIP</a><a data-release="windowsChecksums" href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.20/SHA256SUMS.txt">Checksums</a></div>
+      </article>
+      <article id="android">
+        <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-android"/></svg><h3>Android</h3>
+        <p id="android-requirements">Mobile <span data-version="touch">0.1.13</span> · Android 10 and up</p>
+        <div class="info get">This APK <span id="android-build">is a signed preview</span>. Keep Android System WebView up to date for playback and export.</div>
+        <div class="info help">Back up your drafts first. Install the APK over the existing app to update it. For a browser-only option, use the web editor.</div>
+        <a class="btn ink" aria-describedby="android-requirements" data-release="apk" href="https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.13/CoreCut-Mobile-0.1.13-Android.apk"><svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-download"/></svg> Download APK</a>
+        <div class="extras"><a data-release="touchNotes" href="https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.13">Release notes</a><a data-release="touchChecksums" href="https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.13/SHA256SUMS.txt">Checksums</a></div>
+      </article>
+    </div>
+  </section>
+  <section class="wrap ideas" id="learn" aria-labelledby="inspo">
+    <div class="heading"><h2 id="inspo">What will you make?</h2><a href="guides/" class="textlink">More tutorials <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-arrow"/></svg></a></div>
+    <div class="gallery">
+    <a href="guides/make-a-short-video/" class="idea a"><span class="still" aria-hidden="true"></span><span>A weekend travel reel<svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-diag"/></svg></span></a><a href="guides/record-a-voiceover/" class="idea b"><span class="still" aria-hidden="true"></span><span>A recipe with voiceover<svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-diag"/></svg></span></a><a href="guides/vertical-video/" class="idea c"><span class="still" aria-hidden="true"></span><span>A vertical skate edit<svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-diag"/></svg></span></a><a href="guides/keyframes/" class="idea d"><span class="still" aria-hidden="true"></span><span>A sunset with keyframes<svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-diag"/></svg></span></a>
+    </div>
+  </section>
+  <section class="wrap block faq" id="help" aria-labelledby="questions">
+    <h2 id="questions">Common questions</h2>
+    <div>
       <details>
-        <summary>Where does my footage go?</summary>
+        <summary>Where does my footage go? <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-plus"/></svg></summary>
         <p>Both editors process your media on your device. Desktop projects link to the original files, so keep the footage with your project backups. The Windows editor can check GitHub for updates and download optional models.</p>
         <p>This page checks GitHub for published downloads. Your browser may keep the last available versions and check times for up to a day so the links still work if GitHub’s API is unavailable.</p>
       </details>
       <details>
-        <summary>Can I edit without an internet connection?</summary>
-        <p>Windows runs locally after installation. Download any optional speech or vision models before going offline. The signed Android app works offline. Open the hosted CoreCut Mobile editor online once so it can cache its files.</p>
+        <summary>What carries over from CapCut? <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-plus"/></svg></summary>
+        <p>CoreCut imports compatible local drafts. Check your clips, effects and captions before export. <a href="capcut-alternative/">Review the import limits</a> or <a href="best-open-source-video-editor/">compare open-source editors</a>.</p>
       </details>
       <details>
-        <summary>Can I move a project between devices?</summary>
+        <summary>How do I reopen a Windows project? <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-plus"/></svg></summary>
+        <p>Use the search field on Home to find a recent edit. <a data-release="desktopGuide" href="https://github.com/GilboyJohn/CoreCut/blob/v0.2.20/README.md#first-edit">Follow the Windows guide</a>.</p>
+        <a class="screenshot" href="assets/home.gif"><img src="assets/home.jpg" data-gif="assets/home.gif" id="home-demo" width="1400" height="900" loading="lazy" alt="Find Create project on Windows Home, then search for a recent edit and reopen it."></a>
+      </details>
+      <details>
+        <summary>Can I move a project between devices? <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-plus"/></svg></summary>
         <p>On a trusted private network, use <strong>Share → Send</strong> in the Windows editor and <strong>Share → Receive</strong> on the other PC. Keep the invite private. It grants access to the saved edit and linked media, including unused clips. <a data-release="sharingGuide" href="https://github.com/GilboyJohn/CoreCut/blob/v0.2.20/src/crates/corecut-sync/README.md">Read the sharing guide</a>.</p>
         <p>CoreCut Mobile uses a separate project format. Choose <strong>Export → Back up project</strong> to move a password-protected copy. Keep the password separately. Local drafts stay in the browser or app where you created them.</p>
-        <figure>
           <a class="screenshot" href="assets/sharing.gif"><img src="assets/sharing.png" data-gif="assets/sharing.gif" id="sharing" width="1312" height="920" loading="lazy" alt="Use Receive to paste an invite, choose a folder and decide whether to sync future changes."></a>
-          <figcaption>Use Receive to paste an invite, choose a folder and decide whether to sync future changes.
-
-          </figcaption>
-        </figure>
       </details>
       <details>
-        <summary>What should I check before using the CoreCut Mobile preview?</summary>
-        <p>Install the app before starting an important edit. Browser and installed app storage may differ. In the <a href="touch/">web editor</a>, choose Export, pick 24, 30 or 60 fps, then select Export MP4. Keep CoreCut Mobile visible while it renders each frame. This can take longer than playback. Save the file and check it before sharing. Keep your original media.</p>
-        <figure>
+        <summary>How can I try the Mobile editor? <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-plus"/></svg></summary>
+        <p>Choose <strong>Try a sample</strong> in the <a href="touch/">web editor</a>. Select a clip to split it or apply a look. <a data-release="touchGuide" href="https://github.com/GilboyJohn/CoreCut/blob/touch-v0.1.13/mobile/README.md">Read the Mobile guide</a>.</p>
+          <div class="phones">
+            <a href="assets/touch-home.gif"><img src="assets/touch-home.png" data-gif="assets/touch-home.gif" id="touch-home" width="390" height="844" loading="lazy" alt="Open the sample in CoreCut Mobile, split the clip and return to the saved project."></a>
+            <a href="assets/touch-editor.gif"><img src="assets/touch-editor.png" data-gif="assets/touch-editor.gif" id="touch-editor" width="390" height="844" loading="lazy" alt="Apply Twilight to a clip and give the Golden hour title a Lift entrance."></a>
+          </div>
+      </details>
+      <details>
+        <summary>How can I check a Mobile export? <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-plus"/></svg></summary>
+        <p>Choose Export and a supported resolution. Keep the editor open while it renders. Check the picture, sound and duration before sharing. Keep your original files.</p>
           <a class="screenshot" href="assets/touch-landscape.gif"><img src="assets/touch-landscape.png" data-gif="assets/touch-landscape.gif" id="touch-landscape" width="844" height="390" loading="lazy" alt="Choose the Diagonal entrance and scrub through the second clip in landscape mode."></a>
-          <figcaption>Choose the Diagonal entrance and scrub through the second clip in landscape mode.
-
-          </figcaption>
-        </figure>
       </details>
-      <details>
-        <summary>How do I verify a Windows download?</summary>
-        <p>Open PowerShell in the download folder. For the <span data-version="windows">0.2.20</span> installer, run the command below and compare the result with the matching filename in the <a data-release="windowsChecksums" href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.20/SHA256SUMS.txt">published checksum list</a>.</p>
-        <pre><code>Get-FileHash -Algorithm SHA256 -LiteralPath .\<span id="setup-name">CoreCut-0.2.20-Windows-x64-Setup.exe</span></code></pre>
-      </details>
-    </section>
-    <section class="wrap chapter" aria-labelledby="voices">
-      <p class="indexline">04 &nbsp; | &nbsp; Open development</p>
-      <h2 id="voices">See what changed</h2>
-      <div class="features">
-        <a href="blog/"><strong>Field notes</strong><span>Read about recent fixes and what to test on your own clips.</span></a>
-        <a href="https://github.com/GilboyJohn/CoreCut/discussions"><strong>Join the discussion</strong><span>Share editing tips and suggest improvements.</span></a>
-      </div>
-    </section>
-    <section class="band finale">
-      <div class="wrap">
-        <h2>Make your first cut</h2>
-        <div class="actions"><a class="button primary" href="#downloads">Get CoreCut</a><a class="button" href="https://github.com/GilboyJohn/CoreCut/releases">Follow releases</a></div>
-      </div>
-    </section>
-  </main>
-
-  <footer>
-    <div class="wrap">
-      <div class="footer-main">
-        <div>
-          <a class="brand" href="#top"><img src="assets/corecut-symbol.svg" width="44" height="44" alt="">CoreCut</a>
-          <p>Maintained by <a href="https://github.com/GilboyJohn">Gilbert John Maskarino</a>.</p>
-        </div>
-        <div>
-          <h2>Community</h2>
-          <ul role="list">
-            <li><a href="#help">Common questions</a></li>
-            <li><a href="https://www.facebook.com/profile.php?id=61598230499934">CoreCut on Facebook</a></li>
-            <li><a href="https://www.youtube.com/@CoreCutOrg">CoreCut on YouTube</a></li>
-            <li><a href="https://github.com/GilboyJohn/CoreCut/discussions">Ask a question</a></li>
-            <li><a href="https://github.com/GilboyJohn/CoreCut/issues">Report an issue</a></li>
-            <li><a href="https://github.com/GilboyJohn/CoreCut/blob/main/CONTRIBUTING.md">Contribute</a></li>
-            <li><a href="https://github.com/GilboyJohn/CoreCut/blob/main/SECURITY.md">Report a security concern</a></li>
-          </ul>
-        </div>
-        <div>
-          <h2>Project</h2>
-          <ul role="list">
-            <li><a href="sitemap/">Sitemap</a></li>
-            <li><a href="privacy/">Privacy</a></li>
-            <li><a href="https://github.com/GilboyJohn/CoreCut">Source code</a></li>
-            <li><a href="touch-source.zip?v=mobile0111">CoreCut Mobile source and license</a></li>
-            <li><a href="https://github.com/GilboyJohn/CoreCut/releases">All releases</a></li>
-            <li><a href="https://github.com/GilboyJohn/CoreCut/blob/main/LICENSE">AGPL 3.0 or later</a></li>
-            <li><a href="https://github.com/GilboyJohn/CoreCut/blob/main/NOTICE.md">Credits and notices</a></li>
-          </ul>
-        </div>
-      </div>
-      <p class="credits">Sample photograph by <a data-release="credits" href="https://github.com/GilboyJohn/CoreCut/blob/v0.2.20/README.md#license">Sou Jest</a>. <a href="assets/LICENSE-HankenGrotesk.txt">Hanken Grotesk font license</a>.</p>
+      <details><summary>Does CoreCut cost anything? <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-plus"/></svg></summary><p>The editor is free. You can review, modify and share the code under the <a href="https://github.com/GilboyJohn/CoreCut/blob/main/LICENSE">AGPL 3.0 or later license</a>.</p></details>
+      <details><summary>Can I work offline? <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-plus"/></svg></summary><p>Yes. Install the Windows editor or Android preview, or use the offline web package. Download any optional models you need before going offline.</p></details>
+      <details><summary>Can I open Mobile drafts on Windows? <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-plus"/></svg></summary><p>The desktop editor uses a different project format. Open a Mobile project backup in the <a href="touch/">web editor</a> on your PC, or export a finished video and import it into the desktop editor.</p></details>
+      <details><summary>Where are my browser projects? <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-plus"/></svg></summary><p>Drafts stay with the browser, profile and site where you made them. For projects started on <a href="https://gilboyjohn.github.io/CoreCut/">GitHub Pages</a>, return there first. Back up your projects before clearing browser data.</p></details>
+      <details><summary>How do I verify a download? <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-plus"/></svg></summary><p>Open the <a data-release="windowsChecksums" href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.20/SHA256SUMS.txt">Windows checksums for <span data-version="windows">0.2.20</span></a> or the Android checksums and find the filename. For example, run <code>Get-FileHash .&#92;<span id="setup-name">CoreCut-0.2.20-Windows-x64-Setup.exe</span></code> in PowerShell from your download folder. Compare the entire SHA-256 value. If it differs, stop and download again from the <a href="https://github.com/GilboyJohn/CoreCut/releases">official releases</a>.</p></details>
     </div>
-  </footer>
+  </section>
+  <section class="outro" aria-labelledby="closing">
+    <svg class="ribbons" width="1550" height="600" aria-hidden="true" viewBox="0 0 1550 600" preserveAspectRatio="none"><defs><linearGradient id="lastStroke" x1="0" y1=".3" x2="1" y2="0"><stop stop-color="#00b7ce"/><stop offset=".35" stop-color="#69dcd4"/><stop offset=".65" stop-color="#37b3ef"/><stop offset="1" stop-color="#009bb5"/></linearGradient></defs><g fill="none" stroke="url(#lastStroke)" stroke-width="1"><path d="M-100 110C170 15 280 540 704 400 S1200 90 1690 50"/><path d="M-100 121C170 33 280 528 704 400 S1200 105 1690 59"/><path d="M-100 132C170 51 280 516 704 400 S1200 120 1690 68"/><path d="M-100 143C170 69 280 504 704 400 S1200 135 1690 77"/><path d="M-100 154C170 87 280 492 704 400 S1200 150 1690 86"/><path d="M-100 165C170 105 280 480 704 400 S1200 165 1690 95"/><path d="M-100 176C170 123 280 468 704 400 S1200 180 1690 104"/><path d="M-100 187C170 141 280 456 704 400 S1200 195 1690 113"/><path d="M-100 198C170 159 280 444 704 400 S1200 210 1690 122"/><path d="M-100 209C170 177 280 432 704 400 S1200 225 1690 131"/><path d="M-100 220C170 195 280 420 704 400 S1200 240 1690 140"/><path d="M-100 231C170 213 280 408 704 400 S1200 255 1690 149"/><path d="M-100 242C170 231 280 396 704 400 S1200 270 1690 158"/><path d="M-100 253C170 249 280 384 704 400 S1200 285 1690 167"/><path d="M-100 264C170 267 280 372 704 400 S1200 300 1690 176"/><path d="M-100 275C170 285 280 360 704 400 S1200 315 1690 185"/><path d="M-100 286C170 303 280 348 704 400 S1200 330 1690 194"/><path d="M-100 297C170 321 280 336 704 400 S1200 345 1690 203"/><path d="M-100 308C170 339 280 324 704 400 S1200 360 1690 212"/><path d="M-100 319C170 357 280 312 704 400 S1200 375 1690 221"/><path d="M-100 330C170 375 280 300 704 400 S1200 390 1690 230"/><path d="M-100 341C170 393 280 288 704 400 S1200 405 1690 239"/><path d="M-100 352C170 411 280 276 704 400 S1200 420 1690 248"/><path d="M-100 363C170 429 280 264 704 400 S1200 435 1690 257"/><path d="M-100 374C170 447 280 252 704 400 S1200 450 1690 266"/><path d="M-100 385C170 465 280 240 704 400 S1200 465 1690 275"/><path d="M-100 396C170 483 280 228 704 400 S1200 480 1690 284"/></g></svg>
+    <h2 id="closing">Make the <em>next cut.</em></h2>
+    <div class="buttons"><a class="btn ink" href="touch/">Open editor <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-diag"/></svg></a><a class="btn outline" href="#downloads"><svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-download"/></svg> Download</a></div>
+  </section>
+</main>
+<footer>
+  <div class="wrap">
+    <div class="directory">
+      <div><a class="brand" href="#top" aria-label="CoreCut home"><svg class="mark" aria-hidden="true" viewBox="36 36 188 188" width="34" height="34"><path fill="currentColor" d="M220 40H88L40 88V168L88 216H116L156 176H104L84 156V100L104 80H180Z M116 96L171.43 128L116 160Z"/><path fill="#20dce5" d="M220 136L140 216H196L220 192Z"/></svg>CoreCut</a><p>Free, open-source video editing.</p><a href="https://github.com/GilboyJohn/CoreCut/releases" class="textlink">Follow releases <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-diag"/></svg></a></div>
+      <div><h3>CoreCut</h3><a href="#features">Features</a><a href="#downloads">Downloads</a><a href="touch/">Web editor</a><a data-release="windowsNotes" href="https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.20">Windows updates</a><a href="touch-source.zip?v=mobile0113">Mobile source and license</a><a href="https://github.com/GilboyJohn/CoreCut/blob/main/NOTICE.md">Credits and notices</a></div>
+      <div><h3>Learn</h3><a href="guides/">Guides</a><a href="tools/">Video tools</a><a href="blog/">Blog</a><a href="#help">FAQ</a><a href="https://www.youtube.com/@CoreCutOrg">YouTube</a><a href="https://www.facebook.com/profile.php?id=61598230499934">Facebook</a></div>
+      <div id="voices"><h3>Community</h3><a href="https://github.com/GilboyJohn/CoreCut">GitHub</a><a href="docs/">Developer docs</a><a href="https://github.com/GilboyJohn/CoreCut/blob/main/CONTRIBUTING.md">Contribute</a><a href="https://github.com/GilboyJohn/CoreCut/issues">Report an issue</a><a href="https://github.com/GilboyJohn/CoreCut/discussions">Discussions</a><a href="https://github.com/GilboyJohn/CoreCut/blob/main/SECURITY.md">Security</a></div>
+    </div>
+    <div class="legal"><span>© <a href="https://github.com/GilboyJohn">Gilbert John Maskarino</a> and CoreCut contributors</span><a href="privacy/">Privacy</a><a href="https://github.com/GilboyJohn/CoreCut/blob/main/LICENSE">License</a><a href="sitemap/">Sitemap</a><a href="#top" aria-label="Back to top"><svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-up"/></svg></a></div>
+    <p class="credit">Editor sample photo by <a href="https://unsplash.com/photos/2v921tlqdXE">Sou Jest</a>. <a href="assets/LICENSE-HankenGrotesk.txt">Hanken Grotesk</a> and <a href="assets/LICENSE-InstrumentSerif.txt">Instrument Serif</a> font licenses. <a data-release="credits" href="https://github.com/GilboyJohn/CoreCut/blob/v0.2.20/README.md#license">Full credits</a>.</p>
+  </div>
+</footer>
+</div>
 </body>
 </html>
