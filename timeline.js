@@ -38,6 +38,34 @@ export function preview(profile,cores,ram,save){
   if(profile==='Sharp'||(profile==='Auto'&&cores>=8&&ram>=8))return [1080,30]
   return [720,24]
 }
+// Count each frame slot once, including rAF timestamps rounded just before
+// a boundary. After a stall skip missed slots rather than drawing a burst.
+export function playbackClock(fps,auto=false){
+  let last=-1,pressure=0,limit=1080
+  return (ms,side)=>{
+    const slot=Math.floor((ms+.6)*fps/1000)
+    if(slot<=last)return null
+    if(auto){
+      side=Math.min(side,limit)
+      // A single delayed callback (e.g. the first decode) is not a trend.
+      pressure=slot>last+1?pressure+2:Math.max(0,pressure-1)
+      if(pressure>=6){
+        limit=side>720?720:side>480?480:360
+        side=limit
+        pressure=0
+      }
+    }
+    last=slot
+    return side
+  }
+}
+// The stage uses object-fit: contain. Budget pixels for the actual picture,
+// not the bars around it. Keep even dimensions via size() at render time.
+export function previewSide(width,height,short,widthPx,heightPx){
+  if(!widthPx||!heightPx)return short
+  const needed=short*Math.min(widthPx/width,heightPx/height)
+  return Math.min(short,[360,480,720,1080].find(side=>side>=needed)??short)
+}
 export function size(ratio,short){
   const [x,y]=ratio.split(':').map(Number)
   const px=n=>2*Math.round(short*n/Math.min(x,y)/2)

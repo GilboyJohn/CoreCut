@@ -254,7 +254,7 @@ const browse=createBrowser({
 const photoMode=createPhotoMode({state:()=>model,position:()=>sec,change,
   tools:{adjust,transform,filter,retouch,keyColor,crop,enhance,labels,stickers,overlay,effects}})
 const android=location.hostname==='appassets.androidplatform.net'
-const source=location.pathname==='/touch/'?'../touch-source.zip':'https://github.com/GilboyJohn/CoreCut/tree/touch-v0.1.11/mobile'
+const source=location.pathname==='/touch/'?'../touch-source.zip':'https://github.com/GilboyJohn/CoreCut/tree/touch-v0.1.12/mobile'
 function linkTo(text,url){
   const link=el('a',text,'link')
   link.href=url;link.rel='noreferrer'
@@ -279,9 +279,13 @@ function enter(m,revision=null){
   $(photoMode.active()?'leave':'play').focus({preventScroll:true})
 }
 function halt(){
+  // Idle tool taps must not pause every loaded file or cancel a pending scrub.
+  const play=$('play')
+  if(media.running()||record)media.stop(record)
+  record=false
+  if(play.getAttribute('aria-label')==='Play')return
   $('level').value=0
-  media.stop(record);record=false
-  $('play').replaceChildren(icon('play'));$('play').setAttribute('aria-label','Play')
+  play.replaceChildren(icon('play'));play.setAttribute('aria-label','Play')
 }
 function leave(){
   if(!model||busy)return
@@ -300,11 +304,20 @@ $('leave').onclick=leave
 window.addEventListener('beforeunload',e=>{if(unsaved||record){e.preventDefault();e.returnValue=''}})
 // The scroll range covers exactly one project duration. Only the strip
 // moves, so the picture under the playhead also stays put on zoom/rotation.
-let span=0
+let span=0,rulerDuration,rulerInterval
+const zoomLimit=()=>Math.max(.25,Math.min(8,120000/Math.max(210,duration()*50)))
 function ruler(){
+  zoom=clamp(zoom,.25,zoomLimit())
   const d=duration(),px=Math.round(clamp(d*50*zoom,210*zoom,120000))
   $('strip').style.width=px+'px'
+  $('zoomLevel').textContent=Number(zoom.toFixed(2))+'×'
+  $('minus').disabled=zoom<=.25
+  $('zoom').disabled=zoom>=zoomLimit()
+  // Tick positions are percentages. A continuous pinch usually changes
+  // just the scale, not the labels or their count.
   const interval=Math.max(1,Math.ceil(90*d/px),Math.ceil(d/300)),ticks=[]
+  if(d===rulerDuration&&interval===rulerInterval)return
+  rulerDuration=d;rulerInterval=interval
   for(let t=0;t<=d;t+=interval/2){
     const major=t%interval===0
     const label=major?el('span',clock(t)):el('i')
@@ -312,8 +325,6 @@ function ruler(){
     ticks.push(label)
   }
   $('scale').replaceChildren(...ticks)
-  $('minus').disabled=zoom<=.25
-  $('zoom').disabled=zoom>=8||px>=120000
 }
 function alignTimeline(){
   if(!model||$('editor').hidden||$('editor').classList.contains('expanded'))return
@@ -334,6 +345,7 @@ function updateClip(){
   $('photoTime').hidden=video
   $('mute').setAttribute('aria-pressed',muted)
   $('mute').querySelector('span').textContent=muted?'Unmute':'Mute clip'
+  showEdges(!$('clipTools').hidden&&video)
   if(!$('clipTools').hidden)syncClipTools()
 }
 // Fill filmstrip tiles from frames the player has already decoded. Never
@@ -356,6 +368,7 @@ function sampleTile(pos){
   $('clips').children[pos.i].prepend(tile)
 }
 function render(){
+  cancelTrim()
   syncOutput()
   media.resize(model.ratio)
   $('rename').textContent=model.name;$('ratio').textContent=model.ratio
@@ -430,18 +443,59 @@ function seek(value,scroll=true){
 }
 const reel=$('scroll')
 reel.addEventListener('scroll',()=>{
-  if(!model||record||!span||media.running()||sheet.open||$('editor').classList.contains('expanded'))return
+  if(!model||record||!span||pinch||trimming||media.running()||sheet.open||$('editor').classList.contains('expanded'))return
   // Browsers round scrollLeft to device pixels. Never feed a playback
   // scroll or a sub-pixel rounding error back into the video decoder.
   if(Math.abs(reel.scrollLeft-span*sec/duration())>1)seek(duration()*reel.scrollLeft/span,false)
 })
+// Keep native one-finger momentum. Only consume a second touch on the
+// timeline, leaving page magnification available everywhere else.
+let pinch,zoomFrame
+function setZoom(value){
+  if(!model||trimming)return
+  const next=clamp(value,.25,zoomLimit())
+  if(next===zoom)return
+  zoom=next
+  ruler()
+  // Only the strip's geometry changed. Preserve playback, focus and selection.
+  if(tiles.size){
+    for(const tile of $('clips').querySelectorAll('canvas'))tile.remove()
+    tiles.clear()
+  }
+  alignTimeline()
+}
+function announceZoom(){
+  $('timelineStatus').textContent='Timeline zoom '+$('zoomLevel').textContent
+}
+function distance([a,b]){return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)}
+reel.addEventListener('touchstart',e=>{
+  if(e.touches.length<2||!model||record)return
+  if(![...e.touches].every(t=>reel.contains(t.target)))return
+  if(e.cancelable)e.preventDefault()
+  cancelTrim()
+  if(!pinch)pinch={start:Math.max(1,distance(e.touches)),base:zoom,next:zoom}
+},{passive:false})
+reel.addEventListener('touchmove',e=>{
+  if(!pinch)return
+  if(e.cancelable)e.preventDefault()
+  if(e.touches.length!==2)return
+  pinch.next=pinch.base*distance(e.touches)/pinch.start
+  zoomFrame??=requestAnimationFrame(()=>{zoomFrame=null;setZoom(pinch.next)})
+},{passive:false})
+function endPinch(e){
+  if(!pinch||e.touches.length>=2)return
+  cancelAnimationFrame(zoomFrame);zoomFrame=null
+  if(model){setZoom(pinch.next);alignTimeline();announceZoom()}
+  pinch=null
+}
+for(const event of ['touchend','touchcancel'])reel.addEventListener(event,endPinch)
 // Touch uses native momentum scrolling. Dragging with a mouse also scrubs
 // on laptops that have no touch screen or horizontal trackpad.
 let grip
 reel.addEventListener('pointerdown',e=>{
   if(e.button||!e.isPrimary)return
   if(media.running())halt()
-  if(e.pointerType==='mouse'&&e.target!==$('seek'))grip={id:e.pointerId,x:e.clientX,left:reel.scrollLeft}
+  if(e.pointerType==='mouse'&&e.target!==$('seek')&&!trimming)grip={id:e.pointerId,x:e.clientX,left:reel.scrollLeft}
 })
 reel.addEventListener('pointermove',e=>{
   if(!grip||grip.id!==e.pointerId||!(e.buttons&1))return
@@ -457,6 +511,98 @@ function releaseGrip(e){
   if(grip?.id===e.pointerId){grip=null;reel.classList.remove('dragging')}
 }
 for(const event of ['pointerup','pointercancel','lostpointercapture'])reel.addEventListener(event,releaseGrip)
+// Handles are siblings of the clip buttons, so the controls are independently
+// focusable and moving an edge never changes the set of selectable clips.
+const edges=$('trimEdges')
+let trimming,trimFrame
+function showEdges(show){
+  if(!show)cancelTrim()
+  edges.hidden=!show
+  if(!show)return
+  edges.style.left=100*offset(index)/duration()+'%'
+  edges.style.width=100*length(clip())/duration()+'%'
+}
+function edgeTime(c,edge,value){
+  const limit=sourceLimit(c,media.assets),minimum=Math.min(.1,c.end-c.start)
+  const rounded=Math.round(value*100)/100
+  return edge==='start'?clamp(rounded,0,c.end-minimum):clamp(rounded,c.start+minimum,limit)
+}
+function applyEdge(edge,value){
+  const c=clip()
+  if(value===c[edge])return
+  const source=at(model.clips,sec).time
+  change(()=>{
+    c[edge]=value
+    // Hold the same source frame if it survived the cut. Stay just inside
+    // the clip at the out point so selection cannot jump to its neighbor.
+    sec=offset(index)+clamp((source-c.start)/c.rate,0,length(c)-.0001)
+  })
+  $('timelineStatus').textContent='Trim '+edge+' '+value.toFixed(2)+' seconds. Duration '+length(c).toFixed(2)+' seconds.'
+}
+function previewEdge(){
+  trimFrame=null
+  const {c,edge,value}=trimming,from=offset(index)
+  const draft={...model,clips:model.clips.slice()}
+  const preview={...c,[edge]:value}
+  draft.clips[index]=preview
+  const shift=(preview.start-c.start)/c.rate
+  edges.style.left=100*(from+shift)/duration()+'%'
+  edges.style.width=100*length(preview)/duration()+'%'
+  $('trimTime').textContent=length(preview).toFixed(2)+'s'
+  $('trimTime').hidden=false
+  reel.parentElement.classList.add('trimming')
+  media.paint(draft,from+(edge==='end'?Math.max(0,length(preview)-.001):0),true)
+}
+function cancelTrim(restorePreview=true){
+  if(!trimming)return
+  const {c,moved}=trimming
+  trimming=null
+  cancelAnimationFrame(trimFrame);trimFrame=null
+  $('trimTime').hidden=true
+  reel.parentElement.classList.remove('trimming')
+  if(restorePreview&&moved&&model&&clip()===c){
+    showEdges(true)
+    media.paint(model,sec,true)
+  }
+}
+for(const handle of edges.querySelectorAll('button')){
+  const edge=handle.dataset.edge
+  let suppressClick=false
+  handle.onpointerdown=e=>{
+    if(!e.isPrimary||e.button||pinch||trimming||record)return
+    suppressClick=false
+    handle.setPointerCapture(e.pointerId)
+    trimming={id:e.pointerId,c:clip(),edge,x:e.clientX,scale:duration()/span}
+  }
+  handle.onpointermove=e=>{
+    if(trimming?.id!==e.pointerId)return
+    const {c,x,scale}=trimming,dx=e.clientX-x
+    if(!trimming.moved&&Math.abs(dx)<4)return
+    suppressClick=true
+    trimming.moved=true
+    trimming.value=dx?edgeTime(c,edge,c[edge]+dx*scale*c.rate):c[edge]
+    trimFrame??=requestAnimationFrame(previewEdge)
+  }
+  handle.onpointerup=e=>{
+    if(trimming?.id!==e.pointerId)return
+    const {c,value,moved}=trimming
+    const changed=moved&&model&&clip()===c&&value!==c[edge]&&!sheet.open
+    cancelTrim(!changed)
+    if(changed)applyEdge(edge,value)
+  }
+  handle.onpointercancel=handle.onlostpointercapture=e=>{
+    if(trimming?.id===e.pointerId)cancelTrim()
+  }
+  handle.onclick=e=>{if(!e.detail||!suppressClick)trim()}
+  handle.onkeydown=e=>{
+    if(e.key==='Escape'&&trimming){e.stopPropagation();cancelTrim();return}
+    if(!['ArrowLeft','ArrowRight'].includes(e.key)||trimming)return
+    e.preventDefault()
+    const step=(e.key==='ArrowLeft'?-1:1)*(e.shiftKey ? .1 : .01)
+    applyEdge(edge,edgeTime(clip(),edge,clip()[edge]+step))
+  }
+}
+window.addEventListener('blur',()=>cancelTrim())
 function change(fn,next,stay=false){
   halt()
   const old=snapshot()
@@ -477,8 +623,8 @@ function commit(){
 function restore(a,b){if(!a.length)return;halt();b.push(snapshot());model=a.pop();commit()}
 $('undo').onclick=()=>restore(past,future)
 $('redo').onclick=()=>restore(future,past)
-$('minus').onclick=()=>{zoom/=2;render()}
-$('zoom').onclick=()=>{zoom*=2;render()}
+$('minus').onclick=()=>{setZoom(zoom/2);announceZoom()}
+$('zoom').onclick=()=>{setZoom(zoom*2);announceZoom()}
 $('seek').oninput=e=>{halt();seek(Number(e.target.value))}
 $('append').onclick=()=>{halt();start()}
 $('photoTime').onclick=()=>{halt();trim()}
@@ -619,14 +765,19 @@ function pictureTools(mode){
   const context=canvas.getContext('2d',{willReadFrequently:true})
   const preview=snapshot(),target=preview.clips[index]
   const keyed=mode==='Remove background'
-  const changes=keyed?{keyColor:'#00ff00',background:'#111111',tolerance:20,softness:10,...target}:
+  const method={value:target.keyColor?'Color key':'Subject'}
+  const changes=keyed?{keyColor:'#00ff00',subjectX:50,subjectY:50,background:'#111111',tolerance:20,softness:10,...target}:
     mode==='Crop'?{cropLeft:0,cropRight:0,cropTop:0,cropBottom:0,straighten:0,...target}:
     {exposure:0,temperature:0,tint:0,shadows:0,highlights:0,sharpness:0,...target}
-  const keys=keyed?['keyColor','background','tolerance','softness']:
+  const keys=keyed?['keyColor','subjectX','subjectY','background','tolerance','softness']:
     mode==='Crop'?['cropLeft','cropRight','cropTop','cropBottom','straighten']:
     ['exposure','temperature','tint','shadows','highlights','sharpness']
   const copyTo=dest=>{
     for(const key of keys)dest[key]=changes[key]
+    if(keyed){
+      if(method.value==='Subject')delete dest.keyColor
+      else{delete dest.subjectX;delete dest.subjectY}
+    }
   }
   const still=at(model.clips,sec).i===index?sec:offset(index)+length(clip())/2
   const overlay=media.assets.get(model.overlay?.key)?.el
@@ -634,7 +785,8 @@ function pictureTools(mode){
   const draw=(original=false)=>{
     cancelAnimationFrame(pending)
     copyTo(target)
-    drawFrame(context,source,overlay,original?model:preview,still)
+    if(original&&keyed)for(const key of keys)delete target[key]
+    drawFrame(context,source,overlay,original&&!keyed?model:preview,still)
   }
   const update=()=>{cancelAnimationFrame(pending);pending=requestAnimationFrame(()=>draw())}
   const original=btn('Compare',()=>{
@@ -655,19 +807,45 @@ function pictureTools(mode){
   if(keyed){
     const [pick,color]=input('Remove color',changes.keyColor,'color')
     const [matte,paint]=input('Replace with',changes.background,'color')
+    const hint=note('')
+    hint.id='cutout-help'
+    canvas.setAttribute('aria-describedby',hint.id)
+    const position=group(range('Subject X',changes,'subjectX',0,100,1,'%',onChange),
+      range('Subject Y',changes,'subjectY',0,100,1,'%',onChange))
+    const methods=choices(method,'value',['Subject','Color key'],()=>{sync();onChange()})
+    function sync(){
+      const subject=method.value==='Subject'
+      position.hidden=!subject
+      pick.hidden=subject
+      hint.textContent=subject?
+        'Tap the subject to keep it, or adjust X and Y. Distinct edges work best. Check moving clips for missed details.':
+        'Tap a background color to remove it. Use a plain backdrop for best results.'
+    }
+    sync()
     color.oninput=()=>{changes.keyColor=color.value;onChange()}
     paint.oninput=()=>{changes.background=paint.value;onChange()}
-    controls.push(note('Tap the picture to sample a solid color. Use a plain backdrop for best results.'),group(pick,matte))
+    controls.push(methods,hint,position,group(pick,matte))
     canvas.onclick=e=>{
       const r=canvas.getBoundingClientRect()
-      draw(true)
-      const pixel=context.getImageData(Math.floor((e.clientX-r.left)*width/r.width),Math.floor((e.clientY-r.top)*height/r.height),1,1).data
+      const x=clamp((e.clientX-r.left)/r.width,0,1),y=clamp((e.clientY-r.top)/r.height,0,1)
+      if(method.value==='Subject'){
+        position.querySelectorAll('input').forEach((slider,i)=>{
+          slider.value=Math.round((i?y:x)*100)
+          slider.dispatchEvent(new Event('input'))
+        })
+        return
+      }
+      // Sample before the key, overlays and labels are composited.
+      copyTo(target)
+      for(const key of keys)delete target[key]
+      drawFrame(context,source,null,{...preview,titles:[]},still)
+      const pixel=context.getImageData(Math.min(width-1,Math.floor(x*width)),Math.min(height-1,Math.floor(y*height)),1,1).data
       changes.keyColor=color.value='#'+Array.from(pixel.slice(0,3),n=>n.toString(16).padStart(2,'0')).join('')
       onChange()
     }
   }
   for(const key of keys){
-    if(!corrections[key])continue
+    if(!corrections[key]||!labels[key])continue
     controls.push(range(labels[key],changes,key,...corrections[key],
       key==='exposure'?.05:1,key==='exposure'?' EV':key==='straighten'?'°':'%',onChange))
   }
@@ -874,6 +1052,7 @@ function showClipTools(show){
   clipBar.hidden=!show
   $('tools').hidden=show
   $('clips').children[index]?.setAttribute('aria-pressed',show)
+  showEdges(show&&paneVideos(clip(),media.assets).length>0)
   if(!show)return
   syncClipTools()
   clipBar.scrollLeft=0
@@ -910,12 +1089,20 @@ $('findTool').onclick=()=>{
     ['Rename project',()=>$('rename').click(),'text'],['Add media',()=>$('append').click(),'plus']]
   if(!$('minus').disabled)all.push(['Zoom out',()=>$('minus').click(),'minus'])
   if(!$('zoom').disabled)all.push(['Zoom in',()=>$('zoom').click(),'plus'])
-  function find(){
-    const hits=all.filter(([name])=>name.toLowerCase().includes(query.value.trim().toLowerCase()))
-    results.replaceChildren(...hits.map(([name,fn,ico])=>btn(name,()=>{close();fn()},ico)))
-    if(!hits.length)results.append(note('No matching tools. Try a shorter name.'))
+  const items=all.map(([name,fn,ico])=>[name.toLowerCase(),btn(name,()=>{close();fn()},ico)])
+  const empty=note('No matching tools. Try a shorter name.')
+  empty.hidden=true
+  results.append(...items.map(([,button])=>button),empty)
+  query.oninput=()=>{
+    const q=query.value.trim().toLowerCase()
+    let count=0
+    for(const [name,button] of items){
+      const hide=!name.includes(q)
+      if(button.hidden!==hide)button.hidden=hide
+      if(!hide)count++
+    }
+    empty.hidden=count!==0
   }
-  query.oninput=find;find()
   open('Find a tool',field,results)
   query.focus()
 }
