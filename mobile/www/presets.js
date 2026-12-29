@@ -18,20 +18,22 @@ export function applyTemplate(t,m,files){
   let duration=0
   for(const [i,c] of m.clips.entries()){
     const seconds=t.durations?.[i]??t.seconds
+    const change=t.cuts?.[i-1]
     c.end=gridEnd??(files[i].type.startsWith('image/')?seconds:Math.min(c.end,seconds))
+    // Anchor editable titles to actual shot boundaries. A short video can
+    // shorten the opening or move a later cue, never detach it from its shot.
+    const text=i?change?.text:t.title
+    if(text)m.titles.push({value:text,start:duration,end:duration+c.end,fade:.2,
+      color:'#ffffff',font:t.font,size:i?6:8,y:t.y,...(t.entrance?{motion:t.entrance}:{})})
     duration+=c.end
-    Object.assign(c,{light,contrast,sat:t.sat??sat,gray,sepia,toZoom:t.zoom,curve:'Smooth'})
+    Object.assign(c,{light,contrast,sat:t.sat??sat,gray,sepia,toZoom:change?.zoom??t.zoom,curve:'Smooth'})
     if(t.pan!==undefined){
       c.toX=i%2?-t.pan:t.pan
       c.curve=i%2?'Ease out':'Smooth'
       // Quick inserts still need a few frames outside the transition.
       if(i)c.entrance=Math.min(.48,Math.max(.1,c.end*.4))
     }
-    if(i)c.transition=t.transition
-  }
-  if(t.title){
-    m.titles.push({value:t.title,start:0,end:Math.min(duration,m.clips[0].end),fade:.2,
-      color:'#ffffff',font:t.font,size:8,y:t.y,...(t.entrance?{motion:t.entrance}:{})})
+    if(i)c.transition=change?.transition??t.transition
   }
   for(const a of t.labels??[]){
     const end=Math.min(a.end,duration)

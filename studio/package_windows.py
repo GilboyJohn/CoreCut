@@ -60,8 +60,11 @@ Try Heart Opening between two clips under Transitions. Find Rising Hearts
 under Effects. Under Audio, choose Sound effects, search for Ribbon swipe,
 and use the plus button to place it. These libraries work offline.
 
-CoreCut includes 50 original transitions, 50 original video effects and
-153 synthetic sounds. Optional model downloads require a connection.
+CoreCut includes 70 original transitions, 70 original video effects and
+1,433 sound effects and 32 instrumental loops. Optional model downloads require a connection.
+The 1,312 WAVs marked CC0-1.0 in portable/sound-effects/library.json use
+the CC0 public domain dedication (https://creativecommons.org/publicdomain/zero/1.0/).
+This dedication covers only those sounds. Other files retain their existing terms.
 Source and contributions: https://github.com/GilboyJohn/CoreCut
 Maintained by Gilbert John Maskarino.
 Copyright 2026 Jareer Abdullah and contributors. Modified 2026-12-27.
@@ -158,7 +161,7 @@ def assemble(engine: Path, onnx: Path, ffmpeg: Path, output: Path,
     output.mkdir()
     # The generator owns creation of portable/. Copy the approved cards afterwards.
     items = make_library.build(output / 'portable')
-    if len(items) != 253:
+    if len(items) != 1605:
         raise ValueError('Library did not pass the inventory check')
     for source, name in files:
         copy_checked(source, output / name)

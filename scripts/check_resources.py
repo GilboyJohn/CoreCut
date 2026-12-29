@@ -148,7 +148,7 @@ def main():
             if ref.netloc != "corecut.org":
                 continue
             target = HOME + ref.path.lstrip("/")
-            if url == HOME and tag == 'a' and target in (HOME + "touch/", HOME + "touch-source-0.1.14.zip"):
+            if url == HOME and tag == 'a' and target in (HOME + "touch/", HOME + "touch-source-0.1.15.zip"):
                 continue  # The hosted editor and matching source ship independently.
             if target in pages:
                 if tag == "a":

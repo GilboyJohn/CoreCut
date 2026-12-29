@@ -56,3 +56,7 @@ desktop sources, local dependency patches, build instructions and asset
 generators. Use the same revision as your build. See the
 [third-party notices](THIRD_PARTY_NOTICES.md) and the licenses alongside the
 included components for their authors and separate terms.
+
+## New sound bank
+
+The [CC0 dedication](studio/AUDIO-LICENSE.md) covers the 1,312 new rendered audio clips identified in the sound index. The source code, earlier sounds, sample images and imported media keep their respective terms.

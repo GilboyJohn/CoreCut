@@ -1,11 +1,20 @@
 # CoreCut changes
 
-## Unreleased
+## [CoreCut Mobile 0.1.15 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.15)
 
-- Find Gilbert John Maskarino’s maintainer profile on the homepage or blog. The page links to his commits, project contributors and attribution notices.
-- Find the maintainer and original credits in About on Windows and Credits and licenses in CoreCut Mobile.
+- On a large screen with a mouse, browse recent projects, reorder imports, zoom the timeline and preview looks with a pointer or keyboard. Smaller screens and the Android app keep the compact layout.
+- Search captions and cut a caption’s footage with confirmation and Undo. Import plain timing and text from SRT, VTT, ASS, SSA or LRC on the wide editor.
+- Preview 1,280 synthesized effects and 32 original loops before replacing a soundtrack. [CC0](studio/AUDIO-LICENSE.md) applies to the new sounds only.
+- Try 64 new sequences, 16 more color looks, 12 additional effects and 12 clip entrances. Mobile now has 1,100 templates.
+- Find Gilbert John Maskarino in **Me → Settings → Credits and licenses**, with the original attribution and license details.
+
+## Windows source changes
+
+- The next Windows build adds 20 effects, 20 transitions, more templates and the new sounds. About now lists the maintainer separately from the original copyright. The public Windows installer is unchanged.
 
 ## Website
+
+- Follow Gilbert John Maskarino’s name to his maintainer profile, GitHub contributions and project credits.
 
 - Share a shot from the homepage demo with its color adjustments. Open the web editor and try a four-second edit without an account.
 - See GitHub file downloads for Windows, Android and the shared web ZIP. Each blog post now has an illustrated thumbnail, cover and social preview.

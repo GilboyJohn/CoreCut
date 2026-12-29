@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import {$,icon,el,sheet,fields,open,close,btn,group,toast,error,primary,note,input,range,choices} from './controls.js'
+import {workbench} from './workbench.js'
+import {readCues,cutCue} from './web-cues.js'
 import {soundtrackBrowser} from './soundtrack-browser.js'
 import {regions} from './portrait.js'
 import {looksShelf} from './looks-shelf.js'
@@ -10,6 +12,7 @@ import {videoConfig,canEncodeAVC} from './encode.js'
 import {dimensions,profile,exportSize,timeLeft,gifSizes,loopEstimate} from './export-options.js'
 import {gifTrack} from './gif.js'
 import {frameCount,frameRates} from './movie.js'
+import {editorEffects,editorTransitions} from './motion-palette.js'
 import {looks,sampleLook,styleSample,size,clock,total,length,split,at,clamp,timedTitles,frame as drawFrame} from './timeline.js'
 import * as media from './media.js'
 import {paneKeys,paneVideos,sourceLimit} from './layouts.js'
@@ -32,12 +35,13 @@ const clip=()=>model.clips[index],duration=()=>total(model.clips)
 const offset=i=>total(model.clips.slice(0,i))
 const snapshot=()=>JSON.parse(JSON.stringify(model))
 import {createLibrary} from './library.js'
-import {initProfile,defaultRatio,addEnding} from './profile.js'
+import {initProfile,defaultRatio,addEnding,hideRecents} from './profile.js'
 import {recordFailure,started} from './diagnostics.js'
 import {createPhotoMode} from './photo-mode.js'
 import {createBrowser} from './browse.js'
 import {reviewMedia} from './media-picker.js'
 
+let desk
 const byTime=(a,b)=>b.time-a.time
 let savedRevision=null,conflict=false
 const manage=(cards,patch)=>run(async()=>{await media.manage(cards,patch);close();await home()},'SAVE')
@@ -66,13 +70,19 @@ async function home(){
   let cards
   try{cards=(await media.read('cards')).sort(byTime)}catch(e){recordFailure('STORAGE',e);cards=null}
   library.render(cards)
-  browse.render(cards?.filter(c=>!c.trashed))
+  const current=cards?.filter(c=>!c.trashed)
+  browse.render(current)
+  desk?.home(current)
 }
 async function run(fn,code='RUNTIME'){
   if(busy)return
   // Home becomes visible before the draft index finishes reading. A picker
   // opened here would otherwise lose its selection to the busy check above.
   const actions=$('home').querySelectorAll('button:enabled')
+  // Loading files populates the media pool before the model references them.
+  // An intervening edit (including undo) could dispose the pending files.
+  const editor=model?$('editor'):null
+  if(editor)editor.inert=true
   busy=true
   for(const action of actions)action.disabled=true
   try{await fn()}catch(e){
@@ -82,6 +92,7 @@ async function run(fn,code='RUNTIME'){
     }else{recordFailure(code,e);if(!model)media.clear();error(e)}
   }finally{
     busy=false
+    if(editor)editor.inert=false
     for(const action of actions)action.disabled=false
   }
 }
@@ -111,12 +122,14 @@ function showConflict(){
 }
 function persist(){
   unsaved=true
-  if(conflict)return serial
+  if(conflict){desk?.saving('Not saved');return serial}
+  desk?.saving('Saving…')
   const value=snapshot()
   // Resolve the expected version when this save reaches the front of the
   // queue, after any previous local autosave has committed.
-  const pending=serial.then(async()=>{savedRevision=await media.persist(value,savedRevision)}).then(()=>{if(serial===pending)unsaved=false},e=>{
+  const pending=serial.then(async()=>{savedRevision=await media.persist(value,savedRevision)}).then(()=>{if(serial===pending){unsaved=false;desk?.saving('Saved locally')}},e=>{
     if(serial!==pending)return
+    desk?.saving('Not saved')
     if(e instanceof media.DraftConflict){conflict=true;showConflict();return}
     recordFailure('SAVE',e)
     toast('Could not save locally. Free storage and retry before leaving.')
@@ -163,12 +176,13 @@ async function add(files,ratio,tool,demo=false,style=null){
   enter(m);persist()
   if(tool)tool()
 }
+function create(files,ratio=defaultRatio(),tool){
+  const apply=ordered=>add(ordered,ratio,tool,false,addEnding)
+  if(files.length>1)return reviewMedia({files,run,apply})
+  return apply(files)
+}
 const start=(ratio,tool,accept='video/*,image/*',newVideo=false)=>
-  choose(accept,true,files=>{
-    const apply=ordered=>add(ordered,ratio,tool,false,newVideo?addEnding:null)
-    if(newVideo&&files.length>1)return reviewMedia({files,run,apply})
-    return apply(files)
-  })
+  choose(accept,true,files=>newVideo?create(files,ratio,tool):add(files,ratio,tool))
 $('new').onclick=()=>start(defaultRatio(),null,'video/*,image/*',true)
 function showImport(){
   const folders=!android&&'webkitdirectory' in $('files')
@@ -268,7 +282,7 @@ const browse=createBrowser({
 const photoMode=createPhotoMode({state:()=>model,position:()=>sec,change,
   tools:{adjust,transform,filter,retouch,keyColor,crop,enhance,labels,stickers,overlay,effects}})
 const android=location.hostname==='appassets.androidplatform.net'
-const source=location.pathname==='/touch/'?'../touch-source.zip':'https://github.com/GilboyJohn/CoreCut/tree/touch-v0.1.14/mobile'
+const source='https://github.com/GilboyJohn/CoreCut/tree/touch-v0.1.15/mobile'
 function linkTo(text,url){
   const link=el('a',text,'link')
   link.href=url;link.rel='noreferrer'
@@ -281,6 +295,7 @@ function enter(m,revision=null){
   savedRevision=revision;conflict=false
   exitPortrait()
   captionPreset='Classic'
+  desk?.saving(revision===null?'':'Saved locally')
   model=m;unsaved=false;index=sec=0;zoom=1;past.length=future.length=0
   $('home').hidden=true;$('editor').hidden=false
   $('editor').scrollTop=0
@@ -302,6 +317,7 @@ function halt(){
   if(play.getAttribute('aria-label')==='Play')return
   $('level').value=0
   play.replaceChildren(icon('play'));play.setAttribute('aria-label','Play')
+  desk?.refresh()
 }
 function leave(){
   if(!model||busy)return
@@ -329,8 +345,8 @@ function saveAndLeave(){
 }
 $('leave').onclick=leave
 window.addEventListener('beforeunload',e=>{if(unsaved||record){e.preventDefault();e.returnValue=''}})
-// The scroll range covers exactly one project duration. Only the strip
-// moves, so the picture under the playhead also stays put on zoom/rotation.
+// On compact screens the strip scrolls under a fixed playhead. Wide
+// screens move the playhead over the strip, even when it fits in view.
 let span=0,rulerDuration,rulerInterval
 const zoomLimit=()=>Math.max(.25,Math.min(8,120000/Math.max(210,duration()*50)))
 function ruler(){
@@ -356,6 +372,10 @@ function ruler(){
 function alignTimeline(){
   if(!model||$('editor').hidden||$('editor').classList.contains('expanded'))return
   const view=$('scroll')
+  if(desk?.tick(sec,duration(),true)){
+    span=$('strip').offsetWidth
+    return
+  }
   span=view.scrollWidth-view.clientWidth
   view.scrollLeft=span*sec/duration()
 }
@@ -442,6 +462,7 @@ function render(){
     count>0,count?count+' text layer'+(count>1?'s':''):'Add text')
   renderCues()
   if(reviewPanel)renderSlots()
+  desk?.redraw()
   updateClip()
   alignTimeline()
   seek(sec)
@@ -469,7 +490,7 @@ function tick(t,scroll=true){
     }
     updateClip()
   }
-  if(scroll)$('scroll').scrollLeft=span*t/d
+  if(!desk?.tick(t,d,scroll)&&scroll)$('scroll').scrollLeft=span*t/d
 }
 function seek(value,scroll=true){
   samplePoster=false
@@ -478,7 +499,7 @@ function seek(value,scroll=true){
 }
 const reel=$('scroll')
 reel.addEventListener('scroll',()=>{
-  if(!model||record||!span||pinch||trimming||media.running()||sheet.open||$('editor').classList.contains('expanded'))return
+  if(desk?.active()||!model||record||!span||pinch||trimming||media.running()||sheet.open||$('editor').classList.contains('expanded'))return
   // Browsers round scrollLeft to device pixels. Never feed a playback
   // scroll or a sub-pixel rounding error back into the video decoder.
   if(Math.abs(reel.scrollLeft-span*sec/duration())>1)seek(duration()*reel.scrollLeft/span,false)
@@ -526,11 +547,14 @@ function endPinch(e){
 for(const event of ['touchend','touchcancel'])reel.addEventListener(event,endPinch)
 // Touch uses native momentum scrolling. Dragging with a mouse also scrubs
 // on laptops that have no touch screen or horizontal trackpad.
-let grip
+let grip,scrubbed=false
 reel.addEventListener('pointerdown',e=>{
   if(e.button||!e.isPrimary)return
+  scrubbed=false
   if(media.running())halt()
-  if(e.pointerType==='mouse'&&e.target!==$('seek')&&!trimming)grip={id:e.pointerId,x:e.clientX,left:reel.scrollLeft}
+  if(e.pointerType==='mouse'&&e.target!==$('seek')&&!trimming){
+    grip={id:e.pointerId,x:e.clientX,left:reel.scrollLeft,scrub:desk?.active()&&!!e.target.closest('#clips')}
+  }
 })
 reel.addEventListener('pointermove',e=>{
   if(!grip||grip.id!==e.pointerId||!(e.buttons&1))return
@@ -540,7 +564,10 @@ reel.addEventListener('pointermove',e=>{
     reel.setPointerCapture(e.pointerId)
     reel.classList.add('dragging')
   }
-  reel.scrollLeft=grip.left+delta
+  if(grip.scrub&&model&&desk?.active()&&span){
+    scrubbed=true
+    seek(duration()*(e.clientX-$('strip').getBoundingClientRect().left)/span,false)
+  }else reel.scrollLeft=grip.left+delta
 })
 function releaseGrip(e){
   if(grip?.id===e.pointerId){grip=null;reel.classList.remove('dragging')}
@@ -656,7 +683,7 @@ function commit(){
   index=Math.min(index,model.clips.length-1)
   render();persist()
 }
-function restore(a,b){if(!a.length)return;halt();b.push(snapshot());model=a.pop();commit()}
+function restore(a,b){if(busy||!a.length)return;halt();b.push(snapshot());model=a.pop();commit()}
 $('undo').onclick=()=>restore(past,future)
 $('redo').onclick=()=>restore(future,past)
 $('minus').onclick=()=>{setZoom(zoom/2);announceZoom()}
@@ -692,7 +719,7 @@ $('play').onclick=()=>{
   media.play(stylePreview||model,sec,{tick,end:halt,error:e=>{recordFailure('PLAYBACK',e);halt();error(e)}})
 }
 window.addEventListener('keydown',e=>{
-  if(!model||sheet.open||$('update').open||e.target.matches('input,textarea,select'))return
+  if(!model||busy||sheet.open||$('update').open||e.target.matches('input,textarea,select'))return
   if(!photoMode.active()&&e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();$('play').click()}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}
   if(e.key==='Escape'){
@@ -1046,7 +1073,7 @@ function enhance(){
 }
 function transitions(){
   const c={entrance:.48,...clip()}
-  open('Clip entrance',choices(c,'transition',['Cut','Fade','Flash','Slide','Wipe','Iris','Rise','Push in','Blinds',...looks.transition.slice(1)]),
+  open('Clip entrance',choices(c,'transition',editorTransitions),
     range('Entrance duration',c,'entrance',.1,2,.01,'s'),note('Up to half the length of this clip.'),
     primary('Apply',()=>change(()=>Object.assign(clip(),c),index)))
 }
@@ -1059,8 +1086,9 @@ function valid(d){
   if(d.end<=d.start||d.start>=duration()){toast('Adjust the start and end times.');return false}
   return true
 }
-function title(i=-1,sticker='',caption=null){
+function title(i=-1,sticker='',caption=null,preset=null){
   const a=model.titles[i]?{motion:'Still',x:50,fade:0,...model.titles[i]}:{motion:'Still',x:50,fade:0,value:sticker,start:Math.min(sec,duration()-.01),end:duration(),y:sticker?30:76,color:'#ffffff',size:sticker?18:7,font:'sans-serif'}
+  if(preset)Object.assign(a,preset)
   if(caption)Object.assign(a,styled(a,caption),{end:Math.min(a.end,a.start+3)})
   const [field,txt]=input('Text or emoji',a.value,'textarea'),[paint,color]=input('Text color',a.color,'color')
   open(i<0?'Add text':'Edit text',field,choices(a,'font',['sans-serif','serif','monospace']),paint,
@@ -1253,15 +1281,17 @@ function autoCaptions(){
     label,status,el('strong','Templates'),styleRibbon(draft),advanced,begin,btn('Back to captions',captions))
   check()
 }
+const importSrt=()=>choose(desk?.active()?'.srt,.ass,.ssa,.lrc,.vtt,text/plain,text/vtt,application/x-subrip':'.srt,text/plain,application/x-subrip',false,async([file])=>{
+      if(file.size>1024*1024)throw Error('Choose a caption file under 1 MB.')
+      const text=await file.text()
+      const cues=desk?.active()?readCues(file.name,text,duration()):timedTitles(text,duration())
+      if(!cues.length)throw Error('No valid subtitles overlap this timeline.')
+      addCues(cues,captionPreset)
+    })
 function captions(){
   open('Captions',btn('Write a caption',()=>title(-1,'',captionPreset),'text'),
     primary('Auto captions',autoCaptions),btn('Caption templates',()=>captionStylesPanel(-1),'title'),
-    btn('Import SRT',()=>choose('.srt,text/plain,application/x-subrip',false,async([file])=>{
-      if(file.size>1024*1024)throw Error('Choose a caption file under 1 MB.')
-      const cues=timedTitles(await file.text(),duration())
-      if(!cues.length)throw Error('No valid subtitles overlap this timeline.')
-      addCues(cues,captionPreset)
-    }),'import'),note('New captions · '+captionPreset+' style. Tap a segment on the timeline to edit it.'))
+    btn('Import SRT',importSrt,'import'),note('New captions · '+captionPreset+' style. Tap a segment on the timeline to edit it.'))
 }
 
 function stickers(){
@@ -1284,9 +1314,9 @@ function overlay(){
 function browseSounds(){
   halt()
   const target=model
-  soundtrackBrowser({model,assets:media.assets,choose,apply:async(file,volume)=>{
+  soundtrackBrowser({model,assets:media.assets,choose,apply:async(file,volume,visible)=>{
     const a=await media.load(file)
-    if(a.kind!=='audio'||target!==model||!sheet.open){
+    if(a.kind!=='audio'||target!==model||!visible()){
       media.dispose(a.key);throw Error('Audio unavailable.')
     }
     change(()=>{model.sound={key:a.key,volume,loop:false}})
@@ -1391,6 +1421,8 @@ function exitClip(){
 $('exitClip').onclick=exitClip
 $('screen').onclick=()=>{closeCue();showClipTools(false)}
 reel.addEventListener('click',e=>{
+  // Pointer capture retargets the click after a drag to the scroll area.
+  if(scrubbed&&e.detail){scrubbed=false;return}
   if(e.target===reel||e.target===$('strip')||e.target===cueLane){closeCue();showClipTools(false)}
 })
 function roving(active){
@@ -1437,7 +1469,7 @@ $('findTool').onclick=()=>{
 
 function effects(){
   const c={effect:'None',strength:50,...clip()}
-  open('Effects',choices(c,'effect',['None','Vignette','Warm wash','Cool wash','Letterbox','Soft matte','Orbit',...looks.effect.slice(1)]),
+  open('Effects',choices(c,'effect',editorEffects),
     range('Intensity',c,'strength',0,100,1,'%'),
     primary('Apply',()=>change(()=>Object.assign(clip(),c),index)))
 }
@@ -1571,7 +1603,8 @@ function startOutput(config){
       if(!record||!frame.isConnected)return
       gifProject=null
       finishOutput()
-      deliver(blob,'CoreCut-'+Date.now()+'.'+(blob.type==='image/gif'?'gif':blob.type==='video/mp4'?'mp4':'webm'),info)
+      const ext=blob.type==='image/gif'?'gif':blob.type==='video/mp4'?'mp4':'webm'
+      deliver(blob,desk?.exportName(config.name,ext)||'CoreCut-'+Date.now()+'.'+ext,info)
       const thumbnail=frame.querySelector('canvas')
       thumbnail.className='output-still'
       fields.prepend(thumbnail)
@@ -1612,8 +1645,9 @@ function outputSettings(){
   finishRemix(true)
   halt()
   const webm=media.webmFormat(model)
+  const wideExport=!!desk?.active()
   const photo=()=>media.ctx.canvas.toBlob(blob=>{
-    if(blob)deliver(blob,'frame.png')
+    if(blob)deliver(blob,(wideExport&&desk.exportName(fileName.value,'png'))||'frame.png')
     else toast('Frame capture is unavailable.')
   },'image/png')
   const seconds=duration()
@@ -1622,7 +1656,10 @@ function outputSettings(){
   const video=btn('Video',()=>select(false)),gif=btn('GIF',()=>select(true))
   const fold=btn('',close)
   fold.setAttribute('aria-label','Close')
-  const submit=primary('Export',()=>startOutput(isGif?
+  const [fileLabel,fileName]=input('File name',model.name)
+  fileLabel.classList.add('wb-filename')
+  const encode=settings=>startOutput({...settings,name:wideExport?fileName.value:undefined})
+  const submit=primary('Export',()=>encode(isGif?
     {...loop,mime:'image/gif'}:{...output,motionJPEG,mime:'video/mp4'}))
   submit.setAttribute('aria-describedby','mp4-size')
   bar.append(video,gif,fold,submit)
@@ -1633,11 +1670,11 @@ function outputSettings(){
   summary.id='mp4-size'
   const footer=el('div',null,'export-footer')
   footer.append(summary,advice)
-  const alternative=btn('Export WebM',()=>startOutput({...output,flow:false,mime:webm}))
+  const alternative=btn('Export WebM',()=>encode({...output,flow:false,mime:webm}))
   alternative.title='Live WebM recording can skip frames'
   const extras=group(alternative,btn('Save current frame',photo),btn('Back up project',()=>backUp(snapshot()),'up'))
   extras.classList.add('output-extras')
-  panel.append(bar,controls,footer,extras)
+  if(!wideExport)panel.append(bar,controls,footer,extras)
 
   const audio=!!model.sound||model.clips.some(c=>c.volume&&paneVideos(c,media.assets).length)
   const sizes=outputScale('Resolution',[480,720,1080,1440,2160],n=>{output.height=n;update()})
@@ -1672,6 +1709,49 @@ function outputSettings(){
   previousLoop={signature,settings:loop}
   let request,timer,motionJPEG=false,isGif=gifProject===model.id
   const cards=gifControls(loop,seconds,summary)
+  const options=el('div',null,'wb-output'),advanced=el('details',null,'wb-advanced')
+  const settings=el('div',null,'wb-settings')
+  let preset=output.rate?'Custom':'Recommended',heightChoice,rateChoice,qualityChoice,formatChoice
+  function field(name,items,apply){
+    const label=el('label',name),select=el('select')
+    for(const [value,title] of items){
+      const item=el('option',title)
+      item.value=String(value);select.append(item)
+    }
+    select.setAttribute('aria-label',name)
+    select.onchange=()=>apply(select.value)
+    label.append(select)
+    return label
+  }
+  if(wideExport){
+    const closeOutput=btn('Export settings',close,'back')
+    const frame=el('canvas')
+    frame.width=96;frame.height=54
+    const preview=media.ctx.canvas
+    const fit=Math.min(96/preview.width,54/preview.height),w=preview.width*fit,h=preview.height*fit
+    frame.getContext('2d').drawImage(preview,(96-w)/2,(54-h)/2,w,h)
+    frame.setAttribute('aria-hidden','true')
+    const saveStill=btn('Save current frame',photo)
+    saveStill.append(frame)
+    heightChoice=field('Resolution',[480,720,1080,1440,2160].map(n=>[n,resolutionName(n)]),v=>{output.height=Number(v);update()})
+    qualityChoice=field('Quality',['Recommended','Smaller file','Higher quality','Custom'].map(v=>[v,v]),v=>{
+      preset=v
+      if(preset==='Custom')advanced.open=true
+      update()
+    })
+    rateChoice=field('Frame rate',frameRates.map(n=>[n,n+' fps']),v=>{output.fps=Number(v);update()})
+    formatChoice=field('Format',[['mp4','MP4'],['gif','GIF']],v=>select(v==='gif'))
+    options.append(heightChoice,qualityChoice,rateChoice)
+    advanced.append(el('summary','Advanced settings'),controls)
+    settings.append(closeOutput,saveStill,fileLabel,options,formatChoice)
+    extras.children[1].remove()
+    panel.classList.add('wb-export')
+    panel.append(settings,advanced,footer,submit,extras)
+    row.addEventListener('input',()=>{preset='Custom'},true)
+    row.addEventListener('click',e=>{
+      if(e.target.closest('button'))preset=e.target.closest('button')===auto?'Recommended':'Custom'
+    },true)
+  }
   function cancelProbe(){
     clearTimeout(timer)
     request?.abort()
@@ -1679,6 +1759,12 @@ function outputSettings(){
   function select(animated){
     cancelProbe()
     isGif=animated
+    if(wideExport){
+      options.hidden=isGif
+      formatChoice.querySelector('select').value=isGif?'gif':'mp4'
+      advanced.open=isGif||preset==='Custom'
+      advanced.querySelector('summary').textContent=isGif?'GIF settings':'Advanced settings'
+    }
     gifProject=isGif?model.id:null
     syncOutput()
     video.setAttribute('aria-pressed',!isGif)
@@ -1704,6 +1790,15 @@ function outputSettings(){
     request=new AbortController()
     const {signal}=request
     const [w,h]=dimensions(model.ratio,output.height)
+    if(wideExport){
+      heightChoice.querySelector('select').value=String(output.height)
+      rateChoice.querySelector('select').value=String(output.fps)
+      qualityChoice.querySelector('select').value=preset
+      if(preset!=='Custom'){
+        const target=profile(w,h,output.fps,0).bitrate/1e6
+        output.rate=preset==='Recommended'?0:clamp(Math.round(target*(preset==='Smaller file'?.65:1.45)),1,60)
+      }
+    }
     const {bitrate:bits}=profile(w,h,output.fps,output.rate)
     output.bitrate=bits
     auto.setAttribute('aria-pressed',!output.rate)
@@ -1743,12 +1838,13 @@ function outputSettings(){
       advice.textContent=size.advice
       motionJPEG=!avc&&!high
       row.hidden=motionJPEG&&!showWebM
+      if(wideExport)qualityChoice.hidden=motionJPEG
       submit.disabled=high&&!avc
     },150)
   }
   sheet.addEventListener('close',cancelProbe,{once:true})
   select(isGif)
-  const selected=isGif?gif:video
+  const selected=wideExport?fileName:isGif?gif:video
   selected.autofocus=true
   open('Export',panel)
   selected.focus({preventScroll:true})
@@ -1804,6 +1900,41 @@ function gifControls(settings,limit,summary){
 }
 $('export').onclick=outputSettings
 $('resolution').onclick=outputSettings
+if(!android)desk=workbench({
+  model:()=>model,clip,index:()=>index,media,run,halt,change,seek,offset,start,add,choose,title,create,defaultRatio,hideRecents,
+  load:id=>run(()=>openDraft(id),'STORAGE'),time:()=>sec,busy:()=>busy||record,align:alignTimeline,
+  selectClip:()=>showClipTools(true),
+  scale:value=>{setZoom(value);announceZoom()},
+  cutCaption:i=>{
+    const cue=model.titles[i]
+    let plan
+    try{plan=cutCue(model,i)}catch(e){toast(e.message);return}
+    halt()
+    open('Cut footage and caption?',el('p',cue.value),
+      note('Remove '+(Math.min(cue.end,duration())-cue.start).toFixed(2)+' seconds of picture and clip audio. Later titles and overlays will shift earlier. You can undo this cut.'),
+      primary('Cut footage',()=>change(()=>{
+        closeCue()
+        showClipTools(false)
+        Object.assign(model,plan)
+        sec=Math.min(cue.start,total(model.clips))
+        index=at(model.clips,sec).i
+      })))
+  },
+  soundFile:file=>{
+    halt()
+    const attach=()=>run(async()=>{
+      const a=await media.load(file)
+      if(a.kind!=='audio'){media.dispose(a.key);throw Error('Choose an audio file.')}
+      change(()=>{model.sound={key:a.key,volume:70,loop:false}})
+    },'IMPORT')
+    if(model.sound)open('Replace soundtrack?',note('Replace the current audio track with this file?'),primary('Replace',()=>{close();attach()}))
+    else attach()
+  },
+  tools:{auto:autoCaptions,cutout:keyColor,effects,text:labels,filters:filter,audio:sound,backup:()=>backUp(snapshot()),
+    remix,overlay,stickers,sounds:browseSounds,write:()=>title(-1,'',captionPreset),srt:importSrt,
+    captionStyles:()=>captionStylesPanel(-1),adjust,enhance,retouch,cut,remove:deleteClip,duplicate,move,
+    trim,crop,speed,transform,motion,edit,transitions}
+})
 const resumeKey='corecut-touch-resume:'+new URL('./',location.href).pathname
 const checkUpdates=!android&&'serviceWorker' in navigator&&watchUpdates({
   canReload:async()=>{

@@ -75,11 +75,26 @@ unavailable, the page shows the last successful check for up to 24 hours.
   <sub>Check the file counts and their timestamp below the cards. The figures here show the moment of capture.</sub>
 </p>
 
+## Web editor
+
+[Open the web editor](https://corecut.org/touch/) or [run it locally](mobile/README.md#run-locally). Choose **Try a sample** to open a four-second project. On a wide screen with a mouse or trackpad, select a clip and use the tools beside the canvas. Drag the clip’s edge to trim it or right-click for more actions. Open the same site and browser profile each time to find saved drafts.
+
+Pause playback and hover over a filter to preview it. Zoom the timeline beside the playback clock or import subtitles to search and cut footage by caption. Use **Export** to save a frame or render the project.
+
+The hosted editor and [GitHub Pages](https://gilboyjohn.github.io/CoreCut/) use the same layout. Each site keeps its own drafts. The offline ZIP also adapts to wide screens. The Android app keeps the compact editor.
+
+<p align="center">
+  <a href="mobile/assets/web-workspace.png"><img width="1000" src="mobile/assets/web-workspace.png" alt="Dark CoreCut editor showing filter thumbnails beside a portrait preview and four seconds of video and title tracks below it." /></a><br />
+  <sub>Open Filters to compare treatments, then scrub the timeline to check the title over the picture.</sub>
+</p>
+
+See [the wide web editor guide](mobile/README.md#wide-web-editor) for project setup, shortcuts, caption editing and browser limits.
+
 <a id="corecut-touch-preview"></a>
 
 ## CoreCut Mobile preview
 
-**CoreCut Mobile 0.1.14.** Under **Me → Settings → Error log**, [review a report](mobile/README.md#review-an-error-report) before opening a public GitHub issue. Your media, project names and raw error messages stay out of the draft.
+**CoreCut Mobile 0.1.15.** Under **Me → Settings → Error log**, [review a report](mobile/README.md#review-an-error-report) before opening a public GitHub issue. Your media, project names and raw error messages stay out of the draft.
 
 Tap a clip to open its [editing tools](mobile/README.md#edit-one-clip). Pinch the timeline or use the fixed zoom buttons beside the ruler. Drag a cyan handle to change where a video starts or ends. Split at the playhead, trim, change speed or duplicate without leaving the timeline. Tap **Back** to return to project tools. For a distinct foreground, try **Remove background → Subject** and tap the object to keep. Check the edges during movement.
 
@@ -97,7 +112,7 @@ Tap a clip to open its [editing tools](mobile/README.md#edit-one-clip). Pinch th
 <p align="center">
   <a href="assets/touch-home.png"><img src="assets/touch-home.png" width="285" alt="CoreCut Mobile showing an animated winter scene, New video, Edit photo and four sample templates." /></a>
   <a href="assets/touch-editor.png"><img src="assets/touch-editor.png" width="285" alt="Sunset drive in the portrait editor with a centered playhead and a purple Vignette track." /></a><br />
-  <sub>On <a href="mobile/README.md#swipe-through-editing-ideas">Mobile 0.1.14</a>, swipe through four scenes on Edit. Scroll down to pin the video and photo shortcuts above the tool grid.</sub>
+  <sub>On <a href="mobile/README.md#swipe-through-editing-ideas">Mobile 0.1.15</a>, swipe through four scenes on Edit. Scroll down to pin the video and photo shortcuts above the tool grid.</sub>
 </p>
 
 In the [Mobile preview](mobile/README.md#pick-shots-and-try-autocut), search **Templates** for **Two step** to compare 20 cuts. Choose **Try template** to edit the sample or **Use template** to replace the shots. For a still, choose **Edit photo**, adjust the picture and save a PNG. **Me → Settings** remembers your preferred video format on this device.
@@ -130,7 +145,7 @@ Open **Library** to search, favorite, rename or restore projects from Trash. Fin
 
 CoreCut Mobile can render silent photo projects one frame at a time on devices with a compatible WebM encoder. The four-second sample produced 120 frames at 30 fps in an Android 15 emulator. Projects with video or audio still record in real time. Android WebView can close under memory pressure, so keep original media and check the duration and smoothness of each export.
 
-The [CoreCut Mobile 0.1.14 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.14) saves drafts locally in its own format. If you’re on 0.1.1 or earlier, open the hosted editor online, let it download the update, close all its tabs and reopen it once. Future web updates offer **Update now** or **Later** when work is saved. Recheck in **Settings**. Reloading clears undo history.
+The [CoreCut Mobile 0.1.15 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.15) saves drafts locally in its own format. If you’re on 0.1.1 or earlier, open the hosted editor online, let it download the update, close all its tabs and reopen it once. Future web updates offer **Update now** or **Later** when work is saved. Recheck in **Settings**. Reloading clears undo history.
 
 <p align="center">
   <a href="mobile/assets/update.png"><img src="mobile/assets/update.png" width="285" alt="The update dialog over the Golden hour sample offers Later and Update now." /></a>
@@ -206,11 +221,11 @@ See the [update guide](studio/UPDATES.md) and
 
 ### Start from a template
 
-Windows 0.2.20 and CoreCut Mobile 0.1.14 share 536 editable templates, including 21 original storyboards with 24 cuts each. Mobile adds 500 sequences from 25 more storyboards with 20 cuts each, for a total of 1,036. Hover on a desktop card for a sample. On mobile, search for **Field notes** and use **Preview** to see the shot order before selecting media. The previews use bundled examples. Your own footage stays local.
+Windows 0.2.20 includes 536 editable templates. CoreCut Mobile 0.1.15 adds 64 sequences and 500 mobile cuts for a total of 1,100. Hover on a desktop card for a sample. On mobile, search for **Field notes** and use **Preview** to see the shot order before selecting media. The previews use bundled examples. Your own footage stays local.
 
 <p align="center">
   <a href="assets/desktop-templates.png"><img src="assets/desktop-templates.png" width="800" alt="The desktop Templates view shows Move in color highlighted and the complete list count of 560." /></a><br />
-  <sub>Hover over Move in color to preview the shot order. The desktop count includes 536 templates and 24 color looks.</sub>
+  <sub>Hover over Move in color to preview the shot order. Windows 0.2.20 shows 536 templates and 24 color looks.</sub>
 </p>
 
 Open **Templates** and choose a sequence, a **Look** or **Split screen · 4**. For the four-pane layout, pick one local photo or video for each slot. CoreCut creates a project with editable layers. Save a copy, then replace or trim one clip. The other panes keep their positions.
@@ -340,8 +355,16 @@ Choose **Export** to review the output name, folder, frame rate and encoding. Ch
 | Share & sync | Move an editable project between computers on a private network, or follow the sender's saves. |
 | Export | Render a 720p project at 1080p, then reopen the project at its original resolution. |
 
-The [studio generators](studio/README.md) produce **50 transitions, 50 video
-effects and 153 stereo sounds**. They run locally and need no catalog account.
+### Try the new library from source
+
+[Run the web editor locally](mobile/README.md#run-locally). Open the sample and choose **Audio → Browse sounds → Library**. Search for **Pocket Sun**, press the play icon to hear the 96 BPM loop, then choose **Add**. Each of the 1,280 synthesized effects and 32 instrumental loops is available under [CC0](studio/AUDIO-LICENSE.md).
+
+<p align="center">
+  <a href="mobile/assets/sound-library-wide.png"><img src="mobile/assets/sound-library-wide.png" width="800" alt="CoreCut audio panel with the Music filter, preview buttons, and Pocket Sun on the timeline." /></a><br />
+  <sub>The sample has Pocket Sun on the timeline. Browse other cues by tempo or category before replacing it.</sub>
+</p>
+
+The [Studio generators](studio/README.md) now build 70 transitions, 70 video effects and 1,465 stereo sounds, including the 153 older clips under their original terms. You can also [export only the new WAVs](studio/README.md#rebuild). The [template gallery](mobile/README.md#try-a-weekly-recap) adds 64 editable sequences and 16 color looks on both platforms. These additions are in the source preview. The links to published installers and APKs above still describe their respective releases.
 
 ## Continue editing on another computer
 
@@ -561,7 +584,7 @@ The offline check compares the download targets with the release tags in
 this README. [Check the public files separately](CONTRIBUTING.md#update-the-download-page)
 when changing a release. Stop the server with **Ctrl+C**.
 The interactive style preview, hosted editor and CoreCut Mobile source link require
-the separate `/touch/` and `/touch-source-0.1.14.zip` deployment on [corecut.org](https://corecut.org/).
+the separate `/touch/` and `/touch-source-0.1.15.zip` deployment on [corecut.org](https://corecut.org/).
 
 ### Browse the guides and test a video tool
 
@@ -592,9 +615,9 @@ JSON-RPC on standard input. See the [automation examples](src/README.md#driving-
 **[Gilbert John Maskarino](https://github.com/GilboyJohn)** maintains CoreCut.
 See the [project credits](NOTICE.md) for the original authors and licensing history.
 
-In this source build, open **Settings → General → About** on Windows or
+Open **Settings → General → About** in the Windows source build or
 **Me → Settings → Credits and licenses** in [CoreCut Mobile](mobile/README.md)
-to see the maintainer and the upstream notices. Released builds may use the
+to see the maintainer and the upstream notices. Earlier builds may use the
 older **Open source software** label.
 
 <p align="center">

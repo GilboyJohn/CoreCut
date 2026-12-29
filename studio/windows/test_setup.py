@@ -23,7 +23,7 @@ class WindowsSetupTests(unittest.TestCase):
                 file.parent.mkdir(parents=True, exist_ok=True)
                 file.write_bytes(b'fixture')
             for category in ('t', 'v'):
-                for idx in range(50):
+                for idx in range(70):
                     group = path / f'portable/effects/studio.{category}-{idx}'
                     group.mkdir(parents=True)
                     for name in ('effect.toml', 'effect.wgsl', 'fixtures.toml'):
@@ -31,18 +31,18 @@ class WindowsSetupTests(unittest.TestCase):
             bank = path / 'portable/sound-effects'
             bank.mkdir(parents=True)
             sounds = []
-            for idx in range(153):
+            for idx in range(1465):
                 sample = bank / f'studio-test-{idx:012x}.wav'
                 sample.write_bytes(b'fixture')
                 sounds.append({'file': sample.name, 'sha256': setup.sha256(sample)})
             (bank / 'library.json').write_text(json.dumps({'sounds': sounds}), encoding='utf8')
-            self.assertEqual(len(setup.manifest(path)), 471)
+            self.assertEqual(len(setup.manifest(path)), 1903)
             card = path / 'portable/cards/card.jpg'
             card.parent.mkdir()
             card.write_bytes(b'factory')
             reviewed = {'portable/cards/card.jpg': setup.sha256(card)}
             with patch.object(setup, 'reviewed_cards', return_value=reviewed):
-                self.assertEqual(len(setup.manifest(path)), 472)
+                self.assertEqual(len(setup.manifest(path)), 1904)
                 extra = card.parent / 'personal.jpg'
                 extra.write_bytes(b'other')
                 with self.assertRaisesRegex(ValueError, 'effect previews'):
@@ -54,7 +54,7 @@ class WindowsSetupTests(unittest.TestCase):
             card.unlink()
             marker = path / '.corecut-installed'
             marker.write_bytes(str(path).encode('utf-16-le'))
-            self.assertEqual(len(setup.manifest(path, installed=True)), 471)
+            self.assertEqual(len(setup.manifest(path, installed=True)), 1903)
             with self.assertRaises(ValueError):
                 setup.manifest(path)
             marker.write_bytes(str(path.parent).encode('utf-16-le'))

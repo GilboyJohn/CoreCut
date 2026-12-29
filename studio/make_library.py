@@ -45,7 +45,7 @@ def validate(shelf):
         items.append(dict(kind='sound',id=sound['id'],name=sound['name'],category=sound['category'],
                           controls='',description=' '.join(sound['tags']),sha256=sound['sha256'],probes=0,
                           duration=round(sound['duration'],4)))
-    if Counter(x['kind'] for x in items)!=Counter(transition=50,effect=50,sound=153):
+    if Counter(x['kind'] for x in items)!=Counter(transition=70,effect=70,sound=1465):
         raise ValueError("Unexpected collection size")
     for key in ('id','sha256'):
         if len(set(x[key] for x in items))!=len(items):
