@@ -121,8 +121,12 @@ class WindowsSetupTests(unittest.TestCase):
         # The last matching installation is offered first on the copy page.
         previous = [line.strip() for line in script.splitlines()
                     if line.strip().startswith('!insertmacro FindPrevious ')]
-        self.assertEqual(previous, [f'!insertmacro FindPrevious "0.2.{minor}"'
-                                    for minor in range(14, 19)])
+        # Derive the upper bound from the shipping version. A hard-coded
+        # bound lets a version bump pass while skipping the newest install.
+        major, minor, patch_number = map(int, setup.workspace_version().split('.'))
+        self.assertEqual((major, minor), (0, 2), 'Review the migration list for the new release line')
+        self.assertEqual(previous, [f'!insertmacro FindPrevious "0.2.{number}"'
+                                    for number in range(14, patch_number)])
         self.assertIn('IfSilent done\n  InitPluginsDir', script)
         self.assertIn('StrCmp $Migrate 1 0 shortcut', script)
         self.assertIn(r'CoreCutTransfer.exe" copy "$OldFolder" "$INSTDIR"', script)

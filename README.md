@@ -191,6 +191,8 @@ Startup checks are on by default and respect a saved opt-out. Open **Settings â†
 
 In a signed Windows build, choose **Update now** to download a newer stable installer. Finish any export or recording and save pending settings first. CoreCut checks the publisher and download, saves the current project and closes the editor. Setup copies the portable data, swaps the application and keeps the previous folder as a backup. If a check fails, follow the [recovery guide](studio/UPDATES.md#backup-and-recovery).
 
+The upcoming 0.2.20 installer also looks for 0.2.19 in the standard installation and updater folders. Check the suggested folder before copying. If you installed to a custom folder, select it yourself. The current download links still point to 0.2.19.
+
 For 0.2.19, back up your projects and close the old editor. Run Setup, choose a new folder and select **Copy my settings and portable projects** on **Bring your data with you**. Choose the old installation folder. Setup leaves that copy intact. Check your Library, settings and projects before retiring the previous copy. Look for **CoreCut** on the Windows Start menu.
 
 <p align="center">
