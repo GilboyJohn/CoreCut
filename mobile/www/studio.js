@@ -28,14 +28,15 @@ const offset=i=>total(model.clips.slice(0,i))
 const snapshot=()=>JSON.parse(JSON.stringify(model))
 import {createLibrary} from './library.js'
 import {initProfile,defaultRatio,addEnding} from './profile.js'
+import {recordFailure,started} from './diagnostics.js'
 import {createPhotoMode} from './photo-mode.js'
 import {createBrowser} from './browse.js'
 
 const byTime=(a,b)=>b.time-a.time
 let savedRevision=null,conflict=false
-const manage=(cards,patch)=>run(async()=>{await media.manage(cards,patch);close();await home()})
+const manage=(cards,patch)=>run(async()=>{await media.manage(cards,patch);close();await home()},'SAVE')
 const library=createLibrary($('library'),{
-  open:id=>run(()=>openDraft(id)),create:()=>start(),rename:(card,name)=>manage([card],{name}),
+  open:id=>run(()=>openDraft(id),'STORAGE'),create:()=>start(),rename:(card,name)=>manage([card],{name}),
   update:manage,remove:cards=>manage(cards,null),importDraft:showImport,
 })
 async function openDraft(id,position=null){
@@ -56,11 +57,11 @@ async function home(){
   document.querySelector('meta[name="theme-color"]').content='#ffffff'
   $('editor').hidden=true;$('home').hidden=false
   let cards
-  try{cards=(await media.read('cards')).sort(byTime)}catch{cards=null}
+  try{cards=(await media.read('cards')).sort(byTime)}catch(e){recordFailure('STORAGE',e);cards=null}
   library.render(cards)
   browse.render(cards?.filter(c=>!c.trashed))
 }
-async function run(fn){
+async function run(fn,code='RUNTIME'){
   if(busy)return
   // Home becomes visible before the draft index finishes reading. A picker
   // opened here would otherwise lose its selection to the busy check above.
@@ -71,7 +72,7 @@ async function run(fn){
     if(!model&&e instanceof media.DraftConflict){
       close();await home()
       open('Library changed',note('A project changed in another window. Nothing was applied. Review the refreshed list before trying again.'),primary('Review Library',close))
-    }else{if(!model)media.clear();error(e)}
+    }else{recordFailure(code,e);if(!model)media.clear();error(e)}
   }finally{
     busy=false
     for(const action of actions)action.disabled=false
@@ -110,6 +111,7 @@ function persist(){
   const pending=serial.then(async()=>{savedRevision=await media.persist(value,savedRevision)}).then(()=>{if(serial===pending)unsaved=false},e=>{
     if(serial!==pending)return
     if(e instanceof media.DraftConflict){conflict=true;showConflict();return}
+    recordFailure('SAVE',e)
     toast('Could not save locally. Free storage and retry before leaving.')
   })
   serial=pending
@@ -121,7 +123,7 @@ function choose(accept,multiple,fn,directory=false){
   files.toggleAttribute('webkitdirectory',directory)
   files.onchange=()=>{
     const chosen=Array.from(files.files)
-    if(chosen.length)run(()=>fn(chosen))
+    if(chosen.length)run(()=>fn(chosen),'IMPORT')
   }
   files.click()
 }
@@ -181,6 +183,7 @@ function showImport(){
         }
       }catch(e){
         if(sheet.open&&hint.isConnected){
+          recordFailure('IMPORT',e)
           hint.textContent=e instanceof DOMException?'Could not read this file. Choose a local copy.':e.message
           sheet.scrollTop=0
         }
@@ -220,7 +223,7 @@ function showImport(){
       }
       open('Review import',el('strong',plan.name),note(plan.cuts.length+(plan.cuts.length===1?' clip · ':' clips · ')+plan.titles.length+(plan.titles.length===1?' text layer · ':' text layers · ')+clock(plan.duration)+' · '+plan.ratio),
         ...plan.notes.map(note),el('strong',automatic?'Matched in your selection':'Choose these original files'),names,
-        ...(automatic?[primary('Import matched files',()=>run(()=>link(automatic)))]:[]),select,btn('Start over',showImport))
+        ...(automatic?[primary('Import matched files',()=>run(()=>link(automatic),'IMPORT'))]:[]),select,btn('Start over',showImport))
   }
   open('Import from CapCut',hint,
     primary(folders?'Choose project folder':'Choose project files',()=>choose('',true,review,folders)),
@@ -247,21 +250,21 @@ $('demo').onclick=()=>run(async()=>{
   await add([new File([await r.blob()],'sample.jpg',{type:'image/jpeg'})],'9:16',null,true)
 })
 const browse=createBrowser({
-  library,openDraft:id=>run(()=>openDraft(id)),start,run,add,choose,
+  library,openDraft:id=>run(()=>openDraft(id),'STORAGE'),start,run,add,choose,
   tools:{trim,adjust,transform,motion,filter,transitions,captions,speed,labels,overlay,sound,stickers,enhance,retouch,keyColor,effects,exportSettings:outputSettings,crop,
     photo:()=>choose('image/*',false,files=>add(files,'1:1',null,false,m=>photoMode.prepare(m)))}
 })
 const photoMode=createPhotoMode({state:()=>model,position:()=>sec,change,
   tools:{adjust,transform,filter,retouch,keyColor,crop,enhance,labels,stickers,overlay,effects}})
 const android=location.hostname==='appassets.androidplatform.net'
-const source=location.pathname==='/touch/'?'../touch-source.zip':'https://github.com/GilboyJohn/CoreCut/tree/touch-v0.1.12/mobile'
+const source=location.pathname==='/touch/'?'../touch-source.zip':'https://github.com/GilboyJohn/CoreCut/tree/touch-v0.1.13/mobile'
 function linkTo(text,url){
   const link=el('a',text,'link')
   link.href=url;link.rel='noreferrer'
   if(!android)link.target='_blank'
   return link
 }
-initProfile({android,source,linkTo,library,quality:()=>media.quality(),updates:()=>checkUpdates})
+const {showLog}=initProfile({android,source,linkTo,library,quality:()=>media.quality(),updates:()=>checkUpdates})
 function enter(m,revision=null){
   document.querySelector('meta[name="theme-color"]').content='#141414'
   savedRevision=revision;conflict=false
@@ -606,7 +609,7 @@ window.addEventListener('blur',()=>cancelTrim())
 function change(fn,next,stay=false){
   halt()
   const old=snapshot()
-  try{fn()}catch(e){model=old;error(e);return}
+  try{fn()}catch(e){recordFailure('RUNTIME',e);model=old;error(e);return}
   delete model.samplePoster
   samplePoster=false
   past.push(old);if(past.length>35)past.shift();future.length=0
@@ -651,7 +654,7 @@ $('play').onclick=()=>{
   showClipTools(false)
   if(samplePoster)seek(0)
   $('play').replaceChildren(icon('pause'));$('play').setAttribute('aria-label','Pause')
-  media.play(model,sec,{tick,end:halt,error:e=>{halt();error(e)}})
+  media.play(model,sec,{tick,end:halt,error:e=>{recordFailure('PLAYBACK',e);halt();error(e)}})
 }
 window.addEventListener('keydown',e=>{
   if(!model||sheet.open||$('update').open||e.target.matches('input,textarea,select'))return
@@ -949,7 +952,10 @@ function autoCaptions(){
       open('Review captions',note('Check the wording and timing. Clear a line to leave it out.'),
         ...review,primary('Add captions',()=>change(()=>model.titles.push(...cues.filter(cue=>cue.value)))))
     }catch(e){
-      if(!request.signal.aborted&&progress.isConnected)open('Auto captions',note(e.message),btn('Back to captions',captions))
+      if(!request.signal.aborted&&progress.isConnected){
+        recordFailure('CAPTIONS',e)
+        open('Auto captions',note(e.message),btn('Back to captions',captions))
+      }
     }finally{sheet.removeEventListener('close',abort)}
   })
   const check=async()=>{
@@ -1136,7 +1142,9 @@ function finishOutput(){
 }
 function outputIssue(title,message){
   finishOutput()
-  open(title,note(message),primary('Export settings',outputSettings),btn('Back to editor',close))
+  recordFailure('EXPORT')
+  open(title,note(message),primary('Export settings',outputSettings),btn('Back to editor',close),
+    btn('Error log',()=>showLog('EXPORT')))
   fields.querySelector('button').focus()
 }
 function confirmStop(){
@@ -1386,4 +1394,4 @@ run(async()=>{
     sessionStorage.removeItem(resumeKey)
   }catch{}
   if(draft?.id)await openDraft(draft.id,draft.position)
-})
+},'STARTUP').finally(started)

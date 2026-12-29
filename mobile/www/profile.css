@@ -248,6 +248,19 @@
 /* Never hide the unavailable-storage warning that can replace these buttons. */
 #recents.hide-recents:has(button) { display: none }
 #profileForm { display: grid; gap: .9rem }
+.error-history { list-style: none; margin: 0; padding: 0 }
+.error-history li + li { border-top: 1px solid var(--line) }
+#fields .error-history button {
+  width: 100%; background: transparent; display: grid; grid-template-columns: minmax(0,1fr) auto;
+  gap: .25rem .75rem; text-align: start; padding: .9rem .25rem; justify-items: start;
+}
+#fields .error-history button:is(:hover,:active) { background: var(--tile) }
+.error-history small { grid-column: 1; font-variant-numeric: tabular-nums }
+.error-history span { grid-column: 2; grid-row: 1 / 3; align-self: center; color: var(--mint); font-size: .9rem }
+.error-detail { padding: 1rem; background: var(--bg); border-radius: var(--r); line-height: 1.45 }
+.error-detail p { margin-top: .75rem; white-space: pre-line; font-size: .9rem }
+#fields .error-report { width: 100%; justify-content: center; background: var(--mint); color: var(--teal);
+  text-decoration: none; border-radius: var(--r); padding: .75rem; font-weight: 700 }
 #profileForm input { min-width: 0; caret-color: var(--mint) }
 #profile #myProjects:active:enabled { opacity: .8 }
 #profileSettings footer button:active:enabled,#profileSettings a:active { background: var(--tile) }

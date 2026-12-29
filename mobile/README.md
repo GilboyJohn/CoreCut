@@ -3,7 +3,7 @@
 <h1 align="center">CoreCut Mobile</h1>
 
 <p align="center"><strong>Edit a short video on your phone and move the editable draft to another device.</strong></p>
-<p align="center"><a href="https://gilboyjohn.github.io/CoreCut/">Open the editor</a> · <a href="https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.12">0.1.12 preview downloads</a> · <a href="#move-an-edit-between-devices">Move a project</a> · <a href="#try-a-four-second-edit">Try a sample</a> · <a href="#run-locally">Run locally</a> · <a href="../CONTRIBUTING.md">Contribute</a></p>
+<p align="center"><a href="https://gilboyjohn.github.io/CoreCut/">Open the editor</a> · <a href="https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.13">0.1.13 preview downloads</a> · <a href="#move-an-edit-between-devices">Move a project</a> · <a href="#try-a-four-second-edit">Try a sample</a> · <a href="#run-locally">Run locally</a> · <a href="../CONTRIBUTING.md">Contribute</a></p>
 
 <p align="center">
   <a href="../assets/touch-home.png"><img src="../assets/touch-home.png" width="300" alt="The Edit tab shows a winter portrait, Try a sample, New video, Edit photo and four starter templates." /></a>
@@ -11,7 +11,7 @@
   <sub>Start with your footage or open Sunset drive from Templates. Add a vignette and scrub the timeline to see it on the moving image.</sub>
 </p>
 
-> **0.1.12 preview.** Pinch the timeline to zoom, drag a video edge to trim or tap a subject to replace its background. Higher video resolutions and on-device captions depend on your browser and device. Keep an encrypted backup of important drafts before you update.
+> **0.1.13 preview.** Export video-only WebM clips to MP4 at normal volume. Review recent failures in [Me → Settings → Error log](#review-an-error-report) before deciding whether to share a report. Higher video resolutions and on-device captions depend on your browser and device. Keep an encrypted backup of important drafts before you update.
 
 ## Swipe through editing ideas
 
@@ -141,9 +141,9 @@ Choose **Studio → Back up project** to keep an encrypted editable copy, or **S
 3. Choose **Remove background → Subject** for a photo or video. Tap inside the object to keep, or move the **Subject X** and **Subject Y** sliders. Choose **Replace with**, adjust **Tolerance** and **Feather**, then use **Compare** before you apply. **Save transparent PNG** saves a single frame.
 4. For a solid backdrop choose **Color key** and tap its color. Matching areas on the subject can also disappear.
 
-**Subject works best with distinct edges.** It estimates the foreground locally on each frame using a fixed guide point. Busy backgrounds, fine hair or objects moving away from that point may leave gaps or flicker. Check the entire clip before sharing. In 0.1.12, mute the clip before exporting to MP4 if a silent WebM triggers an audio decoding error.
+**Subject works best with distinct edges.** It estimates the foreground locally on each frame using a fixed guide point. Busy backgrounds, fine hair or objects moving away from that point may leave gaps or flicker. Check the entire clip before sharing.
 
-**In development.** You can leave the volume up when exporting a video-only WebM to MP4 if CoreCut can confirm the track list. When the list is incomplete or includes audio, CoreCut still tries to decode the sound. To check both paths, run `node --test mobile/tests/webm-audio.test.mjs` from the repository root. Both tests should pass.
+**Video-only WebM.** You can leave the volume up when exporting a video-only WebM to MP4 if CoreCut can confirm the track list. When the list is incomplete or includes audio, CoreCut still tries to decode the sound. To check both paths, run `node --test mobile/tests/webm-audio.test.mjs` from the repository root. Both tests should pass.
 
 <p align="center">
   <a href="assets/subject.png"><img src="assets/subject.png" width="260" alt="Subject controls with a foreground selection and adjustable X and Y position." /></a>
@@ -223,6 +223,20 @@ Open **Me** for Favorites, recent edits and backups. **Edit profile** changes a 
   <sub>Set defaults for new projects. Reset preferences leaves drafts and saved layouts intact.</sub>
 </p>
 
+## Review an error report
+
+1. Open **Me → Settings → Error log**. After an export failure you can also open **Error log** directly. Select **Review** beside a task.
+2. Check the draft. Only the error category, platform and current version appear alongside fixed instructions. The time and count stay on this device.
+3. **Open GitHub draft** sends the displayed text to GitHub and opens the issue form. Check for duplicates, add steps with fictional examples and submit only if you want a public issue under your GitHub account. For sensitive issues, use [private reporting](../SECURITY.md).
+
+<p align="center">
+  <a href="assets/error-history.png"><img src="assets/error-history.png" width="285" alt="Two simulated editor errors appear together with a Review button and the most recent time." /></a>
+  <a href="assets/error-report.png"><img src="assets/error-report.png" width="285" alt="Report preview for a simulated editor error with the error code, platform and version. Open GitHub draft and Back to log are available." /></a><br />
+  <sub>Review a grouped error and see the draft before leaving the editor. These examples use simulated failures.</sub>
+</p>
+
+**Clear error log** removes the local entries after confirmation. Your drafts and any submitted GitHub issues are unaffected. If device storage is blocked, new errors last only until you close or reload the page. A crash that stops the browser or Android process may leave no entry.
+
 ## Install the preview
 
 | Device | How to start |
@@ -230,7 +244,7 @@ Open **Me** for Favorites, recent edits and backups. **Edit profile** changes a 
 | iPhone and iPad | Open [CoreCut Mobile](https://gilboyjohn.github.io/CoreCut/) in Safari, tap Share and choose **Add to Home Screen**. Enable **Open as Web App** if offered. |
 | Mac | Open the same link. In a supported Safari version use **File → Add to Dock**, or install from Chrome. |
 | Linux | Open the same link in a current browser. Chrome and Chromium can install it through their app menu on supported distributions. |
-| Android | Install from Chrome, or get the [signed Android preview](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.12/CoreCut-Mobile-0.1.12-Android.apk) for Android 10 or later. Use an up-to-date Android System WebView. |
+| Android | Install from Chrome, or get the [signed Android preview](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.13/CoreCut-Mobile-0.1.13-Android.apk) for Android 10 or later. Use an up-to-date Android System WebView. |
 | Windows | Open the web editor or build the [Rust desktop editor](../README.md#build-on-windows). |
 
 Install before importing important footage. Browsers, installed web apps and the Android package can use separate storage. The Android app uses the system file picker and requests no Internet, camera, microphone or broad media-library permissions. **Save to device** writes completed exports and backups to **Downloads → CoreCut**. Wait for the saved message before closing the app. If a save times out, check Downloads before trying again.
@@ -247,13 +261,13 @@ The APK signature identifies Android updates. Windows checks publisher identity 
   <sub>On Android, open Templates and try Split screen · 4. The Edit screen shows a sample project retained after upgrading on Android 13. The grid example was captured on 0.1.8.</sub>
 </p>
 
-For an Android upgrade, install **0.1.12** directly over the previous CoreCut Mobile preview. Keep the app installed and avoid clearing storage. Open **Library** to check your saved projects. The [checksums](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.12/SHA256SUMS.txt) cover the Android APK and offline web ZIP.
+For an Android upgrade, install **0.1.13** directly over the previous CoreCut Mobile preview. Keep the app installed and avoid clearing storage. Open **Library** to check your saved projects. The [checksums](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.13/SHA256SUMS.txt) cover the Android APK and offline web ZIP.
 
-CoreCut Touch became CoreCut Mobile in 0.1.6. The Android package and browser storage identifiers stay the same in 0.1.12. Keep the app installed and use the same browser profile and site address to access existing drafts. Your `.cctouch` backups still work.
+CoreCut Touch became CoreCut Mobile in 0.1.6. The Android package and browser storage identifiers stay the same in 0.1.13. Keep the app installed and use the same browser profile and site address to access existing drafts. Your `.cctouch` backups still work.
 
 The hosted editor works offline after its first successful download. **Coming from 0.1.1 or earlier?** Open CoreCut online, allow the update to download, then close all its windows and reopen it once. The prompt is available from 0.1.2 onward.
 
-When you return to the editor or reconnect, CoreCut checks for a new release. It waits for the complete download, a saved draft and an idle editor before showing the prompt. Finish playback or export and close any open tool first. Save your work and close older tabs before opening the same project in 0.1.12. Tabs running builds older than 0.1.5 lack conflict checks.
+When you return to the editor or reconnect, CoreCut checks for a new release. It waits for the complete download, a saved draft and an idle editor before showing the prompt. Finish playback or export and close any open tool first. Save your work and close older tabs before opening the same project in 0.1.13. Tabs running builds older than 0.1.5 lack conflict checks.
 
 - **Update now** reloads the editor. Close other CoreCut windows if prompted, then try again. CoreCut reopens your saved project when session storage is available. Undo history resets on reload.
 - **Later** or Escape lets you keep editing. To bring the prompt back, choose **Me → Settings → Check for updates**. The browser can also apply a waiting release after all CoreCut windows close.
@@ -342,7 +356,7 @@ python -I -B mobile/version.py --check
 python -I -B -m http.server 49627 --directory mobile/www --bind 127.0.0.1
 ```
 
-Open [the local editor](http://127.0.0.1:49627/) in a current browser. Use HTTPS for any non-loopback host. For the [offline ZIP](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.12/CoreCut-Mobile-0.1.12-Web.zip), extract it, open a terminal in the folder containing `www` and run the server command with `--directory www`.
+Open [the local editor](http://127.0.0.1:49627/) in a current browser. Use HTTPS for any non-loopback host. For the [offline ZIP](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.13/CoreCut-Mobile-0.1.13-Web.zip), extract it, open a terminal in the folder containing `www` and run the server command with `--directory www`.
 
 ### Tests and Android builds
 
@@ -354,6 +368,7 @@ node mobile/tests/edit-hero.cjs
 node mobile/tests/templates.cjs
 node mobile/tests/photo-mode.cjs
 node mobile/tests/profile.cjs
+node mobile/tests/error-log.cjs
 node mobile/tests/video-grid.cjs
 node mobile/tests/clip-tools.cjs
 node mobile/tests/timeline.cjs

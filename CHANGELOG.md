@@ -1,8 +1,9 @@
 # CoreCut changes
 
-## Unreleased
+## [CoreCut Mobile 0.1.13 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.13)
 
-- Mobile can export video-only WebM clips to MP4 without manual muting when the file has a complete video-only track list before the first frame.
+- Export a video-only WebM to MP4 at normal volume when the track list confirms there is no audio. This includes recordings with an open-ended first cluster. Audio tracks and incomplete metadata still go through the decoder.
+- Open **Me → Settings → Error log** to review recent failures on this device. You can clear the history or open a GitHub draft containing a task code, platform, version and fixed prompts. You decide whether to submit it publicly.
 
 ## [CoreCut Mobile 0.1.12 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.12)
 
