@@ -164,14 +164,39 @@ export function correct(pixels,width,c,transparent=false){
   const contrast=sharpness/100,exposureScale=2**exposure
   const key=c.keyColor?parseInt(c.keyColor.slice(1),16):null
   const mask=key===null&&c.subjectX!==undefined?subjectMask(pixels,width,c):null
+  const red=tint*.15+temperature*.45,green=-tint*.42,blue=tint*.15-temperature*.45
+  // Ordinary colour adjustments leave alpha untouched. Avoid the per-channel
+  // matte and neighbour work, and compute luma only for tonal adjustments.
+  if(key===null&&!mask&&!contrast){
+    if(!(temperature||tint||exposure||shadows||highlights))return
+    for(let i=0;i<pixels.length;i+=4){
+      const r=pixels[i],g=pixels[i+1],b=pixels[i+2]
+      let shift=0
+      if(shadows||highlights){
+        const luma=(r*54+g*183+b*19)/65280
+        shift=shadows*(1-luma)**2+highlights*luma**2
+      }
+      pixels[i]=r*exposureScale+shift+red
+      pixels[i+1]=g*exposureScale+shift+green
+      pixels[i+2]=b*exposureScale+shift+blue
+    }
+    return
+  }
   const target=parseInt((c.background||'#000000').slice(1),16)
   const threshold=(c.tolerance??20)*2.55
   const fade=Math.max(1,(c.softness??10)*2.55)
   const row=width*4
-  // Only sharpness needs neighbouring source pixels.
-  const src=contrast?pixels.slice():pixels
+  // Sharpen in place. Preserve the two most recent source rows for the
+  // top and left neighbours. The right and bottom pixels are still intact.
+  const lines=contrast?new Uint8ClampedArray(row*2):null
+  let line=0
   for(let i=0;i<pixels.length;i+=4){
-    const r=src[i],g=src[i+1],b=src[i+2]
+    const col=lines?i%row:0
+    if(lines&&!col){
+      line=row-line
+      lines.set(pixels.subarray(i,i+row),line)
+    }
+    const r=pixels[i],g=pixels[i+1],b=pixels[i+2]
     let alpha=mask?mask(i):1
     if(key!==null){
       const distance=Math.sqrt((r-(key>>16))**2+(g-(key>>8&255))**2+(b-(key&255))**2)
@@ -188,12 +213,13 @@ export function correct(pixels,width,c,transparent=false){
     }
     const luma=(r*54+g*183+b*19)/65280
     const shift=shadows*(1-luma)**2+highlights*luma**2
-    const sharpen=contrast&&i>=row&&i<pixels.length-row&&i%row&&i%row!==row-4
+    const sharpen=col&&col!==row-4&&i>=row&&i<pixels.length-row
     for(let channel=0;channel<3;channel++){
       const k=i+channel
-      const saturation=channel===1?-tint*.42:tint*.15+temperature*(channel===0 ? .45 : -.45)
-      const edge=sharpen?(src[k]*4-src[k-4]-src[k+4]-src[k-row]-src[k+row])*contrast*.42:0
-      const adjusted=src[k]*exposureScale+edge+shift+saturation
+      const saturation=channel===1?green:channel===0?red:blue
+      const x=col+channel
+      const edge=sharpen?(pixels[k]*4-lines[line+x-4]-pixels[k+4]-lines[row-line+x]-pixels[k+row])*contrast*.42:0
+      const adjusted=pixels[k]*exposureScale+edge+shift+saturation
       const matte=target>>(16-8*channel)&255
       pixels[k]=transparent?adjusted:alpha*adjusted+(1-alpha)*matte
     }

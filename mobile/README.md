@@ -339,6 +339,14 @@ duration=4.000000
 - MP4 renders the timeline frame by frame and mixes the soundtrack locally. Files are limited to 192 MiB. A Motion JPEG fallback at up to 1080p can be much larger and less widely supported. GIF has a 48 MiB limit. Silent WebM photo projects use frame-by-frame export on supported VP8 devices, with a 96 MB encoded video limit. Other WebM exports can use real-time recording, which can drop frames.
 - Real-time recording stops at 128 MB in the Android app and in browsers reporting 4 GB of device memory or less. Other browsers use a 512 MB limit. Devices can run out of memory sooner. Retry at a lower resolution or with a shorter edit. Check your video before sharing. If video recording is unavailable, save a PNG frame. Browser support for blur varies.
 
+### Preview performance
+
+In this source build, dragging the timeline while a video is still seeking queues the latest position for each pane. The grid redraws when all its videos are ready. During playback, a still image can stay on screen between changes while the playhead keeps moving.
+
+Try a photo with no motion and add a caption that starts halfway through the clip. Play it from the beginning. The caption should appear on cue while the time advances. The optimization only affects preview playback. You can still choose the export resolution independently.
+
+For a repeatable check using synthetic clips, run `node --test mobile/tests/model.test.mjs` from the repository root. The scrubbing test sends 100 positions to two busy video panes and checks that each seeks to only the first and last targets.
+
 ## Scope and privacy
 
 See the [privacy policy](PRIVACY.md) before importing sensitive footage.

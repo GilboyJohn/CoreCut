@@ -111,3 +111,28 @@ test('auto captions require an available local language and separate pauses',asy
   assert.ok(result[0].start<.5&&result[0].end>=1)
   assert.ok(result[1].start<2.5&&result[2].end===10)
 })
+test('sharpening reads original neighbours and leaves borders and alpha intact',()=>{
+  const pixels=Uint8ClampedArray.from({length:7*6*4},(_,i)=>(i*73+13)%251)
+  const source=pixels.slice()
+  correct(pixels,7,{sharpness:57})
+  for(let y=0;y<6;y++)for(let x=0;x<7;x++)for(let ch=0;ch<4;ch++){
+    const i=(7*y+x)*4+ch
+    const edge=x&&y&&x<6&&y<5&&ch<3?
+      (source[i]*4-source[i-4]-source[i+4]-source[i-28]-source[i+28])*.57*.42:0
+    assert.equal(pixels[i],new Uint8ClampedArray([source[i]+edge])[0])
+  }
+})
+test('ordinary colour adjustments keep fractional rounding and do not alter alpha',()=>{
+  for(const c of [{temperature:-37,tint:33,exposure:.75},{temperature:44,tint:-11,exposure:-.3,shadows:5,highlights:-35}]){
+    const source=new Uint8ClampedArray([94,37,182,127,221,107,4,0])
+    const actual=source.slice()
+    correct(actual,2,c,true)
+    for(let i=0;i<8;i+=4){
+      const l=(source[i]*54+source[i+1]*183+source[i+2]*19)/65280
+      const shift=(c.shadows||0)*(1-l)**2+(c.highlights||0)*l**2
+      const shifts=[c.tint*.15+c.temperature*.45,-c.tint*.42,c.tint*.15-c.temperature*.45]
+      for(let j=0;j<3;j++)source[i+j]=source[i+j]*2**c.exposure+shift+shifts[j]
+    }
+    assert.deepEqual(actual,source)
+  }
+})

@@ -66,6 +66,27 @@ export function previewSide(width,height,short,widthPx,heightPx){
   const needed=short*Math.min(widthPx/width,heightPx/height)
   return Math.min(short,[360,480,720,1080].find(side=>side>=needed)??short)
 }
+// A still picture can stay on screen while audio, meters and the clock run.
+// Return the next visual boundary, or the current time during motion. The
+// caller excludes moving media and never skips an encoder frame.
+export function holdUntil(model,pos,time){
+  const {c,offset,duration,elapsed}=pos
+  if(c.zoom!==c.toZoom||c.x!==c.toX||c.y!==c.toY)return time
+  if(c.transition!=='Cut'&&elapsed<Math.min(c.entrance??.48,duration*.5))return time
+  let next=offset+duration
+  const o=model.overlay
+  if(o&&o.end>time)next=Math.min(next,time<o.start?o.start:o.end)
+  for(const title of model.titles){
+    if(title.end<=time)continue
+    if(time<title.start){next=Math.min(next,title.start);continue}
+    const half=(title.end-title.start)/2
+    if(title.motion&&title.motion!=='Still'&&time-title.start<Math.min(.55,half))return time
+    const fade=Math.min(title.fade||0,half)
+    if(fade&&(time-title.start<fade||title.end-time<=fade))return time
+    next=Math.min(next,title.end-fade)
+  }
+  return next
+}
 export function size(ratio,short){
   const [x,y]=ratio.split(':').map(Number)
   const px=n=>2*Math.round(short*n/Math.min(x,y)/2)

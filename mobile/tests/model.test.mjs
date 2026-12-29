@@ -1,7 +1,50 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {at,total,split,timedTitles,preview,previewSide,playbackClock,size} from '../www/timeline.js'
+import {at,total,split,timedTitles,preview,previewSide,playbackClock,size,holdUntil} from '../www/timeline.js'
+import {seekPreview} from '../www/layouts.js'
+test('preview holds end at cuts, movement, overlays, captions and both fade edges',()=>{
+  const c={start:1,end:21,rate:2,x:0,toX:0,y:0,toY:0,zoom:100,toZoom:100,transition:'Cut'}
+  const m={clips:[c,{...c}],titles:[]}
+  const next=t=>holdUntil(m,at(m.clips,t),t)
+  assert.equal(next(0),10)
+  assert.equal(next(10),20)
+  c.toZoom=105;assert.equal(next(3),3)
+  c.toZoom=100;c.transition='Wipe';c.entrance=.5
+  assert.equal(next(.25),.25);assert.equal(next(.5),10)
+  m.overlay={start:7,end:8}
+  m.titles=[{start:4,end:6,fade:.25},{start:1,end:3,motion:'Pop'}]
+  assert.deepEqual([.5,1,1.3,1.6,3,4,4.2,4.3,5.8,6,7,8].map(next),
+    [1,1,1.3,3,4,4,4.2,5.75,5.8,7,8,10])
+})
+test('a burst of scrubs decodes only the first and last targets and draws one complete grid',()=>{
+  function video(length){
+    let t=0
+    const el={seeking:false,requests:[],get currentTime(){return t},
+      set currentTime(value){t=value;this.requests.push(t);this.seeking=true},
+      complete(){this.seeking=false;this.onseeked?.()}}
+    return {el,length}
+  }
+  const a=video(20),b=video(5),draws=[]
+  let revision=0
+  const request=t=>{
+    const id=++revision
+    seekPreview([a,b],t,()=>revision===id,()=>draws.push(t))
+  }
+  request(0)
+  for(let i=1;i<=100;i++)request(i/10)
+  assert.deepEqual(draws,[0])
+  a.el.complete();b.el.complete()
+  assert.deepEqual(a.el.requests,[.1,10])
+  assert.deepEqual(b.el.requests,[.1,4.999])
+  b.el.complete();assert.deepEqual(draws,[0])
+  a.el.complete();assert.deepEqual(draws,[0,10])
+  request(3);request(4);revision++
+  a.el.complete();b.el.complete()
+  assert.deepEqual(draws,[0,10])
+  assert.equal(a.el.onseeked,null)
+  assert.deepEqual(a.el.requests,[.1,10,3])
+})
 test('split a trimmed, double-speed clip without changing duration',()=>{
   const items=[{start:2,end:8,rate:2,transition:'Slide'}]
   assert.equal(split(items,1),1)

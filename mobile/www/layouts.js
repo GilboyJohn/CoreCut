@@ -5,6 +5,32 @@ export const paneKeys=c=>[c.key,...(c.tiles??[])]
 export function paneVideos(c,assets){
   return [...new Set(paneKeys(c))].map(key=>assets.get(key)).filter(a=>a?.kind==='video')
 }
+// One outstanding decode per pane. A new scrub replaces the pending target,
+// never the decoder's in-flight seek. Paint only once the entire grid is ready.
+export function seekPreview(videos,time,current,draw){
+  let waiting=0
+  for(const {el,length} of videos){
+    const target=Math.min(length-.001,time)
+    const arrived=()=>Math.abs(el.currentTime-target)<.001
+    el.onseeked=null
+    if(!el.seeking&&arrived())continue
+    waiting++
+    let queued=el.seeking
+    el.onseeked=()=>{
+      if(el.seeking)return
+      if(!current()){el.onseeked=null;return}
+      if(queued&&!arrived()){
+        queued=false
+        el.currentTime=target
+        return
+      }
+      el.onseeked=null
+      if(!--waiting)draw()
+    }
+    if(!queued)el.currentTime=target
+  }
+  if(!waiting)draw()
+}
 export function sourceLimit(c,assets){
   if(!c.tiles){
     const a=assets.get(c.key)
