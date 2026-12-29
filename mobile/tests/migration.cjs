@@ -12,7 +12,8 @@ async function check(){
     timeout:120000,args:['--disable-gpu','--renderer-process-limit=2']})
   try{
     for(const [width,height,reducedMotion] of [[390,844,'no-preference'],[1440,900,'reduce'],[320,568,'reduce']]){
-      const ctx=await browser.newContext({viewport:{width,height},reducedMotion})
+      // Exercise the compact importer on touch devices, including large tablets.
+      const ctx=await browser.newContext({viewport:{width,height},reducedMotion,hasTouch:true,isMobile:true})
       const page=await ctx.newPage(),errors=[]
       // Hold the first real index result until the test has checked the picker.
       await page.addInitScript(()=>{

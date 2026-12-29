@@ -117,7 +117,7 @@ async function check(){
     const brighter=await pixel()
     assert.notDeepEqual(brighter,initial)
     await tap('Filters')
-    assert.equal(await page.locator('#photoTools button').count(),24)
+    assert.equal(await page.locator('#photoTools button').count(),40)
     await page.locator('#photoTools button').nth(1).tap()
     assert.equal(await page.locator('#photoTools [aria-pressed=true]').count(),1)
     await screenshot('photo-filters')
