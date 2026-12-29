@@ -141,7 +141,9 @@ Choose **Studio → Back up project** to keep an encrypted editable copy, or **S
 3. Choose **Remove background → Subject** for a photo or video. Tap inside the object to keep, or move the **Subject X** and **Subject Y** sliders. Choose **Replace with**, adjust **Tolerance** and **Feather**, then use **Compare** before you apply. **Save transparent PNG** saves a single frame.
 4. For a solid backdrop choose **Color key** and tap its color. Matching areas on the subject can also disappear.
 
-**Subject works best with distinct edges.** It estimates the foreground locally on each frame using a fixed guide point. Busy backgrounds, fine hair or objects moving away from that point may leave gaps or flicker. Check the entire clip before sharing. For a silent WebM with an audio decoding error, mute the clip before exporting to MP4.
+**Subject works best with distinct edges.** It estimates the foreground locally on each frame using a fixed guide point. Busy backgrounds, fine hair or objects moving away from that point may leave gaps or flicker. Check the entire clip before sharing. In 0.1.12, mute the clip before exporting to MP4 if a silent WebM triggers an audio decoding error.
+
+**In development.** You can leave the volume up when exporting a video-only WebM to MP4 if CoreCut can confirm the track list. When the list is incomplete or includes audio, CoreCut still tries to decode the sound. To check both paths, run `node --test mobile/tests/webm-audio.test.mjs` from the repository root. Both tests should pass.
 
 <p align="center">
   <a href="assets/subject.png"><img src="assets/subject.png" width="260" alt="Subject controls with a foreground selection and adjustable X and Y position." /></a>

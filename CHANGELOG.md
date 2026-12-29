@@ -1,5 +1,9 @@
 # CoreCut changes
 
+## Unreleased
+
+- Mobile can export video-only WebM clips to MP4 without manual muting when the file has a complete video-only track list before the first frame.
+
 ## [CoreCut Mobile 0.1.12 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.12)
 
 - Pinch the timeline or use the fixed zoom buttons. Drag either end of a selected video to trim it. Each drag is one undoable edit.
