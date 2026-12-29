@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import {el,open,close,btn,primary,note,toast,fields,sheet,error} from './controls.js'
+import {recordFailure} from './diagnostics.js'
 
 const origin='https://appassets.androidplatform.net'
 const android=location.origin===origin
@@ -20,6 +21,7 @@ window.addEventListener('message',event=>{
 })
 function settle(job,message){
   if(job!==pending)return
+  if(message!=='Saved to Downloads / CoreCut'&&message!=='Save cancelled.')recordFailure('SAVE')
   clearTimeout(job.timer)
   pending=null
   job.reset()
@@ -69,7 +71,7 @@ export function deliver(blob,name,info){
   const back=file.type==='application/octet-stream'?'Done':'Back to editor'
   const leave=btn(back,close)
   const share=btn('Share…',async()=>{
-    try{await navigator.share({files:[file]})}catch(e){if(e.name!=='AbortError')error(e)}
+    try{await navigator.share({files:[file]})}catch(e){if(e.name!=='AbortError'){recordFailure('SAVE',e);error(e)}}
   })
   const save=primary('Save to device',()=>{
     if(!android){
@@ -79,7 +81,7 @@ export function deliver(blob,name,info){
       setTimeout(()=>URL.revokeObjectURL(a.href),60000)
       return
     }
-    if(!port)return toast('Android save service unavailable. Reopen the editor.')
+    if(!port){recordFailure('SAVE');return toast('Android save service unavailable. Reopen the editor.')}
     if(pending)return toast('A file is already being saved.')
     if(!file.size||file.size>2147483647)return toast('Invalid file size.')
     const job={id:String(++serial),blob,offset:0,

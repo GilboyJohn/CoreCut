@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import {recordFailure} from './diagnostics.js'
 import {$,toast} from './controls.js'
 
 export function watchUpdates({canReload,beforeReload}){
@@ -59,7 +60,7 @@ export function watchUpdates({canReload,beforeReload}){
       if(manual)toast(reg.installing?'Downloading update…':'CoreCut is up to date.')
       offer()
     }catch{
-      if(manual)toast('Update check failed. Try again later.')
+      if(manual){recordFailure('UPDATE');toast('Update check failed. Try again later.')}
     }
   }
   window.addEventListener('focus',()=>check())
@@ -99,7 +100,10 @@ export function watchUpdates({canReload,beforeReload}){
     channel.port1.onmessage=event=>{
       if(event.data==='other-tabs')failed('Close other CoreCut tabs and windows, then choose Update now again.')
     }
-    const unavailable=()=>failed('Update unavailable. Try again or close all CoreCut windows to finish updating.')
+    const unavailable=()=>{
+      recordFailure('UPDATE')
+      failed('Update unavailable. Try again or close all CoreCut windows to finish updating.')
+    }
     timeout=setTimeout(unavailable,15000)
     try{applying.postMessage({type:'update-now'},[channel.port2])}catch{unavailable()}
   }
