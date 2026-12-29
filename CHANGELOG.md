@@ -1,5 +1,10 @@
 # CoreCut changes
 
+## Website
+
+- Share a shot from the homepage demo with its color adjustments. Open the web editor and try a four-second edit without an account.
+- See GitHub file downloads for Windows, Android and the shared web ZIP. Each blog post now has an illustrated thumbnail, cover and social preview.
+
 ## [CoreCut Mobile 0.1.14 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.14)
 
 - Swipe through templates, create an Orbit montage and replace shots while keeping their timing. Use AutoCut to sample a selection, then compare looks and transitions.

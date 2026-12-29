@@ -61,7 +61,10 @@
   big.addEventListener('click',()=>enlarge(!studio.classList.contains('large')));
   document.addEventListener('keydown',e=>{
     if (e.key!=='Escape') return;
-    if (resources.open) {
+    if (!manual.hidden) {
+      dismissCopy();
+      copy.focus();
+    } else if (resources.open) {
       resources.open=false;
       resources.querySelector('summary').focus();
     } else if (nav.classList.contains('visible')) {
@@ -145,4 +148,55 @@
   demo.hidden=false;
   studio.querySelector('.interactive').hidden=false;
   document.querySelector('.demofoot').hidden=false;
+
+  // The fragment describes only the built-in slideshow. Never include the
+  // referring address, query parameters, user media or project data.
+  const copy = $('copy-look');
+  const message = $('copy-status');
+  const manual = $('manual-link');
+  let ticket = 0, clear;
+  function dismissCopy() {
+    ++ticket;
+    clearTimeout(clear);
+    message.textContent = '';
+    manual.hidden = true;
+  }
+  studio.addEventListener('input', dismissCopy);
+  studio.addEventListener('click', dismissCopy);
+  function restoreLook() {
+    const match = /^#look=(\d{1,3}),(-?\d{1,2}),(-?\d{1,2}),(-?\d{1,2}),(-?\d{1,2})$/.exec(location.hash);
+    if (!match) return;
+    const [position, ...values] = match.slice(1).map(Number);
+    if (position > duration * 10 || values.some(v => Math.abs(v) > 50)) return;
+    dismissCopy();
+    sliders.forEach((input, i) => { input.value = String(values[i]); });
+    color();
+    jump(position / 10);
+    studio.scrollIntoView({block:'center', behavior:'instant'});
+  }
+
+  copy.addEventListener('click', async () => {
+    const id = ++ticket;
+    clearTimeout(clear);
+    if (playing) stop();
+    const look = [Math.floor(time * 10 + 1e-7), ...sliders.map(s => Number(s.value))];
+    const url = 'https://corecut.org/#look=' + look.join(',');
+    manual.hidden = true;
+    message.textContent = '';
+    try {
+      await navigator.clipboard.writeText(url);
+      if (id !== ticket) return;
+      message.textContent = 'Demo link copied';
+      clear = setTimeout(() => { message.textContent = ''; }, 3500);
+    } catch {
+      if (id !== ticket) return;
+      manual.value = url;
+      manual.hidden = false;
+      message.textContent = 'Copy this link manually';
+      manual.focus();
+      manual.select();
+    }
+  });
+  window.addEventListener('hashchange', restoreLook);
+  restoreLook();
 })();

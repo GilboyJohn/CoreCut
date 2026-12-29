@@ -24,6 +24,22 @@ HUBS = {
 NAV = {"guides": "Guides", "tools": "Tools", "docs": "API", "blog": "Blog"}
 
 
+def blog_artwork():
+    covers = {}
+    for line in (CONTENT / "blog-images.txt").read_text(encoding="utf-8").splitlines():
+        if not line or line.startswith("#"):
+            continue
+        slug, alt, caption = line.split("|")
+        key = "blog/" + slug
+        if not re.fullmatch("[a-z0-9-]+", slug) or key in covers or not (alt.strip() and caption.strip()):
+            raise ValueError(f"Check blog artwork for {key}")
+        covers[key] = (alt, caption)
+    return covers
+
+
+BLOG_ART = blog_artwork()
+
+
 @dataclass(frozen=True)
 class Page:
     path: str
@@ -56,6 +72,9 @@ def catalog():
             if not re.fullmatch("[a-z0-9-]+(?:/[a-z0-9-]+)*", path) or path in pages:
                 raise ValueError(path)
             pages[path] = Page(path, group, title, lead, parts, more)
+    posts = {key for key in pages if key.startswith("blog/")}
+    if posts != BLOG_ART.keys():
+        raise ValueError(f"Update blog-images.txt for {sorted(posts ^ BLOG_ART.keys())}")
     for page in pages.values():
         if page.more and page.more not in pages:
             raise ValueError(f"Broken related link on {page.path}")
@@ -166,7 +185,44 @@ def supplement(path, back):
     return ""
 
 
+def blog_image(p, back, *, cover=False, lead=False, priority=False):
+    stem = back + "assets/blog-" + p.path.split("/")[1]
+    alt, caption = BLOG_ART[p.path]
+    if cover:
+        return f"""<figure class="post-cover">
+        <a href="{stem}.jpg"><img src="{stem}.jpg" width="1200" height="630"
+          srcset="{stem}-small.jpg 600w, {stem}.jpg 1200w"
+          sizes="(max-width: 46rem) 93vw, 43rem" fetchpriority="high" alt="{esc(alt)}"></a>
+        <figcaption>{esc(caption)}</figcaption></figure>"""
+    loading = 'fetchpriority="high"' if priority else 'loading="lazy"'
+    responsive = (f'srcset="{stem}-small.jpg 600w, {stem}.jpg 1200w" '
+                  'sizes="(max-width: 59rem) 92vw, (max-width: 75rem) 44vw, 32rem" ') if lead else ""
+    return (f'<img src="{stem}-small.jpg" width="600" height="315" '
+            f'{responsive}{loading} decoding="async" alt="{esc(alt)}">')
+
+
+def blog_directory(pages, back):
+    groups = {}
+    for post in pages.values():
+        if post.path in BLOG_ART:
+            groups.setdefault(post.group, []).append(post)
+    result = ['<div class="blog-index">']
+    for number, (heading, posts) in enumerate(groups.items()):
+        style = ' class="standalone"' if len(posts) == 1 else ""
+        result.append(f'<section{style}><h2>{esc(heading)}</h2><ul role="list">')
+        for index, post in enumerate(posts):
+            image = blog_image(post, back, lead=index == 0, priority=number == index == 0)
+            title_id = "post-" + post.path.split("/")[1]
+            summary = f"<p>{esc(post.lead)}</p>" if len(posts) == 1 else ""
+            result.append(f'<li><a href="{back}{post.url}" aria-labelledby="{title_id}"><article>'
+                          f'{image}<h3 id="{title_id}">{esc(post.title)}</h3>{summary}</article></a></li>')
+        result.append('</ul></section>')
+    return "\n".join([*result, "</div>"])
+
+
 def directory(p, pages, back):
+    if p.path == "blog":
+        return blog_directory(pages, back)
     if p.path == "sitemap":
         links = [("", "Home"), ("#downloads", "Downloads"), ("#help", "Frequently asked questions"),
                  ("capcut-alternative/", "CapCut alternative"), ("best-open-source-video-editor/", "Choosing an open-source editor"),
@@ -203,6 +259,8 @@ def content(p, pages, back):
         for part in p.parts:
             title, detail = part.split("~", 1)
             body += f"<h2>{esc(title)}</h2><p>{esc(detail)}</p>\n"
+    if p.path in BLOG_ART:
+        body = blog_image(p, back, cover=True) + body
     if p.path == "capcut-alternative":
         body = f"""<figure class="sample"><a href="{back}assets/windows-home.png">
         <img src="{back}assets/windows-home.png" width="1440" height="900" alt="Windows Home with Import latest draft and the Harbor project in the Library."></a>
@@ -249,8 +307,28 @@ def render(p, pages):
     image = BASE + "assets/windows-editor.png"
     if p.path == "capcut-alternative":
         image = BASE + "assets/windows-home.png"
-    if (p.section == "blog" and "touch-" in p.path) or p.path == "guides/phone":
+    if p.path == "guides/phone":
         image = BASE + "assets/touch-editor.png"
+    image_meta, blog_css = "", ""
+    if p.section == "blog":
+        slug = p.path.partition("/")[2] or "index"
+        image = BASE + f"assets/blog-{slug}.jpg"
+        if p.path in BLOG_ART:
+            alt = BLOG_ART[p.path][0]
+            info["thumbnailUrl"] = BASE + f"assets/blog-{slug}-small.jpg"
+        else:
+            alt = "CoreCut release notes and editing tips with four sample scenes and a timeline."
+            info["mainEntity"] = {"@type": "ItemList", "itemListElement": [
+                {"@type": "ListItem", "position": i, "name": post.title, "url": BASE + post.url,
+                 "image": BASE + f"assets/blog-{post.path.split('/')[1]}-small.jpg"}
+                for i, post in enumerate((q for q in pages.values() if q.path in BLOG_ART), 1)]}
+        image_meta = f"""
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="{esc(alt)}">
+  <meta name="twitter:image:alt" content="{esc(alt)}">"""
+        blog_css = f'\n  <link rel="stylesheet" href="{back}blog.css">'
     info["image"] = image
     nav = ""
     for key, label in NAV.items():
@@ -274,7 +352,7 @@ def render(p, pages):
   <meta property="og:title" content="{esc(title)}">
   <meta property="og:description" content="{esc(p.lead)}">
   <meta property="og:url" content="{url}">
-  <meta property="og:image" content="{image}">
+  <meta property="og:image" content="{image}">{image_meta}
   <meta name="twitter:title" content="{esc(title)}">
   <meta name="twitter:description" content="{esc(p.lead)}">
   <meta name="twitter:image" content="{image}">
@@ -282,7 +360,7 @@ def render(p, pages):
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="{back}assets/corecut_logo_256.png">
   <link rel="stylesheet" href="{back}style.css">
-  <link rel="stylesheet" href="{back}resources.css">
+  <link rel="stylesheet" href="{back}resources.css">{blog_css}
   {schema(info)}
   {trail}
 {script}

@@ -129,6 +129,107 @@
     apply(channel, next);
   }
 
+  // Count public package downloads, not accounts, installs or visits.
+  // The browser edition has one ZIP for all operating systems. Legacy
+  // Touch aliases are separate GitHub assets with their own download counts.
+  const countKey = 'corecut.packages.v1';
+  const kinds = ['setup', 'portable', 'apk', 'web'];
+  const status = document.getElementById('download-status');
+  const totals = document.getElementById('download-stats');
+  let savedCounts;
+  function validCounts(values) {
+    return values && kinds.every(k => Number.isSafeInteger(values[k]) && values[k] >= 0) &&
+      Number.isSafeInteger(values.setup + values.portable);
+  }
+
+  function countPackages(releases) {
+    const counts = {}, seen = new Set();
+    for (const release of releases) {
+      const tag = release?.tag_name;
+      if (typeof tag !== 'string') continue;
+      const touch = tag.startsWith('touch-v');
+      const version = tag.slice(touch ? 7 : 1);
+      if ((!touch && !tag.startsWith('v')) || !pattern.test(version) ||
+          !complete(release, touch ? 'touch' : 'windows', version)) continue;
+      const names = new Map();
+      if (touch) {
+        for (const label of ['Mobile', 'Touch']) {
+          const prefix = 'CoreCut-' + label + '-' + version;
+          names.set(prefix + '-Android.apk', 'apk');
+          names.set(prefix + '-Web.zip', 'web');
+        }
+      } else {
+        const { files } = targets('windows', version);
+        names.set(files.setup, 'setup');
+        names.set(files.portable, 'portable');
+      }
+      for (const asset of release.assets) {
+        const kind = names.get(asset?.name);
+        if (!kind || asset.state !== 'uploaded' || asset.browser_download_url !==
+            repo + '/releases/download/' + tag + '/' + asset.name) continue;
+        if (seen.has(asset.browser_download_url)) continue;
+        seen.add(asset.browser_download_url);
+        if (!Number.isSafeInteger(asset.download_count) || asset.download_count < 0) return null;
+        counts[kind] = (counts[kind] ?? 0) + asset.download_count;
+      }
+    }
+    return validCounts(counts) ? counts : null;
+  }
+
+  function displayCounts() {
+    if (!status || !totals) return;
+    const age = Date.now() - savedCounts?.at;
+    const usable = age >= 0 && age < maxAge;
+    totals.hidden = false;
+    for (const row of document.querySelectorAll('[data-downloads]')) row.hidden = !usable;
+    if (!usable) {
+      status.textContent = 'Download counts unavailable. The download links still work.';
+      return;
+    }
+    const values = savedCounts.values;
+    const formatter = new Intl.NumberFormat('en');
+    const numbers = { ...values, windows: values.setup + values.portable };
+    for (const element of document.querySelectorAll('[data-count]')) {
+      const n = numbers[element.dataset.count];
+      if (Number.isSafeInteger(n)) element.textContent = formatter.format(n);
+    }
+    const stamp = new Intl.DateTimeFormat('en', {
+      month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'
+    }).format(savedCounts.at);
+    status.textContent = (age >= interval ? 'Last available counts from ' : 'Checked ') + stamp + '.';
+  }
+
+  function restoreCounts() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(countKey));
+      if (Number.isSafeInteger(saved?.at) && saved.at <= Date.now() &&
+          Date.now() - saved.at < maxAge && validCounts(saved.values) &&
+          (!savedCounts || saved.at > savedCounts.at)) savedCounts = saved;
+    } catch { /* Private browsing and denied storage still support live counts. */ }
+    if (savedCounts) displayCounts();
+  }
+
+  async function updateCounts(firstPage, response, options) {
+    if (!status) return;
+    const releases = firstPage.slice();
+    // Follow GitHub pagination on the same hard-coded feed only. A truncated
+    // response must never turn an all-release total into a partial one.
+    let page = 1;
+    while ((response.headers?.get('link') || '').includes('rel="next"')) {
+      if (++page > 10) return;
+      response = await fetch(feed + '&page=' + page, options);
+      if (!response.ok) return;
+      const batch = await response.json();
+      if (!Array.isArray(batch) || !batch.length || batch.length > 100) return;
+      releases.push(...batch);
+    }
+    const values = countPackages(releases);
+    if (!values) return;
+    savedCounts = { values, at: Date.now() };
+    try { localStorage.setItem(countKey, JSON.stringify(savedCounts)); } catch { /* Optional */ }
+  }
+
+
   let checking = false, retryAt = 0;
   async function refresh() {
     if (document.hidden || checking || Date.now() < retryAt) return;
@@ -136,26 +237,32 @@
     let timer;
     try {
       for (const channel of channels) restore(channel);
+      restoreCounts();
       const now = Date.now();
       retryAt = now + interval;
-      if (channels.every(channel => good[channel] && now - good[channel].at < interval)) {
+      if ((!status || (savedCounts && now - savedCounts.at < interval)) &&
+          channels.every(channel => good[channel] && now - good[channel].at < interval)) {
         retryAt = Math.min(...channels.map(channel => good[channel].at + interval));
         return;
       }
       const controller = new AbortController();
       if (!AbortSignal.timeout) timer = setTimeout(() => controller.abort(), 8000);
-      const response = await fetch(feed, {
+      const options = {
+        priority: 'low',
         credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', redirect: 'error',
         signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : controller.signal
-      });
+      };
+      const response = await fetch(feed, options);
       if (!response.ok) return;
       const releases = await response.json();
       if (!Array.isArray(releases)) return;
       for (const channel of channels) promote(channel, releases);
+      await updateCounts(releases, response, options);
     } catch { /* Keep the last complete pair or the embedded offline links. */ }
     finally {
       checking = false;
       clearTimeout(timer);
+      displayCounts();
     }
   }
 

@@ -79,7 +79,8 @@ and Node.js 24+.
 ```sh
 python -I -B scripts/build_resources.py
 python -I -B scripts/check_website.py
-node --test scripts/test_website_tools.mjs scripts/website_downloads.test.cjs scripts/website_tour.test.cjs
+python -I -B scripts/test_blog_images.py
+node --test scripts/test_website_tools.mjs scripts/website_downloads.test.cjs scripts/website_tour.test.cjs scripts/website_player.test.cjs
 python -I -B scripts/build_website.py ../corecut-site
 ```
 

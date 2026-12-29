@@ -4,7 +4,7 @@
 
 <h1 align="center">CoreCut</h1>
 <p align="center"><strong>Cut a video, layer sound and export it at a new size without changing the timeline.</strong></p>
-<p align="center">An open-source desktop editor built with Rust and Slint. Edit locally without an account.</p>
+<p align="center">A free, open-source CapCut alternative for Windows, with an Android and web preview. Edit locally without an account.</p>
 
 <p align="center">
   <a href="https://github.com/GilboyJohn/CoreCut/actions/workflows/ci.yml"><img src="https://github.com/GilboyJohn/CoreCut/actions/workflows/ci.yml/badge.svg" alt="Engine and library checks" /></a>
@@ -14,6 +14,7 @@
 </p>
 
 <p align="center">
+  <a href="https://corecut.org/touch/"><strong>Try a sample in your browser</strong></a> ·
   <a href="https://corecut.org/">Website</a> ·
   <a href="https://corecut.org/#downloads">All platforms</a> ·
   <a href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.20/CoreCut-0.2.20-Windows-x64-Setup.exe"><strong>Download for Windows x64</strong></a> ·
@@ -43,6 +44,13 @@
   <sub>Select a clip to preview filters. The Golden hour example places two audio tracks below the picture.</sub>
 </p>
 
+## Try a four-second edit
+
+Open the [web editor](https://corecut.org/touch/) and choose **Try a sample**.
+Add a title, play the clip and export. See how the title looks in your saved
+file. [Tell us about your first edit](https://github.com/GilboyJohn/CoreCut/discussions/2)
+and where you got stuck. Keep personal footage and file paths private.
+
 ## Choose your download
 
 Open [CoreCut downloads](https://corecut.org/#downloads) for the Windows installer
@@ -55,9 +63,15 @@ It refreshes when opened and every five minutes while visible. A missing file
 keeps the previous installer, ZIP, checksums and release notes together. With
 JavaScript disabled, use the verified links included in the page.
 
+The download cards count GitHub release files across versions. Windows includes
+Setup and portable ZIPs. Android counts APKs. The web ZIP runs on several
+operating systems, so it has one shared total. Repeat downloads count each
+time. Opening the web editor doesn't count as a download. If GitHub is
+unavailable, the page shows the last successful check for up to 24 hours.
+
 <p align="center">
-  <a href="assets/website-downloads.png"><img src="assets/website-downloads.png" width="800" alt="The CoreCut download page lists Windows setup and portable files, the macOS and Linux web ZIP, and the Android APK." /></a><br />
-  <sub>Choose your platform and check the requirements and SHA-256 links before installing.</sub>
+  <a href="assets/website-downloads.png"><img src="assets/website-downloads.png" width="800" alt="The download cards show separate counts for Windows Setup and portable ZIPs, the shared web ZIP and Android APKs." /></a><br />
+  <sub>Check the file counts and their timestamp below the cards. The figures here show the moment of capture.</sub>
 </p>
 
 <a id="corecut-touch-preview"></a>
@@ -500,15 +514,30 @@ choose Reset to return to neutral. The silent 24-second preview uses six
 [CoreCut sample stills](mobile/README.md). **Open editor** starts a real edit
 on the hosted site.
 
+Choose **Copy demo link** to send someone the same shot and adjustments.
+For example, [open the rainy street at 00:20](https://corecut.org/#look=200,4,18,14,23).
+If the browser blocks clipboard access, copy the selected link by hand.
+Only the sample time and four color values go into the link.
+
 <p align="center">
   <a href="assets/website-home.png"><img src="assets/website-home.png" width="1000" alt="The City Sessions preview shows six shots, a timeline and color sliders on the CoreCut homepage." /></a><br />
-  <sub>Choose a shot or drag the playhead to see the picture and clock change together.</sub>
+  <sub>Choose a shot and adjust the colors. Copy demo link keeps this frame and its adjustments together.</sub>
 </p>
 
 <p align="center">
   <a href="assets/website-phone.png"><img src="assets/website-phone.png" width="280" alt="On a phone the sample fills the player above the playback buttons and three adjustment sliders." /></a>
   <a href="assets/website-404.png"><img src="assets/website-404.png" width="280" alt="CoreCut recovery page with shortcuts to the editor, release files and page index." /></a><br />
   <sub>Use Previous clip and Next clip on a phone. The separate 404 page offers three ways back from a missing link.</sub>
+</p>
+
+On the [blog](https://corecut.org/blog/), pick a thumbnail to read the release
+notes or editing guide with a full-size cover. After adding a post, register
+its images in [blog-images.txt](scripts/resources/blog-images.txt), rebuild
+the pages and run `python -I -B scripts/test_blog_images.py`.
+
+<p align="center">
+  <a href="assets/website-blog.png"><img src="assets/website-blog.png" width="800" alt="The CoreCut blog with illustrated cards for Windows, Mobile and editing articles." /></a><br />
+  <sub>Choose a thumbnail or its headline to open the article.</sub>
 </p>
 
 Open **Tour the Windows editor** below the feature examples. Choose **Timeline**,
