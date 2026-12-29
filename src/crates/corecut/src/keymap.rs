@@ -27,6 +27,8 @@
 use crate::i18n;
 use crate::prefs::Preferences;
 
+pub(crate) mod capcut;
+
 /// One action the keyboard reaches, and the chords it ships on.
 ///
 /// The action's *name* is [`name`], not a field: the string inventory
@@ -160,6 +162,15 @@ pub const ACTIONS: &[Action] = &[
         id: "snap",
         defaults: &["n"],
     },
+    // Bindable on demand, leaving all existing installations unchanged.
+    Action {
+        id: "magnetic",
+        defaults: &[],
+    },
+    Action {
+        id: "linkage",
+        defaults: &[],
+    },
     Action {
         id: "preview-axis",
         defaults: &["s"],
@@ -201,6 +212,15 @@ pub const ACTIONS: &[Action] = &[
     },
     // The cut before and after the playhead, on the keys Premiere and
     // Resolve give them: clip to clip without the mouse.
+    // The shifted frame keys remain the default jump gestures.
+    Action {
+        id: "step-back-10",
+        defaults: &[],
+    },
+    Action {
+        id: "step-forward-10",
+        defaults: &[],
+    },
     Action {
         id: "prev-edit",
         defaults: &["up"],
@@ -250,6 +270,8 @@ pub fn name(id: &str) -> String {
         "pan" => i18n::t("shortcuts.pan"),
         "crop" => i18n::t("clipInspector.crop"),
         "snap" => i18n::t("common.snapToEdges"),
+        "magnetic" => i18n::t("common.magneticTimeline"),
+        "linkage" => i18n::t("common.linkage"),
         "preview-axis" => i18n::t("shortcuts.previewAxis"),
         "preview-full" => i18n::t("previewPane.fullScreen"),
         "zoom-in" => i18n::t("common.zoomIn"),
@@ -259,6 +281,8 @@ pub fn name(id: &str) -> String {
         "end" => i18n::t("common.goToEnd"),
         "step-back" => i18n::t("shortcuts.stepBack"),
         "step-forward" => i18n::t("shortcuts.stepForward"),
+        "step-back-10" => i18n::t("shortcuts.jumpBack"),
+        "step-forward-10" => i18n::t("shortcuts.jumpForward"),
         "prev-edit" => i18n::t("shortcuts.prevEdit"),
         "next-edit" => i18n::t("shortcuts.nextEdit"),
         _ => String::new(),
@@ -320,8 +344,12 @@ pub fn resolve(prefs: &Preferences, chord: &str) -> Option<&'static str> {
     if let Some(base) = chord.strip_prefix("shift+") {
         let held = ACTIONS.iter().find(|action| answers(prefs, action, base));
         match held.map(|action| action.id) {
-            Some("step-back") => return Some("step-back-10"),
-            Some("step-forward") => return Some("step-forward-10"),
+            Some("step-back") if !prefs.keybinds.contains_key("step-back-10") => {
+                return Some("step-back-10");
+            }
+            Some("step-forward") if !prefs.keybinds.contains_key("step-forward-10") => {
+                return Some("step-forward-10");
+            }
             _ => {}
         }
     }
@@ -343,9 +371,11 @@ pub fn bind(prefs: &mut Preferences, id: &str, chord: &str) -> Option<&'static s
     for other in ACTIONS {
         if other.id != id && answers(prefs, other, chord) {
             prefs.keybinds.insert(other.id.to_owned(), String::new());
+            prefs.imported_keybinds.remove(other.id);
             lost = Some(other.id);
         }
     }
+    prefs.imported_keybinds.remove(id);
     if action.defaults.contains(&chord) {
         prefs.keybinds.remove(id);
     } else {
@@ -359,11 +389,13 @@ pub fn bind(prefs: &mut Preferences, id: &str, chord: &str) -> Option<&'static s
 pub fn reset(prefs: &mut Preferences, id: &str) -> Option<&'static str> {
     let action = action(id)?;
     prefs.keybinds.remove(id);
+    prefs.imported_keybinds.remove(id);
     let default = action.defaults.first()?;
     let mut lost = None;
     for other in ACTIONS {
         if other.id != id && answers(prefs, other, default) {
             prefs.keybinds.insert(other.id.to_owned(), String::new());
+            prefs.imported_keybinds.remove(other.id);
             lost = Some(other.id);
         }
     }
@@ -373,6 +405,7 @@ pub fn reset(prefs: &mut Preferences, id: &str) -> Option<&'static str> {
 /// Forgets every override: the table as it ships.
 pub fn reset_all(prefs: &mut Preferences) {
     prefs.keybinds.clear();
+    prefs.imported_keybinds.clear();
 }
 
 /// The chords that are not the table's to give: the menu bar's own keys

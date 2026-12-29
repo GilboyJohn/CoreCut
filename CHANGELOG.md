@@ -1,5 +1,12 @@
 # CoreCut changes
 
+## Windows 0.2.21 (unreleased)
+
+- Setup detects a recognized older version, replaces it at the same path and keeps a backup. You can also keep both versions.
+- A fresh profile can import compatible keyboard shortcuts from a local CapCut profile. Use Settings → General → Shortcuts to preview changes and protect existing custom keys.
+
+- Software preview skips unnecessary blending on aligned opaque pictures and empty rows. Preparing upcoming frames now looks up the video sources without calculating their effects and placement in advance.
+
 ## [CoreCut Mobile 0.1.14 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.14)
 
 - Swipe through templates, create an Orbit montage and replace shots while keeping their timing. Use AutoCut to sample a selection, then compare looks and transitions.

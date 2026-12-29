@@ -118,16 +118,20 @@ class WindowsSetupTests(unittest.TestCase):
         self.assertIn(r'$SMPROGRAMS\CoreCut.lnk', script)
         self.assertIn('Call StartMenuLink', script)
         self.assertIn('StrCpy $Migrate 0', script)
-        # The last matching installation is offered first on the copy page.
-        previous = [line.strip() for line in script.splitlines()
-                    if line.strip().startswith('!insertmacro FindPrevious ')]
-        # Derive the upper bound from the shipping version. A hard-coded
-        # bound lets a version bump pass while skipping the newest install.
-        major, minor, patch_number = map(int, setup.workspace_version().split('.'))
-        self.assertEqual((major, minor), (0, 2), 'Review the migration list for the new release line')
-        self.assertEqual(previous, [f'!insertmacro FindPrevious "0.2.{number}"'
-                                    for number in range(14, patch_number)])
-        self.assertIn('IfSilent done\n  InitPluginsDir', script)
+        # Detection compares actual product versions, never a list of
+        # folder names to edit on every release. Silent mode must still
+        # reject existing folders and never run interactive migration.
+        self.assertNotIn('FindPrevious', script)
+        self.assertIn('IfSilent 0 interactive', script)
+        self.assertIn(r'CoreCutTransfer.exe" detect "${VERSION}"', script)
+        self.assertIn('StrCpy $Migrate 2', script)
+        self.assertIn(r'CoreCutTransfer.exe" prepare "$OldFolder" "${VERSION}"', script)
+        self.assertIn(r'CoreCutTransfer.exe" upgrade "$OldFolder" "$INSTDIR"', script)
+        self.assertIn('StrCpy $INSTDIR $OldFolder', script)
+        section = script.split('Section "CoreCut"', 1)[1].split('SectionEnd', 1)[0]
+        self.assertLess(section.index('Call CheckDestination'), section.index('File /r'))
+        self.assertLess(section.index('FileWriteUTF16LE'), section.index('IfSilent done'))
+        self.assertLess(section.index('IfSilent done'), section.index('exe" upgrade'))
         self.assertIn('StrCmp $Migrate 1 0 shortcut', script)
         self.assertIn(r'CoreCutTransfer.exe" copy "$OldFolder" "$INSTDIR"', script)
         self.assertIn(r'CoreCutTransfer.exe" link "$OldFolder" "$INSTDIR"', script)

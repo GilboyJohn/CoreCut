@@ -36,9 +36,11 @@ pub struct Settings {
     pub drop_frame: Option<bool>,
     /// Interface language code to match against the installed translations.
     pub language: Option<String>,
+    /// The selected keyboard profile for the window to translate by command.
+    pub shortcuts: Option<super::shortcuts::Profile>,
 }
 
-fn fields(path: &Path, mut take: impl FnMut(&str, &str)) {
+pub(super) fn fields(path: &Path, mut take: impl FnMut(&str, &str)) {
     if !direct_path(path, false)
         || !local(path).is_some_and(|m| m.is_file() && m.len() <= MAX_CONFIG)
     {
@@ -91,6 +93,9 @@ pub(super) fn local_roots(user: &Path) -> Vec<PathBuf> {
 
 fn settings(config: &Path) -> Settings {
     let mut out = Settings::default();
+    if cfg!(windows) {
+        out.shortcuts = super::shortcuts::from_config(config, 0);
+    }
     let (mut n, mut d) = (None, None);
     fields(&config.join("globalSetting"), |key, v| match key {
         "hardwareEncodeEnable" => out.encode = v.parse().ok(),
