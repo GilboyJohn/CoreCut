@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {profile,dimensions,estimate,timeLeft} from '../www/export-options.js'
+import {profile,dimensions,estimate,exportSize,timeLeft} from '../www/export-options.js'
 import {gifTrack} from '../www/gif.js'
 import {midpoints} from '../www/flow.js'
 import {videoConfig} from '../www/encode.js'
@@ -17,6 +17,17 @@ test('UHD keeps aspect, chooses a suitable encoder level and honours user bitrat
   assert.throws(()=>profile(7680,4320,60,0))
   assert.equal(estimate(30,8000000,true),'29.2 MiB')
   assert.equal(timeLeft(65.5),'1m 6s')
+})
+test('Motion JPEG only shows a bitrate estimate for an available WebM alternative',()=>{
+  const clip={seconds:4,bitrate:1700000,audio:false}
+  const jpeg=exportSize(clip)
+  assert.equal(jpeg.summary,'Motion JPEG')
+  assert.equal(jpeg.advice,'No size estimate for Motion JPEG. MP4 limit 192 MiB.')
+  const option=exportSize({...clip,webm:true})
+  assert.equal(option.summary,'Motion JPEG')
+  assert.match(option.advice,/only to WebM .about 0.8 MiB/)
+  assert.equal(exportSize({...clip,avc:true}).summary,'H.264 ≈ 0.8 MiB')
+  assert.equal(exportSize({...clip,high:true}).summary,'Unavailable')
 })
 test('a missing or incompatible encoder never promises UHD',async()=>{
   const signal=new AbortController().signal

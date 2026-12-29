@@ -7,12 +7,12 @@ const {runInNewContext} = require('node:vm');
 
 const script = readFileSync(join(__dirname, '../website/tour.js'), 'utf8');
 
-function tour({motion = true, saveData = false} = {}) {
+function tour({motion = true, saveData = false, complete = true} = {}) {
   const window = new EventTarget();
   const document = Object.assign(new EventTarget(), {hidden: false});
   const preference = Object.assign(new EventTarget(), {matches: motion});
   const writes = [];
-  const image = Object.assign(new EventTarget(), {dataset: {gif: 'editor.gif'}, src: 'editor.jpg'});
+  const image = Object.assign(new EventTarget(), {dataset: {gif: 'editor.gif'}, src: 'editor.jpg', complete});
   image.getAttribute = key => image[key];
   let src = image.src;
   Object.defineProperty(image, 'src', {
@@ -104,5 +104,32 @@ test('reduced motion and data saving keep the original still on restore', () => 
     t.show();
     assert.deepEqual(t.writes, []);
     assert.equal(t.image.src, 'editor.jpg');
+  }
+});
+
+test('a slow still is available before animation and never autoplays after scrolling away', () => {
+  const t = tour({complete: false});
+  assert.deepEqual(t.writes, []);
+  t.intersect(false);
+  t.image.complete = true;
+  t.image.dispatchEvent(new Event('load'));
+  assert.deepEqual(t.writes, []);
+  t.intersect(true);
+  assert.deepEqual(t.writes, ['editor.gif']);
+  t.image.dispatchEvent(new Event('load'));
+  t.finish();
+  assert.equal(t.image.src, 'editor.jpg');
+  t.image.dispatchEvent(new Event('load'));
+  assert.deepEqual(t.writes, ['editor.gif', 'editor.jpg']);
+});
+
+test('visible tours wait for the poster, including when motion is turned off mid-load', () => {
+  for (const stop of [true, false]) {
+    const t = tour({complete: false});
+    if (stop) t.reduce();
+    assert.deepEqual(t.writes, []);
+    t.image.complete = true;
+    t.image.dispatchEvent(new Event('load'));
+    assert.deepEqual(t.writes, stop ? [] : ['editor.gif']);
   }
 });

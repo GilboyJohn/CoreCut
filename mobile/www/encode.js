@@ -278,6 +278,33 @@ export async function videoConfig(width,height,fps,signal,rate){
   }
   return null
 }
+// Some Android codecs report support but fail to encode even one keyframe.
+// Test a blank frame locally using the same dimensions and MP4 checks as export.
+export async function canEncodeAVC(config,signal){
+  if(!config)return false
+  check(signal)
+  const {width,height,framerate:fps}=config
+  const canvas=document.createElement('canvas')
+  let encoder,failed=false
+  try{
+    canvas.width=width;canvas.height=height
+    if(!canvas.getContext('2d',{alpha:false}))return false
+    const track=mp4Track(width,height,1/fps,fps)
+    encoder=new VideoEncoder({
+      output(chunk,meta){try{track.avc(chunk,meta)}catch{failed=true}},
+      error(){failed=true}
+    })
+    encoder.configure(config)
+    const frame=new VideoFrame(canvas,{timestamp:0,duration:stamp(1,fps)})
+    try{encoder.encode(frame,{keyFrame:true})}finally{frame.close()}
+    await bounded(encoder.flush(),signal,'Encoder check timed out.',4000)
+    return !failed&&track.finish().size>0
+  }catch{check(signal);return false}
+  finally{
+    if(encoder&&encoder.state!=='closed')encoder.close()
+    canvas.width=canvas.height=1
+  }
+}
 async function compose(ctx,model,assets,time,signal,picture){
   const pos=at(model.clips,time)
   const videos=paneVideos(pos.c,assets)
@@ -316,9 +343,10 @@ export async function renderMP4(canvas,model,assets,fps,events,signal,picture,op
   if(!ctx)throw Error('The export canvas is unavailable. Close other editors or choose a lower resolution.')
   const high=options.height>1080,flow=options.flow
   if(options.flow&&(fps!==60||width*height>1080*2160))throw Error('Use 60 fps and up to 1080p for optical flow.')
-  const config=await videoConfig(width,height,fps,signal,options.rate)
+  const config=options.motionJPEG?null:await videoConfig(width,height,fps,signal,options.rate)
   if(high&&!config)throw Error('This device cannot encode this resolution. Choose 1080p or lower.')
   check(signal)
+  if(!config&&!options.motionJPEG)events.fallback?.()
   const mixed=await mix(model,assets,track.duration,signal)
   const audio=mixed&&await encodeAudio(mixed,signal)
   check(signal)

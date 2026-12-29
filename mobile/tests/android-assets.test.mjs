@@ -27,6 +27,17 @@ test('the privacy notice and source link match the Android preview',()=>{
   const file=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8')
   const version=file('android/AndroidManifest.xml').match(/android:versionName="(\d+\.\d+\.\d+)"/)?.[1]
   assert.ok(version)
+  const manifest=file('android/AndroidManifest.xml')
+  assert.match(manifest,/package="io\.github\.gilboyjohn\.corecut\.touch"/)
+  assert.ok(Number(manifest.match(/android:versionCode="(\d+)"/)?.[1])>10)
+  const docs=file('README.md')
+  const release='https://github.com/GilboyJohn/CoreCut/releases/'
+  assert.ok(docs.includes(release+'tag/touch-v'+version+'"'))
+  for(const suffix of ['Android.apk','Web.zip']){
+    const filename='CoreCut-Mobile-'+version+'-'+suffix
+    assert.ok(docs.includes(release+'download/touch-v'+version+'/'+filename+')'),filename)
+  }
+  assert.ok(docs.includes(release+'download/touch-v'+version+'/SHA256SUMS.txt)'))
   assert.ok(file('PRIVACY.md').includes('CoreCut Mobile '+version+' preview'))
   assert.ok(file('www/studio.js').includes('/tree/touch-v'+version+'/mobile'))
 })

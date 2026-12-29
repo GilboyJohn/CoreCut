@@ -2,8 +2,8 @@
 import {$,icon,el,sheet,fields,open,close,btn,group,toast,error,primary,note,input,range,choices} from './controls.js'
 import {localEngine,transcribe} from './auto-captions.js'
 import {corrections} from './retouch.js'
-import {videoConfig} from './encode.js'
-import {dimensions,profile,estimate,timeLeft} from './export-options.js'
+import {videoConfig,canEncodeAVC} from './encode.js'
+import {dimensions,profile,exportSize,timeLeft} from './export-options.js'
 import {frameCount} from './movie.js'
 import {looks,sampleLook,styleSample,size,clock,total,length,split,at,clamp,timedTitles,frame as drawFrame} from './timeline.js'
 import * as media from './media.js'
@@ -248,7 +248,7 @@ const browse=createBrowser({
   tools:{trim,adjust,transform,motion,filter,transitions,captions,speed,labels,overlay,sound,stickers,enhance,retouch,keyColor,effects,exportSettings:outputSettings,crop}
 })
 const android=location.hostname==='appassets.androidplatform.net'
-const source=location.pathname==='/touch/'?'../touch-source.zip':'https://github.com/GilboyJohn/CoreCut/tree/touch-v0.1.9/mobile'
+const source=location.pathname==='/touch/'?'../touch-source.zip':'https://github.com/GilboyJohn/CoreCut/tree/touch-v0.1.10/mobile'
 function linkTo(text,url){
   const link=el('a',text,'link')
   link.href=url;link.rel='noreferrer'
@@ -1018,7 +1018,8 @@ function startOutput(config){
   const {frame,tick}=outputPreview(seconds)
   const left=el('p','Preparing…','output-eta')
   const started=performance.now()
-  const status=el('p','Keep CoreCut open and your screen unlocked.','output-status')
+  const jpegStatus='Motion JPEG · No size estimate · 192 MiB limit'
+  const status=el('p',config.motionJPEG?jpegStatus:'Keep CoreCut open and your screen unlocked.','output-status')
   status.setAttribute('role','status')
   const question=el('section')
   question.id='stopOutput'
@@ -1036,7 +1037,7 @@ function startOutput(config){
     if(record&&frame.isConnected)outputIssue('Export failed',e.message||'Try a lower resolution or frame rate.')
   }
   media.play(model,0,{
-    fallback:()=>{status.textContent='H.264 unavailable. Retrying with Motion JPEG…';tick(0)},
+    fallback:()=>{status.textContent='H.264 unavailable. '+jpegStatus;tick(0)},
     tick:(t,i,n)=>{
       if(!record||!frame.isConnected)return
       tick(t)
@@ -1067,7 +1068,11 @@ function outputSettings(){
   const details=el('p',null,'output-details')
   const summary=el('p',null,'export-summary')
   const advice=note('')
-  const mp4=primary('Export MP4',()=>startOutput({...output,mime:'video/mp4'}))
+  advice.setAttribute('role','status')
+  summary.id='mp4-size'
+  let motionJPEG=false
+  const mp4=primary('Export MP4',()=>startOutput({...output,motionJPEG,mime:'video/mp4'}))
+  mp4.setAttribute('aria-describedby',summary.id)
   const alternative=btn('Export WebM',()=>startOutput({...output,flow:false,mime:webm}))
   const audio=!!model.sound||model.clips.some(c=>c.volume&&paneVideos(c,media.assets).length)
   const fps=choices(output,'fps',[24,30,60],update)
@@ -1087,11 +1092,16 @@ function outputSettings(){
   const formats=group(btn('GIF',gifSettings),btn('Save current frame',photo))
   const footer=el('div',null,'export-footer')
   footer.append(summary,mp4)
-  const request=new AbortController()
-  let revision=0
+  let request,timer
+  function cancelProbe(){
+    clearTimeout(timer)
+    request?.abort()
+  }
   function update(){
     syncOutput()
-    const id=++revision
+    cancelProbe()
+    request=new AbortController()
+    const {signal}=request
     const [w,h]=dimensions(model.ratio,output.height)
     const {bitrate:bits}=profile(w,h,output.fps,output.rate)
     output.bitrate=bits
@@ -1111,25 +1121,32 @@ function outputSettings(){
     motion.textContent=high?'Select 1080p or lower for optical flow.':
       'Fill between 30 fps frames at 60 fps. Fast motion can cause artifacts.'
     details.textContent=w+' × '+h+' · '+output.fps+' fps'
-    summary.textContent='About '+estimate(duration(),bits,audio)
-    mp4.disabled=high
-    try{frameCount(duration(),output.fps)}
-    catch(e){mp4.disabled=true;advice.textContent=e.message;return}
-    advice.textContent=high?'Checking this device for UHD support…':
-      'Keep CoreCut visible until the file is ready. File size can vary.'
-    // A missing AVC encoder can still produce a Motion JPEG file at HD sizes.
-    // Ignore late results from obsolete settings and closed dialogs.
-    videoConfig(w,h,output.fps,request.signal,output.rate).then(config=>{
-      if(id!==revision||!details.isConnected)return
-      mp4.disabled=high&&!config
-      if(!config&&!high){
-        summary.textContent='Size varies'
-        advice.textContent='This browser uses Motion JPEG for MP4. Bitrate applies only to WebM. Some players may need conversion.'
-      }else if(!config)advice.textContent='UHD encoding is unavailable. Try fewer frames per second or select 1080p.'
-      else advice.textContent='Keep CoreCut visible until the file is ready. MP4 exports are limited to 192 MiB.'
-    }).catch(()=>{})
+    summary.textContent='Checking…'
+    mp4.disabled=true
+    row.hidden=false
+    const seconds=duration()
+    try{frameCount(seconds,output.fps)}
+    catch(e){summary.textContent='Unavailable';advice.textContent=e.message;return}
+    advice.textContent='Checking this device for H.264 support…'
+    // Debounce the slider and discard probes for old settings or closed sheets.
+    timer=setTimeout(async()=>{
+      if(!details.isConnected)return
+      let avc=false
+      try{
+        const config=await videoConfig(w,h,output.fps,signal,output.rate)
+        avc=await canEncodeAVC(config,signal)
+      }catch{if(signal.aborted)return}
+      if(signal.aborted||!details.isConnected)return
+      const showWebM=!alternative.hidden
+      const size=exportSize({avc,high,webm:showWebM,seconds,bitrate:bits,audio})
+      summary.textContent=size.summary
+      advice.textContent=size.advice
+      motionJPEG=!avc&&!high
+      row.hidden=motionJPEG&&!showWebM
+      mp4.disabled=high&&!avc
+    },150)
   }
-  sheet.addEventListener('close',()=>request.abort(),{once:true})
+  sheet.addEventListener('close',cancelProbe,{once:true})
   open('Export',group(el('strong','Resolution'),details),sizes,el('strong','Frames per second'),fps,row,
     modes,advice,footer,formats,alternative,btn('Back up project',()=>backUp(snapshot()),'up'))
   fields.firstChild.className='export-line'

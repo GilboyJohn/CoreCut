@@ -74,7 +74,7 @@ async function check(){
     await page.keyboard.press('ArrowRight')
     assert.equal(await focused(),'Split')
     await page.keyboard.press('End')
-    assert.equal(await focused(),'Auto enhance')
+    assert.equal(await focused(),'Remove background')
     await page.keyboard.press('Home')
     assert.equal(await focused(),'Back')
     await page.keyboard.press('Escape')
