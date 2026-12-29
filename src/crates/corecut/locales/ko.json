@@ -655,6 +655,7 @@
   "settings.logNormal": "보통",
   "settings.logWarnings": "경고",
   "settings.loudness": "Normalization target",
+  "settings.maintainer": "CoreCut 유지보수 담당자",
   "settings.mbOfMb": "{0} MB / {1} MB",
   "settings.measuringCache": "Measuring…",
   "settings.meters": "Show audio meters",

@@ -1,6 +1,6 @@
 # CoreCut Mobile privacy policy
 
-Effective 30 December 2026 for the CoreCut Mobile 0.1.14 preview.
+Effective 30 December 2026 for the CoreCut Mobile 0.1.15 preview.
 
 ### Reviewing an error report
 

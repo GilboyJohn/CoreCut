@@ -3,7 +3,7 @@
 <h1 align="center">CoreCut Mobile</h1>
 
 <p align="center"><strong>Edit a short video on your phone and move the editable draft to another device.</strong></p>
-<p align="center"><a href="https://gilboyjohn.github.io/CoreCut/">Open the editor</a> · <a href="https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.14">0.1.14 preview downloads</a> · <a href="#move-an-edit-between-devices">Move a project</a> · <a href="#try-a-four-second-edit">Try a sample</a> · <a href="#run-locally">Run locally</a> · <a href="../CONTRIBUTING.md">Contribute</a></p>
+<p align="center"><a href="https://gilboyjohn.github.io/CoreCut/">Open the editor</a> · <a href="https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.15">0.1.15 preview downloads</a> · <a href="#move-an-edit-between-devices">Move a project</a> · <a href="#try-a-four-second-edit">Try a sample</a> · <a href="#run-locally">Run locally</a> · <a href="../CONTRIBUTING.md">Contribute</a></p>
 
 <p align="center">
   <a href="../assets/touch-home.png"><img src="../assets/touch-home.png" width="300" alt="The Edit tab shows a winter portrait, Try a sample, New video, Edit photo and four starter templates." /></a>
@@ -11,7 +11,7 @@
   <sub>Start with your footage or open Sunset drive from Templates. Add a vignette and scrub the timeline to see it on the moving image.</sub>
 </p>
 
-> **0.1.14 preview.** Review template shots, arrange a quick AutoCut, split caption segments and extract a local soundtrack. Export video-only WebM clips to MP4 at normal volume. Review recent failures in [Me → Settings → Error log](#review-an-error-report) before deciding whether to share a report. Higher video resolutions and on-device captions depend on your browser and device. Keep an encrypted backup of important drafts before you update.
+> **0.1.15 preview.** Browse 1,100 templates and preview 1,312 original sounds. Use a wide browser to edit a transcript or arrange your footage on the timeline. Export video-only WebM clips to MP4 at normal volume. Review recent failures in [Me → Settings → Error log](#review-an-error-report) before deciding whether to share a report. Higher video resolutions and on-device captions depend on your browser and device. Keep an encrypted backup of important drafts before you update.
 
 > **Before upgrading.** Keep your original drafts and export a backup before trying new edits. Older builds cannot open backups with the new caption styles, portrait controls or Orbit effect.
 
@@ -92,7 +92,7 @@ On **Edit**, choose **New video** to select videos or photos, or **Edit photo** 
 
 To recreate the five-second edit above without choosing any personal files, follow these steps.
 
-The [local source preview](#run-locally) has 1,100 editable templates. Desktop shares 600 of them. The other 500 pair 25 mobile storyboards with 20 cuts each. The published 0.1.14 preview contains the previous 1,036 templates. Search **Field notes** to narrow the list to 24 cuts. Select a card and choose **Preview** for a sample sequence, or hover with a pointer. Reduced motion keeps the preview still. Use **Show more** for the next 24 results.
+Mobile 0.1.15 has 1,100 editable templates. The Windows source build shares 600 of them. The other 500 pair 25 mobile storyboards with 20 cuts each. Search **Field notes** to narrow the list to 24 cuts. Select a card and choose **Preview** for a sample sequence, or hover with a pointer. Reduced motion keeps the preview still. Use **Show more** for the next 24 results.
 
 1. Open **Templates → Travel**, search for **Sunset drive** and choose **Try template**. The sample opens as an editable portrait project.
 2. Tap **Effects → Vignette → Apply**. Press **Play** to see the slow zoom. Drag the filmstrip beneath the white playhead to inspect a frame.
@@ -145,7 +145,7 @@ Open **Edit → AutoCut**, choose your own media, then tap **Pick for me**. It t
 
 ### Choose or extract sound
 
-In the source preview, open **Audio → Browse sounds → Library**. Filter by Music or SFX, choose a category or search by name, tempo or keyword. Try **Pocket Sun** for a ten-second beat or **Silk ribbon** for a short sweep. The 32 four-bar loops and 1,280 effects use [CC0](../studio/AUDIO-LICENSE.md). The editor creates the requested WAV on this device. No catalog account is needed.
+Open **Audio → Browse sounds → Library**. Filter by Music or SFX, choose a category or search by name, tempo or keyword. Try **Pocket Sun** for a ten-second beat or **Silk ribbon** for a short sweep. The 32 four-bar loops and 1,280 effects use [CC0](../studio/AUDIO-LICENSE.md). The editor creates the requested WAV on this device. No catalog account is needed.
 
 Tap the play icon to preview, then **Add** to play the sound once from the start. There is one soundtrack. **Replace** asks before changing it. Use **Undo** to get it back. If this browser cannot play WAVs through Web Audio, use a browser with audio decoding support. Previously saved media stays in the draft.
 
@@ -159,7 +159,7 @@ Choose **Audio → Browse sounds → Originals** to search local sources, or ope
 
 ### Try an effect and a clip entrance
 
-From the local sample choose **Effects → City bokeh** and adjust intensity. Choose **Apply**, then **Transitions → Mosaic → Apply**. Play from the beginning to see tiles reveal the picture while the lights move. The source preview adds 12 effects and 12 clip entrances. An entrance reveals the selected picture over at most half the clip. It does not overlap the preceding shot.
+From the local sample choose **Effects → City bokeh** and adjust intensity. Choose **Apply**, then **Transitions → Mosaic → Apply**. Play from the beginning to see tiles reveal the picture while the lights move. This release adds 12 effects and 12 clip entrances. An entrance reveals the selected picture over at most half the clip. It does not overlap the preceding shot.
 
 <p align="center">
   <a href="assets/motion-entrance.png"><img src="assets/motion-entrance.png" width="268" alt="Mosaic selected with a 0.48 second entrance duration." /></a><br />
@@ -174,7 +174,7 @@ From the local sample choose **Effects → City bokeh** and adjust intensity. Ch
 
 ### Make a split screen or save a reusable layout
 
-The source preview includes 1,092 sequences, eight split screens and 40 filter presets. The brief CoreCut Mobile animation on launch is skipped when your device requests reduced motion. Tap anywhere to dismiss it.
+This release includes 1,092 sequences, eight split screens and 40 filter presets. The brief CoreCut Mobile animation on launch is skipped when your device requests reduced motion. Tap anywhere to dismiss it.
 
 <p align="center">
   <a href="assets/splash.png"><img src="assets/splash.png" width="245" alt="The CoreCut Mobile launch mark centered on a dark screen." /></a>
@@ -383,7 +383,7 @@ Open **Me** for Favorites, recent edits and backups. **Edit profile** changes a 
 | iPhone and iPad | Open [CoreCut Mobile](https://gilboyjohn.github.io/CoreCut/) in Safari, tap Share and choose **Add to Home Screen**. Enable **Open as Web App** if offered. |
 | Mac | Open the same link. In a supported Safari version use **File → Add to Dock**, or install from Chrome. |
 | Linux | Open the same link in a current browser. Chrome and Chromium can install it through their app menu on supported distributions. |
-| Android | Install from Chrome, or get the [signed Android preview](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.14/CoreCut-Mobile-0.1.14-Android.apk) for Android 10 or later. Use an up-to-date Android System WebView. |
+| Android | Install from Chrome, or get the [signed Android preview](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.15/CoreCut-Mobile-0.1.15-Android.apk) for Android 10 or later. Use an up-to-date Android System WebView. |
 | Windows | Open the web editor or build the [Rust desktop editor](../README.md#build-on-windows). |
 
 Install before importing important footage. Browsers, installed web apps and the Android package can use separate storage. The Android app uses the system file picker and requests no Internet, camera, microphone or broad media-library permissions. **Save to device** writes completed exports and backups to **Downloads → CoreCut**. Wait for the saved message before closing the app. If a save times out, check Downloads before trying again.
@@ -400,13 +400,13 @@ The APK signature identifies Android updates. Windows checks publisher identity 
   <sub>On Android, open Templates and try Split screen · 4. The Edit screen shows a sample project retained after upgrading on Android 13. The grid example was captured on 0.1.8.</sub>
 </p>
 
-For an Android upgrade, install **0.1.14** directly over the previous CoreCut Mobile preview. Keep the app installed and avoid clearing storage. Open **Library** to check your saved projects. The [checksums](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.14/SHA256SUMS.txt) cover the Android APK and offline web ZIP.
+For an Android upgrade, install **0.1.15** directly over the previous CoreCut Mobile preview. Keep the app installed and avoid clearing storage. Open **Library** to check your saved projects. The [checksums](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.15/SHA256SUMS.txt) cover the Android APK and offline web ZIP.
 
-CoreCut Touch became CoreCut Mobile in 0.1.6. The Android package and browser storage identifiers stay the same in 0.1.14. Keep the app installed and use the same browser profile and site address to access existing drafts. Your `.cctouch` backups still work.
+CoreCut Touch became CoreCut Mobile in 0.1.6. The Android package and browser storage identifiers stay the same in 0.1.15. Keep the app installed and use the same browser profile and site address to access existing drafts. Your `.cctouch` backups still work.
 
 The hosted editor works offline after its first successful download. **Coming from 0.1.1 or earlier?** Open CoreCut online, allow the update to download, then close all its windows and reopen it once. The prompt is available from 0.1.2 onward.
 
-When you return to the editor or reconnect, CoreCut checks for a new release. It waits for the complete download, a saved draft and an idle editor before showing the prompt. Finish playback or export and close any open tool first. Save your work and close older tabs before opening the same project in 0.1.14. Tabs running builds older than 0.1.5 lack conflict checks.
+When you return to the editor or reconnect, CoreCut checks for a new release. It waits for the complete download, a saved draft and an idle editor before showing the prompt. Finish playback or export and close any open tool first. Save your work and close older tabs before opening the same project in 0.1.15. Tabs running builds older than 0.1.5 lack conflict checks.
 
 - **Update now** reloads the editor. Close other CoreCut windows if prompted, then try again. CoreCut reopens your saved project when session storage is available. Undo history resets on reload.
 - **Later** or Escape lets you keep editing. To bring the prompt back, choose **Me → Settings → Check for updates**. The browser can also apply a waiting release after all CoreCut windows close.
@@ -417,7 +417,7 @@ When you return to the editor or reconnect, CoreCut checks for a new release. It
   <a href="assets/update.png"><img src="assets/update.png" width="260" alt="CoreCut update ready dialog over the Golden hour project with Later and Update now buttons." /></a>
   <a href="assets/updates-settings.png"><img src="assets/updates-settings.png" width="260" alt="Web Settings shows Check for updates after the editing preferences." /></a>
   <a href="assets/android-settings.png"><img src="assets/android-settings.png" width="260" alt="Bundled Android Settings page showing the manual CoreCut Mobile releases link." /></a><br />
-  <sub>Choose when to reload, check again in web Settings or open GitHub from the Android edition. Captured with the built-in sample and local browser tests.</sub>
+  <sub>Choose when to reload, check again in web Settings or open GitHub from the Android edition. Local browser tests show the current source in web and simulated Android modes.</sub>
 </p>
 
 **Recovering after an interruption.** If Android stops the separate renderer, choose **Open projects**, reopen the most recent saved draft and start the export again. Unsaved work can be lost. On a resource-constrained Android 15 emulator with 16 KB pages and System WebView 124, native WebView crashes closed the app at startup and during an export. Relaunching restored access to the saved drafts. If this keeps happening, update Android System WebView or try the browser edition with a copy of your original media.
@@ -503,7 +503,7 @@ python -I -B mobile/version.py --check
 python -I -B -m http.server 49627 --directory mobile/www --bind 127.0.0.1
 ```
 
-Open [the local editor](http://127.0.0.1:49627/) in a current browser. Use HTTPS for any non-loopback host. For the [offline ZIP](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.14/CoreCut-Mobile-0.1.14-Web.zip), extract it, open a terminal in the folder containing `www` and run the server command with `--directory www`.
+Open [the local editor](http://127.0.0.1:49627/) in a current browser. Use HTTPS for any non-loopback host. For the [offline ZIP](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.15/CoreCut-Mobile-0.1.15-Web.zip), extract it, open a terminal in the folder containing `www` and run the server command with `--directory www`.
 
 ### Tests and Android builds
 
@@ -561,6 +561,13 @@ python -I -B mobile/android/build.py --sdk /path/to/sdk --jdk /path/to/jdk --out
 For a signed build, provide `--key /private/path/keystore.p12` with a `touch` alias and supply `CORECUT_STORE_PASS` through a private environment. You need your own application ID and signing identity to distribute a fork. Do not commit credentials.
 
 ## Help, attribution and licensing
+
+**[Gilbert John Maskarino](https://github.com/GilboyJohn)** maintains CoreCut. In 0.1.15, open **Me → Settings → Credits and licenses** to see the maintainer, the original Concat authors and the sample photo credit. In a browser, choose the name to open the GitHub profile or **Source and license** to inspect the code. The previous 0.1.14 APK and offline ZIP call this menu **Open source software**.
+
+<p align="center">
+  <a href="assets/credits.png"><img src="assets/credits.png" width="300" alt="Credits and licenses names Gilbert John Maskarino as CoreCut project maintainer above the original author and photo credits." /></a><br />
+  <sub>Open the credits in Settings to find the maintainer and source links.</sub>
+</p>
 
 Use [issues](https://github.com/GilboyJohn/CoreCut/issues/new/choose) for repeatable bugs and [private security reporting](../SECURITY.md) for vulnerabilities. Follow the [contributing guide](../CONTRIBUTING.md). The editor is [AGPL-3.0-or-later](../LICENSE).
 

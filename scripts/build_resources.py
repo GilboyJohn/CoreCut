@@ -13,6 +13,10 @@ SITE = ROOT / "website"
 CONTENT = ROOT / "scripts" / "resources"
 BASE = "https://corecut.org/"
 REPO = "https://github.com/GilboyJohn/CoreCut"
+PROFILE = BASE + "credits/"
+GITHUB = "https://github.com/GilboyJohn"
+NAME = "Gilbert John Maskarino"
+PERSON = {"@type": "Person", "@id": PROFILE + "#gilbert-john-maskarino", "name": NAME, "url": PROFILE}
 TOUCH = "https://gilboyjohn.github.io/CoreCut/"
 HUBS = {
     "guides": ("Editing guides", "Learn CoreCut with short projects. Start with a first cut, then work on pictures, voices, captions and delivery."),
@@ -60,6 +64,9 @@ class Page:
 
 def catalog():
     pages = {k: Page(k, "Explore", *v, [], "") for k, v in HUBS.items()}
+    pages["credits"] = Page("credits", "Explore", NAME,
+                            f"{NAME} maintains CoreCut, a free, open-source video editor for Windows, "
+                            "Android and the web. Find his work on GitHub and meet the contributors.", [], "")
     for name in ("guides", "articles", "tools"):
         for line in (CONTENT / (name + ".txt")).read_text(encoding="utf-8").splitlines():
             if not line or line.startswith("#"):
@@ -226,7 +233,8 @@ def directory(p, pages, back):
     if p.path == "sitemap":
         links = [("", "Home"), ("#downloads", "Downloads"), ("#help", "Frequently asked questions"),
                  ("capcut-alternative/", "CapCut alternative"), ("best-open-source-video-editor/", "Choosing an open-source editor"),
-                 ("privacy/", "Privacy"), ("sitemap.xml", "XML sitemap")]
+                 ("credits/", "CoreCut maintainer and credits"), ("privacy/", "Privacy"),
+                 ("sitemap.xml", "XML sitemap")]
         groups = {"CoreCut": links}
         for section in NAV:
             groups[HUBS[section][0]] = [(q.url, q.title) for q in pages.values() if q.section == section]
@@ -245,6 +253,31 @@ def directory(p, pages, back):
 
 
 def content(p, pages, back):
+    if p.path == "credits":
+        return f"""<div class="reader">
+      <article>
+        <h2>Work on CoreCut</h2>
+        <p>Gilbert’s work on the Windows editor includes importing compatible CapCut drafts
+        and sharing projects between computers. He also maintains CoreCut Mobile, where
+        you can edit on a phone without creating an account.</p>
+        <p>Browse {link(REPO + '/commits/main/?author=GilboyJohn', 'his commits')} to see individual changes
+        or read the {link(back + 'blog/', 'CoreCut blog')} for editing tips and release notes.</p>
+        <h2>Original editor and contributors</h2>
+        <p>CoreCut grew out of {link('https://github.com/jub0t/Concat', 'Concat')}, created by Jareer Abdullah
+        and contributors. Gilbert maintains CoreCut independently. The original authors do not maintain
+        or endorse this edition.</p>
+        <p>See the {link(REPO + '/blob/main/NOTICE.md', 'source and attribution notices')} and
+        {link(REPO + '/blob/main/LICENSE', 'AGPL license')} for details.</p>
+      </article>
+      <aside class="related">
+        <h2>On GitHub</h2>
+        {link(REPO, 'CoreCut repository')}
+        {link(REPO + '/releases', 'Download a release')}
+        {link(REPO + '/graphs/contributors', 'See all contributors')}
+        {link(REPO + '/blob/main/CONTRIBUTING.md', 'Contribute to CoreCut')}
+        {link(REPO + '/issues', 'Report an issue')}
+      </aside>
+    </div>"""
     if p.path in HUBS:
         return directory(p, pages, back)
     if p.section == "guides":
@@ -284,20 +317,28 @@ def render(p, pages):
     back = "../" * p.url.count("/")
     url = BASE + p.url
     title = p.title + (" | CoreCut" if "CoreCut" not in p.title else "")
+    if p.path == "credits":
+        title = f"{NAME} | CoreCut Maintainer and Credits"
     crumbs = [("CoreCut", "")]
     if p.section in NAV and p.path != p.section:
         crumbs.append((NAV[p.section], p.section + "/"))
     brief = {"capcut-alternative": "CapCut alternative", "best-open-source-video-editor": "Editor comparison",
-             "blog": "Blog", "guides": "Guides", "tools": "Tools", "docs": "Developers", "sitemap": "Sitemap"}
+             "blog": "Blog", "guides": "Guides", "tools": "Tools", "docs": "Developers", "sitemap": "Sitemap",
+             "credits": "Credits"}
     crumb = brief.get(p.path, p.title)
     crumbs.append((crumb, p.url))
     trail = schema({"@type": "BreadcrumbList", "itemListElement": [
         {"@type": "ListItem", "position": i, "name": label, "item": BASE + href}
         for i, (label, href) in enumerate(crumbs, 1)]})
     kind = "CollectionPage" if p.path in HUBS else {
-        "tools": "WebApplication", "blog": "BlogPosting", "guides": "TechArticle", "docs": "TechArticle"
+        "credits": "ProfilePage", "tools": "WebApplication", "blog": "BlogPosting", "guides": "TechArticle", "docs": "TechArticle"
     }.get(p.section, "WebPage" if p.path == "privacy" else "Article")
     info = {"@type": kind, "name": p.title, "url": url, "description": p.lead, "inLanguage": "en"}
+    if kind == "ProfilePage":
+        info["mainEntity"] = {**PERSON, "alternateName": "GilboyJohn", "jobTitle": "CoreCut maintainer",
+                              "sameAs": [GITHUB]}
+    else:
+        info["maintainer"] = PERSON
     if kind in ("TechArticle", "BlogPosting", "Article"):
         info.update(headline=p.title, author={"@type": "Organization", "name": "CoreCut", "url": BASE},
                     mainEntityOfPage=url)
@@ -329,11 +370,26 @@ def render(p, pages):
   <meta property="og:image:alt" content="{esc(alt)}">
   <meta name="twitter:image:alt" content="{esc(alt)}">"""
         blog_css = f'\n  <link rel="stylesheet" href="{back}blog.css">'
+    if kind == "ProfilePage":
+        image = BASE + "assets/corecut_logo_256.png"
+        image_meta = '\n  <meta property="og:image:alt" content="CoreCut project logo">'
     info["image"] = image
     nav = ""
     for key, label in NAV.items():
         current = ' aria-current="page"' if key == p.path else ""
         nav += f'<li><a href="{back}{key}/"{current}>{label}</a></li>'
+    heading = "<h1>"
+    intro = esc(p.lead)
+    if kind == "ProfilePage":
+        heading = '<h1 id="gilbert-john-maskarino">'
+        intro = (f'{link(GITHUB, "@GilboyJohn")} maintains CoreCut, the free, open-source '
+                 'video editor for Windows, Android and the web.')
+    signature = f'Maintained by {link(back + "credits/", NAME)}'
+    prominent = p.path == "blog" or "headline" in info
+    byline = f'\n    <p class="byline">{signature}</p>' if prominent else ""
+    if prominent or kind == "ProfilePage":
+        signature = link(REPO + "/blob/main/NOTICE.md", "Source and attribution")
+    og_type = "profile" if kind == "ProfilePage" else "article" if "headline" in info else "website"
     ancestors = "".join(link(back + href, label) + '<span aria-hidden="true"> / </span>' for label, href in crumbs[:-1])
     script = '<script type="module" src="' + back + 'tools.js"></script>' if kind == "WebApplication" else ""
     return f"""<!doctype html>
@@ -347,7 +403,7 @@ def render(p, pages):
   <meta name="description" content="{esc(p.lead)}">
   <link rel="canonical" href="{url}">
   <meta name="theme-color" content="#0c141b">
-  <meta property="og:type" content="{'article' if 'headline' in info else 'website'}">
+  <meta property="og:type" content="{og_type}">
   <meta property="og:site_name" content="CoreCut">
   <meta property="og:title" content="{esc(title)}">
   <meta property="og:description" content="{esc(p.lead)}">
@@ -357,7 +413,7 @@ def render(p, pages):
   <meta name="twitter:description" content="{esc(p.lead)}">
   <meta name="twitter:image" content="{image}">
   <link rel="apple-touch-icon" href="{back}assets/corecut_logo_256.png">
-  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:card" content="{'summary' if kind == 'ProfilePage' else 'summary_large_image'}">
   <link rel="icon" href="{back}assets/corecut_logo_256.png">
   <link rel="stylesheet" href="{back}style.css">
   <link rel="stylesheet" href="{back}resources.css">{blog_css}
@@ -376,10 +432,9 @@ def render(p, pages):
   </header>
   <main id="main" tabindex="-1" class="wrap">
     <div class="trail">{ancestors}<span aria-current="page">{esc(crumb)}</span></div>
-    <h1>{esc(p.title)}</h1>
-    <p class="lede">{esc(p.lead)}</p>
-    {content(p, pages, back)}
-    {walkthrough(p, back)}
+    {heading}{esc(p.title)}</h1>{byline}
+    <p class="lede">{intro}</p>
+    {content(p, pages, back)}{walkthrough(p, back)}
   </main>
   <footer>
     <div class="wrap">
@@ -391,7 +446,7 @@ def render(p, pages):
         <li>{link(back + 'sitemap/', 'Sitemap')}</li>
         <li>{link(REPO, 'GitHub')}</li>
       </ul>
-      <p>Maintained by {link("https://github.com/GilboyJohn", "Gilbert John Maskarino")}.</p>
+      <p>{signature}</p>
     </div>
   </footer>
 </body>
@@ -400,6 +455,8 @@ def render(p, pages):
 
 
 def walkthrough(p, back):
+    if p.path == "credits":
+        return ""
     # The links leave animations opt-in and avoid loading full GIFs on article lists.
     if any(word in p.path for word in ("phone", "mobile", "touch", "android", "web-app")):
         name, ext, label = "touch-editor", "png", "Select a clip and open its editing controls on mobile"
@@ -411,7 +468,8 @@ def walkthrough(p, back):
         name, ext, label = "editor", "jpg", "Explore effects, color controls and the timeline on Windows"
     width, height = {"touch-editor": (390, 844), "sharing": (1312, 920),
                      "home": (1400, 900), "editor": (1400, 900)}[name]
-    return f'''<aside class="howto" aria-label="Editor walkthrough">
+    return f'''
+    <aside class="howto" aria-label="Editor walkthrough">
       <a href="{back}assets/{name}.gif">
         <img src="{back}assets/{name}.{ext}" width="{width}" height="{height}" loading="lazy" decoding="async" alt="">
         <span><strong>{label}</strong>Open the animated walkthrough (GIF) ↗</span>

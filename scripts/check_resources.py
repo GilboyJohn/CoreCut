@@ -11,6 +11,10 @@ from xml.etree import ElementTree
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "website"
 HOME = "https://corecut.org/"
+CREDITS = HOME + "credits/"
+NAME = "Gilbert John Maskarino"
+PERSON_ID = CREDITS + "#gilbert-john-maskarino"
+GITHUB = "https://github.com/GilboyJohn"
 
 
 class HTML(HTMLParser):
@@ -21,7 +25,8 @@ class HTML(HTMLParser):
         self.links = []
         self.tags = {}
         self.current = None
-        self.incoming = set()
+        self.named_links = set()
+        self.anchor = None
 
     def add(self, tag, content):
         self.tags.setdefault(tag, []).append(content)
@@ -31,6 +36,9 @@ class HTML(HTMLParser):
         if tag in ("title", "h1") or (tag == "script" and attrs.get("type") == "application/ld+json"):
             self.current = tag
             self.chunks = []
+        if tag == "a" and attrs.get("href"):
+            self.anchor = urljoin(self.url, attrs["href"])
+            self.label = []
         if tag == "img":
             for axis in ("width", "height"):
                 value = attrs.get(axis) or ""
@@ -48,10 +56,15 @@ class HTML(HTMLParser):
                 self.links.append((tag, attrs[key]))
 
     def handle_data(self, data):
+        if self.anchor:
+            self.label.append(data)
         if self.current:
             self.chunks.append(data)
 
     def handle_endtag(self, tag):
+        if tag == "a" and self.anchor:
+            self.named_links.add((self.anchor, "".join(self.label).strip()))
+            self.anchor = None
         if self.current == tag:
             # The homepage splits one heading across inline emphasis and text.
             self.add(tag, "".join(self.chunks).strip())
@@ -66,6 +79,39 @@ class HTML(HTMLParser):
 def require(condition, issue):
     if not condition:
         raise SystemExit(issue)
+
+
+def check_credits(page, data):
+    """A named, crawlable credit should agree with the visible profile and article attribution."""
+    if page.url != CREDITS:
+        require((CREDITS, NAME) in page.named_links, f"{page.url} missing maintainer link")
+    if page.url == HOME:
+        graph = data[0]["@graph"]
+        for kind in ("WebSite", "SoftwareApplication"):
+            require(any(item.get("@type") == kind and item.get("maintainer", {}).get("@id") == PERSON_ID
+                        for item in graph), f"Missing maintainer for {kind}")
+        people = [item for item in graph if item.get("@type") == "Person"]
+        require(len(people) == 1, "Unexpected homepage maintainer count")
+        person = people[0]
+    else:
+        item = next(record for record in data if record.get("url") == page.url)
+        if page.url == CREDITS:
+            require(item["@type"] == "ProfilePage" and page.one("h1") == NAME and NAME in page.one("title")
+                    and PERSON_ID.split("#")[1] in page.ids, "Incomplete maintainer profile")
+            require((GITHUB, "@GilboyJohn") in page.named_links, "Missing public profile link")
+            person = item.get("mainEntity", {})
+        else:
+            person = item.get("maintainer", {})
+            if item["@type"] in ("BlogPosting", "Article", "TechArticle"):
+                author = item.get("author", {})
+                require(author.get("@type") == "Organization" and author.get("name") == "CoreCut",
+                        f"{page.url} changed the editorial byline")
+    require(person.get("@id") == PERSON_ID and person.get("@type") == "Person"
+            and person.get("name") == NAME and person.get("url") == CREDITS,
+            f"{page.url} inconsistent maintainer identity")
+    if page.url in (HOME, CREDITS):
+        require(GITHUB in person.get("sameAs", []) and person.get("alternateName") == "GilboyJohn",
+                f"{page.url} incorrect GitHub identity")
 
 
 def main():
@@ -87,6 +133,7 @@ def main():
                         for item in data), f"{url} breadcrumb")
             require(any(item.get("url") == url and item.get("name") == page.one("h1")
                         for item in data), f"{url} page identity")
+        check_credits(page, data)
     for field in ("h1", "title", "description"):
         require(len({item.one(field) for item in pages.values()}) == len(pages), f"Duplicate {field}")
     urls = [loc.text for loc in ElementTree.parse(SITE / "sitemap.xml").iterfind(
@@ -101,7 +148,7 @@ def main():
             if ref.netloc != "corecut.org":
                 continue
             target = HOME + ref.path.lstrip("/")
-            if url == HOME and tag == 'a' and target in (HOME + "touch/", HOME + "CoreCut-Web-01-Source.zip"):
+            if url == HOME and tag == 'a' and target in (HOME + "touch/", HOME + "touch-source-0.1.15.zip"):
                 continue  # The hosted editor and matching source ship independently.
             if target in pages:
                 if tag == "a":

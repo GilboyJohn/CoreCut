@@ -5,6 +5,7 @@
 <h1 align="center">CoreCut</h1>
 <p align="center"><strong>Cut a video, layer sound and export it at a new size without changing the timeline.</strong></p>
 <p align="center">A free, open-source CapCut alternative for Windows, with an Android and web preview. Edit locally without an account.</p>
+<p align="center">Maintained by <strong><a href="https://github.com/GilboyJohn">Gilbert John Maskarino</a></strong> · <a href="NOTICE.md">Project credits</a></p>
 
 <p align="center">
   <a href="https://github.com/GilboyJohn/CoreCut/actions/workflows/ci.yml"><img src="https://github.com/GilboyJohn/CoreCut/actions/workflows/ci.yml/badge.svg" alt="Engine and library checks" /></a>
@@ -80,7 +81,7 @@ unavailable, the page shows the last successful check for up to 24 hours.
 
 Pause playback and hover over a filter to preview it. Zoom the timeline beside the playback clock or import subtitles to search and cut footage by caption. Use **Export** to save a frame or render the project.
 
-The hosted editor and [GitHub Pages](https://gilboyjohn.github.io/CoreCut/) use the same layout. Each site keeps its own drafts. The Android app and downloadable 0.1.14 ZIP retain the compact editor.
+The hosted editor and [GitHub Pages](https://gilboyjohn.github.io/CoreCut/) use the same layout. Each site keeps its own drafts. The offline ZIP also adapts to wide screens. The Android app keeps the compact editor.
 
 <p align="center">
   <a href="mobile/assets/web-workspace.png"><img width="1000" src="mobile/assets/web-workspace.png" alt="Dark CoreCut editor showing filter thumbnails beside a portrait preview and four seconds of video and title tracks below it." /></a><br />
@@ -93,7 +94,7 @@ See [the wide web editor guide](mobile/README.md#wide-web-editor) for project se
 
 ## CoreCut Mobile preview
 
-**CoreCut Mobile 0.1.14.** Under **Me → Settings → Error log**, [review a report](mobile/README.md#review-an-error-report) before opening a public GitHub issue. Your media, project names and raw error messages stay out of the draft.
+**CoreCut Mobile 0.1.15.** Under **Me → Settings → Error log**, [review a report](mobile/README.md#review-an-error-report) before opening a public GitHub issue. Your media, project names and raw error messages stay out of the draft.
 
 Tap a clip to open its [editing tools](mobile/README.md#edit-one-clip). Pinch the timeline or use the fixed zoom buttons beside the ruler. Drag a cyan handle to change where a video starts or ends. Split at the playhead, trim, change speed or duplicate without leaving the timeline. Tap **Back** to return to project tools. For a distinct foreground, try **Remove background → Subject** and tap the object to keep. Check the edges during movement.
 
@@ -111,7 +112,7 @@ Tap a clip to open its [editing tools](mobile/README.md#edit-one-clip). Pinch th
 <p align="center">
   <a href="assets/touch-home.png"><img src="assets/touch-home.png" width="285" alt="CoreCut Mobile showing an animated winter scene, New video, Edit photo and four sample templates." /></a>
   <a href="assets/touch-editor.png"><img src="assets/touch-editor.png" width="285" alt="Sunset drive in the portrait editor with a centered playhead and a purple Vignette track." /></a><br />
-  <sub>On <a href="mobile/README.md#swipe-through-editing-ideas">Mobile 0.1.14</a>, swipe through four scenes on Edit. Scroll down to pin the video and photo shortcuts above the tool grid.</sub>
+  <sub>On <a href="mobile/README.md#swipe-through-editing-ideas">Mobile 0.1.15</a>, swipe through four scenes on Edit. Scroll down to pin the video and photo shortcuts above the tool grid.</sub>
 </p>
 
 In the [Mobile preview](mobile/README.md#pick-shots-and-try-autocut), search **Templates** for **Two step** to compare 20 cuts. Choose **Try template** to edit the sample or **Use template** to replace the shots. For a still, choose **Edit photo**, adjust the picture and save a PNG. **Me → Settings** remembers your preferred video format on this device.
@@ -144,7 +145,7 @@ Open **Library** to search, favorite, rename or restore projects from Trash. Fin
 
 CoreCut Mobile can render silent photo projects one frame at a time on devices with a compatible WebM encoder. The four-second sample produced 120 frames at 30 fps in an Android 15 emulator. Projects with video or audio still record in real time. Android WebView can close under memory pressure, so keep original media and check the duration and smoothness of each export.
 
-The [CoreCut Mobile 0.1.14 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.14) saves drafts locally in its own format. If you’re on 0.1.1 or earlier, open the hosted editor online, let it download the update, close all its tabs and reopen it once. Future web updates offer **Update now** or **Later** when work is saved. Recheck in **Settings**. Reloading clears undo history.
+The [CoreCut Mobile 0.1.15 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.15) saves drafts locally in its own format. If you’re on 0.1.1 or earlier, open the hosted editor online, let it download the update, close all its tabs and reopen it once. Future web updates offer **Update now** or **Later** when work is saved. Recheck in **Settings**. Reloading clears undo history.
 
 <p align="center">
   <a href="mobile/assets/update.png"><img src="mobile/assets/update.png" width="285" alt="The update dialog over the Golden hour sample offers Later and Update now." /></a>
@@ -220,7 +221,7 @@ See the [update guide](studio/UPDATES.md) and
 
 ### Start from a template
 
-Windows 0.2.20 and CoreCut Mobile 0.1.14 share 536 editable templates, including 21 original storyboards with 24 cuts each. Mobile adds 500 sequences from 25 more storyboards with 20 cuts each, for a total of 1,036. Hover on a desktop card for a sample. On mobile, search for **Field notes** and use **Preview** to see the shot order before selecting media. The previews use bundled examples. Your own footage stays local.
+Windows 0.2.20 includes 536 editable templates. CoreCut Mobile 0.1.15 adds 64 sequences and 500 mobile cuts for a total of 1,100. Hover on a desktop card for a sample. On mobile, search for **Field notes** and use **Preview** to see the shot order before selecting media. The previews use bundled examples. Your own footage stays local.
 
 <p align="center">
   <a href="assets/desktop-templates.png"><img src="assets/desktop-templates.png" width="800" alt="The desktop Templates view shows Move in color highlighted and the complete list count of 560." /></a><br />
@@ -553,13 +554,22 @@ Only the sample time and four color values go into the link.
   <sub>Use Previous clip and Next clip on a phone. The separate 404 page offers three ways back from a missing link.</sub>
 </p>
 
+In the local preview, follow **Gilbert John Maskarino** below the download buttons
+or on a blog post to open the maintainer profile. The page links to the project’s
+history, contributors and source notices. It works with JavaScript disabled.
+
+<p align="center">
+  <a href="assets/website-credits.png"><img src="assets/website-credits.png" width="800" alt="CoreCut credits with Gilbert John Maskarino’s maintainer profile, GitHub links and the original editor attribution." /></a><br />
+  <sub>Open the maintainer profile to find commits, other contributors and the license.</sub>
+</p>
+
 On the [blog](https://corecut.org/blog/), pick a thumbnail to read the release
 notes or editing guide with a full-size cover. After adding a post, register
 its images in [blog-images.txt](scripts/resources/blog-images.txt), rebuild
 the pages and run `python -I -B scripts/test_blog_images.py`.
 
 <p align="center">
-  <a href="assets/website-blog.png"><img src="assets/website-blog.png" width="800" alt="The CoreCut blog with illustrated cards for Windows, Mobile and editing articles." /></a><br />
+  <a href="assets/website-blog.png"><img src="assets/website-blog.png" width="800" alt="The CoreCut blog links to Gilbert John Maskarino above the illustrated editing articles." /></a><br />
   <sub>Choose a thumbnail or its headline to open the article.</sub>
 </p>
 
@@ -574,7 +584,7 @@ The offline check compares the download targets with the release tags in
 this README. [Check the public files separately](CONTRIBUTING.md#update-the-download-page)
 when changing a release. Stop the server with **Ctrl+C**.
 The interactive style preview, hosted editor and CoreCut Mobile source link require
-the separate `/touch/` and `/CoreCut-Web-01-Source.zip` deployment on [corecut.org](https://corecut.org/).
+the separate `/touch/` and `/touch-source-0.1.15.zip` deployment on [corecut.org](https://corecut.org/).
 
 ### Browse the guides and test a video tool
 
@@ -602,7 +612,18 @@ JSON-RPC on standard input. See the [automation examples](src/README.md#driving-
 
 ## Maintainer
 
-[Gilbert John Maskarino](https://github.com/GilboyJohn) maintains CoreCut. See the [project credits](NOTICE.md) for the original authors and licensing history.
+**[Gilbert John Maskarino](https://github.com/GilboyJohn)** maintains CoreCut.
+See the [project credits](NOTICE.md) for the original authors and licensing history.
+
+Open **Settings → General → About** in the Windows source build or
+**Me → Settings → Credits and licenses** in [CoreCut Mobile](mobile/README.md)
+to see the maintainer and the upstream notices. Earlier builds may use the
+older **Open source software** label.
+
+<p align="center">
+  <a href="assets/about-maintainer.png"><img src="assets/about-maintainer.png" width="580" alt="Windows About panel showing Gilbert John Maskarino as CoreCut maintainer above the AGPL license and upstream credit." /></a><br />
+  <sub>The About panel separates the maintainer’s name from the original copyright. Component preview with sample system details.</sub>
+</p>
 
 ## License
 

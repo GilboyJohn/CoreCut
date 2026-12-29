@@ -62,6 +62,9 @@ nav [open] summary .i{transform:rotate(180deg)}
 .resources a{padding:.5rem .85rem;border-radius:8px}
 .small,.menu{display:none}
 .git .i{width:1.35em;height:1.35em}
+.intro p.maintainer{margin:16px auto 0;color:var(--muted);font-size:1rem;letter-spacing:normal;text-wrap:balance}
+.maintainer a{display:inline-block;color:var(--teal);font-weight:700;line-height:1.6;text-decoration:underline;text-underline-offset:.2em}
+.maintainer a:hover{color:var(--ink)}
 .intro{position:relative;text-align:center;padding:clamp(58px,5.65vw,96px) var(--gutter) 0;z-index:1}
 .intro p{font-size:clamp(1.1rem,1.5vw,1.32rem);letter-spacing:-.015em;line-height:1.48;margin:22px auto 30px;color:#394f58}
 #demo .i{width:1.05em}
@@ -422,7 +425,14 @@ footer{padding:4.5rem 0 2.2rem}
   .idea.d .still{background-size:605% auto;background-position:right 82%}
   .idea.a .still{background-position:right top}
   .faq summary{min-height:62px}
-  .directory{grid-template-columns:1fr 1fr;gap:24px}
+  .directory{grid-template-columns:repeat(auto-fit,minmax(min(100%,8.3rem),1fr));gap:24px}
+  .switch{max-width:100%;flex-wrap:wrap;justify-content:center}
+  .switch button{flex:1 0 auto;max-width:100%}
+  .slider,.faq h2{overflow-wrap:anywhere}
+  .ruler{container-type:inline-size}
+  @container (max-width:20em){
+    .ruler span:nth-child(even){display:none}
+  }
   .directory .brand{font-size:1.48rem}
   .legal{gap:1rem;font-size:.9rem;justify-content:flex-start}
   .legal span{width:100%}

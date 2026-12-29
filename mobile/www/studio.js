@@ -282,7 +282,7 @@ const browse=createBrowser({
 const photoMode=createPhotoMode({state:()=>model,position:()=>sec,change,
   tools:{adjust,transform,filter,retouch,keyColor,crop,enhance,labels,stickers,overlay,effects}})
 const android=location.hostname==='appassets.androidplatform.net'
-const source=android?'https://github.com/GilboyJohn/CoreCut/tree/touch-v0.1.14/mobile':'https://github.com/GilboyJohn/CoreCut/tree/web-01'
+const source='https://github.com/GilboyJohn/CoreCut/tree/touch-v0.1.15/mobile'
 function linkTo(text,url){
   const link=el('a',text,'link')
   link.href=url;link.rel='noreferrer'

@@ -655,6 +655,7 @@
   "settings.logNormal": "عام",
   "settings.logWarnings": "انتباہات",
   "settings.loudness": "Normalization target",
+  "settings.maintainer": "CoreCut کی دیکھ بھال کے ذمہ دار",
   "settings.mbOfMb": "{1} MB میں سے {0} MB",
   "settings.measuringCache": "Measuring…",
   "settings.meters": "Show audio meters",

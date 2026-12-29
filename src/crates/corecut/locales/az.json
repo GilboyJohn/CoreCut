@@ -655,6 +655,7 @@
   "settings.logNormal": "Normal",
   "settings.logWarnings": "Xəbərdarlıqlar",
   "settings.loudness": "Normalization target",
+  "settings.maintainer": "CoreCut layihəsinin məsul şəxsi",
   "settings.mbOfMb": "{1} MB-dan {0} MB",
   "settings.measuringCache": "Measuring…",
   "settings.meters": "Show audio meters",

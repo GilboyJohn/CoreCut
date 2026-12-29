@@ -1,12 +1,20 @@
 # CoreCut changes
 
-## Unreleased library
+## [CoreCut Mobile 0.1.15 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.15)
 
-- Search the offline audio library for 1,280 synthesized effects and 32 four-bar music loops. Preview before replacing a soundtrack, or build a separate [CC0 WAV pack](studio/README.md#rebuild). The 153 earlier sounds keep their original terms.
-- Preview 64 more editable sequences with individual shot timing, movement and titles, plus 16 additional color looks. Desktop and mobile now share 600 templates. Mobile includes 500 more.
-- Apply 20 more effects and 20 transitions on desktop. In the browser and phone editors, try 12 additional Canvas effects and 12 clip entrances. Wide screens show the effect applied to a common sample image.
+- On a large screen with a mouse, browse recent projects, reorder imports, zoom the timeline and preview looks with a pointer or keyboard. Smaller screens and the Android app keep the compact layout.
+- Search captions and cut a caption’s footage with confirmation and Undo. Import plain timing and text from SRT, VTT, ASS, SSA or LRC on the wide editor.
+- Preview 1,280 synthesized effects and 32 original loops before replacing a soundtrack. [CC0](studio/AUDIO-LICENSE.md) applies to the new sounds only.
+- Try 64 new sequences, 16 more color looks, 12 additional effects and 12 clip entrances. Mobile now has 1,100 templates.
+- Find Gilbert John Maskarino in **Me → Settings → Credits and licenses**, with the original attribution and license details.
+
+## Windows source changes
+
+- The next Windows build adds 20 effects, 20 transitions, more templates and the new sounds. About now lists the maintainer separately from the original copyright. The public Windows installer is unchanged.
 
 ## Website
+
+- Follow Gilbert John Maskarino’s name to his maintainer profile, GitHub contributions and project credits.
 
 - Share a shot from the homepage demo with its color adjustments. Open the web editor and try a four-second edit without an account.
 - See GitHub file downloads for Windows, Android and the shared web ZIP. Each blog post now has an illustrated thumbnail, cover and social preview.

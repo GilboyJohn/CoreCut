@@ -2255,19 +2255,30 @@ export component SettingsDialog inherits StudioDialog {
                         if root.data.tab == 5: VerticalLayout {
                             padding-top: 10px;
 
-                            // The name and the build, and nothing under them: the engine
-                            // and the FFmpeg it links are rows of the table below, where
-                            // a report reads them from.
                             DialogSection {
                                 ruled: false;
                                 first: true;
-                                title: I18n.t("settings.about");
+                                title: I18n.t1("settings.corecut", "\{root.data.version}");
 
-                                Text {
-                                    text: I18n.t1("settings.corecut", "\{root.data.version}");
-                                    color: Theme.fg;
-                                    font-size: Theme.fs-lg;
-                                    font-weight: Theme.weight-title;
+                                VerticalLayout {
+                                    spacing: 2px;
+                                    Text {
+                                        text: "Gilbert John Maskarino";
+                                        color: Theme.fg;
+                                        font-size: 18px;
+                                        font-weight: 600;
+                                        wrap: word-wrap;
+                                        accessible-role: text;
+                                        accessible-label: self.text;
+                                    }
+                                    Text {
+                                        text: I18n.t("settings.maintainer");
+                                        color: Theme.fg-muted;
+                                        font-size: Theme.fs-prose;
+                                        wrap: word-wrap;
+                                        accessible-role: text;
+                                        accessible-label: self.text;
+                                    }
                                 }
                             }
 
@@ -2277,10 +2288,12 @@ export component SettingsDialog inherits StudioDialog {
                                 VerticalLayout {
                                     spacing: 8px;
                                     Text {
-                                        text: "CoreCut maintained by Gilbert John Maskarino. © 2026 Jareer Abdullah and contributors. Modified for CoreCut on 2026-12-28. No warranty. You may modify and redistribute this software under the GNU AGPL v3 or later.";
+                                        text: "© 2026 Jareer Abdullah and contributors. Modified for CoreCut on 2026-12-28. No warranty. You may modify and redistribute this software under the GNU AGPL v3 or later.";
                                         color: Theme.fg-muted;
-                                        font-size: Theme.fs;
+                                        font-size: Theme.fs-prose;
                                         wrap: word-wrap;
+                                        accessible-role: text;
+                                        accessible-label: self.text;
                                     }
                                     HorizontalLayout {
                                         alignment: start;

@@ -655,6 +655,7 @@
   "settings.logNormal": "Обычный",
   "settings.logWarnings": "Предупреждения",
   "settings.loudness": "Normalization target",
+  "settings.maintainer": "Сопровождающий проекта CoreCut",
   "settings.mbOfMb": "{0} МБ из {1} МБ",
   "settings.measuringCache": "Measuring…",
   "settings.meters": "Show audio meters",

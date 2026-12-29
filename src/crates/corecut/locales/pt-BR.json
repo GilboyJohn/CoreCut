@@ -655,6 +655,7 @@
   "settings.logNormal": "Normal",
   "settings.logWarnings": "Avisos",
   "settings.loudness": "Normalization target",
+  "settings.maintainer": "Responsável pela manutenção do CoreCut",
   "settings.mbOfMb": "{0} MB de {1} MB",
   "settings.measuringCache": "Measuring…",
   "settings.meters": "Show audio meters",
