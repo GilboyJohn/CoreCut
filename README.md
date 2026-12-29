@@ -217,7 +217,7 @@ Startup checks are on by default and respect a saved opt-out. Open **Settings â†
 
 In a signed Windows build, choose **Update now** to download a newer stable installer. Finish any export or recording and save pending settings first. CoreCut checks the publisher and download, saves the current project and closes the editor. Setup copies the portable data, swaps the application and keeps the previous folder as a backup. If a check fails, follow the [recovery guide](studio/UPDATES.md#backup-and-recovery).
 
-The 0.2.20 installer also looks for 0.2.19 in the standard installation and updater folders. Check the suggested folder before copying. If you installed to a custom folder, select it yourself. The current download links still point to 0.2.19.
+The 0.2.20 installer also looks for 0.2.19 in the standard installation and updater folders. Check the suggested folder before copying. If you installed to a custom folder, select it yourself.
 
 For 0.2.20, back up your projects and close the old editor. Run Setup, choose a new folder and select **Copy my settings and portable projects** on **Bring your data with you**. Choose the old installation folder. Setup leaves that copy intact. Check your Library, settings and projects before retiring the previous copy. Look for **CoreCut** on the Windows Start menu.
 
@@ -484,13 +484,6 @@ Save an edit on the sender while the other computer follows. Check the new revis
 
 ### Preview the website
 
-<p align="center">
-  <a href="assets/website-home.png"><img src="assets/website-home.png" width="260" alt="CoreCut on a phone with links to downloads, the web editor and the effects preview." /></a>
-  <a href="assets/website-404.png"><img src="assets/website-404.png" width="260" alt="CoreCut recovery page with shortcuts to the editor, release files and page index." /></a><br />
-  <sub>The source build opens with the editor tour. A missing link offers three ways back.</sub>
-</p>
-
-
 The [download site](website) is plain HTML, CSS and JavaScript. From the
 repository root, use Python 3.11 or later to check the links and start a
 local preview.
@@ -500,9 +493,31 @@ python -I -B scripts/check_website.py
 python -I -B -m http.server 8080 --bind 127.0.0.1 --directory website
 ```
 
-Open [the preview](http://127.0.0.1:8080/). Choose **Timeline** to zoom in on
-the editor screenshot. Choose **Effects** to see the library or **Color** to see
-the adjustment controls. Choose **Download CoreCut** to see all four platforms.
+Open [the preview](http://127.0.0.1:8080/). Choose **Try the timeline**, then **Next clip**.
+The clock moves to 00:05 and a yellow taxi crosses the screen. Drag the playhead
+or use the arrow keys to scrub. Change Exposure, Contrast or Saturation and
+choose Reset to return to neutral. The silent 24-second preview uses six
+[CoreCut sample stills](mobile/README.md). **Open editor** starts a real edit
+on the hosted site.
+
+<p align="center">
+  <a href="assets/website-home.png"><img src="assets/website-home.png" width="1000" alt="The City Sessions preview shows six shots, a timeline and color sliders on the CoreCut homepage." /></a><br />
+  <sub>Choose a shot or drag the playhead to see the picture and clock change together.</sub>
+</p>
+
+<p align="center">
+  <a href="assets/website-phone.png"><img src="assets/website-phone.png" width="280" alt="On a phone the sample fills the player above the playback buttons and three adjustment sliders." /></a>
+  <a href="assets/website-404.png"><img src="assets/website-404.png" width="280" alt="CoreCut recovery page with shortcuts to the editor, release files and page index." /></a><br />
+  <sub>Use Previous clip and Next clip on a phone. The separate 404 page offers three ways back from a missing link.</sub>
+</p>
+
+Open **Tour the Windows editor** below the feature examples. Choose **Timeline**,
+**Effects** or **Color** to zoom in on the editor. **Download CoreCut** shows
+the Windows installer, portable ZIP, Android APK and the web package for macOS
+and Linux. Choose **Installation** to see the requirements for your device.
+The site uses local copies of [Hanken Grotesk](website/assets/LICENSE-HankenGrotesk.txt)
+and [Instrument Serif](website/assets/LICENSE-InstrumentSerif.txt).
+
 The offline check compares the download targets with the release tags in
 this README. [Check the public files separately](CONTRIBUTING.md#update-the-download-page)
 when changing a release. Stop the server with **Ctrl+C**.

@@ -62,8 +62,9 @@ links usable with JavaScript disabled.
 For a new release, match the [README](README.md) and site links to the
 published GitHub tag. Check each filename and compare its SHA-256 with the
 published checksum list. Keep the Windows publisher status and the web
-app requirements accurate. Refresh the [download screenshot](assets/website-downloads.png)
-from the preview when the page changes. Include the viewports and checks
+app requirements accurate. Refresh the [desktop](assets/website-home.png),
+[phone](assets/website-phone.png) and [download](assets/website-downloads.png)
+views from the preview when they change. Include the viewports and checks
 in your pull request.
 
 ## Maintain the resource pages
@@ -78,7 +79,7 @@ and Node.js 24+.
 ```sh
 python -I -B scripts/build_resources.py
 python -I -B scripts/check_website.py
-node --test scripts/test_website_tools.mjs scripts/website_downloads.test.cjs
+node --test scripts/test_website_tools.mjs scripts/website_downloads.test.cjs scripts/website_tour.test.cjs
 python -I -B scripts/build_website.py ../corecut-site
 ```
 
