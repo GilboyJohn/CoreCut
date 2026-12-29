@@ -1,5 +1,11 @@
 # CoreCut changes
 
+## Unreleased library
+
+- Search the offline audio library for 1,280 synthesized effects and 32 four-bar music loops. Preview before replacing a soundtrack, or build a separate [CC0 WAV pack](studio/README.md#rebuild). The 153 earlier sounds keep their original terms.
+- Preview 64 more editable sequences with individual shot timing, movement and titles, plus 16 additional color looks. Desktop and mobile now share 600 templates. Mobile includes 500 more.
+- Apply 20 more effects and 20 transitions on desktop. In the browser and phone editors, try 12 additional Canvas effects and 12 clip entrances. Wide screens show the effect applied to a common sample image.
+
 ## Website
 
 - Share a shot from the homepage demo with its color adjustments. Open the web editor and try a four-second edit without an account.

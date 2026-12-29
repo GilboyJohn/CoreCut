@@ -222,7 +222,7 @@ Windows 0.2.20 and CoreCut Mobile 0.1.14 share 536 editable templates, including
 
 <p align="center">
   <a href="assets/desktop-templates.png"><img src="assets/desktop-templates.png" width="800" alt="The desktop Templates view shows Move in color highlighted and the complete list count of 560." /></a><br />
-  <sub>Hover over Move in color to preview the shot order. The desktop count includes 536 templates and 24 color looks.</sub>
+  <sub>Hover over Move in color to preview the shot order. Windows 0.2.20 shows 536 templates and 24 color looks.</sub>
 </p>
 
 Open **Templates** and choose a sequence, a **Look** or **Split screen · 4**. For the four-pane layout, pick one local photo or video for each slot. CoreCut creates a project with editable layers. Save a copy, then replace or trim one clip. The other panes keep their positions.
@@ -352,8 +352,16 @@ Choose **Export** to review the output name, folder, frame rate and encoding. Ch
 | Share & sync | Move an editable project between computers on a private network, or follow the sender's saves. |
 | Export | Render a 720p project at 1080p, then reopen the project at its original resolution. |
 
-The [studio generators](studio/README.md) produce **50 transitions, 50 video
-effects and 153 stereo sounds**. They run locally and need no catalog account.
+### Try the new library from source
+
+[Run the web editor locally](mobile/README.md#run-locally). Open the sample and choose **Audio → Browse sounds → Library**. Search for **Pocket Sun**, press the play icon to hear the 96 BPM loop, then choose **Add**. Each of the 1,280 synthesized effects and 32 instrumental loops is available under [CC0](studio/AUDIO-LICENSE.md).
+
+<p align="center">
+  <a href="mobile/assets/sound-library-wide.png"><img src="mobile/assets/sound-library-wide.png" width="800" alt="CoreCut audio panel with the Music filter, preview buttons, and Pocket Sun on the timeline." /></a><br />
+  <sub>The sample has Pocket Sun on the timeline. Browse other cues by tempo or category before replacing it.</sub>
+</p>
+
+The [Studio generators](studio/README.md) now build 70 transitions, 70 video effects and 1,465 stereo sounds, including the 153 older clips under their original terms. You can also [export only the new WAVs](studio/README.md#rebuild). The [template gallery](mobile/README.md#try-a-weekly-recap) adds 64 editable sequences and 16 color looks on both platforms. These additions are in the source preview. The links to published installers and APKs above still describe their respective releases.
 
 ## Continue editing on another computer
 

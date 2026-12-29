@@ -1,5 +1,5 @@
-"""Render original short non-musical effects to a CoreCut sound shelf.
-Run with Python 3.12 and NumPy. No downloads, recordings or sample libraries.
+"""Render original effects and instrumental loops to a CoreCut sound shelf.
+Run with Python 3.12, NumPy and Node.js 22.13+. No downloads, recordings or sample libraries.
 """
 from pathlib import Path
 import argparse
@@ -7,6 +7,8 @@ import hashlib
 import json
 import re
 import wave
+import shutil
+import subprocess
 import numpy as np
 
 RATE = 48000
@@ -348,6 +350,16 @@ def render(folder):
     folder.mkdir(exist_ok=True,parents=True)
     if folder.is_symlink() or any(folder.iterdir()):
         raise FileExistsError('Choose an empty new output folder')
+    node=shutil.which('node')
+    if not node:
+        raise RuntimeError('Install Node.js 22.13 or later to render the shared sound bank')
+    module=Path(__file__).resolve().with_name('render_bank.mjs')
+    # Only internal IDs become paths. Call the runtime directly and keep
+    # the original WAVs and IDs intact for projects made in earlier editors.
+    result=subprocess.run([node,str(module),str(folder.resolve())],check=True,stdout=subprocess.PIPE,timeout=600)
+    shared=json.loads(result.stdout)
+    if len(shared)!=1312:
+        raise ValueError('Incomplete shared sounds')
     build()
     rows=[]
     for key,(info,pcm) in SOUNDS.items():
@@ -360,10 +372,14 @@ def render(folder):
             stream.writeframes(pcm.tobytes())
         info['sha256']=hashlib.sha256((folder/info['file']).read_bytes()).hexdigest()
         rows.append(info)
+    rows.extend(shared)
+    for key in ('id','file','sha256','name'):
+        if len({row[key] for row in rows})!=len(rows):
+            raise ValueError('Duplicate '+key+' in library')
     data={'version':1,'sounds':rows}
     with (folder/'library.json').open('x',encoding='utf-8') as f:
         json.dump(data,f,indent=2,ensure_ascii=False)
-    print(len(rows),'stereo effects in',len(set(r['category'] for r in rows)),'categories')
+    print(len(rows),'stereo sounds in',len(set(r['category'] for r in rows)),'categories')
 
 
 if __name__=='__main__':

@@ -10,7 +10,7 @@
   max-height:calc(92dvh - var(--top));
   scroll-padding-block:64px 22px;
 }
-#fields .sound-browser {display:grid;gap:12px;min-width:0}
+#fields .sound-browser {display:grid;gap:12px;min-width:0;grid-template-columns:minmax(0,1fr)}
 #fields .sound-browser>label {
   display:flex;align-items:center;padding-inline:12px;
   border-radius:10px;background:var(--tile);gap:8px;color:var(--muted)
@@ -19,8 +19,8 @@
   background:transparent;min-width:0;border:0;padding:6px 0;color:var(--ink)
 }
 #fields .sound-browser input[type=search]:focus-visible {outline:2px solid var(--mint)}
-.sound-browser input::placeholder {color:var(--muted)}
-.sound-tabs {display:flex;gap:18px;border-bottom:1px solid var(--sound-edge)}
+.sound-browser input::placeholder {color:var(--muted);opacity:1}
+.sound-tabs {display:flex;gap:4px 18px;flex-wrap:wrap;border-bottom:1px solid var(--sound-edge)}
 #fields .sound-tabs button {
   background:transparent;color:var(--muted);border-radius:0;
   border-bottom:3px solid transparent;padding:2px 0 0;box-shadow:none
@@ -28,20 +28,57 @@
 #fields .sound-tabs [aria-pressed=true] {color:var(--ink);border-color:var(--mint);box-shadow:none}
 .sound-browser ul {list-style:none;margin:0;padding:0;max-height:24vh;max-height:24dvh;overflow:auto}
 .sound-browser :is(ul,[role=status]):empty {display:none}
-#fields .sound-browser li button {
+#fields .sound-browser>ul li button {
   width:100%;padding:8px;gap:12px;background:none;text-align:start;
   justify-content:flex-start;min-height:62px
 }
 #fields .sound-browser li [aria-pressed=true] {background:var(--sound-pick);color:var(--sound-on)}
-.sound-browser li svg:first-child {background:var(--tile);border-radius:8px;width:42px;height:42px;padding:10px}
-.sound-browser li svg:last-child {width:16px;color:var(--muted)}
+.sound-browser>ul li svg:first-child {background:var(--tile);border-radius:8px;width:42px;height:42px;padding:10px}
+.sound-browser>ul li svg:last-child {width:16px;color:var(--muted)}
 .sound-browser li span {min-width:0;flex:1}
 .sound-browser li :is(bdi,small) {display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
 .sound-browser [role=status] {font-size:.9rem;line-height:1.35;overflow-wrap:anywhere}
 .sound-mix {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:12px;align-items:center}
 .sound-mix label {grid-area:1/1/2/3}
 .sound-mix button {padding-inline:5px;overflow-wrap:anywhere;font-size:.95rem}
+.sound-shelf {display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.sound-filters {display:flex;flex-wrap:wrap;gap:8px}
+.sound-filters [role=group] {display:flex;flex-wrap:wrap;background:var(--tile);border-radius:var(--r)}
+#fields .sound-filters button {padding-inline:7px;font-size:.92rem}
+#fields .sound-filters [aria-pressed=true] {background:var(--sound-pick);color:var(--sound-on);box-shadow:inset 0 0 0 1px var(--mint)}
+.sound-filters select {flex:1 1 7.5rem;min-width:0;padding:6px;background:var(--tile);color:var(--ink);min-height:var(--tap)}
+.sound-pages {display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
+.sound-pages small {margin-inline-end:auto}
+.sound-pages svg {width:18px}
+.sound-browser .sound-results {
+  max-height:none;height:min(39vh,19.32rem);height:min(39dvh,19.32rem);
+  overscroll-behavior:contain;scroll-padding-block:4px
+}
+.sound-results li {display:flex;gap:6px;align-items:center;min-width:0;min-height:3.8125rem}
+.sound-results li+li {border-top:1px solid var(--line)}
+#fields .sound-results :is(bdi,small) {white-space:normal;overflow-wrap:anywhere}
+#fields .sound-results .sound-play {
+  min-width:0;flex:1;background:transparent;text-align:start;
+  padding:9px 4px;gap:10px;justify-content:flex-start;line-height:1.45
+}
+#fields .sound-results .sound-play.playing {color:var(--mint)}
+.sound-play svg {width:19px;height:19px}
+.sound-play small {font-variant-numeric:tabular-nums}
+#fields .sound-results .sound-add {color:var(--mint);padding-inline:10px;font-size:.9rem;font-weight:600}
+.sound-confirm {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.8fr);gap:14px 8px}
+.sound-confirm p {grid-column:1/-1;overflow-wrap:anywhere}
+.sound-confirm button {overflow-wrap:anywhere}
+.wide #sheet:has(.sound-browser) {
+  --sound-edge:var(--wb-line);--sound-pick:var(--wb-select);--sound-on:var(--wb-key)
+}
+.wide #sheet:not(.exporting) #fields .sound-browser input[type=search] {background:transparent;min-height:var(--tap)}
+@media (max-height:660px){
+  #fields .sound-browser {gap:7px}
+  .sound-browser .sound-results {height:clamp(8rem,calc(90dvh - 21rem),16rem)}
+}
 @media(max-width:23rem){
+  .sound-tabs {column-gap:12px}
+  .sound-filters select {padding-inline:3px}
   .sound-mix {grid-template-columns:minmax(0,1fr)}
   .sound-mix label {grid-column:auto}
 }

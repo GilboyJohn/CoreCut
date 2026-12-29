@@ -70,7 +70,7 @@ On **Edit**, choose **New video** to select videos or photos, or **Edit photo** 
 
 To recreate the five-second edit above without choosing any personal files, follow these steps.
 
-The gallery has 1,036 editable templates. The 500 new mobile sequences pair 25 original storyboards with 20 cuts each. The other 536 are also available on desktop. Search **Field notes** to narrow the list to 24 cuts. Select a card and choose **Preview** for a sample sequence, or hover with a pointer. Reduced motion keeps the preview still. Use **Show more** for the next 24 results.
+The [local source preview](#run-locally) has 1,100 editable templates. Desktop shares 600 of them. The other 500 pair 25 mobile storyboards with 20 cuts each. The published 0.1.14 preview contains the previous 1,036 templates. Search **Field notes** to narrow the list to 24 cuts. Select a card and choose **Preview** for a sample sequence, or hover with a pointer. Reduced motion keeps the preview still. Use **Show more** for the next 24 results.
 
 1. Open **Templates → Travel**, search for **Sunset drive** and choose **Try template**. The sample opens as an editable portrait project.
 2. Tap **Effects → Vignette → Apply**. Press **Play** to see the slow zoom. Drag the filmstrip beneath the white playhead to inspect a frame.
@@ -83,7 +83,18 @@ The gallery has 1,036 editable templates. The 500 new mobile sequences pair 25 o
   <sub>Find a template, follow the export and reopen your editable draft from Library.</sub>
 </p>
 
-**Try the new cuts.** Search for **Two step** and compare **Quick three** with **Fast forward**. Swipe up or down between matching templates. Tap **Preview** to play the storyboard. The hover sample shows up to six shots. The heart adds a template to **Favorites**. Sharing a built-in template sends its name and link without your media. Choose **Try template** for the complete, editable sequence. Filter by clip count, duration, ratio and look, or choose **Auto cut** for a quick montage. These are original CoreCut edits. They contain no CapCut creator media or licensed music.
+### Try a weekly recap
+
+Choose **Templates → Recap → Creator week in review**. Play the preview and watch for the Midweek title. Choose **Try template** for a 9.4-second project with seven shots, three editable titles and the Sunroom look. To supply your own shots, choose **Use template**. Check title positions after replacing a shot with a shorter clip.
+
+<p align="center">
+  <a href="assets/creator-week-gallery.png"><img src="assets/creator-week-gallery.png" width="260" alt="Recap templates with Creator week in review selected." /></a>
+  <a href="assets/creator-week-midweek.png"><img src="assets/creator-week-midweek.png" width="260" alt="Preview of the Midweek title over the bundled mountain scene." /></a>
+  <a href="assets/creator-week-editor.png"><img src="assets/creator-week-editor.png" width="260" alt="Editable portrait project with the My week, Midweek and The weekend titles." /></a><br />
+  <sub>Find the template, preview the Midweek cue, then edit the seven shots and three titles.</sub>
+</p>
+
+**Compare cuts.** Search for **Two step** and compare **Quick three** with **Fast forward**. Swipe up or down between matching templates. Tap **Preview** to play the storyboard. The hover sample shows up to six shots. The heart adds a template to **Favorites**. Sharing a built-in template sends its name and link without your media. Choose **Try template** for the complete, editable sequence. Filter by clip count, duration, ratio and look, or choose **Auto cut** for a quick montage. These are original CoreCut edits. They contain no CapCut creator media or licensed music.
 
 **Use your own footage.** Choose **Use template** and select photos or videos in the system picker. Only the files you select appear in the gallery. Use **All**, **Videos** or **Photos** to filter them. Repeated shots share a color. **Undo** reverses a fill, move or removal.
 
@@ -112,16 +123,36 @@ Open **Edit → AutoCut**, choose your own media, then tap **Pick for me**. It t
 
 ### Choose or extract sound
 
-Choose **Audio → Browse sounds** to search local sources, or open **Extract audio** and choose a video. Press **Preview**, adjust volume, then **Use sound** or **Replace soundtrack**. The picker accepts files up to 32 MiB and 60 seconds. Video extraction depends on the device decoder and uses the full original audio, including material outside the trim. Check the result before sharing.
+In the source preview, open **Audio → Browse sounds → Library**. Filter by Music or SFX, choose a category or search by name, tempo or keyword. Try **Pocket Sun** for a ten-second beat or **Silk ribbon** for a short sweep. The 32 four-bar loops and 1,280 effects use [CC0](../studio/AUDIO-LICENSE.md). The editor creates the requested WAV on this device. No catalog account is needed.
+
+Tap the play icon to preview, then **Add** to play the sound once from the start. There is one soundtrack. **Replace** asks before changing it. Use **Undo** to get it back. If this browser cannot play WAVs through Web Audio, use a browser with audio decoding support. Previously saved media stays in the draft.
 
 <p align="center">
-  <a href="assets/browse-sounds.png"><img src="assets/browse-sounds.png" width="268" alt="Audio choices include Originals, Extract audio and a 70 percent soundtrack level." /></a><br />
-  <sub>Preview a selected recording before placing it under the video.</sub>
+  <a href="assets/sound-music.png"><img src="assets/sound-music.png" width="268" alt="Music results show names, tempo, duration and an Add button." /></a>
+  <a href="assets/browse-sounds.png"><img src="assets/browse-sounds.png" width="268" alt="Originals with a selected field recording and volume at 70 percent." /></a><br />
+  <sub>Compare loop tempos or preview your own file. The CC0 label applies only to the built-in library.</sub>
 </p>
+
+Choose **Audio → Browse sounds → Originals** to search local sources, or open **Extract audio** and choose a video. Press **Preview**, adjust volume, then **Use sound** or **Replace soundtrack**. The picker accepts files up to 32 MiB and 60 seconds. Video extraction depends on the device decoder and uses the full original audio, including material outside the trim. Check the result before sharing.
+
+### Try an effect and a clip entrance
+
+From the local sample choose **Effects → City bokeh** and adjust intensity. Choose **Apply**, then **Transitions → Mosaic → Apply**. Play from the beginning to see tiles reveal the picture while the lights move. The source preview adds 12 effects and 12 clip entrances. An entrance reveals the selected picture over at most half the clip. It does not overlap the preceding shot.
+
+<p align="center">
+  <a href="assets/motion-entrance.png"><img src="assets/motion-entrance.png" width="268" alt="Mosaic selected with a 0.48 second entrance duration." /></a><br />
+  <sub>Select Mosaic and set how quickly the tiles appear.</sub>
+</p>
+
+<p align="center">
+  <a href="assets/motion-wide.png"><img src="assets/motion-wide.png" width="800" alt="Wide editor with Lens sweep applied and preview tiles for the effects." /></a><br />
+  <sub>The wide editor compares effects on one photo. Choose Lens sweep to move a band of light across the shot.</sub>
+</p>
+
 
 ### Make a split screen or save a reusable layout
 
-Choose from 1,028 sequences, eight split screens and 24 filter presets. The brief CoreCut Mobile animation on launch is skipped when your device requests reduced motion. Tap anywhere to dismiss it.
+The source preview includes 1,092 sequences, eight split screens and 40 filter presets. The brief CoreCut Mobile animation on launch is skipped when your device requests reduced motion. Tap anywhere to dismiss it.
 
 <p align="center">
   <a href="assets/splash.png"><img src="assets/splash.png" width="245" alt="The CoreCut Mobile launch mark centered on a dark screen." /></a>
@@ -293,7 +324,7 @@ CoreCut Mobile reads one continuous main track of up to 32 photos or video cuts,
   <a href="assets/import.png"><img src="assets/import.png" width="295" alt="The browser offers a project folder, a draft file or an exported video." /></a>
   <a href="assets/review.png"><img src="assets/review.png" width="295" alt="Review import shows two clips, a title and a local file match for Bay walk." /></a>
   <a href="assets/duplicate-source.png"><img src="assets/duplicate-source.png" width="295" alt="A filename conflict stops the import and offers another draft or an exported video." /></a>
-  <a href="assets/effects.png"><img src="assets/effects.png" width="295" alt="The Effects sheet shows Vignette selected with a 50 percent intensity setting." /></a><br />
+  <a href="assets/effects.png"><img src="assets/effects.png" width="250" alt="City bokeh selected with intensity at 50 percent." /></a><br />
   <sub>Review a sample edit, see how to resolve a filename conflict, or adjust an effect after importing.</sub>
 </p>
 
@@ -459,6 +490,8 @@ Use Node 24. Run the model tests from the repository root. For the browser tests
 ~~~sh
 node --test mobile/tests/*.test.mjs
 node mobile/tests/workbench.cjs
+node mobile/tests/motion-palette.cjs
+node mobile/tests/sound-library.cjs
 
 node mobile/tests/edit-hero.cjs
 node mobile/tests/media-picker.cjs
@@ -479,6 +512,7 @@ node mobile/tests/migration.cjs
 node mobile/tests/updates.cjs
 ~~~
 
+- [Sound library](tests/sound-library.cjs) checks search, preview, adding or replacing audio, recovery and saved drafts. [Motion palette](tests/motion-palette.cjs) compares effect frames and entrance endpoints at three aspect ratios. Both tests accept an optional screenshot directory.
 - [Wide editor](tests/workbench.cjs) loads the local files in an isolated browser profile. It checks all eleven tool panels, edits, captions, reopening a draft, layout switching and PNG export. Set `TOUCH_WEBKIT=1` for WebKit.
 
 - [Edit banner](tests/edit-hero.cjs) checks swipes, keyboard navigation, pause, reduced motion, the pinned toolbar and the sample. It starts its own IPv6 loopback server. Set `TOUCH_WEBKIT=1` to run it in WebKit.

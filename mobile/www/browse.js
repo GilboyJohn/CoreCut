@@ -481,7 +481,12 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
         stopPreview();return
       }
       if(!t.grid)showScene(pics[0],t.art[frame])
-      if(label)label.hidden=frame>0
+      const change=t.cuts?.[frame-1]
+      if(label){
+        const text=frame?change?.text:t.title
+        label.hidden=!text
+        if(text)label.textContent=text
+      }
       const seconds=t.durations?.[frame]??t.seconds
       const ms=manual?Math.max(120,seconds*1000):t.grid||t.art.length===1?2000:Math.min(740,Math.max(380,seconds*310))
       if(!frame&&label){
@@ -493,7 +498,7 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
         if(entrance)label.animate?.([entrance,{}],{duration:Math.min(300,ms/2),easing:'ease-out'})
       }
       // Pan only within the zoom margin, keeping adjacent shots out of view.
-      const zoom=Math.max(1,Math.min(1.35,(t.zoom||100)/100))
+      const zoom=Math.max(1,Math.min(1.35,(change?.zoom??t.zoom??100)/100))
       const pan=(frame%2?-1:1)*(t.pan||0)
       const offset=Math.sign(pan)*Math.min(Math.abs(pan)/100,(zoom-1)/2)*card.clientWidth
       pics.forEach(pic=>{
@@ -507,6 +512,7 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
       clearTimeout(timer)
       if(!t.grid)showScene(pics[0],t.art[0])
       if(label){
+        label.textContent=t.title
         label.hidden=false
         for(const a of label.getAnimations?.()||[])a.cancel()
       }

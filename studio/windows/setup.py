@@ -58,8 +58,8 @@ def reviewed_cards() -> dict[str, str]:
                 or name in cards):
             raise ValueError('Invalid effect preview manifest')
         cards[name] = checksum
-    if len(cards) != 234:
-        raise ValueError('Expected 234 factory previews')
+    if len(cards) != 274:
+        raise ValueError('Expected 274 factory previews')
     return cards
 
 
@@ -97,7 +97,7 @@ def manifest(folder: Path, *, installed: bool = False) -> dict[str, str]:
     for kind in ('t', 'v'):
         pattern = rf'portable/effects/studio\.{kind}-[a-z0-9-]+/effect\.toml'
         manifests = [f for f in files if re.fullmatch(pattern, f)]
-        if len(manifests) != 50:
+        if len(manifests) != 70:
             raise ValueError(f'Unexpected effect count for {kind}')
         for item in manifests:
             folder_name = item.rsplit('/', 1)[0]
@@ -105,8 +105,8 @@ def manifest(folder: Path, *, installed: bool = False) -> dict[str, str]:
                 expected.add(f'{folder_name}/{name}')
     index = json.loads((folder / 'portable/sound-effects/library.json').read_text(encoding='utf8'))
     sounds = index['sounds']
-    if len(sounds) != 153 or len({s['file'] for s in sounds}) != 153:
-        raise ValueError('Expected 153 unique sounds')
+    if len(sounds) != 1465 or len({s['file'] for s in sounds}) != 1465:
+        raise ValueError('Expected 1465 unique sounds')
     for sound in sounds:
         filename = sound['file']
         path = f'portable/sound-effects/{filename}'

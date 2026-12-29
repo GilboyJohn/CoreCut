@@ -10,6 +10,7 @@ Nothing is automatically sent. **Review** shows the proposed issue. **Open GitHu
 
 ### Device storage and network access
 
+- **Built-in audio.** The source preview generates requested sounds locally. Previewing a cue does not upload your files. Adding it saves the generated WAV with your draft.
 - **Local editing.** AutoCut samples the files you select. Face, Body and Hair use areas you place by hand. The tools do not identify people. Extracting audio copies the full source soundtrack, including sound outside a timeline trim. Preview it before you save or share a project.
 
 - **File access.** CoreCut Mobile reads files you choose with the system picker. The Android package requests no Internet, camera, microphone or broad media-library permissions. Where folder selection is supported, the editor checks the selected files for one local draft and matching media. It does not scan private app storage. You can try the built-in templates without selecting personal media.

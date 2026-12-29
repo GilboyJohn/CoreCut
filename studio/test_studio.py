@@ -12,7 +12,7 @@ class StudioTests(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             folder=Path(tmp).resolve()
             optics.generate(folder)
-            self.assertEqual(len(list(folder.iterdir())),34)
+            self.assertEqual(len(list(folder.iterdir())),74)
             for item in folder.iterdir():
                 manifest=tomllib.loads((item/'effect.toml').read_text())
                 probes=tomllib.loads((item/'fixtures.toml').read_text())['probe']
@@ -40,8 +40,8 @@ class StudioTests(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             new=Path(tmp).resolve()/'portable'
             data=make_library.build(new)
-            self.assertEqual(len(data),253)
-            self.assertEqual(sum(i['probes'] for i in data),400)
+            self.assertEqual(len(data),1605)
+            self.assertEqual(sum(i['probes'] for i in data),560)
             next((new/'sound-effects').glob('*.wav')).write_bytes(b'not a recording')
             with self.assertRaises(ValueError):
                 make_library.validate(new)

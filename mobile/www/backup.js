@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // User-selected backups. No network, persistent password or remote file references.
+import {editorEffects,editorTransitions} from './motion-palette.js'
 import {corrections} from './retouch.js'
 import {mediaKeys} from './layouts.js'
 const magic=new TextEncoder().encode('CCTOUCH1')
@@ -65,8 +66,8 @@ function validate(m){
     span(c);numbers(c,clipLimits)
     if(c.savedVolume!==undefined)check(inRange(c.savedVolume,0,150))
     check(text(c.key,80)&&[0,90,180,270].includes(c.angle)&&typeof c.flip==='boolean'&&['Fit','Fill'].includes(c.fit))
-    check(['Cut','Fade','Flash','Slide','Wipe','Iris','Rise','Push in','Blinds','Diagonal','Doors','Wheel'].includes(c.transition))
-    check([undefined,'None','Vignette','Warm wash','Cool wash','Letterbox','Soft matte','Light leak','Twilight','Scanlines','Orbit'].includes(c.effect))
+    check(editorTransitions.includes(c.transition))
+    check(c.effect===undefined||editorEffects.includes(c.effect))
     check([undefined,'Linear','Smooth','Ease in','Ease out'].includes(c.curve))
     check(inRange(c.curveStart??0,0,1)&&inRange(c.curveEnd??1,0,1)&&(c.curveStart??0)<=(c.curveEnd??1))
     check(inRange(c.entrance??.48,.1,2)&&inRange(c.strength??50,0,100))

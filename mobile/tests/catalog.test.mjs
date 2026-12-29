@@ -19,8 +19,10 @@ function apply(t){
 test('all mobile and desktop starter names and recipes agree',()=>{
   const catalog=JSON.parse(readFileSync(new URL('../../src/crates/corecut-host/src/templates/catalog.json',import.meta.url)))
   assert.deepEqual({templates,looks},catalog)
-  assert.equal(new Set(templates.map(t=>t.name)).size,536)
-  assert.equal(Object.keys(looks).length,24)
+  assert.equal(new Set(templates.map(t=>t.name)).size,600)
+  assert.equal(Object.keys(looks).length,40)
+  assert.equal(new Set(Object.values(looks).map(grade=>grade.join(','))).size,40)
+  assert.deepEqual(new Set(templates.map(t=>t.look)),new Set(Object.keys(looks)))
   assert.deepEqual(templates.slice(0,6).map(t=>apply(t).model.clips[0].sat),[115,118,92,115,105,90])
   for(const t of templates){
     assert.ok(Object.hasOwn(looks,t.look))
@@ -28,9 +30,56 @@ test('all mobile and desktop starter names and recipes agree',()=>{
     const {model}=apply(t)
     assert.ok(Math.abs(total(model.clips)-lengthOf(t))<1e-6)
     assert.equal(mediaKeys(model).length,t.art.length)
-    assert.equal(model.titles.length,t.title?1:0)
+    assert.equal(model.titles.length,(t.title?1:0)+(t.cuts?.filter(c=>c.text).length??0))
     assert.ok(model.clips.every(c=>c.toZoom>=100&&c.sat>=0))
   }
+})
+test('64 stories use distinct shot rhythms, transitions, framing and timed titles',()=>{
+  // Ignore names, sample images, grades and even global speed changes.
+  const timing=t=>(t.durations??t.art.map(()=>t.seconds)).map(n=>Math.round(n/t.seconds*1000)).join(',')
+  const prior=new Set([...templates.filter(t=>!t.cuts),...editions].map(timing))
+  const stories=templates.filter(t=>t.cuts)
+  assert.equal(stories.length,64)
+  for(const t of stories){
+    assert.ok(!prior.has(timing(t)),t.name)
+    prior.add(timing(t))
+    assert.equal(t.cuts.length,t.art.length-1)
+    assert.equal(t.durations.length,t.art.length)
+    assert.equal(t.seconds,t.durations[0])
+    const {model}=apply(t)
+    let at=0,labels=0
+    for(const [i,c] of model.clips.entries()){
+      const cut=t.cuts[i-1]
+      assert.equal(c.end,t.durations[i])
+      assert.ok(c.end>=.4&&c.end<=60&&Math.abs(Math.round(c.end*30)-c.end*30)<1e-8,t.name)
+      assert.equal(c.transition,cut?.transition??'Cut')
+      assert.equal(c.toZoom,cut?.zoom??t.zoom)
+      const text=i?cut.text:t.title
+      if(text){
+        const title=model.titles[labels++]
+        assert.equal(title.start,at)
+        assert.equal(title.end,at+c.end)
+        assert.equal(title.value,text)
+        assert.ok(c.end>=1)
+      }
+      at+=c.end
+    }
+    assert.ok(labels>=2)
+    assert.equal(model.titles.length,labels)
+  }
+})
+test('replacement footage retimes shot titles and survives a backup',async()=>{
+  const t=templates.find(t=>t.name==='Creator week in review')
+  const {model,assets}=apply(t)
+  model.titles=[]
+  model.clips[0].end=.3
+  model.clips[3].end=.2
+  model.clips[6].end=.9
+  applyTemplate(t,model,t.art.map(()=>({type:'video/mp4'})))
+  assert.deepEqual(model.titles.map(t=>[t.value,Math.round(t.start*30),Math.round(t.end*30)]),
+    [['My week',0,9],['Midweek',54,93],['The weekend',144,171]])
+  const pass=crypto.randomUUID()
+  assert.deepEqual((await unpack(await pack(model,assets,pass),pass)).project,model)
 })
 test('2 to 9 panes get non-overlapping crop windows without skipped sources',()=>{
   for(let n=2;n<=9;n++){
@@ -98,7 +147,7 @@ test('500 mobile cuts differ in their actual edits, even without title, name and
     }
     cuts.add(recipe)
   }
-  assert.equal(names.size,1036)
+  assert.equal(names.size,1100)
 })
 test('a quick cut respects shorter original footage and survives backup',async()=>{
   const t=editions.find(t=>t.name==='Two step · Fast forward')
