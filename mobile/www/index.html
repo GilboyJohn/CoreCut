@@ -15,6 +15,7 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="stylesheet" href="studio.css">
 <link rel="stylesheet" href="browse.css">
+<link rel="stylesheet" href="hero.css">
 <link rel="stylesheet" href="library.css">
 <link rel="stylesheet" href="editor.css">
 <link rel="stylesheet" href="output.css">
@@ -30,20 +31,41 @@
 <section id="home" aria-label="CoreCut Mobile">
   <section id="create" aria-label="Edit">
     <div class="feature">
-      <header>
-        <h1><img src="small.png" alt="" width="28" height="28"> CoreCut</h1>
-        <button id="find" aria-label="Search projects" data-icon="find"></button>
-      </header>
-      <button id="demo" aria-label="Try a sample">
-        <span>Try a sample</span>
-        <strong>Make a photo move <span data-icon="arrow"></span></strong>
-      </button>
-      <div class="starters">
-        <button id="new"><span data-icon="plus"></span>New video</button>
-        <button id="photo"><span data-icon="photo"></span>Edit photo</button>
+      <div id="heroReel" role="region" aria-label="Editing ideas" aria-roledescription="carousel" data-scene="0" tabindex="-1">
+        <div class="hero-art" aria-hidden="true">
+          <div class="scene winter current"><div class="portrait"></div><div class="portrait change"></div><div class="snow"></div>
+            <div class="winter-frames"><i></i><i></i><i></i></div></div>
+          <div class="scene sleigh"><div class="night"></div><div class="snow"></div></div>
+          <div class="scene drive"><div class="road"></div><div class="lights"></div></div>
+          <div class="scene recap"><div class="prints"></div></div>
+        </div>
+        <header>
+          <h1><img src="small.png" alt="" width="28" height="28"> CoreCut</h1>
+          <button id="heroPause" aria-label="Pause animation" data-icon="pause"></button>
+          <button id="find" aria-label="Search projects" data-icon="find"></button>
+        </header>
+        <div class="hero-copy" aria-live="polite" aria-atomic="true">
+          <button id="demo" aria-label="Try a sample">
+            <span>Try a sample</span>
+            <strong>Make a photo move <span data-icon="arrow"></span></strong>
+          </button>
+          <button id="heroAction" hidden>
+            <span></span>
+            <strong><b></b> <span data-icon="arrow"></span></strong>
+          </button>
+          <button id="heroNext" aria-label="Next idea, 1 of 4">
+            <span aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          </button>
+        </div>
       </div>
+      <div class="starter-slot">
+        <div class="starters">
+          <button id="new" aria-label="New video"><span data-icon="plus"></span><b>New video</b></button>
+          <button id="photo" aria-label="Edit photo"><span data-icon="photo"></span><b>Edit photo</b></button>
+        </div>
+      </div>
+      <div id="recents" aria-label="Continue editing"></div>
     </div>
-    <div id="recents" aria-label="Continue editing"></div>
     <nav id="quick" aria-label="Quick tools">
       <button id="migrate" data-icon="import">Import from CapCut</button>
     </nav>

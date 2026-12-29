@@ -76,9 +76,9 @@ Tap a clip to open its [editing tools](mobile/README.md#edit-one-clip). The cyan
 [Open the editor](https://gilboyjohn.github.io/CoreCut/) on iPhone, iPad, Android, macOS, Linux or Windows. On **Edit**, choose **New video**, **Edit photo** or **Try a sample**. Open **Templates → Sunset drive → Try template**, then choose **Effects → Vignette → Apply**. Drag the filmstrip under the playhead and use **Export** to save the five-second edit.
 
 <p align="center">
-  <a href="assets/touch-home.png"><img src="assets/touch-home.png" width="285" alt="CoreCut Mobile Edit with New video, Edit photo and recent projects." /></a>
+  <a href="assets/touch-home.png"><img src="assets/touch-home.png" width="285" alt="CoreCut Mobile development build showing an animated winter scene, New video, Edit photo and four sample templates." /></a>
   <a href="assets/touch-editor.png"><img src="assets/touch-editor.png" width="285" alt="Sunset drive in the portrait editor with a centered playhead and a purple Vignette track." /></a><br />
-  <sub>Resume a draft on Edit or try a template, then adjust the effect on its own timeline row.</sub>
+  <sub>In the <a href="mobile/README.md#swipe-through-editing-ideas">development build</a>, swipe through four scenes on Edit. Scroll down to pin the video and photo shortcuts above the tool grid.</sub>
 </p>
 
 On Mobile, search **Templates** for **Two step** to compare 20 cuts. Choose **Try template** to edit the sample or **Use my media** to replace the shots. For a still, choose **Edit photo**, adjust the picture and save a PNG. **Me → Settings** remembers your preferred video format on this device.

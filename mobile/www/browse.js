@@ -4,6 +4,7 @@ import {templates,looks} from './catalog.js'
 import {editions} from './editions.js'
 import {applyTemplate,lengthOf,readLayout} from './presets.js'
 import {saveLayout,savedLayouts,forgetLayout} from './saved-layouts.js'
+import {initHero} from './hero.js'
 import {rows} from './layouts.js'
 
 // The first square sheet has a banner above six stills. The second has
@@ -181,24 +182,29 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
     m.clips.forEach((c,i)=>{c.end=Math.min(c.end,2);c.toZoom=112;c.curve='Smooth';if(i)c.transition='Wipe'})
   }))
   $('mix').onclick=montage
+  initHero({
+    templates:()=>{reset();show('templates')},
+    motion:()=>start(null,tools.motion),
+    montage,thumb
+  })
   const shortcuts=[
     ['Montage','mix',montage],['Adjust','tone',()=>start(null,tools.adjust)],
     ['Trim video','edit',()=>start(null,tools.trim,'video/*')],
-    ['Photo tools','photo',$('photo').onclick],['Transform','crop',()=>start(null,tools.transform)],
-    ['Filters','wand',()=>start(null,tools.filter)],['Motion','motion',()=>start(null,tools.motion)],
+    ['Photo tools','photo',$('photo').onclick],['Transform','transform',()=>start(null,tools.transform)],
+    ['Filters','filter',()=>start(null,tools.filter)],['Motion','motion',()=>start(null,tools.motion)],
     ['Captions','title',()=>start(null,tools.captions)],['Transitions','transition',()=>start(null,tools.transitions)],
     ['Audio','audio',()=>start(null,tools.sound)],['Overlay','overlay',()=>start(null,tools.overlay)],
     ['Speed','speed',()=>start(null,tools.speed,'video/*')],['Stickers','sticker',()=>start(null,tools.stickers)],
     ['Text','text',()=>start(null,tools.labels)],['Auto enhance','wand',()=>start(null,tools.enhance)],
     ['Crop','crop',()=>start(null,tools.crop)],
-    ['Retouch','photo',()=>start(null,tools.retouch)],
-    ['Remove background','crop',()=>start(null,tools.keyColor)],
-    ['Effects','wand',()=>start(null,tools.effects)],
+    ['Retouch','person',()=>start(null,tools.retouch)],
+    ['Remove background','frame',()=>start(null,tools.keyColor)],
+    ['Effects','fx',()=>start(null,tools.effects)],
     ['Export GIF','movie',()=>start(null,tools.exportSettings)],
   ]
   const make=([name,ico,action])=>btn(name,action,ico)
   $('quick').prepend(...shortcuts.slice(0,8).map(make))
-  $('quick').append(...shortcuts.slice(8,11).map(make))
+  $('quick').append(...shortcuts.slice(8).map(make))
   $('quick').append(btn('All tools',()=>show('lab'),'orbit'))
   $('actions').append(...shortcuts.map(make),btn('Import from CapCut',()=>$('migrate').click(),'import'))
   for(const [label,ratio,ico] of [['Story','9:16','portrait'],['Post','1:1','square'],['Film','16:9','movie']]){

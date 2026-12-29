@@ -1,5 +1,10 @@
 # CoreCut changes
 
+## In development
+
+- [Swipe through four animated scenes on Edit](mobile/README.md#swipe-through-editing-ideas) in CoreCut Mobile. Pause the animation or switch scenes with the arrow keys.
+- Scroll to keep the video and photo buttons in reach while browsing the full tool grid. Return to the top to see your last scene and recent projects.
+
 ## [Windows 0.2.20](https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.20)
 
 - Start from one of 536 templates and preview storyboards before adding media. The new variations use 21 original shot plans.

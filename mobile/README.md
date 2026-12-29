@@ -6,12 +6,28 @@
 <p align="center"><a href="https://gilboyjohn.github.io/CoreCut/">Open the editor</a> · <a href="https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.11">0.1.11 preview downloads</a> · <a href="#move-an-edit-between-devices">Move a project</a> · <a href="#try-a-four-second-edit">Try a sample</a> · <a href="#run-locally">Run locally</a> · <a href="../CONTRIBUTING.md">Contribute</a></p>
 
 <p align="center">
-  <a href="../assets/touch-home.png"><img src="../assets/touch-home.png" width="300" alt="The Edit tab shows New video, Edit photo, recent drafts and quick tools below the tram banner." /></a>
+  <a href="../assets/touch-home.png"><img src="../assets/touch-home.png" width="300" alt="The Edit tab shows a winter portrait, Try a sample, New video, Edit photo and four starter templates." /></a>
   <a href="../assets/touch-editor.png"><img src="../assets/touch-editor.png" width="300" alt="Sunset drive in the portrait editor with a five-second filmstrip and Vignette on the purple effect track." /></a><br />
-  <sub>Start with your footage or open Sunset drive from Templates. Add a vignette and scrub the timeline to see it on the moving image.</sub>
+  <sub>The Edit banner shown here is in the development build. Start with your footage or open Sunset drive from Templates. Add a vignette and scrub the timeline to see it on the moving image.</sub>
 </p>
 
 > **0.1.11 preview.** Browse 1,036 templates, edit a single photo or set defaults for your next video. Higher video resolutions and on-device captions depend on your browser and device. Keep an encrypted backup of important drafts before you update.
+
+## Swipe through editing ideas
+
+**Development build.** [Run the local editor](#run-locally) to try the new Edit screen. The 0.1.11 downloads still have the previous banner.
+
+1. On **Edit**, swipe the banner left or right. Tap the four short bars to advance one scene, or use the arrow keys while a banner control has focus.
+2. Tap the headline to try the sample, browse templates, add motion or make a montage. For a montage, select several photos or clips. The editor puts them in order with short cuts and a wipe between shots.
+3. Scroll down. The banner and recent projects fade out as **New video** and **Edit photo** shrink into a pinned row. Tap the plus to start a video or the picture icon to edit a photo. Scroll back up to return to the same scene.
+
+Use **Pause animation** beside the CoreCut logo to hold a frame. If your device requests reduced motion, each scene stays still and you can still switch scenes. All four use bundled artwork and work offline once the editor has cached the update.
+
+<p align="center">
+  <a href="assets/edit-montage.png"><img src="assets/edit-montage.png" width="260" alt="Five example photos above Make a montage on the fourth Edit panel." /></a>
+  <a href="assets/edit-compact.png"><img src="assets/edit-compact.png" width="260" alt="The plus and picture buttons stay at the top while the editing tools scroll beneath them." /></a><br />
+  <sub>Swipe to Make a montage, then scroll down to reach more tools without losing the creation buttons.</sub>
+</p>
 
 ## Make your first video
 
@@ -206,9 +222,9 @@ The APK signature identifies Android updates. Windows checks publisher identity 
 ### Update CoreCut Mobile
 
 <p align="center">
-  <a href="assets/android-home.png"><img src="assets/android-home.png" width="245" alt="Android Home showing New video, Edit photo and the tool grid." /></a>
-  <a href="assets/android-grid.png"><img src="assets/android-grid.png" width="245" alt="The same installed Android preview editing a four-photo grid with a four-second timeline." /></a><br />
-  <sub>On Android, open Templates from Home and try Split screen · 4. Captured on Android 13 after updating to 0.1.8.</sub>
+  <a href="assets/android-home.png"><img src="assets/android-home.png" width="245" alt="The Android development build shows the winter scene on Edit and the creation buttons above the tool grid." /></a>
+  <a href="assets/android-grid.png"><img src="assets/android-grid.png" width="245" alt="Android 0.1.8 editing a four-photo grid with a four-second timeline." /></a><br />
+  <sub>On Android, open Templates and try Split screen · 4. The Edit screen shows the development build on Android 13. The grid example was captured on 0.1.8.</sub>
 </p>
 
 For an Android upgrade, install **0.1.11** directly over the previous CoreCut Mobile preview. Keep the app installed and avoid clearing storage. Open **Library** to check your saved projects. The [checksums](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.11/SHA256SUMS.txt) cover the Android APK and offline web ZIP.
@@ -314,6 +330,7 @@ Use Node 24. Run the model tests from the repository root. For the browser tests
 
 ~~~sh
 node --test mobile/tests/*.test.mjs
+node mobile/tests/edit-hero.cjs
 node mobile/tests/templates.cjs
 node mobile/tests/photo-mode.cjs
 node mobile/tests/profile.cjs
@@ -326,6 +343,7 @@ node mobile/tests/migration.cjs
 node mobile/tests/updates.cjs
 ~~~
 
+- [Edit banner](tests/edit-hero.cjs) checks swipes, keyboard navigation, pause, reduced motion, the pinned toolbar and the sample. It starts its own IPv6 loopback server. Set `TOUCH_WEBKIT=1` to run it in WebKit.
 - [Photo editing](tests/photo-mode.cjs) checks still tools, PNG pixels, draft recovery and the switch to video. [Profile](tests/profile.cjs) checks preferences, multiple tabs, storage failures and resetting without losing drafts.
 - [Templates](tests/templates.cjs) checks launch, reduced motion, grid edits, undo, reopening, layout import and removal. It uses local samples only. Set `TOUCH_WEBKIT=1` to run it in WebKit.
 - [Conflicts](tests/conflicts.cjs) opens a legacy draft in two isolated WebKit tabs sharing a temporary profile. It checks concurrent saves, copy recovery, undo and redo, bulk rollback, Trash, restore and permanent deletion. It serves app files from the checkout and uses no personal drafts.
@@ -351,4 +369,4 @@ For a signed build, provide `--key /private/path/keystore.p12` with a `touch` al
 
 Use [issues](https://github.com/GilboyJohn/CoreCut/issues/new/choose) for repeatable bugs and [private security reporting](../SECURITY.md) for vulnerabilities. Follow the [contributing guide](../CONTRIBUTING.md). The editor is [AGPL-3.0-or-later](../LICENSE).
 
-The tram banner, [six original stills](www/stories.jpg) and [twelve new scenes](www/scenes.webp) were generated for CoreCut. They use no people or assets from the design references. Golden hour and the Bay walk exercise use the desktop editor’s [photograph by Sou Jest](https://unsplash.com/photos/2v921tlqdXE) under the Unsplash License. See the [project credits](../NOTICE.md) and [component notices](../THIRD_PARTY_NOTICES.md).
+The [winter banner artwork](www/winter.webp), [first six stills](www/stories.jpg) and [twelve gallery scenes](www/scenes.webp) were generated for CoreCut. They use no people or assets from the design references. Golden hour and the Bay walk exercise use the desktop editor’s [photograph by Sou Jest](https://unsplash.com/photos/2v921tlqdXE) under the Unsplash License. See the [project credits](../NOTICE.md) and [component notices](../THIRD_PARTY_NOTICES.md).
