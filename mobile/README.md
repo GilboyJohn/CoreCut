@@ -223,13 +223,14 @@ When you return to the editor or reconnect, CoreCut checks for a new release. It
 
 ### Set output quality or make a GIF
 
-- Tap **Export** and choose a frame rate and resolution. The panel shows actual pixel dimensions, bitrate and a file size estimate. Drag **Video bitrate** to set a target from 1 to 60 Mbps, or tap **Auto**. Encoders may produce a different size.
+- Tap **Export** and choose a frame rate and resolution. CoreCut checks a blank frame at your chosen settings before showing an H.264 file size estimate. Drag **Video bitrate** to set a target from 1 to 60 Mbps, or tap **Auto**. Actual sizes vary.
+- If the encoder cannot start, **Motion JPEG** is available up to 1080p. It compresses each frame separately. There is no reliable size estimate for this MP4, and the 192 MiB limit still applies. In this mode, any bitrate estimate applies only to **WebM** when offered.
 - Choose **4K → 24 → Export MP4** for up to 3840 × 2160, or 2160 × 3840 in portrait. An unsupported H.264 encoder disables high resolutions. Try 1080p or 720p if your device runs short of memory.
 - For smoother movement, try **Optical flow** at 1080p or lower. This experimental mode inserts estimated frames between 30 fps frames to produce 60 fps MP4. Check fast motion and edges for artifacts. Switch it off for native frames.
 - Choose **GIF**, set a start time and a length of up to ten seconds, then **Export GIF → Save to device**. The animation loops without audio. A one-second sample at 320 and 10 fps produces ten portrait frames at 320 × 568.
 
 <p align="center">
-  <a href="assets/uhd.png"><img src="assets/uhd.png" width="280" alt="Portrait 4K MP4 at 24 fps, 28 Mbps and an estimated 1.7 MiB." /></a>
+  <a href="assets/uhd.png"><img src="assets/uhd.png" width="280" alt="Portrait 4K H.264 export at 24 fps, 28 Mbps and an estimated 1.7 MiB." /></a>
   <a href="assets/gif.png"><img src="assets/gif.png" width="280" alt="Animated GIF controls with ten frames in a one-second loop." /></a><br />
   <sub>Choose a high-resolution movie or a short silent loop.</sub>
 </p>
@@ -239,8 +240,9 @@ When you return to the editor or reconnect, CoreCut checks for a new release. It
 Open **Try a sample** without adding sound. On Android with a supported VP8 encoder, choose **Export → 480 → 30 → Export WebM**. Keep the app visible. CoreCut renders every frame on the project timeline, even when the device needs more time than playback. Choose **Save to device** when the file is ready.
 
 <p align="center">
-  <a href="assets/export.png"><img src="assets/export.png" alt="Golden hour export settings with 720 resolution, 30 frames per second and the Back up project action." width="300" /></a><br />
-  <sub>Choose 30 fps for a 120-frame slideshow or Back up project for a copy you can keep editing.</sub>
+  <a href="assets/export.png"><img src="assets/export.png" alt="Golden hour at 720p and 30 frames per second shows a 2.2 MiB H.264 estimate." width="300" /></a>
+  <a href="assets/motion-jpeg.png"><img src="assets/motion-jpeg.png" alt="Bay walk in Motion JPEG mode shows a 192 MiB MP4 limit and a separate 0.8 MiB estimate for WebM only." width="300" /></a><br />
+  <sub>Check the format beside Export MP4. The second example shows the fallback when a device advertises H.264 but cannot encode a frame.</sub>
 </p>
 
 To check the saved file with FFmpeg, rename it to <code>slideshow.webm</code> and run the command below. A previous Android 15 emulator run decoded 120 frames at 480 × 854 for this four-second sample. Real-time recordings can differ.
@@ -305,7 +307,7 @@ node mobile/tests/updates.cjs
 - [Video panes](tests/video-grid.cjs) uses Chrome with VP8 encoding to generate two short clips from bundled artwork. It checks playback sync, sound selection, replacement, trimming, undo, encrypted restore and motion in both panes of a decoded export.
 - [Clip tools](tests/clip-tools.cjs) tests selection, edits, keyboard access, reopening a draft and simulated screen insets. Set `TOUCH_WEBKIT=1` for WebKit. Chrome also checks volume and speed on a generated video when VP8 encoding is available.
 - [Updates](tests/updates.cjs) starts a separate loopback server and tests the prompt, multiple windows, draft recovery, offline reload and rejection of mismatched assets. Set TOUCH_IPV6=1 to use IPv6 loopback for this test.
-- [Output](tests/output.cjs) checks editing, reopening, local import, GIF, UHD availability, interpolation and the caption availability screen using bundled media. Run <code>node mobile/tests/output.cjs</code> with Playwright Core installed and the Chrome path set in <code>CHROME</code>. Set <code>TOUCH_WEBKIT=1</code> to use WebKit.
+- [Output](tests/output.cjs) checks editing, reopening, local import, GIF, UHD availability, a simulated encoder failure and Motion JPEG size guidance, interpolation and the caption availability screen using bundled media. Run <code>node mobile/tests/output.cjs</code> with Playwright Core installed and the Chrome path set in <code>CHROME</code>. Set <code>TOUCH_WEBKIT=1</code> to use WebKit.
 - For the [full editor test](tests/browser.cjs), put a synthetic two-second H.264/AAC `clip.mp4` and a three-second `tone.wav` in a dedicated private folder. Run `node mobile/tests/browser.cjs <directory>` with that folder’s path. It writes screenshots and the rendered video there. Use a separate output folder for Browse screenshots to avoid overwriting captures with the same names.
 
 After changing any web app files, run `python -I -B mobile/version.py` to refresh the offline revision, then rerun `python -I -B mobile/version.py --check`.

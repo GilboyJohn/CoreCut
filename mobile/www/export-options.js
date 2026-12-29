@@ -24,6 +24,14 @@ export function profile(width,height,fps,rate){
 export function estimate(seconds,bitrate,audio){
   return ((bitrate+(audio?160000:0))*seconds/8/1048576).toFixed(1)+' MiB'
 }
+export function exportSize({avc,high,webm,seconds,bitrate,audio}){
+  const limit='MP4 limit 192 MiB.'
+  const size=()=>estimate(seconds,bitrate,audio)
+  if(avc)return {summary:'H.264 ≈ '+size(),advice:'Keep CoreCut visible until the file is ready. '+limit}
+  if(high)return {summary:'Unavailable',advice:'UHD encoding is unavailable. Try fewer frames per second or select 1080p.'}
+  return {summary:'Motion JPEG',advice:'No size estimate for Motion JPEG. '+limit+
+    (webm?' Bitrate applies only to WebM (about '+size()+').':'')}
+}
 export function timeLeft(seconds){
   const s=Math.max(1,Math.ceil(seconds))
   return s<60?s+'s':Math.floor(s/60)+'m '+s%60+'s'
