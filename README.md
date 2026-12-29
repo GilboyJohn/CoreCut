@@ -74,6 +74,21 @@ unavailable, the page shows the last successful check for up to 24 hours.
   <sub>Check the file counts and their timestamp below the cards. The figures here show the moment of capture.</sub>
 </p>
 
+## Web editor
+
+[Open the web editor](https://corecut.org/touch/) or [run it locally](mobile/README.md#run-locally). Choose **Try a sample** to open a four-second project. On a wide screen with a mouse or trackpad, select a clip and use the tools beside the canvas. Drag the clip’s edge to trim it or right-click for more actions. Open the same site and browser profile each time to find saved drafts.
+
+Pause playback and hover over a filter to preview it. Zoom the timeline beside the playback clock or import subtitles to search and cut footage by caption. Use **Export** to save a frame or render the project.
+
+The hosted editor and [GitHub Pages](https://gilboyjohn.github.io/CoreCut/) use the same layout. Each site keeps its own drafts. The Android app and downloadable 0.1.14 ZIP retain the compact editor.
+
+<p align="center">
+  <a href="mobile/assets/web-workspace.png"><img width="1000" src="mobile/assets/web-workspace.png" alt="Dark CoreCut editor showing filter thumbnails beside a portrait preview and four seconds of video and title tracks below it." /></a><br />
+  <sub>Open Filters to compare treatments, then scrub the timeline to check the title over the picture.</sub>
+</p>
+
+See [the wide web editor guide](mobile/README.md#wide-web-editor) for project setup, shortcuts, caption editing and browser limits.
+
 <a id="corecut-touch-preview"></a>
 
 ## CoreCut Mobile preview
@@ -551,7 +566,7 @@ The offline check compares the download targets with the release tags in
 this README. [Check the public files separately](CONTRIBUTING.md#update-the-download-page)
 when changing a release. Stop the server with **Ctrl+C**.
 The interactive style preview, hosted editor and CoreCut Mobile source link require
-the separate `/touch/` and `/touch-source-0.1.14.zip` deployment on [corecut.org](https://corecut.org/).
+the separate `/touch/` and `/CoreCut-Web-01-Source.zip` deployment on [corecut.org](https://corecut.org/).
 
 ### Browse the guides and test a video tool
 

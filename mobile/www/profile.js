@@ -15,6 +15,7 @@ function read(field){
   try{return localStorage.getItem(key(field))}catch{return null}
 }
 const cleanName=text=>(text||'').slice(0,48).replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'').trim()
+export const hideRecents=()=>read('recents')==='off'
 export function defaultRatio(){
   const ratio=read('ratio')
   return ratios.includes(ratio)&&ratio!=='Auto'?ratio:null
@@ -52,7 +53,7 @@ export function initProfile({android,source,linkTo,quality,updates,library}){
     $('qualityValue').textContent=preview()
     $('ratioValue').textContent=defaultRatio()||'Auto'
     $('defaultEnding').checked=read('ending')==='on'
-    $('showRecents').checked=read('recents')!=='off'
+    $('showRecents').checked=!hideRecents()
     $('recents').classList.toggle('hide-recents',!$('showRecents').checked)
   }
   function save(values){

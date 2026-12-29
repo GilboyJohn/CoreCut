@@ -103,10 +103,10 @@ export function clock(t){
 export function timedTitles(text,limit){
   const stamp=t=>t.split(':').reduce((s,v)=>60*s+Number(v.replace(',','.')),0)
   return text.replace(/\r/g,'').split(/\n\s*\n/).flatMap(block=>{
-    const m=block.match(/(\d+:\d\d:\d\d[,.]\d{3})\s*-->\s*(\d+:\d\d:\d\d[,.]\d{3})[^\n]*\n([\s\S]+)/)
+    const m=block.match(/^[ \t]*(\d{1,6}:\d\d:\d\d[,.]\d{3})[ \t]*-->[ \t]*(\d{1,6}:\d\d:\d\d[,.]\d{3})[^\n]*\n([\s\S]+)/m)
     if(!m)return []
     const start=stamp(m[1]),end=Math.min(limit,stamp(m[2]))
-    const value=m[3].replace(/<[^>]+>/g,'').trim().slice(0,240)
+    const value=m[3].replace(/<[^<>]+>/g,'').trim().slice(0,240)
     return start<end&&value?[{value,start,end,y:83,color:'#ffffff',size:6,font:'sans-serif'}]:[]
   }).slice(0,1000)
 }
