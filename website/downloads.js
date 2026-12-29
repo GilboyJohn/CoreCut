@@ -4,6 +4,9 @@
 (() => {
   'use strict';
 
+  // A saved preview should not contact GitHub until the visitor follows a link.
+  if (window.location?.protocol === 'file:') return;
+
   const repo = 'https://github.com/GilboyJohn/CoreCut';
   const feed = 'https://api.github.com/repos/GilboyJohn/CoreCut/releases?per_page=100';
   const interval = 5 * 60 * 1000;

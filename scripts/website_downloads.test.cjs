@@ -229,3 +229,10 @@ test('previous static pages keep legacy assets, then switch both links on a comp
   assert.equal(recovered.href('apk'),s.href('apk'));
   assert.equal(recovered.href('web'),s.href('web'));
 });
+
+test('opening a local file leaves its offline links alone without contacting GitHub', () => {
+  let calls = 0;
+  const file = {location: {protocol: 'file:'}};
+  source.runInNewContext({window: file, fetch() { calls++; }});
+  assert.equal(calls, 0);
+});

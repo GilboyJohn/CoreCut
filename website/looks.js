@@ -116,7 +116,7 @@ if (ctx) {
   picture.addEventListener('load', () => {
     apply();
     section.hidden = false;
-    tryLink.hash = 'looks';
+    tryLink.setAttribute('href', '#looks');
     if (location.hash === '#looks') section.scrollIntoView();
   }, {once: true});
   picture.fetchPriority = 'low';
