@@ -1,6 +1,6 @@
 # CoreCut Mobile privacy policy
 
-Effective 30 December 2026 for the CoreCut Mobile 0.1.13 preview.
+Effective 30 December 2026 for the CoreCut Mobile 0.1.14 preview.
 
 ### Reviewing an error report
 
@@ -9,6 +9,8 @@ CoreCut keeps a local count and the most recent time for each of up to 12 task c
 Nothing is automatically sent. **Review** shows the proposed issue. **Open GitHub draft** sends its fixed text, error code, platform and current version to GitHub in a URL. Your external browser may retain that URL in history. Submitting on GitHub creates a public issue linked to your GitHub account. Avoid adding private details. The maintainer can receive private notifications about submitted issues. Clearing the local log does not remove a report from GitHub.
 
 ### Device storage and network access
+
+- **Local editing.** AutoCut samples the files you select. Face, Body and Hair use areas you place by hand. The tools do not identify people. Extracting audio copies the full source soundtrack, including sound outside a timeline trim. Preview it before you save or share a project.
 
 - **File access.** CoreCut Mobile reads files you choose with the system picker. The Android package requests no Internet, camera, microphone or broad media-library permissions. Where folder selection is supported, the editor checks the selected files for one local draft and matching media. It does not scan private app storage. You can try the built-in templates without selecting personal media.
 - **Import from CapCut.** CoreCut Mobile reads the draft JSON you choose and matches filenames against the photos and videos you select. It saves converted edits and local media copies in a new project. It never opens paths from the draft or uploads it. Source masks and privacy blurs do not transfer. Review the full video before sharing.
