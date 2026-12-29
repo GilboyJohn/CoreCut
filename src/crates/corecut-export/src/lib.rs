@@ -3008,6 +3008,7 @@ fn live_treatments(treatments: &[Treatment], time: Rational) -> Vec<PlannedTreat
     live.sort_by_key(|treatment| treatment.track);
     live.iter()
         .map(|treatment| PlannedTreatment {
+            masks: treatment.masks_at(time),
             track: treatment.track,
             effects: treatment.passes_at(time),
             strength: treatment.strength_at(time),
@@ -3655,6 +3656,7 @@ pub fn preview_sources_of(
         .iter()
         .filter(|treatment| treatment.covers(time))
         .map(|treatment| PlannedTreatment {
+            masks: treatment.masks_at(time),
             track: treatment.track,
             effects: treatment.passes_at(time),
             strength: treatment.strength_at(time),
@@ -4038,6 +4040,7 @@ mod tests {
             }
         };
         let mono = Treatment {
+            masks: Vec::new(),
             start: Rational::ZERO,
             end: Rational::from_int(10),
             track: 1,
@@ -4153,6 +4156,7 @@ mod tests {
             to: [white_id].into_iter().collect(),
         };
         let mono = Treatment {
+            masks: Vec::new(),
             start: Rational::ZERO,
             end: Rational::from_int(10),
             track: 3,

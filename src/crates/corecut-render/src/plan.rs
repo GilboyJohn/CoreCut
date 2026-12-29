@@ -750,6 +750,9 @@ impl Geometry {
 /// untreated stack by its strength.
 #[derive(Clone, Debug)]
 pub struct PlannedTreatment {
+    /// Editable shapes in output frame space. Only the covered part of the
+    /// stack receives the effect. An empty stack treats the entire frame.
+    pub masks: MaskStack,
     /// The track the layer sits on; every layer on a lower track is under it.
     pub track: usize,
     /// The effects to run over the stack beneath, in order, resolved for

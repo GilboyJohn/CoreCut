@@ -209,6 +209,7 @@ impl TransitionSpan {
 /// effects, and how hard.
 #[derive(Clone, Debug)]
 pub(crate) struct Treatment {
+    pub(crate) masks: Vec<RidingMask>,
     pub(crate) start: Rational,
     pub(crate) end: Rational,
     pub(crate) track: usize,
@@ -221,6 +222,22 @@ pub(crate) struct Treatment {
 }
 
 impl Treatment {
+    fn fraction_at(&self, time: Rational) -> f64 {
+        let span = (self.end - self.start).as_f64();
+        if span > 0.0 {
+            ((time - self.start).as_f64() / span).clamp(0.0, 1.0)
+        } else {
+            0.0
+        }
+    }
+
+    pub(crate) fn masks_at(&self, time: Rational) -> corecut_core::mask::MaskStack {
+        let x = self.fraction_at(time);
+        corecut_core::mask::MaskStack {
+            masks: self.masks.iter().map(|mask| mask.at(x)).collect(),
+        }
+    }
+
     pub(crate) fn covers(&self, time: Rational) -> bool {
         self.start <= time && time < self.end
     }
@@ -228,12 +245,7 @@ impl Treatment {
     /// The shader passes at `time`, each keyed knob at its value there. A
     /// layer is never a title, so it never carries a reveal map.
     pub(crate) fn passes_at(&self, time: Rational) -> Vec<ShaderPass> {
-        let span = (self.end - self.start).as_f64();
-        let at = if span > 0.0 {
-            ((time - self.start).as_f64() / span).clamp(0.0, 1.0)
-        } else {
-            0.0
-        };
+        let at = self.fraction_at(time);
         Catalogue::builtin().shader_passes_at(&self.effects, at, None)
     }
 
@@ -302,6 +314,7 @@ pub(crate) fn build_timeline(
             let effects = shaded(&clip.effects);
             if !effects.is_empty() {
                 treatments.push(Treatment {
+                    masks: clip.masks.clone(),
                     start,
                     end: start + duration,
                     track: clip.track,

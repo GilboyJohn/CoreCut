@@ -26,6 +26,143 @@ fn segment(id: &str, start: i64, duration: i64) -> Value {
 }
 
 #[test]
+fn a_custom_root_can_win_and_fall_back_without_writing_into_either_root() {
+    let temp = tempfile::tempdir().unwrap();
+    let user = temp.path().join("User Data");
+    let default = user.join("Projects/com.lveditor.draft");
+    let custom = temp.path().join("Videos/com.lveditor.draft");
+    let edit = include_str!("../../../../../examples/migration/Harbor/draft_content.json");
+    let folder = custom.join("Example");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::create_dir_all(user.join("Config")).unwrap();
+    std::fs::create_dir_all(&default).unwrap();
+    let config = user.join("Config/globalSetting");
+    let configure = |path: &Path| {
+        std::fs::write(
+            &config,
+            format!("[General]\ncurrentCustomDraftPath={}\n", path.display()),
+        )
+        .unwrap();
+    };
+    configure(temp.path());
+    assert_eq!(onboarding::local_roots(&user), [default.clone()]);
+    configure(&custom);
+    assert_eq!(
+        onboarding::local_roots(&user),
+        [default.clone(), custom.clone()]
+    );
+    std::fs::write(folder.join("draft_content.json"), edit).unwrap();
+    let roots = [default.as_path(), custom.as_path()];
+    let target = temp.path().join("Projects");
+    let result = import_newest(&roots, &target.to_string_lossy())
+        .unwrap()
+        .unwrap();
+    assert_eq!(result.skipped_newer, 0);
+    for root in roots {
+        let forbidden = root.join("changed");
+        assert!(
+            import_newest(&roots, &forbidden.to_string_lossy())
+                .unwrap()
+                .is_err()
+        );
+        assert!(!forbidden.exists());
+    }
+    let bad = default.join("Unreadable");
+    std::fs::create_dir(&bad).unwrap();
+    std::fs::write(bad.join("draft_content.json"), "unreadable").unwrap();
+    let file = std::fs::File::options()
+        .write(true)
+        .open(folder.join("draft_content.json"))
+        .unwrap();
+    file.set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(600))
+        .unwrap();
+    let retry = import_newest(&roots, &target.to_string_lossy())
+        .unwrap()
+        .unwrap();
+    assert_eq!(retry.skipped_newer, 1);
+    assert_ne!(retry.project.path, result.project.path);
+    assert_eq!(
+        std::fs::read_to_string(folder.join("draft_content.json")).unwrap(),
+        edit
+    );
+}
+
+#[test]
+fn uniform_xy_automation_does_not_square_height_and_split_alpha_follows_trim() {
+    let mut picture = segment("picture", 0, 2_000_000);
+    picture["uniform_scale"] = json!({"on":true});
+    picture["source_timerange"] = json!({"start":5_000_000,"duration":2_000_000});
+    let curve = |property: &str| {
+        json!({
+            "property_type":property,
+            "keyframe_list":[{"time_offset":5_000_000,"values":[0.5]},
+                             {"time_offset":7_000_000,"values":[1.]}]
+        })
+    };
+    picture["common_keyframes"] = json!([
+        curve("KFTypeScaleX"),
+        curve("KFTypeScaleY"),
+        curve("KFTypeAlpha")
+    ]);
+    let edit = json!({"materials":{"videos":[{"id":"picture","path":"scene.mp4"}]},
+                      "tracks":[{"type":"video","segments":[picture]}]});
+    let doc = imported(vec![edit]).document;
+    let p = &doc.items.iter().next().unwrap().1.picture;
+    assert_eq!(p.scale.keys[0].value, 0.5);
+    assert!(p.stretch_y.keys.is_empty());
+    assert_eq!(p.stretch_y.value, 1.);
+    assert_eq!(p.opacity.keys[0].at, Tick::ZERO);
+    assert_eq!(p.opacity.keys[1].at, Tick::new(2 * SECOND));
+}
+
+#[test]
+fn independent_frames_and_editable_bounces_survive_a_balloon_cut() {
+    let mut first = segment("picture", 0, 2_000_000);
+    first["extra_material_refs"] = json!(["transition"]);
+    let mut second = segment("picture", 2_000_000, 2_000_000);
+    second["extra_material_refs"] = json!(["motion"]);
+    second["clip"] = json!({"transform":{"x":0.25}});
+    let edit = json!({"materials":{
+        "videos":[{"id":"picture","type":"photo","path":"local.jpg"}],
+        "transitions":[{"id":"transition","name":"Balloon Party","duration":1_200_000}],
+        "material_animations":[{"id":"motion","animations":[
+            {"name":"Bounce Left","type":"in","duration":500_000},
+            {"name":"Fade Out","type":"out","duration":350_000}
+        ]}]},
+        "tracks":[{"type":"video","segments":[first,second]}]});
+    let mut portrait = edit.clone();
+    portrait["canvas_config"] = json!({"width":720,"height":1280});
+    portrait["fps"] = json!(24);
+    let result = imported(vec![edit, portrait]);
+    let doc = result.document;
+    assert_eq!(doc.items.len(), 4, "{:?}", result.notes);
+    let other = &doc.sequences.get(doc.view.tabs[1]).unwrap().frame;
+    assert_eq!(
+        (other.width.get(), other.height.get(), other.rate.num()),
+        (720, 1280, 24)
+    );
+    assert_eq!(
+        doc.sequences
+            .get(doc.view.tabs[0])
+            .unwrap()
+            .frame
+            .width
+            .get(),
+        1920
+    );
+    for (_, item) in doc.items.iter().filter(|(_, item)| item.start.get() > 0) {
+        let transition = item.cut_in.as_ref().unwrap();
+        assert_eq!(transition.effect.package, "corecut.rising-balloons");
+        assert_eq!(transition.len.get(), SECOND * 6 / 5);
+        let motion = &item.picture.offset_x.keys;
+        assert_eq!(motion.len(), 6);
+        assert!(motion[0].value > 1. && motion[2].value < 0.125);
+        assert_eq!(motion[5].value, 0.125);
+        assert_eq!(item.picture.motion.exit.as_ref().unwrap().name, "fade");
+    }
+}
+
+#[test]
 fn repeated_nested_edits_resolve_root_and_local_materials_without_merging_tabs() {
     let mut picture = segment("image", 0, 2_000_000);
     picture["clip"] = json!({"transform":{"x":0.25}});
@@ -169,6 +306,75 @@ fn split_volume_keys_and_animated_mask_keep_editable_values() {
 }
 
 #[test]
+fn moving_adjustment_mask_after_save_only_blurs_covered_pixels() {
+    // The CPU fallback does not apply treatment shaders. GPU jobs must run
+    // this check with CORECUT_REQUIRE_GPU set, even on software adapters.
+    if corecut_render::WgpuCompositor::new().is_none() {
+        assert!(std::env::var_os("CORECUT_REQUIRE_GPU").is_none());
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("checker.png");
+    let size = 128;
+    let mut encoder = png::Encoder::new(std::fs::File::create(&path).unwrap(), size, size);
+    encoder.set_color(png::ColorType::Rgb);
+    let mut writer = encoder.write_header().unwrap();
+    let pixels: Vec<u8> = (0..size * size)
+        .flat_map(|n| {
+            if (n / size + n % size) % 2 == 0 {
+                [0; 3]
+            } else {
+                [255; 3]
+            }
+        })
+        .collect();
+    writer.write_image_data(&pixels).unwrap();
+    writer.finish().unwrap();
+    let mut effect = segment("blur", 0, 2_000_000);
+    effect["common_keyframes"] = json!([{"property_type":"KFTypeCommonMaskPositionX",
+        "material_id":"iris","keyframe_list":[
+            {"time_offset":0,"values":[-0.25]},
+            {"time_offset":1_000_000,"values":[0.25]}]}]);
+    let source = json!({"canvas_config":{"width":size,"height":size},"materials":{
+        "videos":[{"id":"image","type":"photo","width":size,"height":size,"path":path}],
+        "video_effects":[{"id":"blur","name":"Blur","enable_mask":true,"effect_mask":[
+            {"id":"iris","resource_type":"circle","config":{"width":0.25,"height":0.25}}
+        ]}]},
+        "tracks":[{"type":"video","segments":[segment("image",0,2_000_000)]},
+                  {"type":"effect","segments":[effect]}]});
+    let doc = imported(vec![source]).document;
+    let saved = dir.path().join("animated.corecut");
+    corecut_doc::save::save_document(&saved, &doc).unwrap();
+    let doc = corecut_doc::save::open(&saved).unwrap().document;
+    let pool = corecut_media::ReaderPool::new(16 * 1024 * 1024, 2);
+    for (time, inside, outside) in [(0., 32, 96), (1., 96, 32)] {
+        let frame = corecut_export::preview_frame(
+            &pool,
+            &corecut_export::PreviewFrameRequest {
+                time,
+                width: size,
+                height: size,
+                rate_num: 30,
+                rate_den: 1,
+                canvas: [0, 0, 0, 255],
+                color_space: Default::default(),
+                clips: corecut_export::flatten::clips(&doc, doc.view.tabs[0], None),
+            },
+        )
+        .unwrap();
+        let contrast = |x: usize| {
+            let i = (64 * 128 + x) * 4;
+            frame[i].abs_diff(frame[i + 4])
+        };
+        assert!(contrast(inside) < 30, "blur missing at {time}");
+        assert!(
+            contrast(outside) > 180,
+            "unmasked picture changed at {time}"
+        );
+    }
+}
+
+#[test]
 fn mask_curves_follow_their_own_material_and_portrait_canvas() {
     let mut layer = segment("fx", 0, 1_000_000);
     let key = |id: &str, kind: &str, value: f64| {
@@ -196,6 +402,11 @@ fn mask_curves_follow_their_own_material_and_portrait_canvas() {
          "effect_mask":[mask("first"),mask("second")]}]},
         "tracks":[{"type":"effect","segments":[layer]}]});
     let result = imported(vec![root]);
+    let flat = corecut_export::flatten::clips(&result.document, result.document.view.tabs[0], None);
+    assert_eq!(flat.len(), 1);
+    assert_eq!(flat[0].masks.len(), 2);
+    assert_eq!(flat[0].masks[0].at(0.5).shape.rotation, 45.);
+    assert_eq!(flat[0].masks[1].at(0.5).shape.rotation, 90.);
     let masks = &result.document.items.iter().next().unwrap().1.masks;
     let [Entry::Known(first), Entry::Known(second)] = &masks[..] else {
         panic!("expected both masks")

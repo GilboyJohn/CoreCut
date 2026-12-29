@@ -369,6 +369,42 @@ fn a_pass_samples_its_table_and_the_identity_without_one() {
     assert_eq!(&out.pixels()[..3], &[255, 0, 0]);
 }
 
+/// Two independent masks must restrict an effect to those regions.
+/// Moving one must reveal the untreated picture at its earlier position.
+#[test]
+fn treatment_masks_cover_only_their_own_regions() {
+    use corecut_core::mask::{MaskShape, MaskStack, ShapeMask, StackedMask};
+    let Some(mut gpu) = gpu() else { return };
+    let circle = |x| {
+        StackedMask::adding(ShapeMask {
+            shape: MaskShape::Circle,
+            x,
+            width: 0.24,
+            height: 0.24,
+            ..ShapeMask::default()
+        })
+    };
+    let mut p = plan(100, 100, vec![layer(solid(100, 100, [255, 0, 0, 255]))]);
+    p.treatments.push(PlannedTreatment {
+        track: 1,
+        masks: MaskStack {
+            masks: vec![circle(-0.25), circle(0.25)],
+        },
+        effects: vec![package("corecut.invert", INVERT, "", &[], 1.0)],
+        strength: 1.0,
+        start: 0.0,
+    });
+    let frame = gpu.render(&p);
+    assert_eq!(frame.pixel(25, 50), Some([0, 255, 255, 255]));
+    assert_eq!(frame.pixel(50, 50), Some([255, 0, 0, 255]));
+    assert_eq!(frame.pixel(75, 50), Some([0, 255, 255, 255]));
+    p.treatments[0].masks.masks[0] = circle(0.);
+    let moved = gpu.render(&p);
+    assert_eq!(moved.pixel(25, 50), Some([255, 0, 0, 255]));
+    assert_eq!(moved.pixel(50, 50), Some([0, 255, 255, 255]));
+    assert_eq!(moved.pixel(75, 50), Some([0, 255, 255, 255]));
+}
+
 /// A treatment runs its passes over the stack beneath its track and
 /// nothing above it, blended back by its strength, without the frame
 /// leaving the GPU: an invert over a red ground under a blue quarter
@@ -386,6 +422,7 @@ fn a_treatment_treats_the_stack_beneath_its_track_only() {
     };
     let treated = |strength: f32| FramePlan {
         treatments: vec![PlannedTreatment {
+            masks: Default::default(),
             track: 1,
             effects: vec![package("corecut.invert", INVERT, "", &[], 1.0)],
             strength,
@@ -1104,6 +1141,7 @@ fn an_effect_layer_times_its_effects_from_its_own_start() {
     let ground = layer(solid(4, 4, [0, 0, 0, 255]));
     let mut p = FramePlan {
         treatments: vec![PlannedTreatment {
+            masks: Default::default(),
             track: 1,
             effects: vec![package("test.layertime", body, "", &[], 1.0)],
             strength: 1.0,
