@@ -15,6 +15,31 @@
 
 > **Before upgrading.** Keep your original drafts and export a backup before trying new edits. Older builds cannot open backups with the new caption styles, portrait controls or Orbit effect.
 
+## Wide web editor
+
+[Open CoreCut](https://corecut.org/touch/), use [GitHub Pages](https://gilboyjohn.github.io/CoreCut/) or [run locally](#run-locally) with a mouse or trackpad. The hosted editor updates separately from the Android and offline ZIP downloads. The wider layout appears at 960 × 560 CSS pixels or larger. Smaller windows and the Android app keep the compact layout. Resize the browser during an edit to switch layouts without closing the draft.
+
+<p align="center">
+  <a href="assets/web-dashboard.png"><img src="assets/web-dashboard.png" width="800" alt="CoreCut dashboard with Create new and Try a sample above eight starter tools and the recent projects area." /></a><br />
+  <sub>Choose a tool to start with your own footage, or use Try a sample to explore a four-second project.</sub>
+</p>
+
+1. Choose **Create new**, select an aspect ratio and drop a video or photo on the canvas. **Upload** opens the file picker. For multiple files, confirm the order before editing. A new video uses your format and closing title preferences. Choose **Original** to let CoreCut choose portrait or landscape from the first shot. **Media** shows the sources already used in this project.
+2. Select a clip on the timeline. Drag the picture or a corner handle to change its position or size. **Pan canvas** and the zoom menu change only the view. Double-click the canvas to fit it again.
+3. Press **Space** to play or pause. Use **Left** and **Right** to step by 1/30 second, or hold **Shift** to step by a second. Press **S** at an interior point to split the clip. Drag across a clip to scrub, or drag an edge handle to trim video. Right-click a clip for editing options. Undo with **Ctrl+Z** or **Cmd+Z**.
+4. Choose **Filters** to preview a look. Drag an effect or transition to a clip, or click a tile to apply it to the current clip. **Templates** applies the look and motion to one clip. Start complete layouts from the dashboard.
+5. Use **Captions → Import SRT** to load timed text. In **Transcript**, select a cue to seek to it, edit the caption and download the corrected SRT. The exported SRT ends at the last frame. Shortening a project hides later cues and undoing the trim restores them. Editing the transcript leaves the footage intact.
+6. Select **Export**, name your file and choose an available format and quality. Wait for **Saved locally** before closing a draft. **Media → Back up project** creates a separate backup.
+
+<p align="center">
+  <a href="assets/web-workspace.png"><img src="assets/web-workspace.png" width="800" alt="The Filters tool displays looks for the Golden hour sample beside a portrait canvas, with the playhead at zero on the timeline." /></a><br />
+  <sub>Open Filters and choose Dark in the theme menu to compare the treatments in the wide editor.</sub>
+</p>
+
+Under **Me → Settings**, turn off **Show recent projects on Edit** to hide the recent list on both the dashboard and the New project screen. You can still open drafts from **Library**.
+
+The browser stores drafts for the current origin and profile. Open the same address to find them again. The timeline supports up to 32 sequential clips, a soundtrack and a single image overlay. The brand kit is local. There is no shared cloud workspace. Video formats and automatic captions depend on browser capabilities.
+
 ## Swipe through editing ideas
 
 Open **Edit** to explore four animated examples. The same artwork is available in the offline download.
@@ -433,6 +458,8 @@ Use Node 24. Run the model tests from the repository root. For the browser tests
 
 ~~~sh
 node --test mobile/tests/*.test.mjs
+node mobile/tests/workbench.cjs
+
 node mobile/tests/edit-hero.cjs
 node mobile/tests/media-picker.cjs
 node mobile/tests/creative-workflow.cjs
@@ -451,6 +478,8 @@ node mobile/tests/browse.cjs
 node mobile/tests/migration.cjs
 node mobile/tests/updates.cjs
 ~~~
+
+- [Wide editor](tests/workbench.cjs) loads the local files in an isolated browser profile. It checks all eleven tool panels, edits, captions, reopening a draft, layout switching and PNG export. Set `TOUCH_WEBKIT=1` for WebKit.
 
 - [Edit banner](tests/edit-hero.cjs) checks swipes, keyboard navigation, pause, reduced motion, the pinned toolbar and the sample. It starts its own IPv6 loopback server. Set `TOUCH_WEBKIT=1` to run it in WebKit.
 - [Photo editing](tests/photo-mode.cjs) checks still tools, PNG pixels, draft recovery and the switch to video. [Profile](tests/profile.cjs) checks preferences, multiple tabs, storage failures and resetting without losing drafts.
