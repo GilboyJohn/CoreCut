@@ -60,7 +60,7 @@ async function test(){
     await check('online')
     await waiting()
     assert.equal(await page.isVisible('#update'),false)
-    await page.click('#dismiss')
+    await page.getByRole('button',{name:'Close',exact:true}).click()
     await page.getByRole('dialog',{name:'CoreCut update ready'}).waitFor()
     await shot('update')
     assert.equal(await page.evaluate(()=>document.activeElement.id),'later')

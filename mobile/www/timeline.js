@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import {portrait} from './portrait.js'
+import {orbit} from './orbit.js'
+import {wordAt} from './caption-timing.js'
 import {finishPicture} from './retouch.js'
 export const clamp=(x,min,max)=>Math.max(min,Math.min(max,x))
 export const length=c=>(c.end-c.start)/c.rate
@@ -71,6 +74,7 @@ export function previewSide(width,height,short,widthPx,heightPx){
 // caller excludes moving media and never skips an encoder frame.
 export function holdUntil(model,pos,time){
   const {c,offset,duration,elapsed}=pos
+  if(c.effect==='Orbit'&&c.strength)return time
   if(c.zoom!==c.toZoom||c.x!==c.toX||c.y!==c.toY)return time
   if(c.transition!=='Cut'&&elapsed<Math.min(c.entrance??.48,duration*.5))return time
   let next=offset+duration
@@ -83,7 +87,7 @@ export function holdUntil(model,pos,time){
     if(title.motion&&title.motion!=='Still'&&time-title.start<Math.min(.55,half))return time
     const fade=Math.min(title.fade||0,half)
     if(fade&&(time-title.start<fade||title.end-time<=fade))return time
-    next=Math.min(next,title.end-fade)
+    next=Math.min(next,title.end-fade,wordAt(title,time).next)
   }
   return next
 }
@@ -196,10 +200,13 @@ export function frame(ctx,source,stamp,model,sec,transparent=false){
     }
   }
   finishPicture(ctx,c,transparent)
+  portrait(ctx,c.portrait)
   if(c.effect&&c.effect!=='None'&&c.strength){
     ctx.save()
     ctx.globalAlpha=c.strength/100
-    if(c.effect==='Scanlines'){
+    if(c.effect==='Orbit'){
+      orbit(ctx,c,c.start+elapsed*c.rate)
+    }else if(c.effect==='Scanlines'){
       const pitch=Math.max(3,Math.round(Math.min(w,h)/145))
       ctx.fillStyle='rgba(6,15,33,.48)'
       ctx.beginPath()
@@ -255,7 +262,7 @@ export function frame(ctx,source,stamp,model,sec,transparent=false){
     ctx.font='700 '+fs+'px '+a.font
     ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round'
     ctx.fillStyle=a.color;ctx.strokeStyle='rgba(0,0,0,.8)';ctx.lineWidth=fs*.105
-    const lines=a.value.split('\n').slice(0,6)
+    const lines=wordAt(a,sec).value.split('\n').slice(0,6)
     lines.forEach((line,i)=>{
       const y=center+fs*1.12*(i-(lines.length-1)/2)
       ctx.strokeText(line,x,y,w*.94);ctx.fillText(line,x,y,w*.94)

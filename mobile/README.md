@@ -13,6 +13,8 @@
 
 > **0.1.13 preview.** Export video-only WebM clips to MP4 at normal volume. Review recent failures in [Me → Settings → Error log](#review-an-error-report) before deciding whether to share a report. Higher video resolutions and on-device captions depend on your browser and device. Keep an encrypted backup of important drafts before you update.
 
+> **Development preview.** The screens and instructions below show this branch. Run it [locally](#run-locally) to try the new tools. The public editor and downloads above still use 0.1.13. Keep your original drafts and export a backup before trying new edits. Older builds cannot open backups with the new caption styles, portrait controls or Orbit effect.
+
 ## Swipe through editing ideas
 
 Open **Edit** to explore four animated examples. The same artwork is available in the offline download.
@@ -29,6 +31,14 @@ Use **Pause animation** beside the CoreCut logo to hold a frame. If your device 
   <sub>Swipe to Make a montage, then scroll down to reach more tools without losing the creation buttons.</sub>
 </p>
 
+Scroll to **All tools** to browse 27 tools and formats. The four most recent tools stay at the top for this session. **Me → Help Center** opens editing, project and playback answers on this device.
+
+<p align="center">
+  <a href="assets/all-tools.png"><img src="assets/all-tools.png" width="268" alt="All tools groups video, photo and project actions." /></a>
+  <a href="assets/help.png"><img src="assets/help.png" width="268" alt="Help Center shows editing questions that work offline." /></a><br />
+  <sub>Find a tool by task or open an answer without leaving the editor.</sub>
+</p>
+
 ## Make your first video
 
 On **Edit**, choose **New video** to select videos or photos, or **Edit photo** to open one image on a full-screen canvas. The strip beneath these buttons shows up to four recent projects. Before your first save, it offers templates to try.
@@ -39,7 +49,7 @@ The gallery has 1,036 editable templates. The 500 new mobile sequences pair 25 o
 
 1. Open **Templates → Travel**, search for **Sunset drive** and choose **Try template**. The sample opens as an editable portrait project.
 2. Tap **Effects → Vignette → Apply**. Press **Play** to see the slow zoom. Drag the filmstrip beneath the white playhead to inspect a frame.
-3. Tap **Export** or the resolution beside it. Choose a size and frame rate, then **Export MP4** or **Export WebM**, whichever your device offers. Keep the window visible and the screen unlocked until **Save to device** appears. Choose **Save to device**.
+3. Tap **Export** or the resolution beside it. Choose a size and frame rate, then **Export** or **Export WebM**, whichever your device offers. Keep the window visible and the screen unlocked until **Save to device** appears. Choose **Save to device**.
 
 <p align="center">
   <a href="assets/templates.png"><img src="assets/templates.png" width="260" alt="Filter portrait templates by clips and duration or start Auto cut. Two step and Street eats use the new sample scenes." /></a>
@@ -48,9 +58,41 @@ The gallery has 1,036 editable templates. The 500 new mobile sequences pair 25 o
   <sub>Find a template, follow the export and reopen your editable draft from Library.</sub>
 </p>
 
-**Try the new cuts.** Search for **Two step** and compare **Quick three** with **Fast forward**. Tap **Preview** for the first six slots at most. Choose **Try template** for the complete, editable sequence. Filter by clip count, duration, ratio and look, or choose **Auto cut** for a quick montage. These are original CoreCut edits. They contain no CapCut creator media or licensed music.
+**Try the new cuts.** Search for **Two step** and compare **Quick three** with **Fast forward**. Swipe up or down between matching templates. Tap **Preview** to play the storyboard. The hover sample shows up to six shots. The heart adds a template to **Favorites**. Sharing a built-in template sends its name and link without your media. Choose **Try template** for the complete, editable sequence. Filter by clip count, duration, ratio and look, or choose **Auto cut** for a quick montage. These are original CoreCut edits. They contain no CapCut creator media or licensed music.
 
-**Use your own footage.** Choose **Use my media** and select the number of files shown in playback order. Short videos keep their duration. Longer ones are trimmed to fit. For a quick sequence of your own, **Montage** takes up to two seconds from each selection and adds a smooth zoom and wipe transitions.
+**Use your own footage.** Choose **Use template** and select photos or videos in the system picker. Only the files you select appear in the gallery. Use **All**, **Videos** or **Photos** to filter them. Repeated shots share a color. **Undo** reverses a fill, move or removal.
+
+1. Select **Move in color**, add two photos and check the repeated slot. Tap **Next** to see the three shots.
+2. Pick a shot and choose **Replace** to change only that position. A replacement video must cover the entire slot.
+3. Choose **Audio** or **Text**, or **Edit more** to continue in the timeline. The editable draft is saved locally.
+4. To try the animated mosaic, open a built-in template and choose **Orbit remix → Try template**. This rotates nine pictures around a center point. Use **Edit → Replace a pane** to change a tile.
+
+<p align="center">
+  <a href="assets/template-reel.png"><img src="assets/template-reel.png" width="268" alt="Full-height preview with a favorite toggle, next and previous controls, and Use template." /></a>
+  <a href="assets/picker-template.png"><img src="assets/picker-template.png" width="268" alt="Move in color fills three timed slots from two selected photos." /></a>
+  <a href="assets/review-slots.png"><img src="assets/review-slots.png" width="268" alt="The third shot is outlined and ready for replacement." /></a><br />
+  <sub>Choose a template, review the repeated shots and replace one clip.</sub>
+</p>
+
+### Pick shots and try AutoCut
+
+Open **Edit → AutoCut**, choose your own media, then tap **Pick for me**. It takes up to eight evenly spaced items from the visible selection in file order. Undo restores your previous order. Each shot uses up to two seconds. Open **AutoCut** to try a category and a look, then play the result. **Cancel** restores the montage. **Done** applies the look as a single undoable change. Reopen **AutoCut looks** from the editor.
+
+<p align="center">
+  <a href="assets/picker-autocut.png"><img src="assets/picker-autocut.png" width="268" alt="Eight shots chosen from the visible media." /></a>
+  <a href="assets/autocut-looks.png"><img src="assets/autocut-looks.png" width="268" alt="Cinema is selected in the Recap collection beside Edit." /></a>
+  <a href="assets/orbit-recap.png"><img src="assets/orbit-recap.png" width="268" alt="Nine sample images form an animated tunnel in Orbit recap." /></a><br />
+  <sub>Try different grades and transitions before keeping a cut, or open the Orbit remix.</sub>
+</p>
+
+### Choose or extract sound
+
+Choose **Audio → Browse sounds** to search local sources, or open **Extract audio** and choose a video. Press **Preview**, adjust volume, then **Use sound** or **Replace soundtrack**. The picker accepts files up to 32 MiB and 60 seconds. Video extraction depends on the device decoder and uses the full original audio, including material outside the trim. Check the result before sharing.
+
+<p align="center">
+  <a href="assets/browse-sounds.png"><img src="assets/browse-sounds.png" width="268" alt="Audio choices include Originals, Extract audio and a 70 percent soundtrack level." /></a><br />
+  <sub>Preview a selected recording before placing it under the video.</sub>
+</p>
 
 ### Make a split screen or save a reusable layout
 
@@ -79,7 +121,7 @@ The shared templates are generated from the [desktop definitions](../src/crates/
 
 ### Combine videos and photos
 
-1. Choose **Templates → Split screen → Split screen · 3 → Use my media**. Select a photo followed by two videos. The photo fills the top row and both videos play below it. Layouts accept two to nine videos or photos in reading order.
+1. Choose **Templates → Split screen → Split screen · 3 → Use template**. Select a photo followed by two videos. The photo fills the top row and both videos play below it. Layouts accept two to nine videos or photos in reading order.
 2. Tap the clip and choose **Trim** or **Speed** to change all panes together. Trim up to the end of the shortest video, with a 60-second limit. The first video in reading order supplies the clip’s sound. Use **Volume** or **Mute clip** to change it.
 3. Swipe the clip tools to **Replace pane**, choose **Video 2** and pick another file. A shorter video can shorten the whole clip. Tap **Undo** to restore the previous edit. If playback stalls, try lower-resolution videos or replace a pane with a photo.
 
@@ -134,6 +176,17 @@ Choose **Edit photo**, select an image and open **Crop**, **Smart lighting** or 
 
 Choose **Studio → Back up project** to keep an encrypted editable copy, or **Studio → Video editor** to open the timeline. Photo-mode backups require Mobile 0.1.11 or later. Use 0.1.12 or later to restore projects with Subject cutouts. Existing video backups still open.
 
+Pinch or use the zoom button to examine details. Drag to pan. Preview zoom leaves the exported crop unchanged. Choose **Enhance → Extra detail** to add local sharpening. Use **Compare with original** to check the result. After edits, **Leave** returns to the Library once the save succeeds.
+
+**Edit → Retouch** opens Face, Body, Hair and Edit more. Choose a region, tap the preview to place it and adjust the sliders. These are manual, fixed areas for fill light, warmth and contrast. They do not track a moving subject. Turn off **Guide** to inspect the result.
+
+<p align="center">
+  <a href="assets/detail-levels.png"><img src="assets/detail-levels.png" width="268" alt="Extra detail compares a locally sharpened photo." /></a>
+  <a href="assets/portrait-tools.png"><img src="assets/portrait-tools.png" width="268" alt="Face, Body and Hair controls below the preview." /></a>
+  <a href="assets/photo-leave.png"><img src="assets/photo-leave.png" width="268" alt="The photo editor offers Leave or Cancel after edits." /></a><br />
+  <sub>Inspect a photo at higher magnification and keep the editable version in the Library.</sub>
+</p>
+
 ### Crop a photo and remove a solid background
 
 1. Open **Try a sample** and swipe through the editing tools. Use **Crop** to trim each edge and straighten the shot. **Compare** switches to the original and back.
@@ -160,9 +213,17 @@ Choose **Studio → Back up project** to keep an encrypted editable copy, or **S
 
 ### Caption the edited audio
 
-Choose **Captions → Auto captions** and enter the spoken language, for example <code>en-US</code>. For an edit of up to five minutes with an available on-device speech engine, choose **Generate captions**. The editor mixes the audible tracks, splits them at pauses and presents editable lines for review. Clear unwanted lines, choose **Add captions** and refine the timing under **Text**.
+Choose **Captions → Auto captions** and enter the spoken language, for example <code>en-US</code>. For an edit of up to five minutes with an available on-device speech engine, choose **Generate captions**. Choose **Mix**, **Video** or, with a separate soundtrack, **Audio**. The editor listens for pauses and presents editable lines for review. Clear unwanted lines, choose **Add captions** and refine the timing under **Text**.
 
 This experimental feature requires a browser that supports local recognition from an audio track and a language already installed on the device. [When unavailable](assets/auto-captions.png), use **Captions → Import SRT** or **Write a caption**. Language availability, recognition and timing vary. Check names and dialogue before sharing.
+
+For a local example, import [the short SRT](examples/harbor.srt) on the four-second sample. Tap an orange segment to **Split**, **Style**, **Edit captions**, **Duplicate** or **Delete**. Drag the timeline so the playhead sits between words before splitting. **Spotlight** and **Lemon** divide each line evenly by word count. These timings are estimates. **Remove filler words** offers to remove hesitation sounds from the written line and leaves the audio alone.
+
+<p align="center">
+  <a href="assets/auto-captions.png"><img src="assets/auto-captions.png" width="268" alt="On-device language availability and caption templates." /></a>
+  <a href="assets/caption-segments.png"><img src="assets/caption-segments.png" width="268" alt="Two orange segments and an editable word under the playhead." /></a><br />
+  <sub>Select Spotlight to show one word at a time. The same timing is used for preview and export.</sub>
+</p>
 
 ## Move an edit between devices
 
@@ -297,11 +358,11 @@ When you return to the editor or reconnect, CoreCut checks for a new release. It
 
 ### Set output quality or make a GIF
 
-- Tap **Export** and choose a frame rate and resolution. CoreCut checks a blank frame at your chosen settings before showing an H.264 file size estimate. Drag **Video bitrate** to set a target from 1 to 60 Mbps, or tap **Auto**. Actual sizes vary.
+- Tap **Export** or the resolution above the preview. In **Video**, drag the controls or tap a label for 24, 25, 30, 50 or 60 fps and the resolution you need. CoreCut checks a blank frame at your chosen settings before showing an H.264 file size estimate. Drag **Video bitrate** to set a target from 1 to 60 Mbps, or tap **Auto**. Actual sizes vary.
 - If the encoder cannot start, **Motion JPEG** is available up to 1080p. It compresses each frame separately. There is no reliable size estimate for this MP4, and the 192 MiB limit still applies. In this mode, any bitrate estimate applies only to **WebM** when offered.
-- Choose **4K → 24 → Export MP4** for up to 3840 × 2160, or 2160 × 3840 in portrait. An unsupported H.264 encoder disables high resolutions. Try 1080p or 720p if your device runs short of memory.
+- Choose **4K → 24 → Export** for up to 3840 × 2160, or 2160 × 3840 in portrait. An unsupported H.264 encoder disables high resolutions. Try 1080p or 720p if your device runs short of memory.
 - For smoother movement, try **Optical flow** at 1080p or lower. This experimental mode inserts estimated frames between 30 fps frames to produce 60 fps MP4. Check fast motion and edges for artifacts. Switch it off for native frames.
-- Choose **GIF**, set a start time and a length of up to ten seconds, then **Export GIF → Save to device**. The animation loops without audio. A one-second sample at 320 and 10 fps produces ten portrait frames at 320 × 568.
+- Choose **GIF**, set 6, 10, 12 or 15 fps and up to ten seconds, then tap **Export → Save to device**. The largest edge is limited to 960 pixels. The estimate uses one preview frame. The file size limit is 48 MiB. The animation loops without audio. A one-second sample at 320 and 10 fps produces ten portrait frames at 320 × 568.
 
 <p align="center">
   <a href="assets/uhd.png"><img src="assets/uhd.png" width="280" alt="Portrait 4K H.264 export at 24 fps, 28 Mbps and an estimated 1.7 MiB." /></a>
@@ -316,7 +377,7 @@ Open **Try a sample** without adding sound. On Android with a supported VP8 enco
 <p align="center">
   <a href="assets/export.png"><img src="assets/export.png" alt="Golden hour at 720p and 30 frames per second shows a 2.2 MiB H.264 estimate." width="300" /></a>
   <a href="assets/motion-jpeg.png"><img src="assets/motion-jpeg.png" alt="Bay walk in Motion JPEG mode shows a 192 MiB MP4 limit and a separate 0.8 MiB estimate for WebM only." width="300" /></a><br />
-  <sub>Check the format beside Export MP4. The second example shows the fallback when a device advertises H.264 but cannot encode a frame.</sub>
+  <sub>Check the format on the Video tab. The second example shows the fallback when a device advertises H.264 but cannot encode a frame.</sub>
 </p>
 
 To check the saved file with FFmpeg, rename it to <code>slideshow.webm</code> and run the command below. A previous Android 15 emulator run decoded 120 frames at 480 × 854 for this four-second sample. Real-time recordings can differ.
@@ -332,7 +393,7 @@ duration=4.000000
 
 ## Editing and performance
 
-- **New video** accepts up to 32 supported videos or pictures. Select a clip to trim, reorder, duplicate or remove it. Still images start at three seconds outside templates and Montage. Choose **Duration** to change a photo’s timing or **Mute clip** to silence a video.
+- **New video** accepts up to 32 supported videos or pictures. Select a clip to trim, reorder, duplicate or remove it. Still images start at three seconds outside templates and AutoCut. Choose **Duration** to change a photo’s timing or **Mute clip** to silence a video.
 - Use **Transform** to fit or fill, mirror, rotate, scale and position. Set a different end position or scale with **Keyframe**. The editor interpolates between the two values.
 - Add text, emoji stickers, a timed image overlay, and one audio bed with a loop switch. Clip and audio bed levels are independent. The editor accepts SRT subtitles up to 1 MB and 1,000 cues.
 - **Me → Settings → Preview quality** offers Auto, Economy, Balanced and Sharp. Auto adjusts the preview to the visible picture and lowers resolution if frames keep arriving late. Pause to check detail at the normal preview size. Choose a fixed setting to keep resolution steady. Economy targets 360p at 15 fps for editing. Export resolution is separate.
@@ -373,6 +434,8 @@ Use Node 24. Run the model tests from the repository root. For the browser tests
 ~~~sh
 node --test mobile/tests/*.test.mjs
 node mobile/tests/edit-hero.cjs
+node mobile/tests/media-picker.cjs
+node mobile/tests/creative-workflow.cjs
 node mobile/tests/templates.cjs
 node mobile/tests/photo-mode.cjs
 node mobile/tests/profile.cjs

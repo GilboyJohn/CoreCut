@@ -36,7 +36,7 @@ const packet=(i,fps=30)=>({
   copyTo:data=>data.set([0xfe,i>>8,i])
 })
 test('silent exports include every requested frame and a second cluster on time',async()=>{
-  for(const fps of [24,30,60]){
+  for(const fps of [24,25,30,50,60]){
     const track=photoTrack(480,854,4,fps)
     assert.equal(track.count,4*fps)
     for(let i=0;i<track.count;i++)track.add(packet(i,fps))
@@ -57,6 +57,8 @@ test('silent exports include every requested frame and a second cluster on time'
   }
 })
 test('partial final frames survive, but incomplete or reordered exports fail',()=>{
+  assert.throws(()=>photoTrack(480,854,4321,50),/216,000/)
+  assert.throws(()=>photoTrack(480,854,4,48))
   assert.equal(photoTrack(480,854,4.001,30).count,121)
   assert.equal(photoTrack(480,854,4.0000000001,30).count,120)
   const track=photoTrack(480,854,4,30)

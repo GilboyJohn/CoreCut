@@ -3,6 +3,20 @@ import {btn,close,el,icon,input,note,open,primary} from './controls.js'
 import {clock} from './timeline.js'
 
 const date=new Intl.DateTimeFormat(undefined,{year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})
+// Calendar boundaries follow local time, including short or long DST days.
+function editedAt(time){
+  const today=new Date()
+  today.setHours(0,0,0,0)
+  const yesterday=new Date(today)
+  yesterday.setDate(today.getDate()-1)
+  const full=date.format(time)
+  const label=time>=today&&time<=Date.now()?'Today':time>=yesterday&&time<today?'Yesterday':full
+  const stamp=el('time',label)
+  stamp.dateTime=new Date(time).toISOString()
+  stamp.title=full
+  if(label!==full)stamp.setAttribute('aria-label',label+', '+full)
+  return stamp
+}
 const names=new Intl.Collator(undefined,{sensitivity:'base',numeric:true})
 const orders={
   'Last edited':(a,b)=>b.time-a.time,
@@ -163,11 +177,11 @@ export function createLibrary(root,handlers){
     const name=el('strong',card.name)
     name.dir='auto'
     const details=el('small')
-    details.append(icon('edit'))
+    details.append(icon(card.kind==='photo'?'photo':'edit'))
     if(card.bytes>0)details.append(el('span',fileSize(card.bytes)))
     details.append(el('span',clock(card.duration)))
     if(card.favorite)details.append(glyph('heart'))
-    label.append(name,el('time',date.format(card.time)),details)
+    label.append(name,editedAt(card.time),details)
     const main=btn('',()=>{
       if(!selecting)return card.trashed?more(card):handlers.open(card.id)
       if(!selected.delete(card.id))selected.add(card.id)

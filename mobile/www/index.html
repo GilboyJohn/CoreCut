@@ -15,12 +15,15 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="stylesheet" href="studio.css">
 <link rel="stylesheet" href="browse.css">
+<link rel="stylesheet" href="media-picker.css">
+<link rel="stylesheet" href="soundtrack-browser.css">
 <link rel="stylesheet" href="hero.css">
 <link rel="stylesheet" href="library.css">
 <link rel="stylesheet" href="editor.css">
 <link rel="stylesheet" href="output.css">
 <link rel="stylesheet" href="profile.css">
 <link rel="stylesheet" href="photo-mode.css">
+<link rel="stylesheet" href="workflow.css">
 <script type="module" src="diagnostics.js"></script>
 <script type="module" src="studio.js"></script>
 </head>
@@ -62,7 +65,7 @@
       <div class="starter-slot">
         <div class="starters">
           <button id="new" aria-label="New video"><span data-icon="plus"></span><b>New video</b></button>
-          <button id="photo" aria-label="Edit photo"><span data-icon="photo"></span><b>Edit photo</b></button>
+          <button id="photo" aria-label="Edit photo"><span data-icon="photo"></span><small aria-hidden="true">Crop &amp; adjust</small><b>Edit photo</b></button>
         </div>
       </div>
       <div id="recents" aria-label="Continue editing"></div>
@@ -85,7 +88,13 @@
     </div>
     <div id="gallery" aria-live="polite"></div>
   </section>
-  <section id="lab" aria-label="Tools" hidden><h1>Tools</h1><div id="actions"></div><h2>Start with a format</h2><div id="formats"></div></section>
+  <section id="lab" aria-labelledby="allToolsHeading" hidden>
+    <h1 id="allToolsHeading" tabindex="-1">All tools</h1>
+    <div id="actions"></div>
+    <h2>Start with a format</h2>
+    <div id="formats"></div>
+    <footer hidden><button id="closeTools" aria-label="Close all tools" data-icon="close"></button></footer>
+  </section>
   <section id="library" aria-label="Library" hidden></section>
   <section id="profile" aria-label="Me" hidden>
     <div class="me-actions">
@@ -175,7 +184,7 @@
   <button id="resolution" aria-label="Export resolution">720p</button>
   <button class="primary" id="export">Export</button>
 </header>
-<div class="stage"><canvas id="screen" aria-label="Video preview" width="360" height="640"></canvas></div>
+<div class="stage"><canvas id="screen" aria-label="Video preview" width="360" height="640"></canvas><button id="cueGuide" aria-label="Edit selected caption" data-icon="text" hidden></button></div>
 <div class="transport">
   <button id="expand" aria-label="Full screen preview" aria-pressed="false">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6m4 16h6v-6m-10 6H4v-6m10-10h6v6M4 20l6-6m4-4 6-6"/></svg>
@@ -221,11 +230,13 @@
       </div>
       <button id="soundtrack"></button>
       <button id="textTrack"></button>
+      <div id="cueLane" role="group" aria-label="Caption segments" hidden></div>
       <div id="effectTrack" role="group" aria-label="Clip effects"></div>
     </div>
   </div>
   <button id="append" aria-label="Add media" data-icon="plus"></button>
 </section>
+<nav id="cueTools" aria-label="Caption actions" hidden></nav>
 <nav id="tools" aria-label="Editing tools"></nav>
 <div id="clipTools" role="toolbar" aria-label="Clip tools" aria-controls="clips" focusgroup="toolbar wrap" hidden>
   <button type="button" id="exitClip" data-icon="back" aria-label="Back to editing tools">Back</button>

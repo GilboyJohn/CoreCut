@@ -85,7 +85,7 @@ Tap a clip to open its [editing tools](mobile/README.md#edit-one-clip). Pinch th
   <sub>On <a href="mobile/README.md#swipe-through-editing-ideas">Mobile 0.1.13</a>, swipe through four scenes on Edit. Scroll down to pin the video and photo shortcuts above the tool grid.</sub>
 </p>
 
-On Mobile, search **Templates** for **Two step** to compare 20 cuts. Choose **Try template** to edit the sample or **Use my media** to replace the shots. For a still, choose **Edit photo**, adjust the picture and save a PNG. **Me → Settings** remembers your preferred video format on this device.
+In the [Mobile development preview](mobile/README.md#pick-shots-and-try-autocut), search **Templates** for **Two step** to compare 20 cuts. Choose **Try template** to edit the sample or **Use template** to replace the shots. For a still, choose **Edit photo**, adjust the picture and save a PNG. **Me → Settings** remembers your preferred video format on this device.
 
 <p align="center">
   <a href="mobile/assets/templates.png"><img src="mobile/assets/templates.png" width="260" alt="Portrait sample templates with search, filters and Auto cut." /></a>
@@ -100,6 +100,15 @@ Open **Templates → Split screen** and select **Split screen · 4**. Choose **T
   <a href="mobile/assets/split-templates.png"><img src="mobile/assets/split-templates.png" width="252" alt="CoreCut Mobile showing the split-screen gallery and pane counts." /></a>
   <a href="mobile/assets/video-grid.png"><img src="mobile/assets/video-grid.png" width="252" alt="A mix of video and still photos in the mobile editor." /></a><br />
   <sub>Combine photos and videos in two to nine panes. Replace one pane without disturbing the rest.</sub>
+</p>
+
+Try a vertical template preview, replace a single shot, and edit individual captions under the playhead. Use [the local preview instructions](mobile/README.md#run-locally) for these changes. Public downloads still use Mobile 0.1.13.
+
+<p align="center">
+  <a href="mobile/assets/template-reel.png"><img src="mobile/assets/template-reel.png" width="268" alt="Template preview with the Use template button." /></a>
+  <a href="mobile/assets/review-slots.png"><img src="mobile/assets/review-slots.png" width="268" alt="Editable shot positions before opening the timeline." /></a>
+  <a href="mobile/assets/caption-segments.png"><img src="mobile/assets/caption-segments.png" width="268" alt="A selected caption exposes split and style controls." /></a><br />
+  <sub>Use the built-in scenes or bring your own footage. Each caption stays editable.</sub>
 </p>
 
 Open **Library** to search, favorite, rename or restore projects from Trash. Find playback quality and update checks under **Me → Settings**. Preview **Auto enhance** on a clip and compare it with the original before applying. Use **Export → Back up project** to save a passphrase-protected copy with the original media, then **Me → Restore backup** on another device. See the [CoreCut Mobile walkthrough and device limits](mobile/README.md).

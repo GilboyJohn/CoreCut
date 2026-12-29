@@ -12,6 +12,7 @@ export function applyTemplate(t,m,files){
     gridEnd=Math.min(t.seconds,...m.clips.map((c,i)=>files[i].type.startsWith('image/')?60:c.end))
     const [first,...others]=m.clips
     first.tiles=others.map(c=>c.key)
+    if(t.orbit)Object.assign(first,{effect:'Orbit',strength:100})
     m.clips=[first]
   }
   let duration=0

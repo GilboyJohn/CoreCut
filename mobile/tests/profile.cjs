@@ -91,6 +91,10 @@ async function test(){
     await tab('profile')
     await click('Recently edited')
     assert.equal(await page.textContent('.lib-tabs [aria-pressed=true]'),'Recent')
+    const stamp=page.locator('#drafts time').first()
+    assert.ok(await stamp.isVisible())
+    assert.ok(Number.isFinite(Date.parse(await stamp.getAttribute('datetime'))))
+    assert.ok(await stamp.getAttribute('title'))
     await tab('profile')
     await click('My projects')
     assert.equal(await page.textContent('.lib-tabs [aria-pressed=true]'),'Projects')
@@ -108,6 +112,14 @@ async function test(){
     for(const option of ['Help Center','Privacy and storage','Open source software']){
       await dialog.getByRole('button',{name:option,exact:true}).click()
       assert.equal(await page.textContent('#heading'),option)
+      if(option==='Help Center'){
+        await click('Projects')
+        await page.getByText('Can I recover a deleted project?').click()
+        assert.match(await sheet.locator('details[open]').textContent(),/Trash/)
+        await click('Playback')
+        assert.equal(await sheet.locator('details[open]').count(),0)
+        await shot('help')
+      }
       await click('Done')
     }
     await click('Reset preferences')

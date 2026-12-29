@@ -1,11 +1,40 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {profile,dimensions,estimate,exportSize,timeLeft} from '../www/export-options.js'
+import {profile,dimensions,estimate,exportSize,timeLeft,gifSizes,loopEstimate} from '../www/export-options.js'
+import {frameCount,scale,mp4Track} from '../www/movie.js'
 import {gifTrack} from '../www/gif.js'
 import {midpoints} from '../www/flow.js'
 import {videoConfig} from '../www/encode.js'
 import {correct} from '../www/retouch.js'
+
+test('all five MP4 rates keep the same clock and frame ceiling',()=>{
+  for(const fps of [24,25,30,50,60]){
+    const track=mp4Track(640,480,2,fps)
+    assert.equal(scale%fps,0)
+    assert.equal(track.count,2*fps)
+    assert.equal(track.duration,2*scale)
+    assert.equal(frameCount(216000/fps,fps),216000)
+    assert.throws(()=>frameCount(216001/fps,fps),/216,000/)
+    assert.equal(profile(3840,2160,fps,0).bitrate,Math.min(60000000,Math.round(3840*2160*fps*.17)))
+  }
+  for(const fps of [0,20,23.976,29.97,48,120])assert.throws(()=>frameCount(2,fps))
+})
+
+test('GIF quality choices respect the encoder edge limit and the size estimate uses real sample bytes',()=>{
+  for(const ratio of ['1:1','16:9','9:16','2:1']){
+    for(const height of gifSizes(ratio)){
+      const [w,h]=dimensions(ratio,height)
+      assert.ok(Math.max(w,h)<=960)
+      assert.equal(gifTrack(w,h,10,15).count,150)
+    }
+  }
+  assert.ok(gifSizes('1:1').includes(640))
+  assert.ok(!gifSizes('9:16').includes(640))
+  assert.equal(loopEstimate(0,5),'48 MiB limit')
+  assert.equal(loopEstimate(262144,8),'≈ 2.0 MiB')
+  assert.match(loopEstimate(512000,150),/48 MiB/)
+})
 
 test('UHD keeps aspect, chooses a suitable encoder level and honours user bitrate',()=>{
   assert.deepEqual(dimensions('9:16',2160),[2160,3840])
