@@ -1,5 +1,10 @@
 # CoreCut changes
 
+## Unreleased
+
+- Find Gilbert John Maskarino’s maintainer profile on the homepage or blog. The page links to his commits, project contributors and attribution notices.
+- Find the maintainer and original credits in About on Windows and Credits and licenses in CoreCut Mobile.
+
 ## Website
 
 - Share a shot from the homepage demo with its color adjustments. Open the web editor and try a four-second edit without an account.

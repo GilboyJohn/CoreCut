@@ -175,7 +175,8 @@ test('Windows 0.2.20 keeps the unsigned manual fallback, then advances only to a
 
 test('the sitemap keeps historical Windows articles and guides link to the current release', () => {
   const sitemap = read('sitemap.xml');
-  assert.equal([...sitemap.matchAll(/<loc>/g)].length,70);
+  assert.equal([...sitemap.matchAll(/<loc>/g)].length,71);
+  assert.ok(sitemap.includes('<loc>https://corecut.org/credits/</loc>'));
   assert.ok(read('blog/touch-0-1-10/index.html').includes(root+'tag/touch-v0.1.10'));
   for (const version of ['0.2.15','0.2.17','0.2.18','0.2.19']) {
     const route = 'blog/windows-'+version.replaceAll('.','-')+'/';

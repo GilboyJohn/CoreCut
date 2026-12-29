@@ -5,6 +5,7 @@
 <h1 align="center">CoreCut</h1>
 <p align="center"><strong>Cut a video, layer sound and export it at a new size without changing the timeline.</strong></p>
 <p align="center">A free, open-source CapCut alternative for Windows, with an Android and web preview. Edit locally without an account.</p>
+<p align="center">Maintained by <strong><a href="https://github.com/GilboyJohn">Gilbert John Maskarino</a></strong> · <a href="NOTICE.md">Project credits</a></p>
 
 <p align="center">
   <a href="https://github.com/GilboyJohn/CoreCut/actions/workflows/ci.yml"><img src="https://github.com/GilboyJohn/CoreCut/actions/workflows/ci.yml/badge.svg" alt="Engine and library checks" /></a>
@@ -530,13 +531,22 @@ Only the sample time and four color values go into the link.
   <sub>Use Previous clip and Next clip on a phone. The separate 404 page offers three ways back from a missing link.</sub>
 </p>
 
+In the local preview, follow **Gilbert John Maskarino** below the download buttons
+or on a blog post to open the maintainer profile. The page links to the project’s
+history, contributors and source notices. It works with JavaScript disabled.
+
+<p align="center">
+  <a href="assets/website-credits.png"><img src="assets/website-credits.png" width="800" alt="CoreCut credits with Gilbert John Maskarino’s maintainer profile, GitHub links and the original editor attribution." /></a><br />
+  <sub>Open the maintainer profile to find commits, other contributors and the license.</sub>
+</p>
+
 On the [blog](https://corecut.org/blog/), pick a thumbnail to read the release
 notes or editing guide with a full-size cover. After adding a post, register
 its images in [blog-images.txt](scripts/resources/blog-images.txt), rebuild
 the pages and run `python -I -B scripts/test_blog_images.py`.
 
 <p align="center">
-  <a href="assets/website-blog.png"><img src="assets/website-blog.png" width="800" alt="The CoreCut blog with illustrated cards for Windows, Mobile and editing articles." /></a><br />
+  <a href="assets/website-blog.png"><img src="assets/website-blog.png" width="800" alt="The CoreCut blog links to Gilbert John Maskarino above the illustrated editing articles." /></a><br />
   <sub>Choose a thumbnail or its headline to open the article.</sub>
 </p>
 
@@ -579,7 +589,18 @@ JSON-RPC on standard input. See the [automation examples](src/README.md#driving-
 
 ## Maintainer
 
-[Gilbert John Maskarino](https://github.com/GilboyJohn) maintains CoreCut. See the [project credits](NOTICE.md) for the original authors and licensing history.
+**[Gilbert John Maskarino](https://github.com/GilboyJohn)** maintains CoreCut.
+See the [project credits](NOTICE.md) for the original authors and licensing history.
+
+In this source build, open **Settings → General → About** on Windows or
+**Me → Settings → Credits and licenses** in [CoreCut Mobile](mobile/README.md)
+to see the maintainer and the upstream notices. Released builds may use the
+older **Open source software** label.
+
+<p align="center">
+  <a href="assets/about-maintainer.png"><img src="assets/about-maintainer.png" width="580" alt="Windows About panel showing Gilbert John Maskarino as CoreCut maintainer above the AGPL license and upstream credit." /></a><br />
+  <sub>The About panel separates the maintainer’s name from the original copyright. Component preview with sample system details.</sub>
+</p>
 
 ## License
 

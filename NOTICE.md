@@ -1,6 +1,13 @@
 # Source and attribution
 
-[Gilbert John Maskarino](https://github.com/GilboyJohn) maintains CoreCut.
+## CoreCut maintainer
+
+**[Gilbert John Maskarino](https://github.com/GilboyJohn)** maintains the Windows
+editor and the CoreCut Mobile preview for Android and the web. See
+[his work on CoreCut](https://github.com/GilboyJohn/CoreCut/commits/main/?author=GilboyJohn)
+and the [project contributors](https://github.com/GilboyJohn/CoreCut/graphs/contributors).
+
+## Original editor
 
 CoreCut is an independently maintained, modified edition of
 [Concat](https://github.com/jub0t/Concat) by Jareer Abdullah and contributors.

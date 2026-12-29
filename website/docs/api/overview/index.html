@@ -23,7 +23,7 @@
   <link rel="icon" href="../../../assets/corecut_logo_256.png">
   <link rel="stylesheet" href="../../../style.css">
   <link rel="stylesheet" href="../../../resources.css">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "name": "CoreCut API overview", "url": "https://corecut.org/docs/api/overview/", "description": "Learn the request, reply and event model used by the Rust editor before writing a script that changes a project.", "inLanguage": "en", "headline": "CoreCut API overview", "author": {"@type": "Organization", "name": "CoreCut", "url": "https://corecut.org/"}, "mainEntityOfPage": "https://corecut.org/docs/api/overview/", "image": "https://corecut.org/assets/windows-editor.png"}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "name": "CoreCut API overview", "url": "https://corecut.org/docs/api/overview/", "description": "Learn the request, reply and event model used by the Rust editor before writing a script that changes a project.", "inLanguage": "en", "maintainer": {"@type": "Person", "@id": "https://corecut.org/credits/#gilbert-john-maskarino", "name": "Gilbert John Maskarino", "url": "https://corecut.org/credits/"}, "headline": "CoreCut API overview", "author": {"@type": "Organization", "name": "CoreCut", "url": "https://corecut.org/"}, "mainEntityOfPage": "https://corecut.org/docs/api/overview/", "image": "https://corecut.org/assets/windows-editor.png"}</script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "CoreCut", "item": "https://corecut.org/"}, {"@type": "ListItem", "position": 2, "name": "API", "item": "https://corecut.org/docs/"}, {"@type": "ListItem", "position": 3, "name": "CoreCut API overview", "item": "https://corecut.org/docs/api/overview/"}]}</script>
 
 </head>
@@ -39,6 +39,7 @@
   <main id="main" tabindex="-1" class="wrap">
     <div class="trail"><a href="../../../">CoreCut</a><span aria-hidden="true"> / </span><a href="../../../docs/">API</a><span aria-hidden="true"> / </span><span aria-current="page">CoreCut API overview</span></div>
     <h1>CoreCut API overview</h1>
+    <p class="byline">Maintained by <a href="../../../credits/">Gilbert John Maskarino</a></p>
     <p class="lede">Learn the request, reply and event model used by the Rust editor before writing a script that changes a project.</p>
     <div class="reader"><article><h2>Ask the build first</h2><p>Send version over a JSON-RPC transport. Read the API version and capabilities rather than assuming the desktop version determines support. Generate the exact schema with CoreCut.exe --schema when the build includes schema support.</p>
 <h2>Open one folder</h2><p>Use project.open with a disposable project directory. Keep its path as the identity for later requests. Read project.get to check state before applying a change. Some requests require an open project.</p>
@@ -67,7 +68,7 @@
         <li><a href="../../../sitemap/">Sitemap</a></li>
         <li><a href="https://github.com/GilboyJohn/CoreCut">GitHub</a></li>
       </ul>
-      <p>Maintained by <a href="https://github.com/GilboyJohn">Gilbert John Maskarino</a>.</p>
+      <p><a href="https://github.com/GilboyJohn/CoreCut/blob/main/NOTICE.md">Source and attribution</a></p>
     </div>
   </footer>
 </body>

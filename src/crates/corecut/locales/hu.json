@@ -655,6 +655,7 @@
   "settings.logNormal": "Normál",
   "settings.logWarnings": "Figyelmeztetések",
   "settings.loudness": "Normalization target",
+  "settings.maintainer": "A CoreCut karbantartója",
   "settings.mbOfMb": "{0} MB / {1} MB",
   "settings.measuringCache": "Measuring…",
   "settings.meters": "Show audio meters",

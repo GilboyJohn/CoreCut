@@ -655,6 +655,7 @@
   "settings.logNormal": "ปกติ",
   "settings.logWarnings": "คำเตือน",
   "settings.loudness": "Normalization target",
+  "settings.maintainer": "ผู้ดูแลโครงการ CoreCut",
   "settings.mbOfMb": "{0} MB จาก {1} MB",
   "settings.measuringCache": "Measuring…",
   "settings.meters": "Show audio meters",

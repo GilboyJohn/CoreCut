@@ -339,7 +339,7 @@ When you return to the editor or reconnect, CoreCut checks for a new release. It
   <a href="assets/update.png"><img src="assets/update.png" width="260" alt="CoreCut update ready dialog over the Golden hour project with Later and Update now buttons." /></a>
   <a href="assets/updates-settings.png"><img src="assets/updates-settings.png" width="260" alt="Web Settings shows Check for updates after the editing preferences." /></a>
   <a href="assets/android-settings.png"><img src="assets/android-settings.png" width="260" alt="Bundled Android Settings page showing the manual CoreCut Mobile releases link." /></a><br />
-  <sub>Choose when to reload, check again in web Settings or open GitHub from the Android edition. Captured with the built-in sample and local browser tests.</sub>
+  <sub>Choose when to reload, check again in web Settings or open GitHub from the Android edition. Local browser tests show the current source in web and simulated Android modes.</sub>
 </p>
 
 **Recovering after an interruption.** If Android stops the separate renderer, choose **Open projects**, reopen the most recent saved draft and start the export again. Unsaved work can be lost. On a resource-constrained Android 15 emulator with 16 KB pages and System WebView 124, native WebView crashes closed the app at startup and during an export. Relaunching restored access to the saved drafts. If this keeps happening, update Android System WebView or try the browser edition with a copy of your original media.
@@ -476,6 +476,13 @@ python -I -B mobile/android/build.py --sdk /path/to/sdk --jdk /path/to/jdk --out
 For a signed build, provide `--key /private/path/keystore.p12` with a `touch` alias and supply `CORECUT_STORE_PASS` through a private environment. You need your own application ID and signing identity to distribute a fork. Do not commit credentials.
 
 ## Help, attribution and licensing
+
+**[Gilbert John Maskarino](https://github.com/GilboyJohn)** maintains CoreCut. In the current source, open **Me → Settings → Credits and licenses** to see the maintainer, the original Concat authors and the sample photo credit. In a browser, choose the name to open the GitHub profile or **Source and license** to inspect the code. The 0.1.14 APK and offline ZIP call this menu **Open source software**.
+
+<p align="center">
+  <a href="assets/credits.png"><img src="assets/credits.png" width="300" alt="Credits and licenses names Gilbert John Maskarino as CoreCut project maintainer above the original author and photo credits." /></a><br />
+  <sub>Open the credits in Settings to find the maintainer and source links.</sub>
+</p>
 
 Use [issues](https://github.com/GilboyJohn/CoreCut/issues/new/choose) for repeatable bugs and [private security reporting](../SECURITY.md) for vulnerabilities. Follow the [contributing guide](../CONTRIBUTING.md). The editor is [AGPL-3.0-or-later](../LICENSE).
 

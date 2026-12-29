@@ -655,6 +655,7 @@
   "settings.logNormal": "Biasa",
   "settings.logWarnings": "Peringatan",
   "settings.loudness": "Normalization target",
+  "settings.maintainer": "Pengelola CoreCut",
   "settings.mbOfMb": "{0} MB dari {1} MB",
   "settings.measuringCache": "Measuring…",
   "settings.meters": "Show audio meters",

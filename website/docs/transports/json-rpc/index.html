@@ -23,7 +23,7 @@
   <link rel="icon" href="../../../assets/corecut_logo_256.png">
   <link rel="stylesheet" href="../../../style.css">
   <link rel="stylesheet" href="../../../resources.css">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "name": "Send JSON-RPC over standard input", "url": "https://corecut.org/docs/transports/json-rpc/", "description": "Start a local CoreCut CLI process and exchange one JSON object per line with a script.", "inLanguage": "en", "headline": "Send JSON-RPC over standard input", "author": {"@type": "Organization", "name": "CoreCut", "url": "https://corecut.org/"}, "mainEntityOfPage": "https://corecut.org/docs/transports/json-rpc/", "image": "https://corecut.org/assets/windows-editor.png"}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "name": "Send JSON-RPC over standard input", "url": "https://corecut.org/docs/transports/json-rpc/", "description": "Start a local CoreCut CLI process and exchange one JSON object per line with a script.", "inLanguage": "en", "maintainer": {"@type": "Person", "@id": "https://corecut.org/credits/#gilbert-john-maskarino", "name": "Gilbert John Maskarino", "url": "https://corecut.org/credits/"}, "headline": "Send JSON-RPC over standard input", "author": {"@type": "Organization", "name": "CoreCut", "url": "https://corecut.org/"}, "mainEntityOfPage": "https://corecut.org/docs/transports/json-rpc/", "image": "https://corecut.org/assets/windows-editor.png"}</script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "CoreCut", "item": "https://corecut.org/"}, {"@type": "ListItem", "position": 2, "name": "API", "item": "https://corecut.org/docs/"}, {"@type": "ListItem", "position": 3, "name": "Send JSON-RPC over standard input", "item": "https://corecut.org/docs/transports/json-rpc/"}]}</script>
 
 </head>
@@ -39,6 +39,7 @@
   <main id="main" tabindex="-1" class="wrap">
     <div class="trail"><a href="../../../">CoreCut</a><span aria-hidden="true"> / </span><a href="../../../docs/">API</a><span aria-hidden="true"> / </span><span aria-current="page">Send JSON-RPC over standard input</span></div>
     <h1>Send JSON-RPC over standard input</h1>
+    <p class="byline">Maintained by <a href="../../../credits/">Gilbert John Maskarino</a></p>
     <p class="lede">Start a local CoreCut CLI process and exchange one JSON object per line with a script.</p>
     <div class="reader"><article><h2>Start the CLI</h2><p>Build the corecut-cli binary with the project’s native dependencies. Start corecut-cli api and keep its standard input open. Write the version request below on a single line and flush it.</p>
 <h2>Read the reply</h2><p>Parse one complete line at a time. Match the id to the call and handle result or error. Notifications can arrive between replies and do not have a request id.</p>
@@ -68,7 +69,7 @@
         <li><a href="../../../sitemap/">Sitemap</a></li>
         <li><a href="https://github.com/GilboyJohn/CoreCut">GitHub</a></li>
       </ul>
-      <p>Maintained by <a href="https://github.com/GilboyJohn">Gilbert John Maskarino</a>.</p>
+      <p><a href="https://github.com/GilboyJohn/CoreCut/blob/main/NOTICE.md">Source and attribution</a></p>
     </div>
   </footer>
 </body>

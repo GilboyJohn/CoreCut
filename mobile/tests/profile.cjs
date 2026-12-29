@@ -109,7 +109,7 @@ async function test(){
     await page.click('#editName')
     await name.fill('River Films')
     await click('Save')
-    for(const option of ['Help Center','Privacy and storage','Open source software']){
+    for(const option of ['Help Center','Privacy and storage','Credits and licenses']){
       await dialog.getByRole('button',{name:option,exact:true}).click()
       assert.equal(await page.textContent('#heading'),option)
       if(option==='Help Center'){
@@ -119,6 +119,20 @@ async function test(){
         await click('Playback')
         assert.equal(await sheet.locator('details[open]').count(),0)
         await shot('help')
+      }
+      if(option==='Credits and licenses'){
+        const maintainer='Gilbert John Maskarino'
+        assert.equal(await page.locator('meta[name="author"]').getAttribute('content'),maintainer)
+        const profile=sheet.getByRole('link',{name:maintainer})
+        assert.equal(await profile.getAttribute('href'),'https://github.com/GilboyJohn')
+        assert.equal(await profile.getAttribute('rel'),'noreferrer')
+        assert.equal(await profile.getAttribute('target'),'_blank')
+        assert.match(await sheet.innerText(),/CoreCut project maintainer/)
+        assert.match(await sheet.innerText(),/Concat by Jareer Abdullah and contributors/)
+        assert.match(await sheet.innerText(),/AGPL-3.0-or-later.*Sou Jest/)
+        assert.ok(await sheet.getByRole('link',{name:'Source and license'}).isVisible())
+        assert.equal(await page.textContent('#displayName'),'River Films')
+        await shot('credits')
       }
       await click('Done')
     }
@@ -144,6 +158,9 @@ async function test(){
       await shot('me-'+width)
       await click('Settings')
       await shot('settings-'+width)
+      await click('Credits and licenses')
+      await shot('credits-'+width)
+      await key('Escape')
       await click('Back to Me')
     }
     await page.setViewportSize({width:320,height:680})
@@ -151,6 +168,9 @@ async function test(){
     await shot('me-zoom')
     await click('Settings')
     await shot('settings-zoom')
+    await click('Credits and licenses')
+    await shot('credits-zoom')
+    await click('Done')
     await click('Remove display name')
     await click('Remove name')
     assert.equal(await page.textContent('#displayName'),'CoreCut Mobile')
