@@ -24,6 +24,15 @@ export function profile(width,height,fps,rate){
 export function estimate(seconds,bitrate,audio){
   return ((bitrate+(audio?160000:0))*seconds/8/1048576).toFixed(1)+' MiB'
 }
+export function gifSizes(ratio){
+  // The GIF encoder bounds each edge, including the long edge of portrait edits.
+  return [240,320,480,640].filter(edge=>Math.max(...dimensions(ratio,edge))<=960)
+}
+export function loopEstimate(sampleBytes,frames){
+  if(!sampleBytes)return '48 MiB limit'
+  const size=sampleBytes*frames/1048576
+  return (size<.1?'< 0.1':'≈ '+size.toFixed(1))+' MiB'+(size>48?' · May exceed 48 MiB':'')
+}
 export function exportSize({avc,high,webm,seconds,bitrate,audio}){
   const limit='MP4 limit 192 MiB.'
   const size=()=>estimate(seconds,bitrate,audio)

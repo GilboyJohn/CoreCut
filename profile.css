@@ -278,3 +278,55 @@
 @media (max-width:22rem) {
   .me-summary dl { grid-template-columns: repeat(2,minmax(0,1fr)); row-gap: .75rem }
 }
+
+/* Keep in-app help usable offline, including when it opens above Settings. */
+#home:has(#profile:not([hidden])) {border-color:var(--paper)}
+#sheet:has(.help-guide) {
+  --panel:#fff;
+  --ink:#11131a;
+  --muted:#58616d;
+  --mint:#046c75;
+  --tile:#f0f2f4;
+  --help-fill:#d3f4f4;
+  color-scheme:light;
+  height:100vh;
+  height:100dvh;
+  max-height:none;
+  width:min(100%,680px);
+  border-radius:0;
+  padding:0 max(18px,env(safe-area-inset-right,0px)) calc(var(--safe) + 18px) max(18px,env(safe-area-inset-left,0px));
+  scroll-padding-block:calc(var(--top) + 68px) 1rem;
+}
+#sheet:has(.help-guide) .bar {
+  padding-top:var(--top);
+  min-height:calc(58px + var(--top));
+  border-bottom:1px solid var(--tile)
+}
+#fields:has(.help-guide) {
+  min-height:calc(100vh - var(--top) - var(--safe) - 80px);
+  min-height:calc(100dvh - var(--top) - var(--safe) - 80px);
+  grid-template-rows:1fr;
+}
+.help-guide h3 {font-size:1.03rem;margin:.55rem 0 1rem}
+.help-guide [role=group] {display:flex;gap:8px;flex-wrap:wrap;margin-bottom:.875rem}
+#fields .help-guide button {
+  font-size:.9rem;
+  min-height:44px;
+  flex:1;
+  padding:6px 12px;
+  border-radius:1.5rem
+}
+#fields .help-guide [aria-pressed=true] {background:var(--help-fill)}
+.help-guide details {border-bottom:1px solid var(--tile)}
+.help-guide summary::marker {color:var(--mint)}
+.help-guide summary {padding:.86rem 0;cursor:pointer;line-height:1.45}
+.help-guide details[open] summary {font-weight:600}
+.help-guide p {color:var(--muted);line-height:1.5;font-size:.96rem;padding:0 .25rem 1rem}
+.help-guide~.primary {background:#0ccad5;min-height:48px}
+@media(forced-colors:active) {
+  #fields .help-guide [aria-pressed=true] {border:2px solid Highlight}
+}
+@media(prefers-reduced-motion:no-preference) {
+  #profileSettings[open],#sheet[open]:has(.help-guide) {animation:me-in 180ms cubic-bezier(.2,.66,.33,1)}
+  @keyframes me-in {from{transform:translateX(14%);opacity:.6}}
+}
