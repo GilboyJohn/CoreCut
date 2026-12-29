@@ -24,12 +24,13 @@
   <sub>Choose a tool to start with your own footage, or use Try a sample to explore a four-second project.</sub>
 </p>
 
-1. Choose **Create new**, select an aspect ratio and drop a video or photo on the canvas. **Upload** opens the file picker. For multiple files, confirm the order before editing. A new video uses your format and closing title preferences. Choose **Original** to let CoreCut choose portrait or landscape from the first shot. **Media** shows the sources already used in this project.
-2. Select a clip on the timeline. Drag the picture or a corner handle to change its position or size. **Pan canvas** and the zoom menu change only the view. Double-click the canvas to fit it again.
-3. Press **Space** to play or pause. Use **Left** and **Right** to step by 1/30 second, or hold **Shift** to step by a second. Press **S** at an interior point to split the clip. Drag across a clip to scrub, or drag an edge handle to trim video. Right-click a clip for editing options. Undo with **Ctrl+Z** or **Cmd+Z**.
-4. Choose **Filters** to preview a look. Drag an effect or transition to a clip, or click a tile to apply it to the current clip. **Templates** applies the look and motion to one clip. Start complete layouts from the dashboard.
-5. Use **Captions → Import SRT** to load timed text. In **Transcript**, select a cue to seek to it, edit the caption and download the corrected SRT. The exported SRT ends at the last frame. Shortening a project hides later cues and undoing the trim restores them. Editing the transcript leaves the footage intact.
-6. Select **Export**, name your file and choose an available format and quality. Wait for **Saved locally** before closing a draft. **Media → Back up project** creates a separate backup.
+1. Choose **Create new**, select an aspect ratio and drop a video or photo on the canvas. **Upload** opens the file picker. For multiple files, confirm the order before editing. A new video uses your format and closing title preferences. Choose **Original** to let CoreCut choose portrait or landscape from the first shot. **Media** shows the sources already used in this project. Drag a source onto a clip to insert another editable copy. If you choose a filter before adding several files, it applies to the first clip after you confirm their order.
+2. Select a clip on the timeline. Drag the picture or a corner handle to change its position or size. Use the toolbar above the picture to rotate it or flip it horizontally. **Pan canvas** and the zoom menu change only the view. Double-click the canvas to fit it again.
+3. Press **Space** to play or pause. Use **Left** and **Right** to step by 1/30 second, or hold **Shift** to step by a second. Press **S** at an interior point to split the clip. Drag across a clip to scrub, or drag an edge handle to trim video. Right-click a clip for editing options. Undo with **Ctrl+Z** or **Cmd+Z**. The slider beside the playback clock zooms the timeline. The clock shows minutes, seconds and frames at 30 fps.
+4. Pause playback. In **Filters**, hover over a look or focus it with **Tab** to preview it. Use **View all** to open a group or search by name. Drag an effect or transition to a clip, or click a tile to apply it to the current clip. **Templates** applies the look and motion to one clip. Start complete layouts from the dashboard. Select the heart on a tile to save it locally. The heart beside the search field shows favorites for that panel.
+5. Use **Captions → Import SRT** for SRT, ASS, SSA, LRC or WebVTT. CoreCut imports plain text and timing for up to 1,000 cues per file (1 MiB maximum, 240 characters per cue). In **Transcript**, search for a phrase, select it to seek, correct the caption and download the edited SRT. The exported SRT ends at the last frame. Shortening a project hides later cues and undoing the trim restores them. Correcting text leaves the footage intact.
+6. To remove the **footage** under a caption, select the scissors beside it in **Transcript** and confirm. The following clips and titles move earlier. Undo restores the cut. This option requires a project without a separate soundtrack to keep the sound in sync.
+7. Select **Export** to save the current frame or choose a filename, resolution, frame rate and format. The available settings depend on the browser and encoder. Wait for **Saved locally** before closing a draft. **Media → Back up project** creates a separate backup.
 
 <p align="center">
   <a href="assets/web-workspace.png"><img src="assets/web-workspace.png" width="800" alt="The Filters tool displays looks for the Golden hour sample beside a portrait canvas, with the playhead at zero on the timeline." /></a><br />
@@ -37,6 +38,27 @@
 </p>
 
 Under **Me → Settings**, turn off **Show recent projects on Edit** to hide the recent list on both the dashboard and the New project screen. You can still open drafts from **Library**.
+
+
+<p align="center">
+  <a href="assets/web-captions.png"><img src="assets/web-captions.png" width="800" alt="Caption tools for local recognition, manual entry, subtitle files and styling beside the Golden hour sample." /></a><br />
+  <sub>Import a subtitle file in Captions, then open Transcript to find a line and jump to its time.</sub>
+</p>
+
+<p align="center">
+  <a href="assets/web-export.png"><img src="assets/web-export.png" width="800" alt="Export settings open over the editor with a current frame thumbnail, a filename, 720p, 30 fps and MP4 selected." /></a><br />
+  <sub>Save the frame under the playhead or export the project with the settings shown for your browser.</sub>
+</p>
+
+<p align="center">
+  <a href="assets/web-effects.png"><img src="assets/web-effects.png" width="800" alt="Video effects with rows of square tiles, a favorites control, effect intensity and a Portrait tools button." /></a><br />
+  <sub>Switch between Video effects and Portrait tools for retouching, background removal and automatic enhancement.</sub>
+</p>
+
+<p align="center">
+  <a href="assets/web-brand.png"><img src="assets/web-brand.png" width="800" alt="Brand kit with media from the sample, a color selector, title styles and adjustment presets." /></a><br />
+  <sub>Reuse project media and apply your chosen color to a heading or body text in Brand kit.</sub>
+</p>
 
 The browser stores drafts for the current origin and profile. Open the same address to find them again. The timeline supports up to 32 sequential clips, a soundtrack and a single image overlay. The brand kit is local. There is no shared cloud workspace. Video formats and automatic captions depend on browser capabilities.
 
@@ -146,7 +168,7 @@ From the local sample choose **Effects → City bokeh** and adjust intensity. Ch
 
 <p align="center">
   <a href="assets/motion-wide.png"><img src="assets/motion-wide.png" width="800" alt="Wide editor with Lens sweep applied and preview tiles for the effects." /></a><br />
-  <sub>The wide editor compares effects on one photo. Choose Lens sweep to move a band of light across the shot.</sub>
+  <sub>Open Effects, select View all beside Motion, then choose Lens sweep to move a band of light across the shot.</sub>
 </p>
 
 
