@@ -8,8 +8,8 @@
 //!
 //! The timer runs only while something plays and the meters are on
 //! screen, and for the moment after it takes the bars to fall; it stops
-//! itself once they are down. Put away - the tray's meter button, a dock
-//! with no timeline in it - they cost nothing: no timer, and no property changing thirty times a second.
+//! itself once they are down. Hide both readouts with the tray switch or
+//! remove both the player and timeline to stop the feed entirely.
 
 use slint::ComponentHandle;
 
@@ -73,10 +73,10 @@ pub struct MeterFeed {
 }
 
 impl Studio {
-    /// Whether anything can see the meters: the tray's switch is on, and
-    /// a timeline - whose right edge they sit on - is in the dock.
+    /// Both the timeline column and the compact player readout share this feed.
     pub fn meters_shown(&self) -> bool {
-        self.prefs.meters_shown() && self.dock.contains(PaneKind::Timeline)
+        self.prefs.meters_shown()
+            && (self.dock.contains(PaneKind::Timeline) || self.dock.contains(PaneKind::Preview))
     }
 
     fn rolling(&self) -> bool {

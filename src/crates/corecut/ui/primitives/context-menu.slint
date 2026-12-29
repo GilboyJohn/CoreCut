@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Jareer Abdullah
 
 import { Theme } from "../theme/theme.slint";
+import { ThinScrollbar } from "scrollbar.slint";
 import { Glyph, Icon } from "../icons.slint";
 
 // The right-click menu: an icon slot every row shares, a label, a right-set
@@ -64,6 +65,18 @@ export component ContextMenu inherits Rectangle {
     in property <[MenuItemData]> items;
     /// The summed height of `items` plus MenuMetrics.padding.
     in property <length> menu-height;
+    /// Long clip menus can cover a short timeline. Keep the original row
+    /// heights and scroll inside the popup, also when the keyboard wraps.
+    in property <length> height-limit: root.menu-height;
+    property <length> visible-h: Math.min(root.height-limit, root.menu-height);
+    property <length> offset;
+    function scroll(to: length) {
+        root.offset = Math.max(0px, Math.min(root.menu-height - root.visible-h, to));
+    }
+    function reveal(top: length, bottom: length) {
+        if (top < root.offset) { root.scroll(top - 6px); }
+        else if (bottom > root.offset + root.visible-h) { root.scroll(bottom + 6px - root.visible-h); }
+    }
     /// Read from the popup rather than tracked here: a click outside closes
     /// it without telling us, so a hand-rolled flag would go stale.
     out property <bool> open: surface.is-open;
@@ -79,6 +92,17 @@ export component ContextMenu inherits Rectangle {
     in property <bool> keyboard;
     /// The row the keyboard is on, or -1.
     property <int> hot: -1;
+    property <length> last-x: -1px;
+    property <length> last-y;
+    function pointer-at(x: length, y: length) {
+        // Slint sends a move when a popup appears below a stationary
+        // pointer. Keep the initial keyboard selection through that event.
+        if root.last-x >= 0px && (x != root.last-x || y != root.last-y) {
+            root.hot = -1;
+        }
+        root.last-x = x;
+        root.last-y = y;
+    }
 
     /// Whether row `i` is one the keyboard can land on.
     pure function usable(i: int) -> bool {
@@ -152,8 +176,10 @@ export component ContextMenu inherits Rectangle {
                 : root.request-x + root.menu-width > root.width
                 ? Math.max(0px, root.request-x - root.menu-width)
                 : root.request-x;
-            root.at-y = root.request-y + root.menu-height > root.height
-                ? Math.max(0px, root.request-y - root.menu-height)
+            root.offset = 0px;
+            root.last-x = -1px;
+            root.at-y = root.request-y + root.visible-h > root.height
+                ? Math.max(0px, root.request-y - root.visible-h)
                 : root.request-y;
             // From the top down, the way a menu opens from the keyboard
             // everywhere: -1 steps onto row 0 or the first usable one.
@@ -242,7 +268,7 @@ export component ContextMenu inherits Rectangle {
         x: root.at-x;
         y: root.at-y;
         width: root.menu-width;
-        height: root.menu-height;
+        height: root.visible-h;
         close-policy: close-on-click-outside;
 
         // Made afresh each time the surface shows, so this is each opening.
@@ -279,118 +305,148 @@ export component ContextMenu inherits Rectangle {
             border-radius: Theme.r-lg;
             clip: true;
 
-            VerticalLayout {
-                padding: 6px;
-                alignment: start;
+            TouchArea {
+                scroll-event(event) => {
+                    root.scroll(root.offset - event.delta-y);
+                    return accept;
+                }
+                VerticalLayout {
+                    x: 0;
+                    y: -root.offset;
+                    width: parent.width - (root.visible-h < root.menu-height ? 8px : 0px);
+                    height: root.menu-height;
+                    padding: 6px;
+                    alignment: start;
 
-                for item[index] in root.items: Rectangle {
-                    height: item.kind == MenuRow.separator ? MenuMetrics.separator
-                        : item.kind == MenuRow.label ? MenuMetrics.label
-                        : item.kind == MenuRow.hidden ? 0px
-                        : MenuMetrics.action;
+                    for item[index] in root.items: Rectangle {
+                        property <bool> current: root.hot == index;
+                        changed current => {
+                            if self.current { root.reveal(self.y, self.y + self.height); }
+                        }
+                        height: item.kind == MenuRow.separator ? MenuMetrics.separator
+                            : item.kind == MenuRow.label ? MenuMetrics.label
+                            : item.kind == MenuRow.hidden ? 0px
+                            : MenuMetrics.action;
 
-                    if item.kind == MenuRow.separator: Rectangle {
-                        x: 8px;
-                        y: (parent.height - 1px) / 2;
-                        width: parent.width - 16px;
-                        height: 1px;
-                        background: Theme.line;
-                    }
+                        if item.kind == MenuRow.separator: Rectangle {
+                            x: 8px;
+                            y: (parent.height - 1px) / 2;
+                            width: parent.width - 16px;
+                            height: 1px;
+                            background: Theme.line;
+                        }
 
-                    if item.kind == MenuRow.label: Text {
-                        x: 10px;
-                        y: 0;
-                        width: parent.width - 20px;
-                        height: parent.height;
-                        text: item.label;
-                        color: Theme.fg-dim;
-                        font-size: Theme.fs-sm;
-                        letter-spacing: 0.72px;
-                        vertical-alignment: bottom;
-                        overflow: elide;
-                    }
+                        if item.kind == MenuRow.label: Text {
+                            x: 10px;
+                            y: 0;
+                            width: parent.width - 20px;
+                            height: parent.height;
+                            text: item.label;
+                            color: Theme.fg-dim;
+                            font-size: Theme.fs-sm;
+                            letter-spacing: 0.72px;
+                            vertical-alignment: bottom;
+                            overflow: elide;
+                        }
 
-                    if item.kind == MenuRow.action: row := Rectangle {
-                        border-radius: Theme.r;
-                        property <bool> lit: (touch.has-hover || root.hot == index) && item.enabled;
-                        background: !row.lit ? Colors.transparent
-                            : item.danger ? Theme.danger-soft
-                            : Theme.accent-soft;
+                        if item.kind == MenuRow.action: row := Rectangle {
+                            border-radius: Theme.r;
+                            property <bool> lit: item.enabled && (root.hot >= 0 ? root.hot == index : touch.has-hover);
+                            background: !row.lit ? Colors.transparent
+                                : item.danger ? Theme.danger-soft
+                                : Theme.accent-soft;
 
-                        property <brush> ink: !item.enabled ? Theme.fg-dim
-                            : item.danger ? Theme.danger
-                            : Theme.fg;
+                            property <brush> ink: !item.enabled ? Theme.fg-dim
+                                : item.danger ? Theme.danger
+                                : Theme.fg;
 
-                        HorizontalLayout {
-                            padding-left: 10px;
-                            padding-right: 10px;
-                            spacing: 8px;
+                            HorizontalLayout {
+                                padding-left: 10px;
+                                padding-right: 10px;
+                                spacing: 8px;
 
-                            // A fixed slot even when a row has no mark, so
-                            // every label starts on the same x. Ragged labels
-                            // are what make a menu feel thrown together.
-                            VerticalLayout {
-                                alignment: center;
-                                Rectangle {
-                                    width: 14px;
-                                    height: 14px;
+                                // A fixed slot even when a row has no mark, so
+                                // every label starts on the same x. Ragged labels
+                                // are what make a menu feel thrown together.
+                                VerticalLayout {
+                                    alignment: center;
+                                    Rectangle {
+                                        width: 14px;
+                                        height: 14px;
 
-                                    if item.checkable && item.checked: Icon {
-                                        x: 0;
-                                        y: 0;
-                                        glyph: Glyph.check;
-                                        size: 13px;
-                                        tint: item.enabled ? Theme.accent : Theme.fg-dim;
+                                        if item.checkable && item.checked: Icon {
+                                            x: 0;
+                                            y: 0;
+                                            glyph: Glyph.check;
+                                            size: 13px;
+                                            tint: item.enabled ? Theme.accent : Theme.fg-dim;
+                                        }
+
+                                        if !item.checkable && item.glyph != Glyph.none: Icon {
+                                            x: 0;
+                                            y: 0;
+                                            glyph: item.glyph;
+                                            size: 13px;
+                                            tint: !item.enabled ? Theme.fg-dim
+                                                : item.danger ? Theme.danger : Theme.fg-muted;
+                                        }
                                     }
+                                }
 
-                                    if !item.checkable && item.glyph != Glyph.none: Icon {
-                                        x: 0;
-                                        y: 0;
-                                        glyph: item.glyph;
-                                        size: 13px;
-                                        tint: !item.enabled ? Theme.fg-dim
-                                            : item.danger ? Theme.danger : Theme.fg-muted;
-                                    }
+                                Text {
+                                    horizontal-stretch: 1;
+                                    text: item.label;
+                                    color: row.ink;
+                                    font-size: Theme.fs;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                }
+
+                                if item.shortcut != "": Text {
+                                    text: item.shortcut;
+                                    color: item.enabled ? Theme.fg-dim : Theme.line-strong;
+                                    font-family: Theme.font-technical;
+                                    font-size: Theme.fs-sm;
+                                    vertical-alignment: center;
                                 }
                             }
 
-                            Text {
-                                horizontal-stretch: 1;
-                                text: item.label;
-                                color: row.ink;
-                                font-size: Theme.fs;
-                                vertical-alignment: center;
-                                overflow: elide;
-                            }
-
-                            if item.shortcut != "": Text {
-                                text: item.shortcut;
-                                color: item.enabled ? Theme.fg-dim : Theme.line-strong;
-                                font-family: Theme.font-technical;
-                                font-size: Theme.fs-sm;
-                                vertical-alignment: center;
-                            }
-                        }
-
-                        touch := TouchArea {
-                            enabled: item.enabled;
-                            mouse-cursor: pointer;
-                            clicked => {
-                                // The id first, while the row still exists;
-                                // the report after the close - see `chosen`.
-                                // The timer is armed before the close, not
-                                // after: closing tears down the surface this
-                                // handler runs in, and anything after it
-                                // never ran, so no row reported at all (#220).
-                                // It still fires on the next turn of the
-                                // loop, when the surface is gone.
-                                root.chosen = item.id;
-                                report.running = true;
-                                surface.close();
+                            touch := TouchArea {
+                                enabled: item.enabled;
+                                mouse-cursor: pointer;
+                                // A menu can flip over a stationary cursor. Allow only
+                                // the keyboard target to light until the mouse moves.
+                                pointer-event(event) => {
+                                    if event.kind == PointerEventKind.move {
+                                        root.pointer-at(self.absolute-position.x + self.mouse-x,
+                                            self.absolute-position.y + self.mouse-y);
+                                    }
+                                }
+                                clicked => {
+                                    // The id first, while the row still exists;
+                                    // the report after the close - see `chosen`.
+                                    // The timer is armed before the close, not
+                                    // after: closing tears down the surface this
+                                    // handler runs in, and anything after it
+                                    // never ran, so no row reported at all (#220).
+                                    // It still fires on the next turn of the
+                                    // loop, when the surface is gone.
+                                    root.chosen = item.id;
+                                    report.running = true;
+                                    surface.close();
+                                }
                             }
                         }
                     }
                 }
+            }
+            if root.visible-h < root.menu-height: ThinScrollbar {
+                x: parent.width - self.width;
+                height: parent.height;
+                viewport: root.visible-h;
+                content: root.menu-height;
+                offset: root.offset;
+                scrolled(to) => { root.scroll(to); }
             }
         }
     }

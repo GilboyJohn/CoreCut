@@ -241,20 +241,8 @@ impl Studio {
                         }
                         shown = Some(frame);
                         studio.playhead = position.min(end);
-                        // The view follows: a playhead that runs off the
-                        // right edge, or sits off the left, pages the lanes
-                        // to it, the way every editor keeps the cut in view.
-                        if let Some((low, high)) = studio.lanes.published_span() {
-                            let screen = (high - low) / 3.0;
-                            let left = studio.lanes.scroll_left;
-                            if screen > 0.0
-                                && (studio.playhead > left + screen * 0.95
-                                    || studio.playhead < left)
-                            {
-                                studio.lanes.scroll_left =
-                                    (studio.playhead - screen * 0.05).max(0.0);
-                            }
-                        }
+                        let playhead = studio.playhead;
+                        studio.lanes.follow(playhead, end);
                         if position >= end {
                             studio.pause();
                         } else {

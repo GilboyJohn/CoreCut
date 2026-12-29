@@ -251,6 +251,19 @@ impl TimelinePane {
         }
     }
 
+    /// Keep the playhead still while a zoomed cut rolls under it. Do not
+    /// move a cut that already fits, or pan before the first frame.
+    pub(crate) fn follow(&mut self, playhead: f32, duration: f32) {
+        let span = self.width * self.seconds_per_pixel;
+        if span > 0.0 && playhead.is_finite() {
+            self.scroll_left = if duration > span {
+                (playhead - span * 0.5).max(0.0)
+            } else {
+                0.0
+            };
+        }
+    }
+
     /// The span of the cut worth publishing: what the lanes show, plus one
     /// screen either side so a scroll never waits on a publish. None until
     /// the lanes have said how wide they are, which means everything.
@@ -283,6 +296,26 @@ mod tests {
             seconds_per_pixel,
             ..TimelinePane::default()
         }
+    }
+
+    #[test]
+    fn playback_centres_after_half_a_view_without_paging_or_negative_time() {
+        let mut view = pane(1000.0, 5.0, 0.05);
+        for (time, left) in [
+            (2.0, 0.0),
+            (25.0, 0.0),
+            (47.5, 22.5),
+            (48.0, 23.0),
+            (100.0, 75.0),
+        ] {
+            view.follow(time, 100.0);
+            assert_eq!(view.scroll_left, left);
+        }
+        view.follow(40.0, 49.0);
+        assert_eq!(view.scroll_left, 0.0);
+        view.width = 0.0;
+        view.follow(65.0, 100.0);
+        assert_eq!(view.scroll_left, 0.0);
     }
 
     #[test]

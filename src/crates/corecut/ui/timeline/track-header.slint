@@ -33,6 +33,13 @@ component Header inherits Rectangle {
     property <bool> audio: root.track.kind == ClipKind.audio;
     property <bool> title: root.track.kind == ClipKind.text;
 
+    TouchArea {
+        pointer-event(event) => {
+            if (event.button == PointerEventButton.right && event.kind == PointerEventKind.up) {
+                root.options(self.mouse-y);
+            }
+        }
+    }
     Rectangle {
         y: parent.height - 1px;
         height: 1px;
@@ -40,6 +47,7 @@ component Header inherits Rectangle {
         opacity: 0.35;
     }
     IconButton {
+        context-requested => { root.options(self.y + self.height); }
         x: root.left;
         y: root.first-y;
         width: root.cell;
@@ -54,6 +62,7 @@ component Header inherits Rectangle {
         clicked => { root.options(self.y + self.height); }
     }
     IconButton {
+        context-requested => { root.options(self.y + self.height); }
         x: root.switches;
         y: root.switch-y;
         width: root.cell;
@@ -66,6 +75,7 @@ component Header inherits Rectangle {
         clicked => { root.flag-changed(root.track.visible, root.track.muted, !root.track.locked); }
     }
     if root.track.shows-eye: IconButton {
+        context-requested => { root.options(self.y + self.height); }
         x: root.switches + root.cell;
         y: root.switch-y;
         width: root.cell;
@@ -79,6 +89,7 @@ component Header inherits Rectangle {
     }
     if (!root.title && root.track.kind != ClipKind.effect && root.track.kind != ClipKind.image)
             || root.track.muted: IconButton {
+        context-requested => { root.options(self.y + self.height); }
         x: root.switches + 2 * root.cell;
         y: root.switch-y;
         width: root.cell;
@@ -91,6 +102,7 @@ component Header inherits Rectangle {
         clicked => { root.flag-changed(root.track.visible, !root.track.muted, root.track.locked); }
     }
     if root.track.kind == ClipKind.video: IconButton {
+        context-requested => { root.options(self.y + self.height); }
         x: root.stacked ? root.left + root.cell * 2 : root.width - root.cell - 4px;
         y: root.first-y;
         width: root.cell;
@@ -108,8 +120,22 @@ component Header inherits Rectangle {
         width: parent.width - 10px;
         height: 5px;
         mouse-cursor: ns-resize;
+        // A centered picture row moves its own top as it grows, and moves
+        // every overlay above it. Measure the gesture in window coordinates.
+        property <length> start-y;
+        property <length> start-height;
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
+                self.start-y = self.absolute-position.y + self.mouse-y;
+                self.start-height = root.height;
+            } else if event.kind == PointerEventKind.up && event.button == PointerEventButton.right {
+                root.options(self.y + self.mouse-y);
+            }
+        }
         moved => {
-            if self.pressed { root.resized(self.y + self.mouse-y + 2px); }
+            if self.pressed {
+                root.resized(self.start-height + self.absolute-position.y + self.mouse-y - self.start-y);
+            }
         }
         double-clicked => { root.sized(TrackSize.auto); }
         Rectangle {
@@ -127,13 +153,14 @@ export component TrackHeaders inherits Rectangle {
     in property <[TrackData]> tracks;
     in property <length> ruler-height: 28px;
     in property <length> track-scroll;
+    in property <length> first-y;
     /// How much taller the stack is than the room it has. Handed down rather
     /// than measured here: the pane already works it out to clamp the offset,
     /// and two answers to one question is one answer too many.
     in property <length> overflow;
 
     /// The bar was dragged, or the column wheeled. Absolute, and already
-    /// inside 0..overflow.
+    /// inside first-y..first-y + overflow.
     callback scrolled(offset: length);
 
     callback flag-changed(index: int, visible: bool, muted: bool, locked: bool);
@@ -169,7 +196,7 @@ export component TrackHeaders inherits Rectangle {
             // Negated because Slint's delta-y is positive scrolling *up*,
             // and up is a smaller offset. Clamped here the way the pane
             // clamps the lanes' wheel, so the two never disagree.
-            root.scrolled(Math.max(0px, Math.min(root.overflow,
+            root.scrolled(Math.max(root.first-y, Math.min(root.first-y + root.overflow,
                 root.track-scroll - event.delta-y)));
             return EventResult.accept;
         }
@@ -209,10 +236,10 @@ export component TrackHeaders inherits Rectangle {
             height: Math.max(0px, root.height - root.ruler-height - 8px);
             viewport: self.height;
             content: self.height + root.overflow;
-            offset: root.track-scroll;
+            offset: root.track-scroll - root.first-y;
             min-thumb: 16px;
             max-thumb: 0.5;
-            scrolled(to) => { root.scrolled(to); }
+            scrolled(to) => { root.scrolled(root.first-y + to); }
         }
 
         // The ruler corner: opposite the ruler, and not part of the scrolling
@@ -239,8 +266,35 @@ export component TrackHeaders inherits Rectangle {
     picker := ContextMenu {
         keyboard: true;
         token: root.menu-token;
-        menu-height: 5 * MenuMetrics.action + MenuMetrics.separator + MenuMetrics.padding;
+        menu-height: 8 * MenuMetrics.action + 2 * MenuMetrics.separator + MenuMetrics.padding;
+        height-limit: Math.max(96px, root.height);
         items: [
+            {
+                id: "lock", label: root.valid && root.tracks[root.target].locked
+                    ? I18n.t("trackHeader.unlockLane") : I18n.t("trackHeader.lockLane"),
+                kind: MenuRow.action, glyph: Glyph.lock, shortcut: "", enabled: root.valid,
+                danger: false, checkable: false, checked: false,
+            },
+            {
+                id: "visibility", label: root.valid && root.tracks[root.target].visible
+                    ? I18n.t("trackHeader.hideLane") : I18n.t("trackHeader.showLane"),
+                kind: MenuRow.action, glyph: Glyph.eye, shortcut: "",
+                enabled: root.valid && root.tracks[root.target].shows-eye,
+                danger: false, checkable: false, checked: false,
+            },
+            {
+                id: "mute", label: root.valid && root.tracks[root.target].muted
+                    ? I18n.t("trackHeader.unmuteLane") : I18n.t("trackHeader.muteLane"),
+                kind: MenuRow.action, glyph: Glyph.volume, shortcut: "",
+                enabled: root.valid && (root.tracks[root.target].muted
+                    || root.tracks[root.target].kind == ClipKind.video
+                    || root.tracks[root.target].kind == ClipKind.audio),
+                danger: false, checkable: false, checked: false,
+            },
+            {
+                id: "", label: "", kind: MenuRow.separator, glyph: Glyph.none,
+                shortcut: "", enabled: false, danger: false, checkable: false, checked: false,
+            },
             root.preset("auto", I18n.t("common.auto"), TrackSize.auto),
             root.preset("small", I18n.t("common.small"), TrackSize.small),
             root.preset("medium", I18n.t("common.medium"), TrackSize.medium),
@@ -258,7 +312,12 @@ export component TrackHeaders inherits Rectangle {
         // A queued action must never land on a replacement track.
         selected(id) => {
             if (root.valid) {
-                if (id == "delete") {
+                if (id == "lock" || id == "visibility" || id == "mute") {
+                    root.flag-changed(root.target,
+                        root.tracks[root.target].visible != (id == "visibility"),
+                        root.tracks[root.target].muted != (id == "mute"),
+                        root.tracks[root.target].locked != (id == "lock"));
+                } else if (id == "delete") {
                     if (root.tracks.length > 1) { root.removed(root.target); }
                 } else {
                     root.sized(root.target, id == "small" ? TrackSize.small
