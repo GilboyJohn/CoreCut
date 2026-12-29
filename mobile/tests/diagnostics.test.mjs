@@ -43,11 +43,11 @@ test('corrupt storage, extra fields, inherited keys and unsafe inputs cannot ent
     {code:'constructor',count:1,at:2000000000000},{code:'IMPORT',count:'file',at:2000000000000}]))
   for(const code of ['constructor','__proto__',privateText,'EXPORT&body=secret',null,['IMPORT']]){
     log.record(code)
-    assert.equal(issueDraft(code,'0.1.12',false),undefined)
+    assert.equal(issueDraft(code,'0.1.13',false),undefined)
   }
   assert.deepEqual(log.recent(),[{code:'EXPORT',count:3,at:2000000000000}])
   assert.ok(!data.get(key).includes('private'))
-  for(const version of ['0.1.12?token=SECRET','0.1.12\n',privateText,{},'v0.1.12']){
+  for(const version of ['0.1.13?token=SECRET','0.1.13\n',privateText,{},'v0.1.13']){
     assert.equal(issueDraft('SAVE',version,false),undefined)
   }
 })
@@ -70,11 +70,11 @@ test('blocked storage and a full device still permit reviewing errors and cleari
 test('only the code, platform, current build and fixed prompts are sent to GitHub',()=>{
   assert.equal(Object.keys(categories).length,12)
   for(const code of Object.keys(categories)){
-    const draft=issueDraft(code,'0.1.12',false)
+    const draft=issueDraft(code,'0.1.13',false)
     const url=new URL(draft.url)
     assert.equal(url.origin+url.pathname,'https://github.com/GilboyJohn/CoreCut/issues/new')
-    assert.equal(url.searchParams.get('title'),'[CoreCut error] '+code+' on Web 0.1.12')
+    assert.equal(url.searchParams.get('title'),'[CoreCut error] '+code+' on Web 0.1.13')
     assert.deepEqual([...url.searchParams],[['title',draft.title],['body',draft.body]])
-    assert.equal(issueDraft(code,'0.1.12',true).url,'https://appassets.androidplatform.net/report/'+code)
+    assert.equal(issueDraft(code,'0.1.13',true).url,'https://appassets.androidplatform.net/report/'+code)
   }
 })

@@ -52,6 +52,69 @@ function seek(el,time,signal){
   })
 }
 
+// A video-only WebM (including our own photoTrack output) has no audio
+// to decode. Accept only a complete Tracks table before the first Cluster.
+// Unknown metadata, mixed tracks or a truncated table must still reach the
+// decoder. Never infer silence from a failed decode.
+async function webmAudio(file){
+  const bytes=new Uint8Array(await file.slice(0,65536).arrayBuffer())
+  let remaining=256
+  // MediaRecorder can leave Segment and Cluster lengths open. Only allow
+  // that at the expected level, never inside or in place of a track table.
+  function read(pos,end,openId){
+    if(--remaining<0||pos>=bytes.length)return
+    const idSize=Math.clz32(bytes[pos])-23
+    if(idSize>4||pos+idSize>=bytes.length)return
+    let id=0
+    for(let i=0;i<idSize;i++)id=id*256+bytes[pos++]
+    const width=Math.clz32(bytes[pos])-23
+    if(width>8||pos+width>bytes.length||pos+width>end)return
+    const mask=255>>width
+    let size=bytes[pos++]&mask,unknown=size===mask
+    for(let i=1;i<width;i++){
+      if(bytes[pos]!==255)unknown=false
+      size=size*256+bytes[pos++]
+    }
+    if(unknown){
+      if(id!==openId)return
+      size=end-pos
+    }
+    if(!Number.isSafeInteger(pos+size)||pos+size>end)return
+    return {id,start:pos,end:pos+size}
+  }
+  const header=read(0,file.size)
+  if(header?.id!==0x1a45dfa3)return
+  const segment=read(header.end,file.size,0x18538067)
+  if(segment?.id!==0x18538067||segment.end!==file.size)return
+  let video=false
+  for(let off=segment.start;off<segment.end;){
+    const item=read(off,segment.end,0x1f43b675)
+    if(!item)return
+    if(item.id===0x1f43b675)return video?false:undefined
+    off=item.end
+    if(item.id!==0x1654ae6b)continue
+    if(video||off>bytes.length)return
+    for(let p=item.start;p<off;){
+      const entry=read(p,off)
+      if(entry?.id!==0xae)return
+      let type
+      for(let q=entry.start;q<entry.end;){
+        const field=read(q,entry.end)
+        if(!field)return
+        if(field.id===0x83){
+          if(type!==undefined||field.end!==field.start+1)return
+          type=bytes[field.start]
+        }
+        q=field.end
+      }
+      if(type===2)return true
+      if(type!==1)return
+      video=true
+      p=entry.end
+    }
+  }
+}
+
 // A silent MP4 must not be mistaken for an audio decode failure. Look only
 // at bounded container headers, never scan or materialize the video payload.
 async function hasAudioTrack(file){
@@ -62,6 +125,7 @@ async function hasAudioTrack(file){
     for(let off=start;off+8<=end;){
       if(--remaining<0)return
       const head=new DataView(await file.slice(off,Math.min(end,off+32)).arrayBuffer())
+      if(!off&&head.getUint32(0)===0x1a45dfa3)return webmAudio(file)
       let size=head.getUint32(0)||end-off,prefix=8
       if(size===1){
         if(head.byteLength<16)return
