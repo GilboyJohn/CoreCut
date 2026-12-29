@@ -59,7 +59,9 @@ function seek(el,time,signal){
 async function webmAudio(file){
   const bytes=new Uint8Array(await file.slice(0,65536).arrayBuffer())
   let remaining=256
-  function read(pos,end){
+  // MediaRecorder can leave Segment and Cluster lengths open. Only allow
+  // that at the expected level, never inside or in place of a track table.
+  function read(pos,end,openId){
     if(--remaining<0||pos>=bytes.length)return
     const idSize=Math.clz32(bytes[pos])-23
     if(idSize>4||pos+idSize>=bytes.length)return
@@ -74,7 +76,7 @@ async function webmAudio(file){
       size=size*256+bytes[pos++]
     }
     if(unknown){
-      if(id!==0x18538067)return
+      if(id!==openId)return
       size=end-pos
     }
     if(!Number.isSafeInteger(pos+size)||pos+size>end)return
@@ -82,11 +84,11 @@ async function webmAudio(file){
   }
   const header=read(0,file.size)
   if(header?.id!==0x1a45dfa3)return
-  const segment=read(header.end,file.size)
+  const segment=read(header.end,file.size,0x18538067)
   if(segment?.id!==0x18538067||segment.end!==file.size)return
   let video=false
   for(let off=segment.start;off<segment.end;){
-    const item=read(off,segment.end)
+    const item=read(off,segment.end,0x1f43b675)
     if(!item)return
     if(item.id===0x1f43b675)return video?false:undefined
     off=item.end
