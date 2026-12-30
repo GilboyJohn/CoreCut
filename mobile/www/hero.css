@@ -82,10 +82,9 @@ html:has(#home:not([hidden]) #create:not([hidden])) {scroll-padding-top:calc(var
     linear-gradient(25deg,#002040cc 26%,transparent 65%)
 }
 .portrait,.night,.road {
-  position:absolute;inset:0 0 auto;width:100%;aspect-ratio:3/2;
+  position:absolute;inset:0 0 auto;width:100%;aspect-ratio:16/9;
   background:url(winter.webp) 0 0/200% 200% no-repeat;transform:scale(1.015)
 }
-.change {background-position:100% 0;opacity:0}
 .winter {background:#4682bb}
 .portrait {top:calc(var(--top)*.66);mask-image:linear-gradient(transparent,#000 9%);-webkit-mask-image:linear-gradient(transparent,#000 9%)}
 .winter-frames {
@@ -97,7 +96,7 @@ html:has(#home:not([hidden]) #create:not([hidden])) {scroll-padding-top:calc(var
 }
 .winter-frames i:nth-child(2){background-position:98% 0}
 .winter-frames i:nth-child(3){background-position:6% 100%}
-.night {background-position:0 100%;top:calc(-14% + var(--top)*.6)}
+.night {background-position:100% 0;top:calc(-14% + var(--top)*.6)}
 .road {background-position:100% 100%}
 .snow,.lights {
   position:absolute;inset:-55% -15% 0;
@@ -110,7 +109,7 @@ html:has(#home:not([hidden]) #create:not([hidden])) {scroll-padding-top:calc(var
   background:linear-gradient(106deg,transparent 46%,#ffca9166 51%,transparent 55%);
   opacity:0
 }
-.recap {background:linear-gradient(115deg,#4db4f4,#216edb);perspective:500px}
+.recap {background:#2c5983 url(winter.webp) 0 100%/200% 200% no-repeat;perspective:500px}
 .prints {position:absolute;top:calc(var(--top) + 52px);right:6%;width:46%;height:33%}
 .prints>.still {
   position:absolute;width:34%;height:auto;aspect-ratio:4/5;border-radius:8px;
@@ -174,7 +173,7 @@ html:has(#home:not([hidden]) #create:not([hidden])) {scroll-padding-top:calc(var
 }
 @media (prefers-reduced-motion:no-preference) {
   .portrait {animation:portrait-pan 6s ease-in-out infinite alternate;transform-origin:68% 38%}
-  .change {opacity:1;animation:winter-cut 6s cubic-bezier(.5,0,.25,1) infinite}
+  .recap>.field-shot{z-index:-1;object-position:center 38%}
   .winter-frames i:first-child {animation:frame-one 6s ease-in-out infinite}
   .winter-frames i:nth-child(2) {animation:frame-two 6s ease-in-out infinite}
   .night {animation:moon-run 5s ease-in-out infinite alternate}
@@ -187,7 +186,6 @@ html:has(#home:not([hidden]) #create:not([hidden])) {scroll-padding-top:calc(var
   #heroNext>span::after {transition:transform .24s ease-out}
 }
 @keyframes portrait-pan {from{transform:scale(1.02)}to{transform:scale(1.15)}}
-@keyframes winter-cut {0%,24%,96%,100%{clip-path:inset(0 0 0 100%)}34%,83%{clip-path:inset(0)}}
 @keyframes frame-one {0%,24%,96%,100%{transform:scale(1.22);border-color:white}34%,83%{transform:none}}
 @keyframes frame-two {0%,24%,96%,100%{transform:none}34%,83%{transform:scale(1.22);border-color:white}}
 @keyframes snowfall {from{transform:translate(-6%,-4%)}to{transform:translate(4%,28%)}}

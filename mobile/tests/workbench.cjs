@@ -139,7 +139,7 @@ async function check(){
     await click('Undo')
     await click('Redo')
     await tool('Elements')
-    await click('Palms','.wb-content')
+    await click('Boardwalk','.wb-content')
     await page.waitForFunction(()=>document.querySelectorAll('#clips button').length===2)
     await tool('Media')
     if(isWebKit){

@@ -1,0 +1,26 @@
+CoreCut field footage
+
+The National Park Service lists the Yosemite stock collections and the
+Yellowstone Video Library as public domain. Camera crews filmed people,
+plants, wildlife and landscapes in the parks. No endorsement is implied.
+https://www.nps.gov/yose/learn/photosmultimedia/videos.htm
+https://www.nps.gov/yell/learn/photosmultimedia/videolibrary.htm
+
+The three silent films are public domain in the United States. The Library
+of Congress has published all three films on its YouTube channel. The actual
+video files used here are silent archival copies from Wikimedia Commons.
+
+A Trip Down Market Street, Miles Brothers, 1906
+https://www.loc.gov/item/00694408/
+Emigrants landing at Ellis Island, Edison Manufacturing Co., 1903
+https://www.loc.gov/item/00694367/
+
+Princess Ali, Edison Manufacturing Co., 1895
+https://www.loc.gov/item/00180343/
+
+We trimmed, cropped, resized and sometimes retimed these excerpts.
+They contain no soundtracks. Frame grabs provide offline posters and
+picture overlays. These edits carry no additional license restrictions
+from CoreCut. Check local rights before redistribution outside the US.
+The source tree includes the cut list, original links and file digests
+in docs/footage.json.

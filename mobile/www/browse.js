@@ -11,16 +11,18 @@ import {mosaic,rows} from './layouts.js'
 import {orbit} from './orbit.js'
 import {reviewMedia} from './media-picker.js'
 
-// The first square sheet has a banner above six stills. The second has
-// three rows of four. Share cell coordinates across the gallery and sample.
+import {playable,playTake,reels,shotPicker,takes} from './footage.js'
+
+// Cell numbers in a template are placeholders. A separate shot list
+// chooses real footage without changing imported layouts or saved media.
 function scene(i){
-  return i<6?{file:'stories.jpg',cols:6,rows:2,x:i,y:1}:
-    {file:'scenes.webp',cols:4,rows:3,x:(i-6)%4,y:Math.floor((i-6)/4)}
+  return {file:'scenes.webp',cols:8,rows:6,x:i%8,y:Math.floor(i/8)}
 }
-function showScene(pic,i){
+function showScene(pic,i,slot=i){
   const {file,cols,rows,x,y}=scene(i)
   if(pic.getAttribute('src')!==file)pictureSource(pic,file,pic.parentElement)
-  pic.parentElement.className='still still-'+i
+  pic.parentElement.className='still still-'+slot
+  pic.parentElement.dataset.take=i
   const cx=(x+.5)*100/cols+'%',cy=(y+.5)*100/rows+'%'
   pic.style.transformOrigin=cx+' '+cy
   pic.style.transform='translate(-'+cx+',-'+cy+')'
@@ -38,7 +40,7 @@ function poster(t){
 }
 function frame(t){
   if(!t.grid){
-    const item=thumb(t.art[0])
+    const item=thumb(takes(t)[0],t.art[0])
     if(t.title)item.append(el('span',t.title,'cover-title'))
     return item
   }
@@ -46,33 +48,21 @@ function frame(t){
   let i=0
   for(const n of rows(t.art.length)){
     const row=el('span')
-    for(let j=0;j<n;j++)row.append(thumb(t.art[i++]))
+    for(let j=0;j<n;j++)row.append(thumb(takes(t)[i],t.art[i++]))
     view.append(row)
   }
   return view
 }
-function thumb(i){
+function thumb(i,slot=i){
   const view=el('span'),pic=el('img')
   pic.alt='';pic.draggable=false;view.append(pic)
-  showScene(pic,i)
+  showScene(pic,i,slot)
   return view
 }
-// The contact print is only a cover. Playback and export use the actual
-// sequence, in order. Simultaneous split screens always show their layout.
+// Give each layout a distinct leading shot. A contact print would
+// duplicate the next card on narrow screens. Split screens keep all panes.
 function cover(t){
   const card=poster(t)
-  if(!t.key&&!t.grid&&t.art.length>1&&(t===templates[0]||t.art.length>=4&&t.art[0]%3===0)){
-    const print=el('span',null,'contact-print')
-    for(const i of t.art.slice(0,4))print.append(thumb(i))
-    const words=(t.title||t.name).split(' ')
-    const headline=el('span',null,'print-title')
-    const end=words.pop()
-    const last=end[0]+end.slice(1).toLowerCase()
-    if(words.length)headline.append(el('span',words.join(' ')))
-    headline.append(el('em',last))
-    print.append(headline)
-    card.append(print)
-  }
   const stamp=el('span',durationLabel(t),'sample-time')
   stamp.prepend(icon('play'));card.append(stamp)
   return card
@@ -122,9 +112,17 @@ export function chooseLayoutFile(choose,done){
   })
 }
 
-export async function stills(t){
+// One image per pane is still used for the small Orbit contact preview and
+// as the compatibility fallback for browsers without AVC playback.
+export async function sampleFiles(t){
+  const files=await playable(takes(t))
+  if(files)return files
+  toast('Video previews unavailable. Using matching frames from the footage.')
+  return stills(t)
+}
+async function stills(t){
   const sheets=new Map()
-  for(const i of t.art){
+  for(const i of takes(t)){
     const {file}=scene(i)
     if(sheets.has(file))continue
     const sheet=new Image()
@@ -132,7 +130,7 @@ export async function stills(t){
     await sheet.decode()
     sheets.set(file,sheet)
   }
-  return Promise.all(t.art.map(async(i,j)=>{
+  return Promise.all(takes(t).map(async(i,j)=>{
     const {file,cols,rows,x,y}=scene(i)
     const sheet=sheets.get(file)
     const w=sheet.naturalWidth/cols,h=sheet.naturalHeight/rows
@@ -178,7 +176,7 @@ function orbitPreview(card,t,animated){
 }
 
 export function createBrowser({library,openDraft,start,run,add,choose,tools}){
-  const catalogue=browseOrder()
+  const catalogue=browseOrder().map(reels)
   const tabs=Array.from($('dock').querySelectorAll('button'))
   const show=(page,fromEdit=false)=>{
     stopPreview()
@@ -223,10 +221,10 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
       if(files.length!==t.art.length)throw Error('Select exactly '+nClips(t)+' for this template.')
       if(t.grid&&files.some(f=>!['image','video'].includes(f.type.split('/')[0])))throw Error('Choose videos or photos for the split screen.')
       close()
-      await add(files,t.ratio,demo||t.grid?null:tools.review,false,m=>applyTemplate(t,m,files))
+      await add(files,t.ratio,demo||t.grid?null:tools.review,false,m=>applyTemplate(t,m,files,demo))
     }
     const sample=()=>run(async()=>{
-      const images=await stills(t)
+      const images=await sampleFiles(t)
       await make(images,true)
     })
     const select=()=>choose('video/*,image/*',true,files=>reviewMedia({files,template:t,run,apply:make}))
@@ -236,8 +234,8 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
       },null,'danger'))
     const player=el('section',null,'template-stage'),row=el('div',null,'sample-sequence')
     const deck=el('div',null,'template-reel'),teaser=poster(t),rail=el('div',null,'template-rail')
-    const list=results.includes(t)?results:catalogue
-    const at=list.indexOf(t),before=at>0?list[at-1]:null,after=at>=0?list[at+1]:null
+    const list=results.some(item=>item.name===t.name)?results:catalogue
+    const at=list.findIndex(item=>item.name===t.name),before=at>0?list[at-1]:null,after=at>=0?list[at+1]:null
     const action=(name,glyph,fn)=>{
       const b=btn('',fn,glyph)
       b.title=name;b.setAttribute('aria-label',name)
@@ -336,7 +334,7 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
     }
     rail.append(prev,next,play)
     const extra=t.key?btn('Remove layout',remove):btn('Orbit remix',()=>use(orbitMix),'orbit')
-    if(t===orbitMix)extra.hidden=true
+    if(t.orbit)extra.hidden=true
     const sampleButton=btn('Try template',sample,'play')
     const main=primary('Use template',select)
     main.title='Use my media'
@@ -494,15 +492,14 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
     const pics=[...card.querySelectorAll(t.grid?'img':':scope > img')]
     if(!pics.length)return
     activeCard=card
-    const print=card.querySelector('.contact-print')
-    if(print)print.hidden=true
     const label=card.querySelector('.cover-title')
-    let frame=0,timer
+    let frame=0,timer,release=()=>{}
     const step=()=>{
       if(!card.isConnected||!card.getClientRects().length||frame>=(t.grid?1:manual?t.art.length:Math.min(t.art.length,6))){
         stopPreview();return
       }
-      if(!t.grid)showScene(pics[0],t.art[frame])
+      release()
+      if(!t.grid)showScene(pics[0],takes(t)[frame],t.art[frame])
       const change=t.cuts?.[frame-1]
       if(label){
         const text=frame?(change?.text??(frame===t.art.length-1?t.closing:null)):t.title
@@ -512,6 +509,10 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
       }
       const seconds=t.durations?.[frame]??t.seconds
       const ms=manual?Math.max(120,seconds*1000):t.grid||t.art.length===1?2000:Math.min(740,Math.max(380,seconds*310))
+      // Use one decoder for normal previews. Even a nine-pane contact
+      // sheet needs just one visible moving pane while browsing on a phone.
+      const index=takes(t)[frame]
+      release=playTake(pics[0].parentElement,index,{rate:Math.min(1,5/seconds)})
       if(!frame&&label){
         const entrance={
           Lift:{opacity:0,transform:'translateY(90%)'},
@@ -533,14 +534,14 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
     }
     stopPreview=()=>{
       clearTimeout(timer)
-      if(!t.grid)showScene(pics[0],t.art[0])
+      release()
+      if(!t.grid)showScene(pics[0],takes(t)[0],t.art[0])
       if(label){
         label.textContent=t.title
         if(t.closing)label.style.top=t.y+'%'
         label.hidden=false
         for(const a of label.getAnimations?.()||[])a.cancel()
       }
-      if(print)print.hidden=false
       for(const pic of pics)for(const a of pic.getAnimations?.()||[])a.cancel()
       activeCard=null
       onEnd()
@@ -556,6 +557,7 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
     const q=$('query').value.trim().toLowerCase(),count=Number($('amount').value),time=$('times').value
     if(extend!==true)gallery.replaceChildren()
     const rows=document.createDocumentFragment(),shown=gallery.childElementCount
+    const pick=shotPicker()
     let matches=0,firstNew
     results=[]
     const list=active==='Favorites'?[orbitMix,...catalogue]:[...saved,...catalogue]
@@ -566,15 +568,16 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
       if(ratio.value&&t.ratio!==ratio.value)continue
       if(look.value&&t.look!==look.value)continue
       if(q&&![t.name,t.category,t.look,t.ratio].join(' ').toLowerCase().includes(q))continue
-      results.push(t)
+      results.push(pick(t))
       if(++matches>limit||matches<=shown)continue
-      const b=btn('',()=>{stopPreview();use(t)}),card=cover(t)
+      const view=results.at(-1)
+      const b=btn('',()=>{stopPreview();use(view)}),card=cover(view)
       firstNew??=b
       card.setAttribute('aria-hidden','true')
       b.setAttribute('aria-description',durationLabel(t))
-      b.onpointerenter=e=>{if(e.pointerType!=='touch')preview(card,t)}
-      b.onpointerdown=e=>{if(e.pointerType==='touch')preview(card,t)}
-      b.onfocus=()=>{if(b.matches(':focus-visible'))preview(card,t)}
+      b.onpointerenter=e=>{if(e.pointerType!=='touch')preview(card,view)}
+      b.onpointerdown=e=>{if(e.pointerType==='touch')preview(card,view)}
+      b.onfocus=()=>{if(b.matches(':focus-visible'))preview(card,view)}
       b.onpointerleave=b.onblur=()=>{if(activeCard===card)stopPreview()}
       const details=el('small',t.category+' · '+nClips(t)+' · '+t.ratio)
       details.prepend(icon(t.grid?'overlay':'edit'))
@@ -623,10 +626,10 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
         label.prepend(icon('edit'));b.append(p,label);recent.append(b)
       }
     }else{
-      for(const t of [templates[5],templates[2],templates[1],templates[0]]){
+      for(const t of [templates[5],templates[2],templates[1],templates[0]].map((item,i)=>reels(item,32+i))){
         const b=btn('',()=>use(t)),label=el('span',t.name.split(' ')[0],'recent-label')
         b.setAttribute('aria-label','Try '+t.name+' template')
-        label.prepend(icon('play'));b.append(thumb(t.art[0]),label);recent.append(b)
+        label.prepend(icon('play'));b.append(thumb(takes(t)[0],t.art[0]),label);recent.append(b)
       }
     }
     if(cards){

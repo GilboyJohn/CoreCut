@@ -11,6 +11,7 @@ const files=new Map(fs.readdirSync(root).map(name=>[name,fs.readFileSync(path.jo
 const types={wasm:'application/wasm',bin:'application/octet-stream',gif:'image/gif',woff2:'font/woff2',txt:'text/plain',js:'text/javascript',css:'text/css',html:'text/html',jpg:'image/jpeg',webp:'image/webp',png:'image/png',webmanifest:'application/manifest+json'}
 let revision='initial',broken=false,checks=0
 const binaryRequests=[]
+const footage=Array.from('abcdefghij',id=>'film-'+id+'.bin')
 function asset(name){
   let body=files.get(name)
   if(!body)return {status:404,body:''}
@@ -62,7 +63,7 @@ async function test(){
     assert.equal(manifest.id,'./')
     console.log('Waiting for initial shell')
     await page.waitForFunction(()=>navigator.serviceWorker.controller!==null)
-    assert.deepEqual([...new Set(binaryRequests)].sort(),['speech-en.bin','speech.wasm','title-fonts.bin','whisper-runtime.wasm'])
+    assert.deepEqual([...new Set(binaryRequests)].sort(),[...footage,'speech-en.bin','speech.wasm','title-fonts.bin','whisper-runtime.wasm'])
     binaryRequests.length=0
     assert.equal(await page.isVisible('#update'),false)
     await page.click('#demo')
@@ -126,6 +127,11 @@ async function test(){
       return response.ok&&response.headers.get('Content-Type')==='application/wasm'&&
         (await response.arrayBuffer()).byteLength>0
     }),'reused speech runtime available offline')
+    assert.ok(await page.evaluate(async()=>{
+      const response=await fetch('./film-a.bin')
+      return response.ok&&response.headers.get('Content-Type')==='application/octet-stream'&&
+        (await response.blob()).size>0
+    }),'reused footage available offline')
     await ctx.setOffline(false)
     console.log('PASS newer offer, update now, single reload, draft restoration and offline reopening')
 

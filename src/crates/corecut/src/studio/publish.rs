@@ -76,13 +76,15 @@ impl Studio {
                 &models.templates,
                 self.saved_templates
                     .iter()
-                    .map(|template| TemplateCardData {
+                    .enumerate()
+                    .map(|(index, template)| TemplateCardData {
                         path: template.path.clone().into(),
                         name: template.name.clone().into(),
                         art: ModelRc::new(VecModel::from(
                             corecut_host::templates::preview_art(&template.path)
                                 .iter()
-                                .map(|&v| v as i32)
+                                .enumerate()
+                                .map(|(slot, _)| preview_shot(index, slot))
                                 .collect::<Vec<_>>(),
                         )),
                         dimensions: format!("{} × {}", template.width, template.height).into(),
@@ -981,5 +983,29 @@ mod timeline_label_tests {
         drop(session);
         check(&open(), "Pier 4", edited, "Pier 4 Café");
         std::fs::remove_dir_all(root).expect("remove scratch project");
+    }
+}
+
+// Same 48-shot rotation as mobile/www/footage.js. Slot count comes from
+// the layout, never from private media. Empty layouts keep the slot glyph.
+fn preview_shot(index: usize, slot: usize) -> i32 {
+    let offset = if slot == 0 {
+        0
+    } else {
+        1 + (index / 48 + 9 + 13 * (slot - 1)) % 47
+    };
+    ((index % 48 + offset) % 48) as i32
+}
+
+#[test]
+fn gallery_rotates_real_shots_without_repeating_a_layout_sequence() {
+    use std::collections::HashSet;
+    let mut sequences = HashSet::new();
+    for index in 0..1124 {
+        let shots: Vec<_> = (0..32).map(|slot| preview_shot(index, slot)).collect();
+        assert_eq!(shots[0], (index % 48) as i32);
+        assert_eq!(shots.iter().collect::<HashSet<_>>().len(), shots.len());
+        assert!(shots.iter().all(|id| (0..48).contains(id)));
+        assert!(sequences.insert((shots[0], shots[1])));
     }
 }

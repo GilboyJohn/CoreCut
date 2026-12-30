@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import {playTake} from './footage.js'
 import {sheetCover} from './loading.js'
 import {$,icon} from './controls.js'
 
@@ -53,7 +54,19 @@ export function initHero({templates,motion,montage,thumb}){
   for(const i of [6,9,10,12,14])art.querySelector('.prints').append(thumb(i))
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   let current=0,paused=false,gesture=null,ignoreClick=false
+  let showing=-1,clear=()=>{}
+  const surfaces=['.portrait','.night','.road','.recap'].map(selector=>art.querySelector(selector))
+  const refresh=()=>{
+    const n=paused||document.hidden||reduced.matches||reel.inert||!reel.getClientRects().length?-1:current
+    if(n===showing)return
+    clear()
+    showing=n
+    if(n>=0)clear=playTake(surfaces[n],[72,73,75,74][n],{loop:true})
+  }
+  new ResizeObserver(refresh).observe(reel)
+  new MutationObserver(refresh).observe(reel,{attributes:true,attributeFilter:['inert']})
   function playback(){
+    refresh()
     reel.classList.toggle('paused',paused||document.hidden)
     pause.hidden=reduced.matches
     pause.setAttribute('aria-label',paused?'Play animation':'Pause animation')
@@ -103,6 +116,7 @@ export function initHero({templates,motion,montage,thumb}){
     for(const [i,panel] of panels.entries())panel.classList.toggle('current',i===current)
     reel.dataset.scene=current
     caption(current)
+    refresh()
     // Park the far panel on the opposite side for the following swipe.
     const far=panels[wrap(current+2)]
     far.style.transform='translateX(200%)'

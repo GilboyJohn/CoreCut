@@ -46,7 +46,8 @@ import {createLibrary} from './library.js'
 import {initProfile,defaultRatio,addEnding,hideRecents} from './profile.js'
 import {recordFailure,started} from './diagnostics.js'
 import {createPhotoMode} from './photo-mode.js'
-import {createBrowser,stills} from './browse.js'
+import {playable} from './footage.js'
+import {createBrowser,sampleFiles} from './browse.js'
 import {applyTemplate} from './presets.js'
 import {reviewMedia} from './media-picker.js'
 
@@ -214,9 +215,9 @@ async function insertStoryboard(t,picked,expected){
   if(picked&&picked.length!==t.art.length)throw Error('Choose exactly '+t.art.length+(t.art.length===1?' file':' files')+' for this layout.')
   const added=t.grid?1:t.art.length
   if((model?.clips.length??0)+added>32)throw Error('This sequence would exceed 32 clips.')
-  const files=picked??await stills(t)
+  const files=picked??await sampleFiles(t)
   if(!valid())throw Error('Reopen this template in the current project.')
-  if(!model)return add(files,t.ratio,null,false,m=>applyTemplate(t,m,files))
+  if(!model)return add(files,t.ratio,null,false,m=>applyTemplate(t,m,files,!picked))
   const loaded=[],out={clips:[],titles:[]}
   try{
     for(const file of files){
@@ -226,7 +227,7 @@ async function insertStoryboard(t,picked,expected){
       out.clips.push(makeClip(asset))
     }
     if(model.clips.length+added>32)throw Error('This sequence would exceed 32 clips.')
-    applyTemplate(t,out,files)
+    applyTemplate(t,out,files,!picked)
     if(out.titles.length+model.titles.length>4000)throw Error('Too many titles in this project.')
   }catch(e){for(const key of loaded)media.dispose(key);throw e}
   const start=duration(),first=model.clips.length
@@ -323,6 +324,8 @@ if(suggested){
   sample.title=label
 }
 $('demo').onclick=()=>run(async()=>{
+  const files=await playable([72])
+  if(files)return add(files,'9:16',null,true)
   const r=await fetch('sample.jpg')
   if(!r.ok)throw Error('Sample unavailable. Choose your own photo instead.')
   await add([new File([await r.blob()],'sample.jpg',{type:'image/jpeg'})],'9:16',null,true)

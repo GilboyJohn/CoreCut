@@ -73,8 +73,8 @@ export struct TemplateCardData {
     art: [int],
 }
 
-// The lower half of stories.jpg contains six original demo shots.
-// Animate just the pointed row and stop after one pass.
+// Eight consecutive camera frames per shot. Source cropping keeps
+// neighboring cells outside the clip at every sidebar width and DPI.
 export component ShotPreview inherits Rectangle {
     in property <[int]> art;
     in property <bool> playing;
@@ -98,11 +98,15 @@ export component ShotPreview inherits Rectangle {
     clip: true;
     border-radius: 4px;
     if root.art.length > 0: Image {
-        source: @image-url("../../../../../mobile/www/stories.jpg");
-        width: root.width * (6.22 + root.progress * 0.46);
-        x: root.width / 2 - (root.shot + 0.5) * self.width / 6;
-        y: root.height / 2 - self.height * 0.75;
-        image-fit: contain;
+        property <int> cell: root.shot * 8 + Math.min(7, Math.floor(root.progress * 8));
+        source: @image-url("../templates-film.jpg");
+        source-clip-x: Math.mod(self.cell, 16) * 144;
+        source-clip-y: Math.floor(self.cell / 16) * 108;
+        source-clip-width: 144;
+        source-clip-height: 108;
+        width: root.width;
+        height: root.height;
+        image-fit: cover;
     }
     if root.art.length == 0: Icon {
         x: (parent.width - self.width) / 2;

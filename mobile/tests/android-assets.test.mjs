@@ -41,7 +41,7 @@ test('Android WebView serves every bundled file including the saved layouts modu
 test('Android assets reject paths, noncanonical names and unsupported file types',()=>{
   for(const name of ['../index.html','js/studio.js','js\\studio.js','%2fstudio.js','x%2dy.js',
     'a--b.js','-clip.js','clip-.js','.js','Clip.js','clip1.js','clip.js?x','clip.js#x',
-    'private.txt','engine.wasm','voice.bin','fake.gif','help-unknown.gif','other.woff2','../inter.woff2','inter.woff2?token','inter-license.js.txt','clip_js.js','clip.js.js','clip.svg','clip.json','clipXjs','clip.js\n'])
+    'private.txt','engine.wasm','voice.bin','fake.gif','help-unknown.gif','other.woff2','film-k.bin','film-aa.bin','film-A.bin','film-a.bin.txt','../film-a.bin','../inter.woff2','inter.woff2?token','inter-license.js.txt','clip_js.js','clip.js.js','clip.svg','clip.json','clipXjs','clip.js\n'])
     assert.equal(allowed.test(name),false,name)
 })
 

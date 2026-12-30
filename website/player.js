@@ -42,15 +42,19 @@
   const still = scene.querySelector('.still');
   const img = still.querySelector('img');
   const needle = studio.querySelector('.needle');
+  const video=still.querySelector('video');
+  const status=$('media-state');
+  all('.strip .still').forEach((cell,i)=>cell.style.setProperty('--cell',i*100/23+'%'));
   const shots = all('.shot');
   const sliders = all('.slider input');
   const start = [0,5,8,12,15,19];
-  const desc = ['A smiling musician on a city tram','A yellow taxi passing a sunlit crosswalk','A dancer beside a warm orange wall','A skateboarder jumping above palm trees','A surfer riding a turquoise wave','A lantern-lit street in the rain'];
+  const desc = ['A hiker at sunset on a granite ridge','Orange poppies above the valley','Cyclists on a woodland path','A bear investigating a fallen log','A rainbow in waterfall spray','Two walkers among autumn trees'];
   const seek = $('seek');
   const duration = Number(seek.max);
   const demo = $('demo');
   const big = $('expand');
   let time = 0, index = -1, lastSecond = -1;
+  let unavailable=false, waiting=null;
   function enlarge(toggle) {
     studio.classList.toggle('large', toggle);
     big.setAttribute('aria-pressed',String(toggle));
@@ -98,7 +102,7 @@
     const elapsed = (time-start[n])/((start[n+1]||duration)-start[n]);
     // Alternate pushes and pullbacks without moving the controls or the bin.
     const progress = n % 2 ? 1 - elapsed : elapsed;
-    still.style.transform = previewMotion.allowed() ? 'scale('+(1+progress*.085)+')' : 'none';
+    still.style.transform = unavailable && previewMotion.allowed() ? 'scale('+(1+progress*.085)+')' : 'none';
     const sec=Math.trunc(time);
     if (sec!==lastSecond) {
       lastSecond=sec;
@@ -108,7 +112,45 @@
     needle.style.transform = 'translateX('+100*time/duration+'%)';
     seek.value = String(time);
   }
-  const reel = previewMotion.loop(scene, duration, paint);
+  function fallback() {
+    unavailable=true;
+    video.pause();
+    video.hidden=true;
+    status.textContent='Video unavailable. Select a shot to see its frame.';
+  }
+  function reveal() {
+    if(!unavailable&&video.readyState>=2&&!video.seeking) video.hidden=false;
+  }
+  video.addEventListener('loadeddata',reveal);
+  video.addEventListener('seeked',reveal);
+  video.addEventListener('loadedmetadata',()=>{
+    if(waiting!==null){video.currentTime=waiting;waiting=null;}
+  });
+  video.addEventListener('error',fallback);
+  // A decoded video is the clock. If the browser cannot play it, the
+  // same visibility-aware loop still advances the six local poster frames.
+  const playback = {
+    time: () => unavailable ? null : video.currentTime,
+    run(active) {
+      if (!active) { video.pause(); return; }
+      if (unavailable) return;
+      video.loop=true;
+      video.play().catch(error=>{if(error.name!=='AbortError')fallback()});
+    },
+    seek(t) {
+      video.hidden=true;
+      if (unavailable) return;
+      const target=Math.min(t,duration-1/24);
+      if (!video.readyState) {
+        waiting=target;
+        if(video.preload==='none'){video.preload='metadata';video.load();}
+      } else {
+        video.currentTime=target;
+        reveal();
+      }
+    }
+  };
+  const reel = previewMotion.loop(scene, duration, paint, undefined, playback);
   const selectClip = n => reel.jump(start[n], 1800);
   $('prev').addEventListener('click',()=>selectClip((index+shots.length-1)%shots.length));
   $('next').addEventListener('click',()=>selectClip((index+1)%shots.length));
@@ -120,7 +162,7 @@
   studio.querySelector('.interactive').hidden=false;
   document.querySelector('.demofoot').hidden=false;
 
-  // The fragment describes only the built-in slideshow. Never include the
+  // The fragment describes only the built-in reel. Never include the
   // referring address, query parameters, user media or project data.
   const copy = $('copy-look');
   const message = $('copy-status');

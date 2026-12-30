@@ -86,6 +86,10 @@ function preview(hash, clipboard) {
     getElementById: find, querySelector: find, documentElement: find('root'),
     querySelectorAll(q){return q === '.shot' ? shots : q === '.slider input' ? sliders : [];}
   });
+  Object.assign(find('video'), {
+    paused:false, readyState:0, preload:'none',
+    pause(){this.paused = true;}, load(){this.loads = (this.loads || 0) + 1;}
+  });
   find('seek').max = '24';
   find('manual-link').hidden = true;
   find('reduce-motion').parentElement = {};
@@ -140,4 +144,25 @@ test('a slow clipboard response cannot put an outdated link back on screen', asy
   await pending;
   assert.equal(find('manual-link').hidden, true);
   assert.equal(find('copy-status').textContent, '');
+});
+
+test('a deep link waits for metadata, seeks once and keeps the last frame in range', () => {
+  const {find} = preview('#look=240,0,0,0,0', {});
+  const clip = find('video');
+  assert.equal(clip.paused, true);
+  assert.equal(clip.loads, 1);
+  assert.equal(clip.hidden, true);
+  clip.readyState = 1;
+  clip.dispatchEvent(new Event('loadedmetadata'));
+  assert.equal(clip.currentTime, 24-1/24);
+  clip.readyState = 2;
+  clip.dispatchEvent(new Event('seeked'));
+  assert.equal(clip.hidden, false);
+  clip.error = {code:4};
+  clip.dispatchEvent(new Event('error'));
+  assert.equal(clip.hidden, true);
+  find('shot2').dispatchEvent(new Event('click'));
+  assert.equal(find('seek').value, '8');
+  assert.equal(find('shot2')['aria-pressed'], 'true');
+  assert.match(find('media-state').textContent, /unavailable/);
 });

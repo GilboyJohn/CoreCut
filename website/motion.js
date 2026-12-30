@@ -31,7 +31,16 @@ const previewMotion = (() => {
     observer?.observe(element);
   }
   for (const art of document.querySelectorAll('[data-preview-art]')) {
-    watch(art, active => art.toggleAttribute('data-animating', active));
+    const clips = art.querySelectorAll('.feature-film video');
+    watch(art, active => {
+      art.toggleAttribute('data-animating', active);
+      for (const clip of clips) {
+        if (!active) { clip.pause(); continue; }
+        if (!clip.src) clip.src = clip.dataset.src;
+        clip.loop = true;
+        clip.play().catch(() => {}); // Keep the poster on unsupported browsers.
+      }
+    });
   }
   document.addEventListener('visibilitychange', refresh);
   window.addEventListener('pagehide', () => { suspended = true; refresh(); });
@@ -41,7 +50,7 @@ const previewMotion = (() => {
   reduce.addEventListener('change', refresh);
   refresh();
 
-  function loop(element, duration, paint, poster) {
+  function loop(element, duration, paint, poster, playback) {
     let time = poster ?? 0, active = false, held = false, last, frame, timer;
     // Use elapsed time (not frame count). Limit the canvas and slider writes
     // to 30 fps even on high-refresh phones.
@@ -50,7 +59,7 @@ const previewMotion = (() => {
       const delta = now - last;
       if (delta >= 1000 / 30 - .5) {
         last = now;
-        time = (time + delta / 1000) % duration;
+        time = playback?.time() ?? (time + delta / 1000) % duration;
         paint(time);
       }
       frame = requestAnimationFrame(tick);
@@ -58,6 +67,7 @@ const previewMotion = (() => {
     function syncClock() {
       cancelAnimationFrame(frame);
       last = null;
+      playback?.run(active && !held);
       if (active && !held) frame = requestAnimationFrame(tick);
     }
     function hold(delay = Infinity) {
@@ -70,6 +80,7 @@ const previewMotion = (() => {
     }
     function jump(to, delay = 0) {
       time = to;
+      playback?.seek(to);
       paint(time);
       hold(delay);
     }

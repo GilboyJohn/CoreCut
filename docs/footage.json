@@ -1,0 +1,1083 @@
+{
+  "sources": {
+    "yose": {
+      "page": "https://www.nps.gov/media/video/view.htm?id=A45A7B7C-295C-4718-B5FA-FE30882C291F",
+      "source": "https://www.nps.gov/nps-audiovideo/audiovideo/787c8143-9811-4037-ac56-8c873be9b798720p.mp4",
+      "sha256": "79e9e8d59ef051c093752f931fd33662f90f2481a2ecb303113942497dd986b3",
+      "author": "National Park Service",
+      "rights": "Public domain"
+    },
+    "old": {
+      "page": "https://www.nps.gov/media/video/view.htm?id=01964B37-C8B7-8B9D-A2DB28BD3EBDF07E",
+      "source": "https://www.nps.gov/nps-audiovideo/audiovideo/f5245bd5-5858-4a3d-82a4-5f62e6e21672720p.mp4",
+      "sha256": "41aa9fe05a2ab788180ef708e546382f8f6da848c370c8187e4cbb1f07a5f035",
+      "author": "National Park Service",
+      "rights": "Public domain"
+    },
+    "bear": {
+      "page": "https://www.nps.gov/media/video/view.htm?id=06A2E384-F317-36AE-7DBE72A7CE8FA6EB",
+      "source": "https://www.nps.gov/nps-audiovideo/legacy/yose/06A2E384-F317-36AE-7DBE72A7CE8FA6EB/yose-BestofBears2009-uncompressed_1280x720.mp4",
+      "sha256": "396a701c23159b0babe2c3952a95f05d0fa373773e81cfb69eaef7dba8db1357",
+      "author": "National Park Service",
+      "rights": "Public domain"
+    },
+    "bisoncalves": {
+      "page": "https://www.nps.gov/yell/learn/photosmultimedia/vl_bisoncalves.htm",
+      "source": "https://www.nps.gov/nps-audiovideo/legacy/yell/16A1C44D-155D-451F-67F024E7A70CD056/yell-Bison00704MTS_1280x720.mp4",
+      "sha256": "9af75810e56e2676e8739d50c3edb972e07aabf91f6098e7bb6b429a95bdef72",
+      "author": "National Park Service",
+      "rights": "Public domain"
+    },
+    "bisonroads": {
+      "page": "https://www.nps.gov/yell/learn/photosmultimedia/vl_bisonroads.htm",
+      "source": "https://www.nps.gov/nps-audiovideo/legacy/yell/195A818F-155D-451F-677B49CE090653AF/yell-Bison00410MTS_1280x720.mp4",
+      "sha256": "f639a9d67ba905a201fb4fd992a7efb9cab256f9ee1979941660472c9f02917c",
+      "author": "National Park Service",
+      "rights": "Public domain"
+    },
+    "bisonsummer": {
+      "page": "https://www.nps.gov/yell/learn/photosmultimedia/vl_bisonsummer.htm",
+      "source": "https://www.nps.gov/nps-audiovideo/legacy/yell/FD0F935E-155D-451F-67A73BDD6C247CCC/yell-AA056401MXF_1280x720.mp4",
+      "sha256": "1aafc33eedda28595e52578d18f9d30daedce20e4f353ed8d91249d6899d5110",
+      "author": "National Park Service",
+      "rights": "Public domain"
+    },
+    "bisonwinter": {
+      "page": "https://www.nps.gov/yell/learn/photosmultimedia/vl_bisonwinter.htm",
+      "source": "https://www.nps.gov/nps-audiovideo/legacy/yell/133BECA7-155D-451F-67202E8948C60B4E/yell-Bison00132MTS_1280x720.mp4",
+      "sha256": "327e256e2950ae0bdb896dda2f6a80af36eb20662feb91646e94a5ed62c459ab",
+      "author": "National Park Service",
+      "rights": "Public domain"
+    },
+    "castlegeyser": {
+      "page": "https://www.nps.gov/yell/learn/photosmultimedia/vl_castlegeyser.htm",
+      "source": "https://www.nps.gov/nps-audiovideo/legacy/yell/797E8220-155D-451F-678680BB083DE339/yell-UGBasin341A4346MOV1_1280x720.mp4",
+      "sha256": "14bd218937287994ad9b68a9200baf800d8f2c394676854061e42ab4b87e7a57",
+      "author": "National Park Service",
+      "rights": "Public domain"
+    },
+    "chorusfrogs": {
+      "page": "https://www.nps.gov/yell/learn/photosmultimedia/vl_chorusfrogs.htm",
+      "source": "https://www.nps.gov/nps-audiovideo/legacy/yell/7591219F-155D-451F-67997DDBB65A47CB/yell-ChorusFrog00584MTS_1280x720.mp4",
+      "sha256": "aa073d2524cf5d130d3eddeb96e44212983128a6f270ac07569241989322457a",
+      "author": "National Park Service",
+      "rights": "Public domain"
+    },
+    "clepsydra": {
+      "page": "https://www.nps.gov/yell/learn/photosmultimedia/vl_clepsydra.htm",
+      "source": "https://www.nps.gov/nps-audiovideo/legacy/yell/78AA8315-155D-451F-67E1FD5D77864E6A/yell-LGBasin00563MTS_1280x720.mp4",
+      "sha256": "ae68fc4c01f55e33b1cedcc672fb782051991229f88ca2b0b05f478f39076d75",
+      "author": "National Park Service",
+      "rights": "Public domain"
+    },
+    "cutthroattrout": {
+      "page": "https://www.nps.gov/yell/learn/photosmultimedia/vl_cutthroattrout.htm",
+      "source": "https://www.nps.gov/nps-audiovideo/legacy/yell/A9E1779E-155D-451F-678DD7B58221E1E8/yell-CTTroutGOPRO104MP4_1280x720.mp4",
+      "sha256": "01bb1e1935685ccfaea73f3cc9fb59bdaafa4fd8b60765c3695e70028f293c67",
+      "author": "National Park Service",
+      "rights": "Public domain"
+    },
+    "elkbugling": {
+      "page": "https://www.nps.gov/yell/learn/photosmultimedia/vl_elkbugling.htm",
+      "source": "https://www.nps.gov/nps-audiovideo/legacy/yell/D5715544-155D-451F-67F93D32146A9C94/yell-ElkBugle11_1280x720.mp4",
+      "sha256": "7cf0b491384d8c58c32d4715ec98acbfa1aebc22d6588283a966fb377c681828",
+      "author": "National Park Service",
+      "rights": "Public domain"
+    },
+    "ellis": {
+      "page": "https://commons.wikimedia.org/wiki/File:Emigrants_(i.e._immigrants)_landing_at_Ellis_Island_-.webm",
+      "source": "https://upload.wikimedia.org/wikipedia/commons/transcoded/b/b3/Emigrants_%28i.e._immigrants%29_landing_at_Ellis_Island_-.webm/Emigrants_%28i.e._immigrants%29_landing_at_Ellis_Island_-.webm.480p.vp9.webm",
+      "sha256": "fdd782236f4b4052d53eacaa5b19191d592aa095c4057c27c379759f023adf58",
+      "author": "Edison Manufacturing Co. (1903)",
+      "rights": "Public domain in the United States",
+      "library": "https://www.loc.gov/item/00694367/",
+      "watch": "https://www.youtube.com/watch?v=PI9_7M0WHEY"
+    },
+    "fireholewinter": {
+      "page": "https://www.nps.gov/yell/learn/photosmultimedia/vl_fireholewinter.htm",
+      "source": "https://www.nps.gov/nps-audiovideo/legacy/yell/8007D5B2-155D-451F-671C117CB0831EE1/yell-Winter00218MTS_1280x720.mp4",
+      "sha256": "c8089dbd25a9d225f3560f1554ec52d39f9b4ed0d46240403569f569798708ae",
+      "author": "National Park Service",
+      "rights": "Public domain"
+    },
+    "gibbonriverwinter": {
+      "page": "https://www.nps.gov/yell/learn/photosmultimedia/vl_gibbonriverwinter.htm",
+      "source": "https://www.nps.gov/nps-audiovideo/legacy/yell/45595AF5-155D-451F-6710634C740AA10A/yell-Winter0098MTS_1280x720.mp4",
+      "sha256": "9b2e6e7cfb4a1a268ec9c69a8dd88d3046c5477e0ea7284bc0cccb528f18d4ce",
+      "author": "National Park Service",
+      "rights": "Public domain"
+    },
+    "grandprismatic": {
+      "page": "https://www.nps.gov/yell/learn/photosmultimedia/vl_grandprismatic.htm",
+      "source": "https://www.nps.gov/nps-audiovideo/legacy/yell/7E5FFF00-155D-451F-676262A83E6E19C7/yell-MGBasin00547MTS1_1280x720.mp4",
+      "sha256": "384265b22e860199e435108587e5921df09ad7a6893e552a92c1724119aaa31b",
+      "author": "National Park Service",
+      "rights": "Public domain"
+    },
+    "lowergeyserbasin": {
+      "page": "https://www.nps.gov/yell/learn/photosmultimedia/vl_lowergeyserbasin.htm",
+      "source": "https://www.nps.gov/nps-audiovideo/legacy/yell/7FA88D51-155D-451F-679C3AC98129553F/yell-LGBasin00568MTS_1280x720.mp4",
+      "sha256": "b848dc02f877f22193ecd5140bfccbcaa0093034b103990252ba7fd08c786559",
+      "author": "National Park Service",
+      "rights": "Public domain"
+    },
+    "market": {
+      "page": "https://commons.wikimedia.org/wiki/File:A_Trip_Down_Market_Street_(1906).webm",
+      "source": "https://upload.wikimedia.org/wikipedia/commons/transcoded/6/65/A_Trip_Down_Market_Street_%281906%29.webm/A_Trip_Down_Market_Street_%281906%29.webm.480p.vp9.webm",
+      "sha256": "97616cec856e2da2794bdf16519a1478feaf14f2c65e3d3b0041514658011ef9",
+      "author": "Miles Brothers (1906)",
+      "rights": "Public domain in the United States",
+      "library": "https://www.loc.gov/item/00694408/",
+      "watch": "https://www.youtube.com/watch?v=uINgSqEU26A"
+    },
+    "mudpots": {
+      "page": "https://www.nps.gov/yell/learn/photosmultimedia/vl_mudpots.htm",
+      "source": "https://www.nps.gov/nps-audiovideo/legacy/yell/793625B6-155D-451F-6765089EF7D095D1/yell-LGBasin00558MTS_1280x720.mp4",
+      "sha256": "3af9109e1ff378415f0be05ee4a49b34b9970817976084c06894b4fec552a5bc",
+      "author": "National Park Service",
+      "rights": "Public domain"
+    },
+    "norris1": {
+      "page": "https://www.nps.gov/yell/learn/photosmultimedia/vl_norris1.htm",
+      "source": "https://www.nps.gov/nps-audiovideo/legacy/yell/AE5CDB99-155D-451F-67D56CA7FFDC4C3D/yell-Norris00145MTS_1280x720.mp4",
+      "sha256": "24587f52957b2c4de8ca799bf20aa99865b3fe6ebfefaa8be7a60419003f2d05",
+      "author": "National Park Service",
+      "rights": "Public domain"
+    },
+    "snowfalling": {
+      "page": "https://www.nps.gov/yell/learn/photosmultimedia/vl_snowfalling.htm",
+      "source": "https://www.nps.gov/nps-audiovideo/legacy/yell/477EFE90-155D-451F-679E808CF560D0D1/yell-Snow00370MTS_1280x720.mp4",
+      "sha256": "07b4770e87723c4859f528c4f2c41e7e145034c2fe605035a5ba81fe76b8e343",
+      "author": "National Park Service",
+      "rights": "Public domain"
+    },
+    "wolf": {
+      "page": "https://www.nps.gov/yell/learn/photosmultimedia/vl_wolf.htm",
+      "source": "https://www.nps.gov/nps-audiovideo/legacy/yell/D774D778-155D-451F-67C1CE5A21818D08/yell-Wolves00094MTS1_1280x720.mp4",
+      "sha256": "a78543e6fc2fe82ac8738a5be999cf1c91eb3e024207b9308921edb40bd972f0",
+      "author": "National Park Service",
+      "rights": "Public domain"
+    },
+    "ali": {
+      "page": "https://commons.wikimedia.org/wiki/File:Princess_Ali.webm",
+      "source": "https://upload.wikimedia.org/wikipedia/commons/transcoded/d/d1/Princess_Ali.webm/Princess_Ali.webm.480p.vp9.webm",
+      "sha256": "27b627a1e4dad2fb727d6be5f631348ba25dbc7bd51cba67510c8407c4ee4504",
+      "author": "Edison Manufacturing Co. (1895)",
+      "library": "https://www.loc.gov/item/00180343/",
+      "watch": "https://www.youtube.com/watch?v=7sUhmmoiNxc",
+      "rights": "Public domain in the United States"
+    }
+  },
+  "shots": [
+    {
+      "id": 0,
+      "label": "Boardwalk",
+      "source": "old",
+      "start": 25.167,
+      "length": 5,
+      "seconds": 5,
+      "bytes": 151569,
+      "sha256": "215402a1185aed03f8d8e997af95373a0c5aefb60d6f87a337930d5db4593d0a"
+    },
+    {
+      "id": 1,
+      "label": "Stage dance",
+      "source": "ali",
+      "start": 14.75,
+      "length": 5,
+      "seconds": 5,
+      "bytes": 164035,
+      "sha256": "165e8e6f33363e82944591372cbe29731aba03e8e3b26d98091fb7ab9439d0a1"
+    },
+    {
+      "id": 2,
+      "label": "Hands at work",
+      "source": "yose",
+      "start": 667.4,
+      "length": 3.2,
+      "seconds": 5,
+      "bytes": 155858,
+      "sha256": "09477f1401de317ee275ced9b1a68f37d37322300a85b29644b59f040044aa03"
+    },
+    {
+      "id": 3,
+      "label": "New arrivals",
+      "source": "ellis",
+      "start": 87.0,
+      "length": 5,
+      "seconds": 5,
+      "bytes": 157576,
+      "sha256": "5c809c98965d47d24fd876f3f9f920d9bbc3c73aacd8915d0aa5a7245a8d1b96"
+    },
+    {
+      "id": 4,
+      "label": "Redbud",
+      "source": "yose",
+      "start": 370.4,
+      "length": 3.533,
+      "seconds": 5,
+      "bytes": 125716,
+      "sha256": "f427e0dc26a1b248defb808fc5a80d236bf3b515040e5c068f3f88324d42c99d"
+    },
+    {
+      "id": 5,
+      "label": "Spring calves",
+      "source": "bisoncalves",
+      "start": 6.0,
+      "length": 5,
+      "seconds": 5,
+      "bytes": 152312,
+      "sha256": "79155209c68fd2ffccef75910029ceff8a90e07bc4f67e6aa13ff3cff07cd63c"
+    },
+    {
+      "id": 6,
+      "label": "Ridge walk",
+      "source": "yose",
+      "start": 289.4,
+      "length": 4.867,
+      "seconds": 5,
+      "bytes": 157298,
+      "sha256": "c0832b3c69de2668d0ec3687ab40b8be0a89e786a5ee10fec5236523fbf4598f"
+    },
+    {
+      "id": 7,
+      "label": "Streetcar",
+      "source": "market",
+      "start": 180.0,
+      "length": 5,
+      "seconds": 5,
+      "bytes": 159067,
+      "sha256": "9c56b45e885668e14aa9c4108482e8872b34909d9db0e6730af894c7da4256cf"
+    },
+    {
+      "id": 8,
+      "label": "Amber steam",
+      "source": "clepsydra",
+      "start": 7.0,
+      "length": 5,
+      "seconds": 5,
+      "bytes": 125033,
+      "sha256": "e509492548989d613f73e252891b650c6fb37328d970a8b21e373c680d2e9212"
+    },
+    {
+      "id": 9,
+      "label": "Valley falls",
+      "source": "yose",
+      "start": 600.333,
+      "length": 5,
+      "seconds": 5,
+      "bytes": 147603,
+      "sha256": "ef1de29e4b3230c8137696202fc1de5bcfd35f148d07106d0ceac4b701dff516"
+    },
+    {
+      "id": 10,
+      "label": "Trail party",
+      "source": "yose",
+      "start": 467.833,
+      "length": 5,
+      "seconds": 5,
+      "bytes": 154788,
+      "sha256": "777d18da66437d59dfe38720a74d4cbb552c5f60f2f8da3b0680139460e2747a"
+    },
+    {
+      "id": 11,
+      "label": "Mule deer",
+      "source": "old",
+      "start": 82.5,
+      "length": 5,
+      "seconds": 5,
+      "bytes": 155259,
+      "sha256": "ede03cc6a72a221ef56e587da8ddbe9096c4ed66092d23efda5b0aeccc269c83"
+    },
+    {
+      "id": 12,
+      "label": "Cliff spray",
+      "source": "yose",
+      "start": 24.067,
+      "length": 3.2,
+      "seconds": 5,
+      "bytes": 127721,
+      "sha256": "97c41a556cd32c96449f602ea29442364d49256a58f34d7253b748a800dc836a"
+    },
+    {
+      "id": 13,
+      "label": "Stream light",
+      "source": "yose",
+      "start": 416.733,
+      "length": 3.867,
+      "seconds": 5,
+      "bytes": 156691,
+      "sha256": "6151440b63825c6c71183dae5a75ab770eb2d0fd157a8ecef7f66bc1950162f8"
+    },
+    {
+      "id": 14,
+      "label": "Blackbird",
+      "source": "yose",
+      "start": 490.4,
+      "length": 2.2,
+      "seconds": 5,
+      "bytes": 156847,
+      "sha256": "df3d1cd6cdd894ddbebb24e8da0ceb9e03967603dc060373c55fab83ee11d6a2"
+    },
+    {
+      "id": 15,
+      "label": "Meadow bear",
+      "source": "yose",
+      "start": 515.833,
+      "length": 5,
+      "seconds": 5,
+      "bytes": 155369,
+      "sha256": "1bdef10fae628b09da631b2066f6a50063164ee605b6a908dc02ad65583d4eb1"
+    },
+    {
+      "id": 16,
+      "label": "Climbing rope",
+      "source": "yose",
+      "start": 450.167,
+      "length": 5,
+      "seconds": 5,
+      "bytes": 156928,
+      "sha256": "a8d0317dddb1cfe52be6d6cdcb72d7e2d8d198b5ebc19fe20b4d2ca0373d9c93"
+    },
+    {
+      "id": 17,
+      "label": "In the snow",
+      "source": "snowfalling",
+      "start": 3.0,
+      "length": 5,
+      "seconds": 5,
+      "bytes": 156923,
+      "sha256": "0c9b92a4b4f8f5ab1058525393f839e946bc8bbdcd770c6aa171b493d477a271"
+    },
+    {
+      "id": 18,
+      "label": "Footbridge",
+      "source": "yose",
+      "start": 55.5,
+      "length": 5,
+      "seconds": 5,
+      "bytes": 157301,
+      "sha256": "0eda335c241e31f23dba2b31902b062a78c33d3bb4bfa6e9b175498865f83e98"
+    },
+    {
+      "id": 19,
+      "label": "Lupines",
+      "source": "yose",
+      "start": 374.733,
+      "length": 3.2,
+      "seconds": 5,
+      "bytes": 156156,
+      "sha256": "b9d97669deca5a670faf3aeb9a8927891feed525e26f35905d7a0371cf976e74"
+    },
+    {
+      "id": 20,
+      "label": "River bend",
+      "source": "yose",
+      "start": 260.167,
+      "length": 5,
+      "seconds": 5,
+      "bytes": 156547,
+      "sha256": "5eb51cd5f02fe376f02c4e2e2200876e80c024b3728501b39a28b80018ba082b"
+    },
+    {
+      "id": 21,
+      "label": "Motor car",
+      "source": "market",
+      "start": 498.0,
+      "length": 5,
+      "seconds": 5,
+      "bytes": 157719,
+      "sha256": "5983462753134f6804ac4f6d462cfcc74f73062daf978c2dea2ebe732e855460"
+    },
+    {
+      "id": 22,
+      "label": "Spring leaf",
+      "source": "old",
+      "start": 115.167,
+      "length": 5,
+      "seconds": 5,
+      "bytes": 143861,
+      "sha256": "e30802623e07345245b20eb504747f6947cf13517c9fe621f7bdfd056dbe4aa2"
+    },
+    {
+      "id": 23,
+      "label": "Snow road",
+      "source": "bisonroads",
+      "start": 7.0,
+      "length": 5,
+      "seconds": 5,
+      "bytes": 146892,
+      "sha256": "8c656e6273426d904ab3c246efadc7dbe730dbe3d458f4eb306df557c535ab75"
+    },
+    {
+      "id": 24,
+      "label": "Grove trail",
+      "source": "yose",
+      "start": 170.5,
+      "length": 5,
+      "seconds": 5,
+      "bytes": 149331,
+      "sha256": "3344002a72566d748844959bf52e81da0859aa2f3dcc87436134e6360ddc66e0"
+    },
+    {
+      "id": 25,
+      "label": "Lookout",
+      "source": "old",
+      "start": 53.167,
+      "length": 5,
+      "seconds": 5,
+      "bytes": 155734,
+      "sha256": "6a242195be20311829773e243855a6be50219e7dcf2f0f5a92767064315cde94"
+    },
+    {
+      "id": 26,
+      "label": "Grey wolf",
+      "source": "wolf",
+      "start": 3.0,
+      "length": 5,
+      "seconds": 5,
+      "bytes": 150058,
+      "sha256": "41ca3b21095eeac06348d4d2908ef53c5697c8ba4e3bad6cd634b3aaee227957"
+    },
+    {
+      "id": 27,
+      "label": "Lakeside",
+      "source": "yose",
+      "start": 639.4,
+      "length": 2.867,
+      "seconds": 5,
+      "bytes": 158073,
+      "sha256": "85dfd80b857863b96a56af0fc7230ad3c660a09e9106c2534b98e761ca0b757c"
+    },
+    {
+      "id": 28,
+      "label": "Sun flare",
+      "source": "yose",
+      "start": 507.833,
+      "length": 5,
+      "seconds": 5,
+      "bytes": 158186,
+      "sha256": "9954d5315a2e4505f402a42255d23c88007a9c7e3b780b4117cb2791bc8eb740"
+    },
+    {
+      "id": 29,
+      "label": "At the dock",
+      "source": "ellis",
+      "start": 32.0,
+      "length": 5,
+      "seconds": 5,
+      "bytes": 156684,
+      "sha256": "94ed3c6cd01e462fa921656118f34fe48bb4f21eb544d6aeaad789d4626e927b"
+    },
+    {
+      "id": 30,
+      "label": "Magenta",
+      "source": "yose",
+      "start": 388.4,
+      "length": 4.533,
+      "seconds": 5,
+      "bytes": 114086,
+      "sha256": "090d44e3e649c84d5e78013b351446213572106d952440bc05b499e1c953d61c"
+    },
+    {
+      "id": 31,
+      "label": "Hot spring",
+      "source": "castlegeyser",
+      "start": 12.0,
+      "length": 5,
+      "seconds": 5,
+      "bytes": 86419,
+      "sha256": "f78041fb010c9c522eccbacfd9c36bf154408c00b4c4a023d231d989dfef67d5"
+    },
+    {
+      "id": 32,
+      "label": "Timber crossing",
+      "source": "yose",
+      "start": 476.333,
+      "length": 5,
+      "seconds": 5,
+      "bytes": 142952,
+      "sha256": "7b8353402d7fce42671853f46724f5d4d599244e9650d0028bcc41c81184915d"
+    },
+    {
+      "id": 33,
+      "label": "Alpine shore",
+      "source": "yose",
+      "start": 253.667,
+      "length": 5,
+      "seconds": 5,
+      "bytes": 128153,
+      "sha256": "8bfb0c5d45f73969fa29b92d071ccdfed32f3582579442a058aa12cce7adf963"
+    },
+    {
+      "id": 34,
+      "label": "Nest hole",
+      "source": "yose",
+      "start": 499.0,
+      "length": 5,
+      "seconds": 5,
+      "bytes": 147387,
+      "sha256": "40fb5857911754dcd0bcb3e194e02aeb89e2de09be9d465e65d74dd86169f728"
+    },
+    {
+      "id": 35,
+      "label": "Violet blooms",
+      "source": "old",
+      "start": 135.667,
+      "length": 5,
+      "seconds": 5,
+      "bytes": 140088,
+      "sha256": "9abfd9755cb7d56339542771ef1ac78e82e55897355a41665bcd9b8e7b98eec3"
+    },
+    {
+      "id": 36,
+      "label": "Steam veil",
+      "source": "norris1",
+      "start": 7.0,
+      "length": 5,
+      "seconds": 5,
+      "bytes": 153173,
+      "sha256": "2e40c1ae804b35ea2977a933aac3882778f383f600665d3df990115c651d23b2"
+    },
+    {
+      "id": 37,
+      "label": "The photographer",
+      "source": "old",
+      "start": 126.5,
+      "length": 5,
+      "seconds": 5,
+      "bytes": 145570,
+      "sha256": "7af8e7cae9d95e91fb7dbd0f96bab82ddb41fca4565564e65b2b864992096c35"
+    },
+    {
+      "id": 38,
+      "label": "River stones",
+      "source": "yose",
+      "start": 715.733,
+      "length": 2.867,
+      "seconds": 5,
+      "bytes": 157166,
+      "sha256": "c413eb49a2abd108a02f27598eee2dbe7a327b0a9880c6220fb9cf27cd0c9e0c"
+    },
+    {
+      "id": 39,
+      "label": "Golden bear",
+      "source": "bear",
+      "start": 119.0,
+      "length": 5,
+      "seconds": 5,
+      "bytes": 156493,
+      "sha256": "48ddbe26dd601da8758dc936a6c8ad6e86cd07bda0c7e1432e67d4672f2983be"
+    },
+    {
+      "id": 40,
+      "label": "Workshop",
+      "source": "yose",
+      "start": 671.4,
+      "length": 2.867,
+      "seconds": 5,
+      "bytes": 145869,
+      "sha256": "5d0081413f0f4afecb0a34621ff1e54d1612cd219042e65128d36bafaed5e0b8"
+    },
+    {
+      "id": 41,
+      "label": "Snow plant",
+      "source": "yose",
+      "start": 382.067,
+      "length": 2.2,
+      "seconds": 5,
+      "bytes": 148431,
+      "sha256": "9cdcfeb68546a5c551d460c0cae4c4c2ee69dd3309f9fd0d782d97a25e47d1d1"
+    },
+    {
+      "id": 42,
+      "label": "White water",
+      "source": "yose",
+      "start": 461.4,
+      "length": 3.867,
+      "seconds": 5,
+      "bytes": 156647,
+      "sha256": "5ec863e6baa142969b3f7b7ce321561e0049450430f5f4879e14c95949e0a630"
+    },
+    {
+      "id": 43,
+      "label": "Open path",
+      "source": "yose",
+      "start": 574.5,
+      "length": 5,
+      "seconds": 5,
+      "bytes": 141327,
+      "sha256": "edfb7bd96fe57ad640fbf90d7db10fa73e91a35c0bcd7708fe910d0eb223aafe"
+    },
+    {
+      "id": 44,
+      "label": "Trout",
+      "source": "cutthroattrout",
+      "start": 12.0,
+      "length": 5,
+      "seconds": 5,
+      "bytes": 156846,
+      "sha256": "010af6ecf3746e817febd0432bf9858e77d4701443de0077f0abe646f27022ac"
+    },
+    {
+      "id": 45,
+      "label": "Granite highway",
+      "source": "yose",
+      "start": 538.333,
+      "length": 5,
+      "seconds": 5,
+      "bytes": 140856,
+      "sha256": "44acc01197fbfb1a50ebd8c6e0423bae6ae334585ff7862fd7bdb46aa27d4d6a"
+    },
+    {
+      "id": 46,
+      "label": "Last light",
+      "source": "yose",
+      "start": 726.0,
+      "length": 5,
+      "seconds": 5,
+      "bytes": 104371,
+      "sha256": "221d040994d724faf651d48e7d4d2706cf4ee076c22f910149787964a8e19343"
+    },
+    {
+      "id": 47,
+      "label": "Oak shade",
+      "source": "yose",
+      "start": 41.067,
+      "length": 3.2,
+      "seconds": 5,
+      "bytes": 132406,
+      "sha256": "2a79e98d1cebabfd099e5d5d9b68db59985d65b79bdc6c4af71be53abe06ec92"
+    },
+    {
+      "id": 48,
+      "label": "Mud pots",
+      "source": "mudpots",
+      "start": 8.0,
+      "length": 4,
+      "seconds": 4,
+      "bytes": 127838,
+      "sha256": "2b0e4fd42da6e6fbeb08defef1b41f5c3413a7ccc6c1b13dad2b632e84559a1e"
+    },
+    {
+      "id": 49,
+      "label": "Canopy",
+      "source": "yose",
+      "start": 212.0,
+      "length": 4,
+      "seconds": 4,
+      "bytes": 113258,
+      "sha256": "1ca1111f4813d060ade73cc45df950fc6d76d87cfd4bf544d8bdf99c813183ed"
+    },
+    {
+      "id": 50,
+      "label": "Winter river",
+      "source": "gibbonriverwinter",
+      "start": 3.0,
+      "length": 4,
+      "seconds": 4,
+      "bytes": 119423,
+      "sha256": "c6b08747b523c36f649649a8bb1ea23c0d7c70c5db6823b0485b50fa1dc41093"
+    },
+    {
+      "id": 51,
+      "label": "City countdown",
+      "source": "market",
+      "start": 302.0,
+      "length": 4,
+      "seconds": 4,
+      "bytes": 128452,
+      "sha256": "3bc79e7da1948816f9caebced7928c74cda9b1ec2eb40d759f7001f9072250cc"
+    },
+    {
+      "id": 52,
+      "label": "Tidal pull",
+      "source": "yose",
+      "start": 440.733,
+      "length": 3.2,
+      "seconds": 4,
+      "bytes": 128290,
+      "sha256": "15b51818cbdb7b8f3d0d05751971b7398ffdade1990e6fc3a444d4ca5a03e458"
+    },
+    {
+      "id": 53,
+      "label": "Dusk",
+      "source": "yose",
+      "start": 15.4,
+      "length": 3.867,
+      "seconds": 4,
+      "bytes": 63049,
+      "sha256": "4e8e30627979def44086f7b085d889f4350dea845eafd72b29e47461318d1ff4"
+    },
+    {
+      "id": 54,
+      "label": "Campervan",
+      "source": "yose",
+      "start": 545.667,
+      "length": 4,
+      "seconds": 4,
+      "bytes": 119780,
+      "sha256": "7ef5334d0ed0f53621d5e32cc155daa6cc01a1a8e2404d5b453a8a695cbde9d5"
+    },
+    {
+      "id": 55,
+      "label": "Buttercup",
+      "source": "yose",
+      "start": 385.067,
+      "length": 2.533,
+      "seconds": 4,
+      "bytes": 50007,
+      "sha256": "4511e78e9e7427063fa4de07e677e8b95a3d9a3bdb88189d8454e47d5308339c"
+    },
+    {
+      "id": 56,
+      "label": "High country",
+      "source": "yose",
+      "start": 321.333,
+      "length": 4,
+      "seconds": 4,
+      "bytes": 104189,
+      "sha256": "805858717da87f55311cd53ec8d22a7def4db482df76b155cc17dfb6eec94c20"
+    },
+    {
+      "id": 57,
+      "label": "Late October",
+      "source": "yose",
+      "start": 331.067,
+      "length": 2.867,
+      "seconds": 4,
+      "bytes": 127530,
+      "sha256": "dd671af5443457bff5b3dfc62bb6c53219cc52a0d66fabbbd3307caf257b8b08"
+    },
+    {
+      "id": 58,
+      "label": "Mist",
+      "source": "yose",
+      "start": 403.4,
+      "length": 2.2,
+      "seconds": 4,
+      "bytes": 113042,
+      "sha256": "9246e66a6f2e2263d37d5a51299da7313ff626cee2ea758146c5311147768cf4"
+    },
+    {
+      "id": 59,
+      "label": "Winter falls",
+      "source": "yose",
+      "start": 349.167,
+      "length": 4,
+      "seconds": 4,
+      "bytes": 102360,
+      "sha256": "c9a8220d1222562bce96d0bbd91021b290431866a2e3292e75e83a4290a7ce6c"
+    },
+    {
+      "id": 60,
+      "label": "Summer herd",
+      "source": "bisonsummer",
+      "start": 4.0,
+      "length": 4,
+      "seconds": 4,
+      "bytes": 95009,
+      "sha256": "ce6346bf6648c0f61269bb210d4519af56b3123820ef6afde3e6fd79f4df66f8"
+    },
+    {
+      "id": 61,
+      "label": "Pond life",
+      "source": "chorusfrogs",
+      "start": 5.0,
+      "length": 4,
+      "seconds": 4,
+      "bytes": 118015,
+      "sha256": "94f7c99e32eccfaa94729b30b7c14ac77e08d57629006482246bd48e17bf58ab"
+    },
+    {
+      "id": 62,
+      "label": "Blue lake",
+      "source": "yose",
+      "start": 250.4,
+      "length": 2.2,
+      "seconds": 4,
+      "bytes": 102376,
+      "sha256": "5d48703feddda41fc3c6c8715d5e9d08465f53b92530144d4af5c0578703e3b1"
+    },
+    {
+      "id": 63,
+      "label": "Prismatic",
+      "source": "grandprismatic",
+      "start": 6.0,
+      "length": 4,
+      "seconds": 4,
+      "bytes": 100484,
+      "sha256": "2b1d6a1f44ec78e42f280fd1ddca0b03620cd447e517e17eec76e30b4afa26ea"
+    },
+    {
+      "id": 64,
+      "label": "Storm front",
+      "source": "yose",
+      "start": 335.0,
+      "length": 4,
+      "seconds": 4,
+      "bytes": 107993,
+      "sha256": "a25fe3ed88b91a04e528ec3e2cfa7e117a35e6a20cbf87062505ac9787465dab"
+    },
+    {
+      "id": 65,
+      "label": "Elk",
+      "source": "elkbugling",
+      "start": 5.0,
+      "length": 4,
+      "seconds": 4,
+      "bytes": 120854,
+      "sha256": "0e411dca1e7e8fefce8ca3cd3951c27f59ad1ac5a5134a91184d2e48b2165cdd"
+    },
+    {
+      "id": 66,
+      "label": "Sequoia arch",
+      "source": "yose",
+      "start": 190.667,
+      "length": 4,
+      "seconds": 4,
+      "bytes": 128392,
+      "sha256": "6f40f8397424117a9b003939a7d057991176b91c064baeb59e30bd229619e33e"
+    },
+    {
+      "id": 67,
+      "label": "Wild blues",
+      "source": "yose",
+      "start": 378.733,
+      "length": 2.533,
+      "seconds": 4,
+      "bytes": 79197,
+      "sha256": "dfb45b3454f97bd77c8bcc51269533b6560afbb1b9f360b7b82bd3a0404ab6b6"
+    },
+    {
+      "id": 68,
+      "label": "On the bus",
+      "source": "yose",
+      "start": 560.833,
+      "length": 4,
+      "seconds": 4,
+      "bytes": 127701,
+      "sha256": "264fad2d9aa4915779b4355fd06c56a45f1a752a2b6b6c4c1f000a53ac16ce91"
+    },
+    {
+      "id": 69,
+      "label": "Snow line",
+      "source": "yose",
+      "start": 246.067,
+      "length": 3.533,
+      "seconds": 4,
+      "bytes": 111676,
+      "sha256": "29e3ae66ee484f0240482860afde770a5de24f9fb7d85cd3ed64e89be9d7be4a"
+    },
+    {
+      "id": 70,
+      "label": "Firehole",
+      "source": "fireholewinter",
+      "start": 6.0,
+      "length": 4,
+      "seconds": 4,
+      "bytes": 83668,
+      "sha256": "22feaae9db115320eaba4e6f698324868ac5bbb886dac9298808b911e025ec44"
+    },
+    {
+      "id": 71,
+      "label": "River crossing",
+      "source": "yose",
+      "start": 88.167,
+      "length": 4,
+      "seconds": 4,
+      "bytes": 126233,
+      "sha256": "b38ee52cca6e43bc4e3293b1e3f676e6700ec5e1cab044958f3c09a59ec912df"
+    },
+    {
+      "id": 72,
+      "label": "Golden hour",
+      "source": "lowergeyserbasin",
+      "start": 6.0,
+      "length": 6,
+      "seconds": 6,
+      "bytes": 390033,
+      "sha256": "30b53d449a6dee20415c90e9e78a706638f2d6dc8d81624754a191deb09d0e37"
+    },
+    {
+      "id": 73,
+      "label": "Bison",
+      "source": "bisonwinter",
+      "start": 5.0,
+      "length": 6,
+      "seconds": 6,
+      "bytes": 258701,
+      "sha256": "016e8b8b75cbbd8a72897f8f2c3cffc88d739be11701df51f20802c9e307bc1e"
+    },
+    {
+      "id": 74,
+      "label": "Timber bridge",
+      "source": "old",
+      "start": 144,
+      "length": 5.5,
+      "seconds": 6,
+      "bytes": 821023,
+      "sha256": "cab46767ee971b0ea3b3ffbadb99680ba0ff601673137b08196f000cb2904fb2"
+    },
+    {
+      "id": 75,
+      "label": "Highway",
+      "source": "yose",
+      "start": 144.067,
+      "length": 3.533,
+      "seconds": 6,
+      "bytes": 363279,
+      "sha256": "cee249a32dbb96489ee9f6ebf3c40440d5779248cc31ed958942acb1f926bf9d"
+    },
+    {
+      "id": 76,
+      "label": "Summit",
+      "source": "old",
+      "start": 189.667,
+      "length": 5,
+      "seconds": 5,
+      "bytes": 509479,
+      "sha256": "89187bac14051c55268dab82be414a2d9b0eb1c00477b2805b260533e06155f8"
+    },
+    {
+      "id": 77,
+      "label": "Poppies",
+      "source": "yose",
+      "start": 50.333,
+      "length": 3,
+      "seconds": 3,
+      "bytes": 1584303,
+      "sha256": "a3ee7320b3b2a30470eb228d2e28e31566ecd812df19ad835c57fcfa4276c3be"
+    },
+    {
+      "id": 78,
+      "label": "Bicycles",
+      "source": "yose",
+      "start": 582.0,
+      "length": 4,
+      "seconds": 4,
+      "bytes": 1318122,
+      "sha256": "57558cf6f798eb66dc558add4664851241471e3b489520954c45bf6a3fb2060c"
+    },
+    {
+      "id": 79,
+      "label": "Bear",
+      "source": "old",
+      "start": 63.833,
+      "length": 3,
+      "seconds": 3,
+      "bytes": 754300,
+      "sha256": "8f5c2a044ca36a4a8c857d5c8acc34ac90ae6f2aee04adf9e7ee118fec83e35a"
+    },
+    {
+      "id": 80,
+      "label": "Rainbow",
+      "source": "yose",
+      "start": 35.833,
+      "length": 4,
+      "seconds": 4,
+      "bytes": 506033,
+      "sha256": "8b297e01d5d07f772787830eebf6565cd1a120ae746e498495f3f2286d699ca7"
+    },
+    {
+      "id": 81,
+      "label": "Autumn",
+      "source": "yose",
+      "start": 587.833,
+      "length": 5,
+      "seconds": 5,
+      "bytes": 1477674,
+      "sha256": "917b2ff3eb4ff757bc0385c74455384028f572e474afe7eb1cd9f98809f828e5"
+    },
+    {
+      "id": 82,
+      "label": "Waterfall walk",
+      "source": "old",
+      "start": 47.833,
+      "length": 3,
+      "seconds": 3,
+      "bytes": 299310,
+      "sha256": "66842c217d16be41487713dd7e2069c605e905f4d00f8a8831584c33018d68b2"
+    },
+    {
+      "id": 83,
+      "label": "Reflections",
+      "source": "yose",
+      "start": 11.0,
+      "length": 3,
+      "seconds": 3,
+      "bytes": 167171,
+      "sha256": "8bb064f156a1bcc3ed427fd9c35dad807ce890e73879d9c22661342147984846"
+    },
+    {
+      "id": 84,
+      "label": "Granite peak",
+      "source": "yose",
+      "start": 427.5,
+      "length": 3,
+      "seconds": 3,
+      "bytes": 280596,
+      "sha256": "e9a5a6241288b6931b9286556f1adcd5806af41679ed16c4c33c06a2a57c7dda"
+    },
+    {
+      "id": 85,
+      "label": "Redwoods",
+      "source": "yose",
+      "start": 1.5,
+      "length": 3,
+      "seconds": 3,
+      "bytes": 213778,
+      "sha256": "5b2e758f817135fbed027c3ca9029a5b609352a2a0444c62622c6d09f454f94f"
+    },
+    {
+      "id": 86,
+      "label": "River spray",
+      "source": "yose",
+      "start": 445.0,
+      "length": 3,
+      "seconds": 3,
+      "bytes": 263025,
+      "sha256": "172f76a2e3dfccbef14ce226a0b31101505a55da9d72b23b9d918ed260e2f5eb"
+    },
+    {
+      "id": 87,
+      "label": "Lake view",
+      "source": "yose",
+      "start": 310.5,
+      "length": 3,
+      "seconds": 3,
+      "bytes": 210881,
+      "sha256": "fd4cebf9548fb3bd2042ada401c0db67fe09c58f2f43383559034ff60e58271b"
+    },
+    {
+      "id": 88,
+      "label": "Rock face",
+      "source": "yose",
+      "start": 457.333,
+      "length": 3,
+      "seconds": 3,
+      "bytes": 232789,
+      "sha256": "9c9379707e0fd67c32cd0beffe59762d4809cce21a160b040c7e64f91c024c22"
+    },
+    {
+      "id": 89,
+      "label": "Forest trail",
+      "source": "old",
+      "start": 151.333,
+      "length": 3,
+      "seconds": 3,
+      "bytes": 489526,
+      "sha256": "24bd04c3d221d6630648795afc6be172f1f382dd5f8ff4a912aef67cfcc9a450"
+    },
+    {
+      "id": 90,
+      "label": "Sunset cliff",
+      "source": "yose",
+      "start": 20.167,
+      "length": 3,
+      "seconds": 3,
+      "bytes": 183243,
+      "sha256": "2885a2a6482065badeacbce28a08fc3b4b732bcc965da258be3c6054a554b925"
+    }
+  ]
+}

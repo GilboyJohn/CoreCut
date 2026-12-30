@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src 'self'; style-src 'self'; font-src 'self'; script-src 'self'; connect-src https://api.github.com/repos/GilboyJohn/CoreCut/releases; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src 'self'; media-src 'self'; style-src 'self'; font-src 'self'; script-src 'self'; connect-src https://api.github.com/repos/GilboyJohn/CoreCut/releases; object-src 'none'">
   <meta name="referrer" content="no-referrer">
   <title>CoreCut | Free Open-Source Video Editor &amp; CapCut Alternative</title>
   <meta name="description" content="CoreCut is a free, open-source CapCut alternative maintained by Gilbert John Maskarino. Edit video locally on Windows, Android or the web.">
@@ -71,12 +71,12 @@
     <section class="studio" id="demo-editor" tabindex="-1" aria-label="Interactive color and timeline demo">
       <noscript><img class="actual" src="assets/windows-editor.png" width="1800" height="1124" alt="CoreCut desktop with filters, video preview and audio tracks"></noscript>
       <div class="interactive" hidden>
-        <div class="appbar"><div><img src="assets/corecut-symbol.svg" width="24" height="24" alt="">CoreCut</div><span>City Sessions <span>/</span> Demo</span>
+        <div class="appbar"><div><img src="assets/corecut-symbol.svg" width="24" height="24" alt="">CoreCut</div><span>Yosemite <span>/</span> Demo</span>
           <a href="touch/">Open editor <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-diag"/></svg></a></div>
         <div class="workspace">
-          <div class="bin"><div class="subline"><svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-folder"/></svg> Project media <span>6 clips</span></div><div class="shots"><button class="shot" data-shot="0" aria-label="Show Tram ride" aria-pressed="true"><span class="still n0" aria-hidden="true"></span><span class="duration">0:05</span></button><button class="shot" data-shot="1" aria-label="Show Crosswalk" aria-pressed="false"><span class="still n1" aria-hidden="true"></span><span class="duration">0:03</span></button><button class="shot" data-shot="2" aria-label="Show Afternoon" aria-pressed="false"><span class="still n2" aria-hidden="true"></span><span class="duration">0:04</span></button><button class="shot" data-shot="3" aria-label="Show Skatepark" aria-pressed="false"><span class="still n3" aria-hidden="true"></span><span class="duration">0:03</span></button><button class="shot" data-shot="4" aria-label="Show Ocean" aria-pressed="false"><span class="still n4" aria-hidden="true"></span><span class="duration">0:04</span></button><button class="shot" data-shot="5" aria-label="Show Blue hour" aria-pressed="false"><span class="still n5" aria-hidden="true"></span><span class="duration">0:05</span></button></div></div>
+          <div class="bin"><div class="subline"><svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-folder"/></svg> Project media <span>6 clips</span></div><div class="shots"><button class="shot" data-shot="0" aria-label="Show Summit" aria-pressed="true"><span class="still n0" aria-hidden="true"></span><span class="duration">0:05</span></button><button class="shot" data-shot="1" aria-label="Show Poppies" aria-pressed="false"><span class="still n1" aria-hidden="true"></span><span class="duration">0:03</span></button><button class="shot" data-shot="2" aria-label="Show Bicycles" aria-pressed="false"><span class="still n2" aria-hidden="true"></span><span class="duration">0:04</span></button><button class="shot" data-shot="3" aria-label="Show Bear" aria-pressed="false"><span class="still n3" aria-hidden="true"></span><span class="duration">0:03</span></button><button class="shot" data-shot="4" aria-label="Show Rainbow" aria-pressed="false"><span class="still n4" aria-hidden="true"></span><span class="duration">0:04</span></button><button class="shot" data-shot="5" aria-label="Show Autumn" aria-pressed="false"><span class="still n5" aria-hidden="true"></span><span class="duration">0:05</span></button></div></div>
           <div class="monitor">
-            <div class="scene" role="img" aria-label="A smiling musician on a city tram" id="scene"><span class="still n0" aria-hidden="true"><img src="assets/stories.jpg" alt="" fetchpriority="high" width="1254" height="1254"></span></div>
+            <div class="scene" role="img" aria-label="A hiker at sunset on a granite ridge" id="scene"><span class="still n0" aria-hidden="true"><img src="assets/stories.jpg" alt="" fetchpriority="high" width="960" height="540"><video width="960" height="540" preload="none" src="assets/yosemite.mp4" muted playsinline hidden></video></span></div>
             <div class="player-controls">
               <div class="counter"><span id="clock">00:00</span> / 00:24</div>
               <div class="transportBtns">
@@ -102,12 +102,12 @@
         </div>
       </div>
     </section>
-    <div class="demofoot" hidden><span><svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-cut"/></svg> <strong>City Sessions</strong> · Silent slideshow</span><span>Drag the playhead or adjust the color.</span>
+    <div class="demofoot" hidden><span><svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-cut"/></svg> <strong>Yosemite</strong> · <span id="media-state">Silent field footage</span></span><span>Drag the playhead or adjust the color.</span>
       <label class="motion-setting" hidden><input type="checkbox" id="reduce-motion"> Reduce motion</label>
       <div class="copy-look">
         <button type="button" id="copy-look" aria-describedby="copy-scope"><svg class="i" aria-hidden="true" viewBox="0 0 24 24" width="24" height="24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.8 1.8M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.8-1.8"/></svg>Copy demo link</button>
         <span id="copy-status" role="status"></span>
-        <span id="copy-scope" hidden>Share this frame and its color settings from City Sessions. No personal media is included.</span>
+        <span id="copy-scope" hidden>Share this frame and its color settings from Yosemite. No personal media is included.</span>
       </div>
       <input id="manual-link" aria-label="Link to this demo frame and color settings" type="text" readonly hidden>
     </div>
@@ -126,7 +126,7 @@
       </a>
       <a class="feature captions" href="guides/auto-captions/">
         <h3>Caption every word <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-diag"/></svg></h3><p>Generate captions, then fix the wording and timing on your timeline.</p>
-        <div class="caption-shot" data-preview-art><span class="still n2" aria-hidden="true"></span><span><span>Find</span> <span>your</span> <mark>rhythm.</mark></span></div>
+        <div class="caption-shot" data-preview-art><span class="still feature-film" aria-hidden="true"><video width="640" height="360" loading="lazy" preload="none" poster="assets/feature-0.jpg" data-src="assets/feature-0.mp4" muted playsinline></video></span><span><span>Find</span> <span>your</span> <mark>rhythm.</mark></span></div>
       </a>
       <a class="feature" href="guides/clean-up-a-voice/">
         <h3>Clean up a voice <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-diag"/></svg></h3><p>Reduce background noise and balance levels against the rest of your mix.</p>
@@ -135,11 +135,11 @@
       </a>
       <a class="feature color-sample" href="guides/enhance/">
         <h3>Shape the light <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-diag"/></svg></h3><p>Bring back shadow detail or warm up a shot before sunset.</p>
-        <div class="compare" data-preview-art><span class="still n4" aria-hidden="true"></span><span class="still n4" aria-hidden="true"></span><span aria-hidden="true"></span></div>
+        <div class="compare" data-preview-art><span class="still feature-film" aria-hidden="true"><video width="640" height="360" loading="lazy" preload="none" poster="assets/feature-1.jpg" data-src="assets/feature-1.mp4" muted playsinline></video></span><span class="still feature-film" aria-hidden="true"><video width="640" height="360" loading="lazy" preload="none" poster="assets/feature-1.jpg" data-src="assets/feature-1.mp4" muted playsinline></video></span><span aria-hidden="true"></span></div>
       </a>
       <a class="feature formats" href="guides/vertical-video/">
         <h3>Reframe for mobile <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-diag"/></svg></h3><p>Turn a widescreen scene into a vertical clip and keep your subject in view.</p>
-        <div class="aspects" data-preview-art><span class="still n3" aria-hidden="true"></span><span class="still n3" aria-hidden="true"></span></div>
+        <div class="aspects" data-preview-art><span class="still feature-film" aria-hidden="true"><video width="640" height="360" loading="lazy" preload="none" poster="assets/feature-2.jpg" data-src="assets/feature-2.mp4" muted playsinline></video></span><span class="still feature-film" aria-hidden="true"><video width="640" height="360" loading="lazy" preload="none" poster="assets/feature-2.jpg" data-src="assets/feature-2.mp4" muted playsinline></video></span></div>
       </a>
     </div>
     <details class="tour" id="editor">
@@ -176,7 +176,7 @@
         <div class="practice"><a class="try-link" href="guides/enhance/">Try effects and transitions</a><a class="try-link" href="https://github.com/GilboyJohn/CoreCut/discussions/2">How did your edit go?</a></div>
       </div>
       <div class="mobile-art" data-preview-art>
-        <div class="stills" aria-hidden="true"><span class="still n2" aria-hidden="true"></span><span class="still n5" aria-hidden="true"></span></div>
+        <div class="stills" aria-hidden="true"><span class="still feature-film" aria-hidden="true"><video width="640" height="360" loading="lazy" preload="none" poster="assets/feature-3.jpg" data-src="assets/feature-3.mp4" muted playsinline></video></span><span class="still feature-film" aria-hidden="true"><video width="640" height="360" loading="lazy" preload="none" poster="assets/feature-4.jpg" data-src="assets/feature-4.mp4" muted playsinline></video></span></div>
         <div class="phone">
           <img src="assets/touch-editor.png" alt="CoreCut Mobile zooms in and changes the color of the Golden hour sample at the two-second cut." loading="lazy" width="390" height="844">
           <span class="phone-shot" aria-hidden="true"></span>
@@ -308,7 +308,7 @@
   <section class="wrap ideas" id="learn" aria-labelledby="inspo">
     <div class="heading"><h2 id="inspo">What will you make?</h2><a href="guides/" class="textlink">More tutorials <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-arrow"/></svg></a></div>
     <div class="gallery">
-    <a href="guides/make-a-short-video/" class="idea a" data-preview-art><span class="still" aria-hidden="true"></span><span>A weekend travel reel<svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-diag"/></svg></span></a><a href="guides/record-a-voiceover/" class="idea b" data-preview-art><span class="still" aria-hidden="true"></span><span>A recipe with voiceover<svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-diag"/></svg></span></a><a href="guides/vertical-video/" class="idea c" data-preview-art><span class="still" aria-hidden="true"></span><span>A vertical skate edit<svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-diag"/></svg></span></a><a href="guides/keyframes/" class="idea d" data-preview-art><span class="still" aria-hidden="true"></span><span>A sunset with keyframes<svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-diag"/></svg></span></a>
+    <a href="guides/make-a-short-video/" class="idea a" data-preview-art><span class="still feature-film" aria-hidden="true"><video width="640" height="360" loading="lazy" preload="none" poster="assets/feature-5.jpg" data-src="assets/feature-5.mp4" muted playsinline></video></span><span>A weekend travel reel<svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-diag"/></svg></span></a><a href="guides/record-a-voiceover/" class="idea b" data-preview-art><span class="still feature-film" aria-hidden="true"><video width="640" height="360" loading="lazy" preload="none" poster="assets/feature-6.jpg" data-src="assets/feature-6.mp4" muted playsinline></video></span><span>A climbing voiceover<svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-diag"/></svg></span></a><a href="guides/vertical-video/" class="idea c" data-preview-art><span class="still feature-film" aria-hidden="true"><video width="640" height="360" loading="lazy" preload="none" poster="assets/feature-7.jpg" data-src="assets/feature-7.mp4" muted playsinline></video></span><span>A vertical trail edit<svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-diag"/></svg></span></a><a href="guides/keyframes/" class="idea d" data-preview-art><span class="still feature-film" aria-hidden="true"><video width="640" height="360" loading="lazy" preload="none" poster="assets/feature-8.jpg" data-src="assets/feature-8.mp4" muted playsinline></video></span><span>A sunset with keyframes<svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-diag"/></svg></span></a>
     </div>
   </section>
   <section class="wrap block faq" id="help" aria-labelledby="questions">
@@ -369,7 +369,7 @@
       <div id="voices"><h3>Community</h3><a href="https://github.com/GilboyJohn/CoreCut">GitHub</a><a href="docs/">Developer docs</a><a href="https://github.com/GilboyJohn/CoreCut/blob/main/CONTRIBUTING.md">Contribute</a><a href="https://github.com/GilboyJohn/CoreCut/issues">Report an issue</a><a href="https://github.com/GilboyJohn/CoreCut/discussions">Discussions</a><a href="https://github.com/GilboyJohn/CoreCut/blob/main/SECURITY.md">Security</a></div>
     </div>
     <div class="legal"><span>© <a href="credits/">Gilbert John Maskarino</a> and CoreCut contributors</span><a href="privacy/">Privacy</a><a href="https://github.com/GilboyJohn/CoreCut/blob/main/LICENSE">License</a><a href="sitemap/">Sitemap</a><a href="#top" aria-label="Back to top"><svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-up"/></svg></a></div>
-    <p class="credit">Editor sample photo by <a href="https://unsplash.com/photos/2v921tlqdXE">Sou Jest</a>. <a href="assets/LICENSE-HankenGrotesk.txt">Hanken Grotesk</a> and <a href="assets/LICENSE-InstrumentSerif.txt">Instrument Serif</a> font licenses. <a data-release="credits" href="https://github.com/GilboyJohn/CoreCut/blob/v0.2.20/README.md#license">Full credits</a>.</p>
+    <p class="credit">Public-domain Yosemite footage by the <a href="https://www.nps.gov/yose/learn/photosmultimedia/videos.htm">National Park Service</a>. <a href="assets/LICENSE-HankenGrotesk.txt">Hanken Grotesk</a> and <a href="assets/LICENSE-InstrumentSerif.txt">Instrument Serif</a> font licenses. <a data-release="credits" href="https://github.com/GilboyJohn/CoreCut/blob/v0.2.20/README.md#license">Full credits</a>.</p>
   </div>
 </footer>
 </div>
