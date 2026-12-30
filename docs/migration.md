@@ -28,6 +28,14 @@ CoreCut links local media. Moving the originals or clearing CapCut's cache can b
 
 An import can finish with every media file present and still differ from its source. For a side-by-side review, export a reference from the same revision of the original draft.
 
+## Compare a camera shot
+
+1. Export a short section from the original editor at the timeline frame rate and resolution. Keep a copy of the original export if you need its exact pixels.
+2. Set the CoreCut player to **Full**. Check a few frames around a blink or a hand movement. Match the motion before comparing the brightness of a face or the detail in highlights.
+3. Compare both pictures at the same size on the same display. In an SDR project with HLG footage, toggle **Source Grade** in the Windows source build and adjust **HLG to SDR match** on the camera clip. Leave already graded SDR exports unchanged.
+
+An exported reference includes the finished picture and sound. You can import it into a separate timeline for comparison. Its titles and effects are part of the picture. Keep the editable timelines for changes. Encoding a new video can alter pixel values.
+
 ## Test the importer
 
 From `src`, run the synthetic regressions with the [desktop build dependencies](../README.md) installed.
@@ -37,3 +45,5 @@ cargo test -p corecut-host --lib capcut::regression
 ```
 
 On a machine with a working graphics adapter, set `CORECUT_REQUIRE_GPU=1` to require the moving-mask check. It saves and reopens a checkerboard project and verifies that the blur follows the mask while uncovered pixels retain their contrast.
+
+Run `cargo test -p corecut-media --lib preview_holds_late_camera_frames_like_paced_export` to check a 10 ms camera delay. The preview should hold the preceding picture, then agree with export when the camera returns to its normal timing.

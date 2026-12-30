@@ -394,6 +394,8 @@ In the **Windows source build after 0.2.21**, import into a new folder and pause
 
 CoreCut also reads enabled hue, saturation and lightness adjustments for eight color ranges and RGB highlight offsets from log color wheels. The match is approximate. Review the import report and compare a short export with the original. Existing project folders stay unchanged.
 
+For a [frame-by-frame comparison](docs/migration.md#compare-a-camera-shot), use **Full** preview quality. On phone footage with irregular timestamps, the Windows source build holds the current picture until the next one is due. This keeps a late camera frame from appearing early in preview.
+
 ### Organize and preview
 
 In the **Windows source build**, open **Home → Projects**. Each square cover shows the project name with its folder size and running time underneath. Hover over a shortened name to see it in full. Select the magnifying glass to search by name or folder. Press **Esc** to clear the search. Use the menu beside it to switch between **Grid view** and **List view** or sort by **Recent** or **Name**.
