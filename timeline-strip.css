@@ -1,0 +1,115 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+:root{
+  --tl-glass:linear-gradient(116deg,#79e9fa3d,#9a8afa4f);
+  --tl-hover:linear-gradient(122deg,#7ce5ff22,#b4a5ff28);
+}
+.wide #editor.wb-mode .wb-preferences button[aria-pressed=true],
+#editor :is(#clipTools,#tools) button[aria-pressed=true],
+#fields .tl-guide-tabs button[aria-pressed=true]{background-image:var(--tl-glass)}
+.wide #editor.wb-mode .wb-selection{background:linear-gradient(160deg,var(--wb-base),var(--wb-item));padding:5px;border-radius:11px;gap:3px;max-width:calc(100% - 120px)}
+.wide #editor.wb-mode .wb-selection button{min-width:30px}
+.wide #editor.wb-mode .wb-selection button:first-child svg{color:var(--wb-key)}
+.wide #editor.wb-mode #export{background:var(--wb-type);color:var(--wb-base)}
+.wide #editor.wb-mode .transport{border-top:1px solid var(--wb-line);column-gap:5px;padding-inline:8px}
+.wide #editor.wb-mode .transport>.wb-clock{font-weight:500;gap:7px;white-space:nowrap}
+.wide #editor.wb-mode .wb-clock span:first-of-type{font-weight:730}
+.wide #editor.wb-mode .transport>.wb-commands{gap:2px;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.wide #editor.wb-mode .wb-commands .wb-icon,.wide #editor.wb-mode .wb-right .wb-icon{flex:none;min-width:32px}
+.wide #editor.wb-mode .wb-right button[aria-pressed=true]{background:var(--wb-select);color:var(--wb-key)}
+.wide #editor.wb-mode .wb-right .timeline-zoom :is(#minus,#zoom) svg{border:1.6px solid currentColor;border-radius:50%;width:17px;height:17px;padding:1px}
+.wide #editor.wb-mode .wb-right{gap:2px}
+.wide #editor.wb-mode .wb-right input{height:24px}
+.wide #editor.wb-mode .tracks{--film:50px;--action:#16d9e5;--ruler:45px}
+.wide #editor.wb-mode .tracks #clips{background:var(--wb-item)}
+.wide #editor.wb-mode .tracks #clips button{border-radius:8px;align-items:flex-start;padding:0}
+.wide #editor.wb-mode .tracks #clips button[aria-current=true]{border-color:#0fcbd8}
+.wide #editor.wb-mode .tracks #clips button span{
+  padding:4px 7px;font-size:11px;font-weight:530;line-height:15px;color:white;
+  background:linear-gradient(#060911bd,#090b1326);width:100%;text-align:left;text-overflow:ellipsis;
+  white-space:nowrap;overflow:hidden;position:relative;z-index:1;pointer-events:none
+}
+.wide #editor.wb-mode #clips button span::before{content:attr(data-name) "  ·  "}
+.wide #editor.wb-mode #clips button:is(:hover,:focus-visible) span{background:#090b13cd;white-space:normal;overflow-wrap:anywhere}
+.wide #editor.wb-mode #scale span{top:9px;color:var(--wb-muted);font-size:11px}
+.wide #editor.wb-mode #scale i{height:5px;top:3px;border-radius:0;width:1px}
+.wide #editor.wb-mode #scale span::before{content:"";position:absolute;background:var(--wb-line);height:7px;width:1px;top:-9px;left:50%}
+.wide #editor.wb-mode .wb-needle{top:0;width:2px;bottom:-2px}
+.wide #editor.wb-mode .wb-needle::before{width:12px;height:15px;left:-5px;border-radius:3px}
+.wide #editor.wb-mode.tl-center #strip{margin-inline:50%}
+#editor .tl-side,#editor .tl-guides{display:none}
+.wide #editor.wb-mode .tl-guides{
+  display:block;position:absolute;pointer-events:none;
+  background:linear-gradient(90deg,transparent 33.2%,#fff9 33.3%,transparent 33.5%,transparent 66.5%,#fff9 66.6%,transparent 66.8%),
+    linear-gradient(transparent 33.2%,#fff9 33.3%,transparent 33.5%,transparent 66.5%,#fff9 66.6%,transparent 66.8%)
+}
+.wide #editor.wb-mode .tl-side{
+  display:flex;flex-direction:column;align-items:stretch;position:absolute;right:8px;top:8px;
+  background:var(--wb-base);border-radius:12px;padding:5px 3px;max-height:calc(100% - 16px);overflow-y:auto;
+  box-shadow:0 8px 26px #0206171a;z-index:3;scrollbar-width:thin
+}
+.wide #editor.wb-mode .tl-side button{
+  min-height:57px;width:62px;padding:6px 2px;flex:none;gap:4px;font-size:11px;color:var(--wb-muted);
+  flex-direction:column;line-height:15px;font-weight:500;overflow-wrap:anywhere
+}
+.wide #editor.wb-mode .tl-side button svg{width:19px;height:19px}
+.wide #editor.wb-mode .tl-side button:focus-visible{color:var(--wb-type)}
+.wide #editor.wb-mode .tl-more{display:none}
+@media(hover:hover) and (pointer:fine){
+  .tl-guide button:enabled:hover,#editor :is(#tools,#clipTools) button:enabled:hover{background-image:var(--tl-hover);color:inherit}
+  .wide #editor.wb-mode :is(.tl-side,.wb-commands,.wb-selection,.wb-right,.wb-preferences) button:enabled:hover{
+    background:var(--wb-hover);color:var(--wb-type)
+  }
+  .wide #editor.wb-mode #export:hover{background:var(--wb-action);color:#06242a}
+}
+@media(prefers-reduced-motion:no-preference){
+  .wide #editor.wb-mode :is(.tl-side,.wb-commands,.wb-selection,.wb-right) button{transition:color .13s,background-color .13s,border-color .13s}
+}
+@media(max-width:1500px){
+  .wide #editor.wb-mode .wb-commands .tl-extra{display:none}
+  .wide #editor.wb-mode .transport .wb-commands button.tl-more{display:inline-flex}
+}
+@media(max-width:1299px){
+  .wide #editor.wb-mode .tl-side{display:none}
+  .wide #editor.wb-mode .wb-commands button:nth-child(n+7):not(.tl-more){display:none}
+  .wide #editor.wb-mode .wb-right .timeline-zoom input{width:65px}
+  .wide #editor.wb-mode .wb-right .timeline-zoom output{display:none}
+  .wide #editor.wb-mode .transport .wb-icon{min-width:27px}
+}
+@media(max-width:1119px){
+  .wide #editor.wb-mode .wb-commands button:nth-child(n+6):not(.tl-more){display:none}
+  .wide #editor.wb-mode .wb-right .timeline-zoom input{width:42px}
+  .wide #editor.wb-mode .wb-right button,.wide #editor.wb-mode .wb-right .wb-icon{min-width:24px}
+}
+@media(max-height:690px){.wide #editor.wb-mode .tracks{--film:41px;--ruler:29px}}
+.tl-license{white-space:pre-wrap;overflow-wrap:anywhere}
+.tl-guide-tabs{display:flex;gap:4px;flex-wrap:wrap}
+#fields .tl-guide-tabs button{min-width:34px;font-size:12px;padding:5px 8px}
+.tl-guide-body{padding-top:14px}
+.tl-guide-body dl{display:grid;gap:8px 10px;grid-template-columns:auto 1fr;font-size:13px}
+.tl-guide-body dt{font-weight:680}
+.tl-guide-body dd{margin:0;overflow-wrap:anywhere}
+.tl-guide-body img{display:block;width:100%;height:auto;max-height:34vh;object-fit:contain;border-radius:6px;background:#151619}
+.tl-guide-body p{margin:12px 0}
+/* Leave the upper resize handles clear of the selection toolbar. */
+.wide #editor.wb-mode .stage #screen {inset:68px 18px 14px;width:calc(100% - 36px);height:calc(100% - 82px)}
+@media(min-width:1300px){
+  .wide #editor.wb-mode .stage #screen {inset-inline:84px;width:calc(100% - 168px)}
+}
+.wide #editor.wb-mode.wb-folded {--wb-sidebar:0px}
+.wide #editor.wb-mode.wb-folded .wb-rail {display:none}
+.wide #editor.wb-mode .wb-shell.folded>.wb-icon{left:0;right:auto;min-width:20px;width:20px;border-radius:0 7px 7px 0}
+.wide #editor.wb-mode .wb-commands .wb-icon:focus-visible{outline-offset:-2px}
+.wide #editor.wb-mode .wb-clock #level{width:26px}
+.wide #editor.wb-mode .wb-clock span+span{margin-inline:1px}
+.wide #editor.wb-mode .wb-clock:has(#level:not([hidden])){gap:5px}
+@media(min-width:1501px) and (max-width:1699px){
+  .wide #editor.wb-mode .wb-commands .wb-icon{min-width:29px}
+}
+
+.wide #editor.wb-mode #scale span{transform:translateX(6px);top:12px}
+.wide #editor.wb-mode #scale span::before{left:-6px;top:-10px;height:16px}
+.wide #editor.wb-mode #scale i{opacity:.42}
+.wide #editor.wb-mode:not(.tl-center) #clips::before{
+  content:"";position:absolute;pointer-events:none;left:0;top:var(--ruler);
+  height:var(--film);width:var(--tl-reach,100%);background:var(--wb-hover)
+}

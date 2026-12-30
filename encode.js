@@ -412,22 +412,25 @@ export async function renderMP4(canvas,model,assets,fps,events,signal,picture,op
   check(signal)
   if(!config&&!options.motionJPEG)events.fallback?.()
   const mixed=await mix(model,assets,track.duration,signal)
+  if(options.reverse&&mixed){
+    for(let side=0;side<mixed.numberOfChannels;side++)mixed.getChannelData(side).reverse()
+  }
   const audio=mixed&&await encodeAudio(mixed,signal)
   check(signal)
   // A device can accept the codec probe but reject a real hardware session.
   // Restart from frame zero in that case. Never retry a source or size error.
   try{
-    return await renderTrack(canvas,ctx,model,assets,fps,events,signal,picture,track,audio,config,seconds,flow)
+    return await renderTrack(canvas,ctx,model,assets,fps,events,signal,picture,track,audio,config,seconds,flow,options.reverse)
   }catch(e){
     check(signal)
     if(!config||e?.name!=='EncoderError')throw e
     if(high)throw Error('The UHD encoder could not start. Choose 1080p or lower.')
     events.fallback?.()
-    return renderTrack(canvas,ctx,model,assets,fps,events,signal,picture,mp4Track(width,height,seconds,fps),audio,null,seconds,flow)
+    return renderTrack(canvas,ctx,model,assets,fps,events,signal,picture,mp4Track(width,height,seconds,fps),audio,null,seconds,flow,options.reverse)
   }
 }
 
-async function renderTrack(canvas,ctx,model,assets,fps,events,signal,picture,track,audio,config,seconds,flow){
+async function renderTrack(canvas,ctx,model,assets,fps,events,signal,picture,track,audio,config,seconds,flow,reverse){
   let encoder,failure
   function unavailable(error){
     check(signal)
@@ -457,7 +460,7 @@ async function renderTrack(canvas,ctx,model,assets,fps,events,signal,picture,tra
     let previous,next,ahead=-1,yieldAt=performance.now()+40
     for(let i=0;i<track.count;i++){
       check(signal)
-      const time=i/fps
+      const time=(reverse?track.count-1-i:i)/fps
       if(i===ahead)ctx.drawImage(next.canvas,0,0)
       else if(flow&&i%2&&i+1<track.count&&sameShot(model,time,1/fps)){
         previous??=buffer();next??=buffer()

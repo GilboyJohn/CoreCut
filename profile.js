@@ -2,6 +2,7 @@
 import {$,btn,choices,close,el,input,note,open,primary,toast} from './controls.js'
 import {templates,looks} from './catalog.js'
 import {editions} from './editions.js'
+import {storyboards} from './storyboards.js'
 import {total} from './timeline.js'
 import {categories,issueDraft,log} from './diagnostics.js'
 
@@ -33,14 +34,14 @@ export function initProfile({android,source,linkTo,quality,updates,library}){
   const name=()=>cleanName(read('name'))
   const preview=()=>qualities.includes(quality())?quality():'Auto'
   const version=page.querySelector('.me-version span').textContent
-  const docs='https://github.com/GilboyJohn/CoreCut/blob/web-collections-1/mobile/'
+  const docs='https://github.com/GilboyJohn/CoreCut/blob/touch-v0.1.16/mobile/'
   const release='https://github.com/GilboyJohn/CoreCut/releases?q=touch-v'
   const done=()=>primary('Done',close)
   const storageError='Unable to save. Check device storage and try again.'
   const status=el('p')
   status.setAttribute('role','status')
   page.querySelector('header').after(status)
-  $('myTemplates').textContent=(templates.length+editions.length).toLocaleString('en')
+  $('myTemplates').textContent=(templates.length+editions.length+storyboards.length).toLocaleString('en')
   $('myGrids').textContent=templates.filter(t=>t.grid).length
   $('myLooks').textContent=Object.keys(looks).length
   $('profileBuild').textContent='CoreCut Mobile · '+(android?'Android':'Web')+' preview'
@@ -175,6 +176,19 @@ export function initProfile({android,source,linkTo,quality,updates,library}){
       note('CoreCut is based on Concat by Jareer Abdullah and contributors.'),
       note('CoreCut Mobile is free software under AGPL-3.0-or-later. Sample photograph by Sou Jest on Unsplash.'),
       note('The editor uses CapCut Sans Text if installed. The bundled Inter font is from the Inter Project Authors under the SIL Open Font License 1.1.'),
+      note('Offline English recognition uses Vosk and vosk-browser under Apache 2.0.'),
+      ...[['Speech license','speech-license.txt'],['Font license','inter-license.txt']].map(([name,file])=>btn(name,async()=>{
+        const text=el('pre','Loading…','tl-license')
+        text.tabIndex=0
+        text.setAttribute('role','region')
+        text.setAttribute('aria-label',name)
+        open(name,text,btn('Back',()=>$('softwareNotice').click()))
+        try{
+          const reply=await fetch(file)
+          if(!reply.ok)throw Error()
+          text.textContent=await reply.text()
+        }catch{text.textContent='Open the license in the editor package.'}
+      })),
       android?note(source):linkTo('Source and license',source),done())
   }
   function updateAction(){
