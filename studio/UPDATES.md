@@ -2,11 +2,13 @@
 
 A new desktop profile checks [CoreCut's stable releases](https://github.com/GilboyJohn/CoreCut/releases) at startup. Disable the check in Settings. A saved choice, including a previous opt-out, wins. The desktop executable does not silently overwrite its own files.
 
-## Installing Windows 0.2.20
+## Installing Windows 0.2.21
 
-The Windows editor and installer are unsigned in this release. Windows may show **Unknown publisher**. Update checks still work. Automatic installation requires a trusted publisher on both versions. For this release, [verify the downloaded setup file](../README.md#get-started-on-windows), then close the editor and install into a new folder. Choose **Copy my settings and portable projects** to transfer the previous profile. Check your projects and settings before removing anything.
+This is an unsigned manual release. Windows may show **Unknown publisher**. From 0.2.20 or earlier, [download and verify Setup](../README.md#get-started-on-windows), close the editor and check that Setup found the expected folder. [Replace the older installation with a backup or keep both copies](windows/README.md#upgrade-to-0221).
 
-## Windows in-app updates from 0.2.17
+In 0.2.21, choose **Check for updates** from Home or **Settings → General → Version**. A startup check can also offer a newer stable installer. **Download** retrieves that version from GitHub, checks its exact byte count and SHA-256, preserves the Windows internet zone marker and selects the file in Explorer. Files are saved in a new folder under `%LOCALAPPDATA%\CoreCutUpdates`. The editor does not close or run Setup. Save your work and close CoreCut before installing. A checksum does not verify a publisher.
+
+## Windows in-app updates in signed builds
 
 When a newer stable release is ready, CoreCut waits for an available moment to show the update dialog. **Later** and **Esc** leave your project open and defer that version for the session. You can also choose **Settings → General → Version → Check for updates**. An existing startup opt-out stays in effect. CoreCut Mobile previews, drafts and other prereleases do not trigger a stable update offer.
 

@@ -55,7 +55,7 @@ const RETIRED: [&str; 2] = ["softwareGpu", "drawInSoftware"];
 /// voiceover panel's, the server's, each rebound shortcut - which a save
 /// merges entry by entry. Every other value goes whole, the layout above
 /// all: half of one window's docks and half of another's is neither.
-const BY_ENTRY: [&str; 3] = ["voiceover", "server", "keybinds"];
+const BY_ENTRY: [&str; 4] = ["voiceover", "server", "keybinds", "importedKeybinds"];
 
 /// The interface sizes Settings > Appearance offers after System, each a
 /// percent of the display's own scale, which the window is drawn at times
@@ -611,6 +611,10 @@ pub struct Preferences {
     /// by Settings › Shortcuts; resolved in [`crate::keymap`].
     #[serde(default)]
     pub keybinds: BTreeMap<String, String>,
+    /// Imported overrides, so a profile refresh can distinguish earlier
+    /// imports from manual edits. No source path or device data is stored.
+    #[serde(default)]
+    pub imported_keybinds: BTreeMap<String, String>,
     /// Folder for quick frame grabs, relative to each project (default: frames).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub quick_frame_folder: Option<String>,
@@ -1066,6 +1070,21 @@ impl Preferences {
         dirs: &AppDirs,
         read: impl Fn(&Path) -> std::io::Result<Vec<u8>>,
     ) -> bool {
+        self.save_checked(dirs, read, false)
+    }
+
+    /// A bulk preview is based on all bindings, including untouched defaults.
+    /// Recheck the keyboard maps at the same read used for the settings merge.
+    pub(crate) fn save_shortcuts(&self, dirs: &AppDirs) -> bool {
+        self.save_checked(dirs, |path| std::fs::read(path), true)
+    }
+
+    fn save_checked(
+        &self,
+        dirs: &AppDirs,
+        read: impl Fn(&Path) -> std::io::Result<Vec<u8>>,
+        keyboard_preview: bool,
+    ) -> bool {
         let Some(now) = as_map(self) else {
             return false;
         };
@@ -1081,13 +1100,23 @@ impl Preferences {
                         .clone()
                         .or_else(|| as_map(&Self::default()))
                         .unwrap_or_default();
+                    if keyboard_preview {
+                        let empty = Value::Object(Map::new());
+                        if ["keybinds", "importedKeybinds"].iter().any(|key| {
+                            found.get(*key).unwrap_or(&empty) != last.get(*key).unwrap_or(&empty)
+                        }) {
+                            return false;
+                        }
+                    }
                     lay_changes(&mut found, &last, &now, true);
                     found
                 }
+                _ if keyboard_preview => return false,
                 // Not settings at all: the load that met it set it aside.
                 _ => now.clone(),
             },
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => now.clone(),
+            Err(_) if keyboard_preview => return false,
             Err(error) if seen.unread => {
                 log::debug!(
                     "settings: the saved settings still would not read ({error}); this run's changes wait for a save that can read them"

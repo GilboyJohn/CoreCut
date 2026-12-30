@@ -30,6 +30,7 @@ pub mod onboarding;
 pub(crate) mod presets;
 #[cfg(test)]
 mod regression;
+pub mod shortcuts;
 mod treatments;
 
 /// The files a CapCut draft keeps its edit in, newest name first.

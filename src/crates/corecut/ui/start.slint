@@ -14,6 +14,7 @@ import { Tip } from "primitives/tooltip.slint";
 import { Focus } from "util.slint";
 import { NumberField } from "primitives/number-field.slint";
 import { Select } from "primitives/select.slint";
+import { ContextMenu, MenuItemData, MenuMetrics, MenuRow } from "primitives/context-menu.slint";
 import { CanvasPicker } from "dialogs/canvas-picker.slint";
 import { SegmentedControl } from "primitives/segmented-control.slint";
 
@@ -42,6 +43,10 @@ export struct RecentProjectData {
     /// name.
     path: string,
     name: string,
+    /// Compact grid labels. The original name remains the accessible
+    /// label and the search key, even when the grid shows its ending separately.
+    name-tail: string,
+    details: string,
     /// What its folder takes on the disk, "136 MB"; empty until it has been
     /// added up.
     size: string,
@@ -526,6 +531,8 @@ component Pressable inherits Rectangle {
     out property <bool> ring;
 
     callback clicked();
+    in property <bool> project-commands;
+    callback requested(length, length, string);
     /// Delete or Backspace with the ring on it.
     callback deleted();
 
@@ -546,6 +553,18 @@ component Pressable inherits Rectangle {
             root.ring = false;
         }
         key-pressed(event) => {
+            if root.project-commands && !event.modifiers.control && !event.modifiers.meta && !event.modifiers.alt {
+                if event.text == Key.F10 && event.modifiers.shift {
+                    root.requested(root.absolute-position.x + root.width / 2,
+                        root.absolute-position.y + root.height / 2, "keyboard");
+                    return accept;
+                }
+                if event.text == Key.F2 || event.text == "d" || event.text == "D" {
+                    root.requested(root.absolute-position.x, root.absolute-position.y,
+                        event.text == Key.F2 ? "rename" : "trash");
+                    return accept;
+                }
+            }
             if (event.text == Key.Return || event.text == "\n" || event.text == " ") {
                 root.clicked();
                 return accept;
@@ -561,6 +580,12 @@ component Pressable inherits Rectangle {
     touch := TouchArea {
         enabled: root.enabled;
         mouse-cursor: pointer;
+        pointer-event(e) => {
+            if root.project-commands && e.button == PointerEventButton.right && e.kind == PointerEventKind.up {
+                root.requested(self.absolute-position.x + self.mouse-x,
+                    self.absolute-position.y + self.mouse-y, "menu");
+            }
+        }
         clicked => { root.clicked(); }
 
         @children
@@ -771,13 +796,10 @@ component PosterAction inherits Rectangle {
     }
 }
 
-// One project: its poster, inset in the card like a print on a mount, its
-// running time over the poster's corner, and under it its name, when it
-// was last worked on, and what it takes on the disk. Flat on the panel
-// until the pointer is on it. Show in folder and Remove come up over the
-// poster on hover - or stay there, where there is no hover. A project whose folder has gone
-// keeps its card, greyed, saying so, with Remove always up.
+// Cover, full name where it fits, then size and running time. Late poster
+// and metadata reads never resize the card or move the following rows.
 component PosterCard inherits Pressable {
+    project-commands: true;
     in property <RecentProjectData> project;
     /// No pointer to hover with, so the actions stay out.
     in property <bool> touchy;
@@ -788,7 +810,6 @@ component PosterCard inherits Pressable {
     callback forgotten();
     callback revealed();
 
-    property <length> inset: 4px;
     // The buttons sit inside the card's own touch area, so `lit` holds
     // while the pointer is on one. Their own hover must not be counted in
     // here: it reached this through a change handler, which runs after the
@@ -799,22 +820,17 @@ component PosterCard inherits Pressable {
     label: root.project.name;
     clicked => { root.opened(); }
     deleted => { root.forgotten(); }
-    radius: 9px;
-    background: root.lit ? Theme.launch-raised : Theme.launch-raised.with-alpha(0);
-
-    animate background { duration: 120ms; easing: cubic-bezier(0.4, 0, 0.2, 1); }
+    radius: 6px;
+    accessible-description: root.project.missing ? I18n.t("start.folderNotFound")
+        : root.project.details + " " + root.project.when;
 
     poster := Rectangle {
-        x: root.inset;
-        y: root.inset;
-        width: root.width - 2 * root.inset;
-        // The frame is always this shape, poster or not, so a poster that
-        // arrives late moves nothing on the page.
-        height: self.width * 9 / 16;
-        border-radius: Theme.r-lg;
-        background: Theme.launch-well;
-        border-width: 1px;
-        border-color: root.lit ? Theme.accent : Theme.line;
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: self.width;
+        border-radius: root.radius;
+        background: Theme.projects-poster;
         clip: true;
 
         if root.project.poster.width > 0 && !root.project.missing: Image {
@@ -822,15 +838,6 @@ component PosterCard inherits Pressable {
             height: parent.height;
             source: root.project.poster;
             image-fit: cover;
-        }
-
-        if root.project.poster.width == 0 && !root.project.missing: Icon {
-            x: (parent.width - self.width) / 2;
-            y: (parent.height - self.height) / 2;
-            glyph: Glyph.film;
-            size: 20px;
-            weight: 1.5;
-            tint: Theme.fg-dim;
         }
 
         if root.project.missing: VerticalLayout {
@@ -855,24 +862,11 @@ component PosterCard inherits Pressable {
             }
         }
 
-        // The running time, where every video site puts it.
-        if root.project.length != "" && !root.project.missing: Rectangle {
-            x: parent.width - self.width - 8px;
-            y: parent.height - self.height - 8px;
-            width: length-text.preferred-width + 12px;
-            height: 20px;
-            border-radius: Theme.r-sm;
-            background: Theme.scrim;
-
-            length-text := Text {
-                text: root.project.length;
-                color: Theme.on-scrim;
-                font-family: Theme.font-technical;
-                font-size: Theme.fs-sm;
-                font-weight: Theme.weight-title;
-                vertical-alignment: center;
-                horizontal-alignment: center;
-            }
+        Rectangle {
+            border-radius: root.radius;
+            border-width: 1px;
+            border-color: root.lit || root.ring ? Theme.accent : Colors.transparent;
+            animate border-color { duration: Theme.feedback; }
         }
 
         if root.actions: HorizontalLayout {
@@ -898,50 +892,49 @@ component PosterCard inherits Pressable {
         }
     }
 
-    VerticalLayout {
-        x: root.inset + 2px;
-        y: poster.y + poster.height + 10px;
-        width: root.width - 2 * root.inset - 4px;
-        height: self.preferred-height;
-        spacing: 3px;
-
-        Text {
-            text: root.project.name;
-            color: root.project.missing ? Theme.fg-muted : Theme.fg;
-            font-size: Theme.fs-lg;
-            font-weight: Theme.weight-title;
-            overflow: elide;
-        }
-
-        HorizontalLayout {
-            spacing: 8px;
-
-            // Where it was, for one that has gone: the one thing worth
-            // knowing about a folder that is not there.
-            Text {
-                horizontal-stretch: 1;
-                text: root.project.missing ? root.project.path : root.project.when;
-                color: Theme.fg-muted;
-                font-size: Theme.fs-sm;
-                overflow: elide;
-            }
-
-            if !root.project.missing: Text {
-                horizontal-stretch: 0;
-                text: root.project.size;
-                color: Theme.fg-muted;
-                font-size: Theme.fs-sm;
-            }
-        }
+    title := Text {
+        x: 0;
+        y: poster.height + 3px;
+        width: parent.width - ending.width;
+        height: 14px;
+        font-size: Theme.fs;
+        text: root.project.name;
+        color: root.project.missing ? Theme.fg-muted : Theme.projects-name;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    ending := Text {
+        x: title.width;
+        y: title.y;
+        width: title.preferred-width > root.width ? self.preferred-width : 0px;
+        height: title.height;
+        font-size: title.font-size;
+        text: root.project.name-tail;
+        visible: self.width > 0px;
+        color: title.color;
+        vertical-alignment: center;
+    }
+    Text {
+        x: 0;
+        y: title.y + title.height;
+        width: parent.width;
+        height: 14px;
+        font-size: Theme.fs;
+        text: root.project.missing ? root.project.path : root.project.details;
+        color: Theme.projects-detail;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    Tip {
+        y: title.y;
+        height: 28px;
+        text: root.project.name;
+        active: root.lit && title.preferred-width > root.width;
     }
 }
 
-// The projects as a grid of posters.
-//
-// `grid-cols-[repeat(auto-fill,minmax(170px,1fr))]`, arithmetic instead of
-// a layout: Slint has no auto-fill grid, and a GridLayout wants its cells
-// named at compile time, which a model cannot do. Same as the bin's grid in
-// workspace/media-pane.slint.
+// Fixed pitch keeps the covers square at every window width. Remainder
+// space stays at the end of the row, including on the last partial row.
 component ProjectsGrid inherits Rectangle {
     in property <[RecentProjectData]> recents;
     in property <bool> enabled: true;
@@ -949,28 +942,21 @@ component ProjectsGrid inherits Rectangle {
     in property <bool> can-reveal;
 
     callback opened(path: string);
-    callback forgotten(path: string);
+    callback commands(RecentProjectData, length, length, string);
     callback revealed(path: string);
 
-    property <length> gap: 12px;
-    property <length> min-card: 170px;
-    /// A card is flat until the pointer is on it, so what the eye lines up
-    /// is its poster, not its edge: the cards reach past the grid's own
-    /// width by their inset, and the posters end where the page's margins
-    /// do.
-    property <length> bleed: 4px;
-    property <length> span: root.width + 2 * root.bleed;
+    property <length> edge: 5px;
+    property <length> gap: 22px;
+    property <length> card-w: 124px;
+    property <length> card-h: root.card-w + 32px;
     property <int> cols: Math.max(1,
-        Math.floor((root.span + root.gap) / (root.min-card + root.gap)));
-    property <length> card-w: (root.span - (root.cols - 1) * root.gap) / root.cols;
-    /// The inset poster, and the name and the line under it.
-    property <length> card-h: (root.card-w - 8px) * 9 / 16 + 58px;
+        Math.floor((root.width - 2 * root.edge + root.gap) / (root.card-w + root.gap)));
     property <int> rows: Math.ceil(root.recents.length / root.cols);
 
     height: Math.max(0px, root.rows * (root.card-h + root.gap) - root.gap);
 
     for project[index] in root.recents: PosterCard {
-        x: Math.mod(index, root.cols) * (root.card-w + root.gap) - root.bleed;
+        x: root.edge + Math.mod(index, root.cols) * (root.card-w + root.gap);
         y: Math.floor(index / root.cols) * (root.card-h + root.gap);
         width: root.card-w;
         height: root.card-h;
@@ -979,7 +965,8 @@ component ProjectsGrid inherits Rectangle {
         touchy: root.touchy;
         can-reveal: root.can-reveal;
         opened => { root.opened(project.path); }
-        forgotten => { root.forgotten(project.path); }
+        forgotten => { root.commands(project, 0px, 0px, "trash"); }
+        requested(x, y, action) => { root.commands(project, x, y, action); }
         revealed => { root.revealed(project.path); }
     }
 }
@@ -988,6 +975,7 @@ component ProjectsGrid inherits Rectangle {
 // posters a thumb wide is a column of stamps. The poster small at the
 // start, the name and what it is beside it, Remove at the end.
 component ProjectRow inherits Pressable {
+    project-commands: !root.restore;
     in property <RecentProjectData> project;
 
     in property <bool> can-reveal;
@@ -1111,6 +1099,9 @@ component ProjectRow inherits Pressable {
 }
 
 component SearchField inherits Rectangle {
+    in property <bool> collapsible;
+    callback collapse();
+    forward-focus: input;
     in property <string> text;
     in property <string> placeholder;
     callback edited(text: string);
@@ -1161,6 +1152,15 @@ component SearchField inherits Rectangle {
         selection-foreground-color: Theme.on-accent;
         accessible-label: root.placeholder;
         edited => { root.edited(self.text); }
+        key-pressed(event) => {
+            if root.collapsible && event.text == Key.Escape {
+                root.draft = "";
+                root.edited("");
+                root.collapse();
+                return accept;
+            }
+            return reject;
+        }
     }
 
     if root.draft == "": Text {
@@ -1173,7 +1173,7 @@ component SearchField inherits Rectangle {
         overflow: elide;
     }
 
-    if root.draft != "": Rectangle {
+    if root.draft != "" || root.collapsible: Rectangle {
         x: parent.width - self.width - 6px;
         y: (parent.height - self.height) / 2;
         width: 24px;
@@ -1194,13 +1194,13 @@ component SearchField inherits Rectangle {
             clicked => {
                 root.draft = "";
                 root.edited("");
+                if root.collapsible { root.collapse(); }
             }
         }
     }
 }
 
-/// One of the page's links: where it goes by name - see `start::link` in
-/// Rust, and "shortcuts", which opens Settings - and the word on it.
+/// An internal Settings shortcut or a public link handled by start::link.
 struct HomeLink {
     name: string,
     glyph: Glyph,
@@ -1264,7 +1264,7 @@ component SideLink inherits Pressable {
 
     label: root.item.title;
     radius: 9px;
-    height: 32px;
+    height: root.item.name == "updates" ? Math.max(32px, caption.preferred-height + 8px) : 32px;
     background: root.lit || root.down ? Theme.launch-raised : Colors.transparent;
 
     animate background { duration: 120ms; easing: cubic-bezier(0.4, 0, 0.2, 1); }
@@ -1283,9 +1283,10 @@ component SideLink inherits Pressable {
             }
         }
 
-        Text {
+        caption := Text {
             horizontal-stretch: 1;
             text: root.item.title;
+            wrap: root.item.name == "updates" ? TextWrap.word-wrap : TextWrap.no-wrap;
             color: root.lit ? Theme.fg : Theme.fg-muted;
             font-size: Theme.fs-lg;
             vertical-alignment: center;
@@ -1339,6 +1340,191 @@ component ViewChoice inherits Pressable {
     Tip {
         text: root.label;
         active: root.lit;
+    }
+}
+
+// The compact Home toolbar reuses the launch screen's keyboard behavior.
+// Library and Removed keep their always-visible search and sort fields.
+component ProjectsButton inherits Pressable {
+    height: 24px;
+    radius: 4px;
+    background: root.down ? Theme.launch-field-active
+        : root.lit ? Theme.field-hover : Theme.projects-control;
+    animate background { duration: Theme.feedback; }
+    opacity: root.enabled ? 1 : 0.5;
+    accessible-enabled: root.enabled;
+    Tip { text: root.label; active: root.lit; }
+}
+
+component ProjectsHeader inherits Rectangle {
+    in property <string> query;
+    in property <bool> list;
+    in property <bool> sync-active;
+    in property <bool> busy;
+    callback search-edited(query: string);
+    callback view-menu(x: length, y: length);
+    callback trash();
+    callback project-sync();
+
+    property <bool> searching;
+    property <bool> show-search: root.searching || root.query != "";
+    property <bool> compact: root.width < 600px || (root.show-search && root.width < 740px);
+    height: 24px;
+
+    Text {
+        x: 0;
+        y: 0;
+        width: tools.x - 12px;
+        height: parent.height;
+        text: I18n.t("settings.projectsPage");
+        font-size: Theme.fs-xl;
+        font-weight: 600;
+        color: Theme.projects-ink;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    tools := HorizontalLayout {
+        x: parent.width - self.width - 18px;
+        width: self.preferred-width;
+        height: parent.height;
+        spacing: 8px;
+
+        Rectangle {
+            width: root.show-search ? Math.min(248px, root.width * 0.42) : 24px;
+            if !root.show-search: ProjectsButton {
+                label: I18n.t("start.searchProjects");
+                clicked => {
+                    root.searching = true;
+                    field.focus();
+                }
+                Icon {
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    glyph: Glyph.search;
+                    size: 15px;
+                    weight: 2.2;
+                    tint: Theme.projects-icon;
+                }
+            }
+            field := SearchField {
+                visible: root.show-search;
+                y: (parent.height - self.height) / 2;
+                width: parent.width;
+                text: root.query;
+                collapsible: true;
+                placeholder: I18n.t("start.searchProjects");
+                edited(value) => { root.search-edited(value); }
+                collapse => { root.searching = false; Focus.release(); }
+            }
+        }
+        ProjectsButton {
+            width: 40px;
+            label: I18n.t("start.gridView") + " / " + I18n.t("start.listView");
+            clicked => {
+                root.view-menu(self.absolute-position.x + self.width, self.absolute-position.y + self.height);
+            }
+            if !root.list: Path {
+                x: 4px;
+                y: 5px;
+                width: 16px;
+                height: 14px;
+                viewbox-width: 16;
+                viewbox-height: 14;
+                stroke: Theme.projects-icon;
+                stroke-width: 1.2px;
+                stroke-line-join: round;
+                commands: "M1 1H6.5V5H1ZM9.5 1H15V5H9.5ZM1 9H6.5V13H1ZM9.5 9H15V13H9.5Z";
+            }
+            if !root.list: Rectangle {
+                x: 5px; y: 6px; width: 5px; height: 4px;
+                background: Theme.projects-icon;
+            }
+            if root.list: Icon {
+                x: 4px; y: 4px;
+                glyph: Glyph.rows;
+                size: 16px;
+                tint: Theme.projects-icon;
+            }
+            Icon {
+                x: 27px; y: 6px;
+                glyph: Glyph.chevron-down;
+                size: 12px;
+                weight: 3;
+                tint: Theme.projects-icon;
+            }
+        }
+        trash := ProjectsButton {
+            width: root.compact ? 28px : Math.max(63px, Math.min(120px, trash-label.preferred-width + 33px));
+            enabled: !root.busy;
+            label: I18n.t("start.trash");
+            clicked => { root.trash(); }
+            Icon {
+                x: root.compact ? 6px : 8px;
+                y: 4px;
+                glyph: Glyph.trash;
+                size: 16px;
+                weight: 2.3;
+                tint: Theme.projects-icon;
+            }
+            trash-label := Text {
+                visible: !root.compact;
+                x: 27px;
+                width: Math.max(0px, parent.width - self.x - 5px);
+                height: parent.height;
+                text: trash.label;
+                color: Theme.fg;
+                vertical-alignment: center;
+                overflow: elide;
+                font-size: Theme.fs-sm;
+                font-weight: Theme.weight-title;
+            }
+        }
+        sync := ProjectsButton {
+            property <color> ink: root.sync-active ? Theme.accent : Theme.projects-sync;
+            width: root.compact ? 28px : Math.max(100px, Math.min(148px, sync-label.preferred-width + 35px));
+            enabled: !root.busy;
+            label: I18n.t("start.projectSync");
+            clicked => { root.project-sync(); }
+            Path {
+                x: root.compact ? 5px : 7px;
+                y: 4px;
+                width: 18px; height: 16px;
+                viewbox-width: 22; viewbox-height: 20;
+                stroke: root.sync-active ? Theme.accent : Theme.projects-badge;
+                stroke-width: 1.7px;
+                stroke-line-cap: round;
+                commands: "M9 16H6a4 4 0 0 1-.8-7.9A6 6 0 0 1 16.8 6";
+            }
+            Rectangle {
+                x: root.compact ? 14px : 16px;
+                y: 10px;
+                width: 9px;
+                height: 9px;
+                border-radius: 5px;
+                background: root.sync-active ? Theme.accent : Theme.projects-badge;
+                Path {
+                    x: 2px; y: 2px;
+                    width: 5px; height: 5px;
+                    viewbox-width: 6; viewbox-height: 6;
+                    stroke: Theme.projects-control;
+                    stroke-width: 1px;
+                    stroke-line-cap: round;
+                    commands: root.sync-active ? "M.5 3L2.4 5L5.5 1" : "M3 .7V3.3M3 5V5.3";
+                }
+            }
+            sync-label := Text {
+                visible: !root.compact;
+                x: 28px;
+                width: Math.max(0px, parent.width - self.x - 6px);
+                height: parent.height;
+                text: sync.label;
+                color: sync.ink;
+                vertical-alignment: center;
+                overflow: elide;
+                font-size: Theme.fs-sm;
+                font-weight: Theme.weight-title;
+            }
+        }
     }
 }
 
@@ -1482,6 +1668,10 @@ global Links {
     out property <HomeLink> keys: {
         name: "shortcuts", glyph: Glyph.keyboard, external: false,
         title: I18n.t("start.keyboardShortcuts"),
+    };
+    out property <HomeLink> updates: {
+        name: "updates", glyph: Glyph.rotate, external: false,
+        title: I18n.t("settings.checkForUpdates"),
     };
     out property <HomeLink> code: {
         name: "github", glyph: Glyph.link, external: true,
@@ -1882,6 +2072,8 @@ export component StartScreen inherits Rectangle {
     in property <int> recents-total;
     in property <bool> show-removed;
     callback removed-changed(bool);
+    callback project-sync();
+    in property <bool> sync-active;
     callback index-folder();
     in property <string> query;
     in property <int> sort;
@@ -1895,6 +2087,7 @@ export component StartScreen inherits Rectangle {
     callback open();
     callback import-capcut();
     callback auto-import();
+    callback project-actions(RecentProjectData, length, length, string);
     callback open-recent(path: string);
     callback forget-recent(path: string);
     callback reveal-recent(path: string);
@@ -1915,6 +2108,21 @@ export component StartScreen inherits Rectangle {
     property <bool> dense: root.height < 750px;
     property <bool> list;
     property <bool> show-list: root.narrow || root.show-removed || root.list;
+    property <bool> projects-home: !root.narrow && !root.local && !root.show-removed;
+    property <int> view-token;
+    pure function view-choice(id: string, label: string, checked: bool) -> MenuItemData {
+        {
+            id: id, label: label, checked: checked, checkable: id != "",
+            enabled: id != "", kind: id == "" ? MenuRow.separator : MenuRow.action,
+            glyph: Glyph.none, shortcut: "", danger: false,
+        }
+    }
+    function show-trash() {
+        root.local = true;
+        root.template-page = false;
+        root.removed-changed(true);
+        gallery.content-y = 0px;
+    }
     background: Theme.dark
         ? @linear-gradient(180deg, Theme.launch-page 0%, Theme.launch-panel 67%)
         : Theme.launch-panel;
@@ -1985,12 +2193,7 @@ export component StartScreen inherits Rectangle {
                     glyph: Glyph.trash;
                     selected: root.show-removed;
                     label: I18n.t("start.removed");
-                    clicked => {
-                        root.local = true;
-                        root.template-page = false;
-                        root.removed-changed(true);
-                        gallery.content-y = 0px;
-                    }
+                    clicked => { root.show-trash(); }
                 }
                 if root.expanded: SideLink {
                     item: Links.keys;
@@ -2023,6 +2226,11 @@ export component StartScreen inherits Rectangle {
                     item: Links.report;
                     enabled: !root.busy;
                     clicked => { root.link(Links.report.name); }
+                }
+                SideLink {
+                    item: Links.updates;
+                    enabled: !root.busy;
+                    clicked => { root.link(Links.updates.name); }
                 }
                 HorizontalLayout {
                     padding-left: 10px;
@@ -2070,6 +2278,14 @@ export component StartScreen inherits Rectangle {
             content-width: self.width;
             content-height: Math.max(self.height, body.preferred-height);
             interactive: body.preferred-height > self.height;
+
+            if root.projects-home: Rectangle {
+                x: 0;
+                y: projects-top.y;
+                width: gallery.width;
+                height: Math.max(0px, gallery.content-height - self.y);
+                background: Theme.projects-ground;
+            }
 
             body := VerticalLayout {
                 x: 0;
@@ -2166,7 +2382,7 @@ export component StartScreen inherits Rectangle {
                         clicked => { root.import-capcut(); }
                     }
                 }
-                Rectangle { height: root.narrow ? 18px : 26px; }
+                if !root.expanded: Rectangle { height: root.narrow ? 18px : 26px; }
 
                 if !root.expanded && !root.show-removed: HorizontalLayout {
                     height: 40px;
@@ -2191,7 +2407,22 @@ export component StartScreen inherits Rectangle {
                     wrap: word-wrap;
                     height: 48px;
                 }
-                ProjectTools {
+                projects-top := Rectangle { height: root.projects-home ? 30px : 0px; }
+                if root.projects-home: ProjectsHeader {
+                    busy: root.busy;
+                    query: root.query;
+                    list: root.list;
+                    sync-active: root.sync-active;
+                    search-edited(value) => { root.search-edited(value); }
+                    trash => { root.show-trash(); }
+                    project-sync => { root.project-sync(); }
+                    view-menu(x, y) => {
+                        choices.request-x = x - main.absolute-position.x;
+                        choices.request-y = y - main.absolute-position.y;
+                        root.view-token += 1;
+                    }
+                }
+                if !root.projects-home: ProjectTools {
                     removed: root.show-removed;
                     query: root.query;
                     sort: root.sort;
@@ -2203,7 +2434,7 @@ export component StartScreen inherits Rectangle {
                     sort-changed(sort) => { root.sort-changed(sort); }
                     set-list(value) => { root.list = value; }
                 }
-                Rectangle { height: 14px; }
+                Rectangle { height: root.projects-home ? 16px : 14px; }
 
                 // Indexing a folder adds projects; leave existing cards in view.
                 if root.busy || root.migration-active: LoadingRow {}
@@ -2224,7 +2455,7 @@ export component StartScreen inherits Rectangle {
                     enabled: !root.busy;
                     can-reveal: true;
                     opened(path) => { root.open-recent(path); }
-                    forgotten(path) => { root.forget-recent(path); }
+                    commands(project, x, y, action) => { root.project-actions(project, x, y, action); }
                     revealed(path) => { root.reveal-recent(path); }
                 }
                 if root.show-list: VerticalLayout {
@@ -2238,7 +2469,11 @@ export component StartScreen inherits Rectangle {
                             if root.show-removed { root.forget-recent(project.path); }
                             else { root.open-recent(project.path); }
                         }
-                        forgotten => { root.forget-recent(project.path); }
+                        forgotten => {
+                            if root.show-removed { root.forget-recent(project.path); }
+                            else { root.project-actions(project, 0px, 0px, "trash"); }
+                        }
+                        requested(x, y, action) => { root.project-actions(project, x, y, action); }
                         revealed => { root.reveal-recent(project.path); }
                     }
                 }
@@ -2253,6 +2488,12 @@ export component StartScreen inherits Rectangle {
                     }
                     SideLink {
                         height: 44px;
+                        item: Links.updates;
+                        enabled: !root.busy;
+                        clicked => { root.link(Links.updates.name); }
+                    }
+                    SideLink {
+                        height: 44px;
                         item: Links.report;
                         clicked => { root.link(Links.report.name); }
                     }
@@ -2264,6 +2505,25 @@ export component StartScreen inherits Rectangle {
                 }
             }
         }
+        // Anchor to the viewport so the menu can flip above a scrolled header.
+        choices := ContextMenu {
+            keyboard: true;
+            from-end: true;
+            items: [
+                root.view-choice("grid", I18n.t("start.gridView"), !root.list),
+                root.view-choice("list", I18n.t("start.listView"), root.list),
+                root.view-choice("", "", false),
+                root.view-choice("recent", I18n.t("start.sortRecent"), root.sort == 0),
+                root.view-choice("name", I18n.t("start.sortName"), root.sort == 1),
+            ];
+            token: root.view-token;
+            menu-height: 4 * MenuMetrics.action + MenuMetrics.separator + MenuMetrics.padding;
+            selected(id) => {
+                if id == "grid" || id == "list" { root.list = id == "list"; }
+                else { root.sort-changed(id == "name" ? 1 : 0); }
+            }
+        }
+
         if gallery.interactive && !root.template-page: ThinScrollbar {
             x: parent.width - self.width - 3px;
             y: 0;

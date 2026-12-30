@@ -44,6 +44,13 @@ It updates how the editor finds and imports local CapCut drafts. Share &
 Sync now checks linked media in batches to detect replacements that keep
 the same file size and modification time.
 
+## Windows changes dated 30 December 2026
+
+CoreCut 0.2.21 reduces work when preparing upcoming video frames and
+compositing aligned images in the software preview. Setup detects earlier
+installations and supports in-place upgrades with a backup. CoreCut
+can import compatible local CapCut shortcut profiles.
+
 ## Copying and source
 
 The editor is free software under the [GNU Affero General Public License,

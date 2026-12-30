@@ -18,8 +18,8 @@
   <a href="https://corecut.org/touch/"><strong>Try a sample in your browser</strong></a> ·
   <a href="https://corecut.org/">Website</a> ·
   <a href="https://corecut.org/#downloads">All platforms</a> ·
-  <a href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.20/CoreCut-0.2.20-Windows-x64-Setup.exe"><strong>Download for Windows x64</strong></a> ·
-  <a href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.20/CoreCut-0.2.20-Windows-x64-Portable.zip">Portable ZIP</a> ·
+  <a href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.21/CoreCut-0.2.21-Windows-x64-Setup.exe"><strong>Download for Windows x64</strong></a> ·
+  <a href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.21/CoreCut-0.2.21-Windows-x64-Portable.zip">Portable ZIP</a> ·
   <a href="#corecut-mobile-preview">Try CoreCut Mobile</a> ·
   <a href="#build-on-windows">Build from source</a> ·
   <a href="#first-edit">Try a first edit</a> ·
@@ -36,8 +36,8 @@
 </p>
 
 <p align="center">
-  <a href="assets/windows-home.png"><img src="assets/windows-home.png" width="1000" alt="CoreCut Home with Create project, the local draft importer and a recent sample project." /></a><br />
-  <sub>On Windows, choose Import latest draft to open a local CapCut edit or select a project to resume editing.</sub>
+  <a href="assets/windows-home.png"><img src="assets/windows-home.png" width="1000" alt="CoreCut Home with Create project, local draft import and seven square project previews." /></a><br />
+  <sub>Choose Import latest draft or select a project cover. Check for updates opens the Version panel from Home.</sub>
 </p>
 
 <p align="center">
@@ -92,7 +92,7 @@ The hosted editor and [GitHub Pages](https://gilboyjohn.github.io/CoreCut/) use 
 
 ### Build a two-line title
 
-The Windows source build and Mobile 0.1.17 share 160 two-line designs and 160 bundled font families. The [Windows 0.2.20 downloads](https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.20) predate this collection.
+Windows 0.2.21 and CoreCut Mobile both include 160 two-line text designs and 160 bundled font families.
 
 1. In the Windows source build, choose **Text → Openers → City Limits**. In the [browser or Android editor](mobile/README.md#design-titles-and-save-a-brand-kit), search for **City Limits** in Text templates.
 2. Replace the heading with **CITY LIGHTS**. The subtitle keeps its own size and placement. In the browser, choose **Add text layers** to put both lines on the timeline together.
@@ -125,7 +125,7 @@ The website also reserves space for article images, the sample player, download 
 
 Open [CoreCut](https://corecut.org/touch/) on a large screen with a mouse or [run it locally](mobile/README.md#run-locally). In **Create new**, choose **16:9**. Choose **City countdown** in **Elements** and **Pocket Sun** in **Audio**. Split at two seconds, give the second shot an **Aurora** entrance, then add a heading. The [four-second example](mobile/README.md#make-a-four-second-title-card) includes the exact export settings.
 
-Browse 124 visual elements, 220 text designs, 99 effect choices, 88 transitions and 80 filters. Try [a storyboard](mobile/README.md#try-a-storyboard) from the 1,124 layouts or append it to your current project. Keep up to 12 local brand kits and save selected media and presets for use in another draft. Search timed captions, review changes to repeated words and save the edited transcript. These panels use the wide browser layout. Windows 0.2.20 and the Mobile 0.1.17 downloads have separate release schedules. The editor uses CapCut Sans Text if available locally, with [Inter](mobile/www/inter-license.txt) bundled for offline use. Project titles retain their own fonts.
+Browse 124 visual elements, 220 text designs, 99 effect choices, 88 transitions and 80 filters. Try [a storyboard](mobile/README.md#try-a-storyboard) from the 1,124 layouts or append it to your current project. Keep up to 12 local brand kits and save selected media and presets for use in another draft. Search timed captions, review changes to repeated words and save the edited transcript. These panels use the wide browser layout. Windows 0.2.21 and the Mobile 0.1.17 downloads have separate release schedules. The editor uses CapCut Sans Text if available locally, with [Inter](mobile/www/inter-license.txt) bundled for offline use. Project titles retain their own fonts.
 
 [Timeline controls](mobile/README.md#timeline-controls) work with a mouse or keyboard. Press **Ctrl+B** to cut, **F** for a freeze frame or **?** for illustrated shortcuts. For speech, choose [built-in English](mobile/README.md#caption-the-edited-audio) and review the words and timing before you export. The model and runtime add about 43 MiB to the offline download.
 
@@ -204,12 +204,11 @@ The standalone Android app stays offline. Open its **Settings** to view releases
 ## Get started on Windows
 
 Use a 64-bit Windows PC with an **AVX2-capable processor** for this build.
-Choose one download from [CoreCut 0.2.20 for Windows x64](https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.20).
+Choose one download from [CoreCut 0.2.21 for Windows x64](https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.21).
 
-- **Setup EXE** — Run the installer, choose a new writable folder and optionally
-  copy your settings and portable projects from an earlier installation.
-  Setup adds a shortcut to the Start menu. Open the editor from the last setup page or
-  double-click `CoreCut.exe` in the installation folder.
+- **Setup EXE** — Save your work, close CoreCut and run Setup. Check the detected
+  folder and version. Choose **Replace the earlier version and keep my data**
+  or install a separate copy. Launch CoreCut from the Start menu.
 - **Portable ZIP** — Extract the entire archive to a new writable folder.
   Open the `CoreCut` folder and double-click `CoreCut.exe`. Keep the DLLs,
   `portable` and `licenses` beside the editor.
@@ -219,15 +218,25 @@ Windows may show **Unknown publisher**. In PowerShell, open the download
 folder and run the command for your file.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\CoreCut-0.2.20-Windows-x64-Setup.exe
-Get-FileHash -Algorithm SHA256 -LiteralPath .\CoreCut-0.2.20-Windows-x64-Portable.zip
+Get-FileHash -Algorithm SHA256 -LiteralPath .\CoreCut-0.2.21-Windows-x64-Setup.exe
+Get-FileHash -Algorithm SHA256 -LiteralPath .\CoreCut-0.2.21-Windows-x64-Portable.zip
 ```
 
 Check the SHA-256 result against the matching filename in
-[SHA256SUMS.txt](https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.20/SHA256SUMS.txt).
+[SHA256SUMS.txt](https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.21/SHA256SUMS.txt).
 Stop if the values differ. A matching checksum alone cannot establish publisher identity.
 If Windows reports a missing Visual C++ runtime, use
 [Microsoft’s x64 redistributable](https://aka.ms/vc14/vc_redist.x64.exe).
+
+**Upgrading to Windows 0.2.21**
+
+Close CoreCut and check the version and folder shown by Setup. When it
+recognizes an earlier installation, **Replace the earlier version and keep
+my data** is selected. Setup checks the copied data and keeps a backup
+beside the original folder. The app keeps its path, even if that folder
+has an older version in its name. Choose **Keep both** to install separately.
+See [upgrade and recovery](studio/windows/README.md#upgrade-to-0221)
+for portable folders, older releases and safety checks.
 
 On Home, create a project and try a [three-second edit](#first-edit).
 Keep projects outside the app folder. Back up your projects, media and
@@ -244,13 +253,15 @@ python -I -B studio/update_windows.py
 ```
 
 The command prints the installed version folder under `%LOCALAPPDATA%\CoreCutUpdates`.
-The 0.2.20 download installs `v0.2.20\CoreCut.exe` there. A repeat run checks
+The 0.2.21 download installs `v0.2.21\CoreCut.exe` there. A repeat run checks
 the executable and runtime DLLs before reusing that folder.
-Windows 0.2.20 downloads speech and vision models separately. The
-[Windows source build](#try-the-windows-source-build) now includes a small
-English caption model when you package it.
+Windows 0.2.21 includes Whisper Tiny English for offline captions. Additional speech and vision models download separately.
 
-### Windows 0.2.20
+### Windows 0.2.21
+
+- **Get the next installer.** Choose **Check for updates** on Home. For a newer stable version, **Download** checks the installer and shows it in File Explorer. You decide when to run it.
+- **Organize your work.** Right-click a project to rename it, duplicate it or remove its shortcut. Recover removed shortcuts in Trash. Duplicates link to the same media.
+- **Bring your shortcuts.** Preview compatible local CapCut bindings in **Settings → General → Shortcuts** before applying them.
 
 - **Reopen a shared edit.** Follow now checks for missing linked media and requests a fresh copy. To include an external change that preserves a file's date and size, allow time for the background check or restart sharing.
 - **Review an imported draft.** Check motion inside compound clips, masks and local transition replacements before sharing. Rising Balloons is an original approximation.
@@ -271,7 +282,7 @@ See the [update guide](studio/UPDATES.md) and
 
 While media, transcripts or previews load, CoreCut reserves space for them. The highlight stops after three passes. Turn off Windows animation effects to keep it still. Progress and Cancel stay available during long operations.
 
-These changes are available when you [build and package the editor](#build-on-windows). The Windows 0.2.20 downloads above predate them.
+Windows 0.2.21 includes these features. You can also [build and package the editor](#build-on-windows).
 
 **Practice a split or zoom.** On Home, choose **Keyboard shortcuts**, or open **Settings → General → Shortcuts**. Select **Split at playhead** or **Zoom in**, then choose **Play**. The demonstration stays still until you start it and leaves your project unchanged. With the selector focused, use the left and right arrow keys to switch examples.
 
@@ -296,11 +307,11 @@ These changes are available when you [build and package the editor](#build-on-wi
 
 ### Start from a template
 
-Windows 0.2.20 includes 536 editable templates. CoreCut Mobile 0.1.17 has 1,124 layouts, including 500 variations on 25 storyboards. Hover on a desktop card for a sample. On mobile, search for **Field notes** and use **Preview** to see the shot order before selecting media. The previews use bundled examples. Your own footage stays local.
+Windows 0.2.21 includes 600 editable templates. CoreCut Mobile 0.1.17 has 1,124 layouts, including 500 variations on 25 storyboards. Hover on a desktop card for a sample. On mobile, search for **Field notes** and use **Preview** to see the shot order before selecting media. The previews use bundled examples. Your own footage stays local.
 
 <p align="center">
   <a href="assets/desktop-templates.png"><img src="assets/desktop-templates.png" width="800" alt="Windows Templates list with motion previews and 640 entries in the source build." /></a><br />
-  <sub>Browse 600 templates and 40 looks in this source build. Windows 0.2.20 has 536 templates and 24 looks.</sub>
+  <sub>Browse 600 templates and 40 looks on Windows.</sub>
 </p>
 
 Open **Templates** and choose a sequence, a **Look** or **Split screen · 4**. For the four-pane layout, pick one local photo or video for each slot. CoreCut creates a project with editable layers. Save a copy, then replace or trim one clip. The other panes keep their positions.
@@ -318,17 +329,15 @@ Choose **Save** to keep pending defaults across tabs or **Cancel** to discard th
   <sub>Choose a project folder and retention period, then save the new defaults.</sub>
 </p>
 
-Startup checks are on by default and respect a saved opt-out. Open **Settings → General → Version** to check manually. Choose **Later** to dismiss an offer for this session.
+Startup checks are on by default. A saved opt-out stays in effect. Choose **Later** to dismiss an offer for this session. **Check for updates** on Home or under **Settings → General → Version** runs a single check even when startup checks are off.
 
-In a signed Windows build, choose **Update now** to download a newer stable installer. Finish any export or recording and save pending settings first. CoreCut checks the publisher and download, saves the current project and closes the editor. Setup copies the portable data, swaps the application and keeps the previous folder as a backup. If a check fails, follow the [recovery guide](studio/UPDATES.md#backup-and-recovery).
+**Upgrading from 0.2.20 or earlier?** [Download Setup](#get-started-on-windows) manually. The previous updater requires a trusted signature.
 
-The 0.2.20 installer also looks for 0.2.19 in the standard installation and updater folders. Check the suggested folder before copying. If you installed to a custom folder, select it yourself.
-
-For 0.2.20, back up your projects and close the old editor. Run Setup, choose a new folder and select **Copy my settings and portable projects** on **Bring your data with you**. Choose the old installation folder. Setup leaves that copy intact. Check your Library, settings and projects before retiring the previous copy. Look for **CoreCut** on the Windows Start menu.
+**In Windows 0.2.21**, when CoreCut offers a newer stable release, choose **Download** once. CoreCut checks the file size and SHA-256 against GitHub and selects the installer in Explorer. Save your work, close CoreCut and start Setup yourself. Windows may show **Unknown publisher**. The editor never runs an unsigned installer. See [updates and recovery](studio/UPDATES.md).
 
 <p align="center">
-  <a href="assets/windows-update.png"><img src="assets/windows-update.png" width="800" alt="Desktop update dialog with Later and Update now buttons over a fictional Harbor project." /></a><br />
-  <sub>This historical example shows an update from 0.2.17 to 0.2.18. Automatic installation requires signed builds.</sub>
+  <a href="assets/windows-update.png"><img src="assets/windows-update.png" width="800" alt="Windows update notification with Later and Download above a sample project." /></a><br />
+  <sub>Simulated next release in the 0.2.21 editor. Download checks the file and leaves your project open.</sub>
 </p>
 
 ## Moving a desktop edit from CapCut
@@ -346,7 +355,18 @@ On a fresh desktop installation, Home looks for local CapCut drafts. Choose **Sk
   <sub>Home shows progress while CoreCut adds the imported projects to your Library.</sub>
 </p>
 
-CoreCut reads compatible preferences for hardware encoding and decoding, still duration, project frame rate, timecode display and installed languages. Other settings retain their CoreCut defaults. This pass skips existing profiles and temporary portable copies. It examines up to 32,768 directory entries and 4,096 projects. Encrypted drafts, cloud-only projects and private account settings cannot be transferred. Keep your source media in place.
+CoreCut reads compatible preferences for hardware encoding and decoding, still duration, project frame rate, timecode display, installed languages and keyboard shortcuts from the current custom profile. Other settings retain their CoreCut defaults. This pass skips existing profiles and temporary portable copies. It examines up to 32,768 directory entries and 4,096 projects. Encrypted drafts, cloud-only projects and private account settings cannot be transferred. Keep your source media in place.
+
+### Bring your keyboard shortcuts to Windows
+
+In Windows 0.2.21, a fresh profile reads compatible shortcuts from the selected local CapCut custom profile on first launch. If you already use CoreCut or prefer a named profile, open **Settings → General → Shortcuts**. Choose **Current custom profile**, an individual custom slot, or one of the saved named profiles. Click **Preview shortcuts** to see which keys will change. Select **Save** to apply the highlighted rows or **Discard preview** to leave them alone.
+
+CoreCut recognizes 31 commands, including Split, snap, magnetic timeline, linkage and frame jumps. It uses the first supported shortcut for each command. Existing custom keys and deliberately unbound actions stay put. Reserved keys, collisions, mouse gestures, key sequences and commands without a matching action are skipped. Editing or resetting a shortcut manually discards the preview. CapCut’s files stay unchanged.
+
+<p align="center">
+  <a href="assets/shortcut-import.png"><img src="assets/shortcut-import.png" width="800" alt="CoreCut Settings with three proposed changes highlighted under Shortcuts." /></a><br />
+  <sub>The Windows Settings component previews three changes in a sample keyboard profile before saving.</sub>
+</p>
 
 ### Import one project
 
@@ -363,6 +383,27 @@ CoreCut.exe --smoke-import .\examples\migration\Harbor "$env:TEMP\CoreCutProject
 The command creates a new project folder with the four-second Harbor edit and an import report. An existing project of the same name stays in place.
 
 ### Organize and preview
+
+In the **Windows source build**, open **Home → Projects**. Each square cover shows the project name with its folder size and running time underneath. Hover over a shortened name to see it in full. Select the magnifying glass to search by name or folder. Press **Esc** to clear the search. Use the menu beside it to switch between **Grid view** and **List view** or sort by **Recent** or **Name**.
+
+<p align="center">
+  <a href="assets/windows-projects.png"><img src="assets/windows-projects.png" width="800" alt="Projects in a wide Home window with twelve covers in the first row, two in the second and the search, view, Trash and Project sync controls." /></a><br />
+  <sub>Select a cover to open the project. Hover to reveal its folder or remove its shortcut.</sub>
+</p>
+
+Right-click a project cover or a Library row, or focus it and press **Shift+F10**. Use the arrow keys to choose a command and **Enter** to run it. **Esc** closes the menu or cancels a prompt.
+
+<p align="center">
+  <a href="assets/windows-project-menu.png"><img src="assets/windows-project-menu.png" width="275" alt="Right-clicking Harbor shows Upload, Rename, Duplicate and Delete." /></a>
+  <a href="assets/windows-project-rename.png"><img src="assets/windows-project-rename.png" width="284" alt="Rename dialog with the new project name being typed." /></a>
+  <a href="assets/windows-project-trash.png"><img src="assets/windows-project-trash.png" width="284" alt="Move to Trash asks for confirmation and explains the 30-day shortcut recovery period." /></a><br />
+  <sub>Right-click the sample project to manage its saved edit. The prompts let you confirm or cancel a change.</sub>
+</p>
+
+- **Upload** opens **Share &amp; sync** on **Send** with the selected saved project. Review the name and local network, then choose **Start sharing** to create a private invite for the saved edit and its linked media. Only give that invite to a trusted recipient. **Project sync** also lets you receive an edit.
+- **Rename** (**F2**) changes the saved display name. Folder paths and media links stay the same.
+- **Duplicate** creates an independently editable copy in a new folder beside the original. The copy links to the original media. Keep those files in place.
+- **Delete** (**D**) asks before moving the shortcut to **Trash**. Choose **OK** to confirm, or **Cancel** to keep it. Open **Trash** and select the shortcut to restore it within 30 days. Later, use **Open project** to add the folder again. The original project and media remain on disk. Shortcuts removed with older versions have no expiry date.
 
 Choose **Library → Add project folder** to index a CoreCut project or a folder of projects without copying media. This checks one level and keeps existing shortcuts. Use **Library** for search, recent or name order, and grid or list views. The list shows project paths. Removing a shortcut leaves the project files on disk. Open **Removed** and choose the row to restore it. The Library holds up to 8,192 entries. If the Library is full, remove a shortcut before restoring another project.
 
@@ -454,7 +495,7 @@ The [Studio generators](studio/README.md) now build 70 transitions, 70 video eff
 
 ## Continue editing on another computer
 
-Open CoreCut 0.2.20 on both computers and connect them to the same trusted
+Open CoreCut 0.2.21 on both computers and connect them to the same trusted
 private network. No account or cloud storage is required.
 
 <p align="center">
@@ -544,7 +585,7 @@ Keep the `portable` directory beside the executable. It can contain personal
 settings and recent projects after launch. Keep that folder out of pull requests.
 
 For the optimized Windows build, run `cargo build --locked --profile app -p corecut --bin corecut`
-in `src` and use `$target/app/corecut.exe` in the packaging command. The 0.2.20
+in `src` and use `$target/app/corecut.exe` in the packaging command. The 0.2.21
 build sets `CARGO_PROFILE_APP_LTO=off` and uses Rust’s `--remap-path-prefix`
 to keep local paths out of the executable. The static speech library targets
 AVX2 on the release machine. Supply `--licenses` with a directory
@@ -554,7 +595,7 @@ before distributing a package.
 
 ### Check performance on long edits
 
-In the unreleased Windows source, playback looks up clips on long tracks
+In Windows 0.2.21, playback looks up clips on long tracks
 using a time index. Seeking still respects gaps, clip boundaries and the
 order of pasted clips. An edit invalidates the index. No project conversion
 is needed.

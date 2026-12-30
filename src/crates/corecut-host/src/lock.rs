@@ -82,10 +82,18 @@ impl ProjectLock {
     /// when another live process holds it; a lock file left by a process
     /// that is gone is taken over.
     pub fn acquire(folder: &Path, role: &str) -> Result<ProjectLock, LockError> {
-        let path = folder.join(FILE);
-        // Whoever opens a project comes through here first, so nothing has
-        // been written in the folder yet.
         crate::projects::unlink_planted(folder);
+        Self::lock_file(folder, Some(role))
+    }
+
+    // Library operations only read an edit or change a title. Never sweep
+    // cache entries or remove links in a folder the editor has not opened.
+    pub(crate) fn for_library(folder: &Path) -> Result<ProjectLock, LockError> {
+        Self::lock_file(folder, None)
+    }
+
+    fn lock_file(folder: &Path, role: Option<&str>) -> Result<ProjectLock, LockError> {
+        let path = folder.join(FILE);
         let could_not =
             |error: &dyn std::fmt::Display| LockError::Io(format!("{}: {error}", path.display()));
         for attempt in 1..=ATTEMPTS {
@@ -119,6 +127,14 @@ impl ProjectLock {
             if !same_file(&file, &path) {
                 continue;
             }
+            // A short Library operation needs mutual exclusion, not an
+            // owner record. Never truncate an existing file for this.
+            let Some(role) = role else {
+                return Ok(ProjectLock {
+                    file: Some(file),
+                    path,
+                });
+            };
             let started = SystemTime::now()
                 .duration_since(UNIX_EPOCH)
                 .map(|since| since.as_millis())
