@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import {titleFonts} from './title-fonts.js'
 import {$,btn,el,icon,open,close,primary,note,range,sheet,error} from './controls.js'
 import {assets,picture} from './media.js'
 import {frame} from './timeline.js'
@@ -134,6 +135,11 @@ export function createPhotoMode({state,position,change,tools}){
       if(!current())return
       const canvas=el('canvas')
       try{
+        try{await titleFonts(m.titles)}catch{
+          if(current())open('Title font unavailable',note('Try again after the editor has finished loading. Your photo is unchanged.'),primary('Retry',savePhoto))
+          return
+        }
+        if(!current())return
         canvas.width=w;canvas.height=h
         const ctx=canvas.getContext('2d',{willReadFrequently:true})
         frame(ctx,picture(clip()),assets.get(m.overlay?.key)?.el,m,position())

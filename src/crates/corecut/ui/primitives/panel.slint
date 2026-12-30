@@ -307,19 +307,22 @@ export component IconButton inherits Rectangle {
         y: (root.height - root.side) / 2;
         width: root.width;
         height: root.side;
-        border-radius: Theme.r-sm;
+        border-radius: root.accent ? root.side / 2 : Theme.r;
         opacity: root.enabled ? 1.0 : 0.4;
-        background: root.checked ? @linear-gradient(122deg, Theme.well, Theme.accent.with-alpha(0.14))
+        border-width: root.checked || root.accent ? 1px : 0px;
+        border-color: Theme.glass-edge;
+        background: touch.pressed && root.enabled ? Theme.glass-press
+            : root.checked ? @linear-gradient(122deg, Theme.well, Theme.accent.with-alpha(0.14))
             : !root.enabled ? Colors.transparent
             : (touch.has-hover && root.danger) ? Theme.danger-soft
             : (touch.has-hover && root.accent) ? Theme.accent-soft
-            : touch.pressed ? Theme.field-active
+            : root.accent ? Theme.glass-selection
             : touch.has-hover ? @linear-gradient(122deg, Theme.field-hover, Theme.field)
             : Colors.transparent;
 
         animate background {
-            duration: 100ms;
-            easing: cubic-bezier(0.4, 0, 0.2, 1);
+            duration: Theme.feedback;
+            easing: ease-out;
         }
 
         if root.glyph != Glyph.none: Icon {

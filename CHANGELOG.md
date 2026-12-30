@@ -1,5 +1,12 @@
 # CoreCut changes
 
+## CoreCut Mobile 0.1.17 preview and Windows source
+
+- Choose from 160 more editable two-line titles in ten collections. Each design has its own primary typeface from the [offline font pack](mobile/www/title-fonts.txt).
+- Preview 160 new four-bar music loops and 192 new effects. The [CC0 library](studio/AUDIO-LICENSE.md) now includes 192 loops and 1,472 effects. The 153 older Windows clips keep their original terms.
+- Use floating toolbars and menus with clearer focus feedback. The glass treatment stays off the video. Reduced motion keeps the controls still.
+- Windows 0.2.20 is unchanged. These additions are available in the Windows source build.
+
 ## [CoreCut Mobile 0.1.16 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.16)
 
 - Loading a library keeps existing results visible. Slow first loads reserve space for project cards, sound rows and media previews. Reduced motion keeps the placeholders still.

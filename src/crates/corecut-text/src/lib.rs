@@ -434,6 +434,16 @@ pub const BASE_FONTS: [&[u8]; 41] = [
     include_bytes!("../fonts/ZenTokyoZoo-Regular.ttf"),
 ];
 
+/// The title collection shared with the web editor. The build verifies each
+/// unmodified face against its digest in mobile/title-catalog.json. The
+/// renderer and the window both borrow the same bytes from the executable.
+/// See mobile/www/title-fonts.txt for the individual Open Font Licenses.
+pub fn title_fonts() -> impl ExactSizeIterator<Item = &'static [u8]> {
+    const FONT_DATA: &[u8] = include_bytes!("../../../../mobile/www/title-fonts.bin");
+    const RANGES: &[(usize, usize)] = include!(concat!(env!("OUT_DIR"), "/title_ranges.rs"));
+    RANGES.iter().map(|&(start, end)| &FONT_DATA[start..end])
+}
+
 /// Noto Sans CJK SC, cut to GB 2312, Big5 level 1, JIS X 0208, KS X 1001's
 /// Hangul, the kana, the CJK punctuation and fullwidth forms, and every
 /// character in the shipped locales. Under three megabytes rather than
@@ -560,7 +570,9 @@ impl Fonts {
         for face in BUNDLED.iter().chain(BASE_FONTS.iter()) {
             db.load_font_data(face.to_vec());
         }
-        for face in SCRIPT_FALLBACKS {
+        // Append the display families after the existing script fallbacks to
+        // keep their precedence for older titles with missing glyphs.
+        for face in SCRIPT_FALLBACKS.into_iter().chain(title_fonts()) {
             db.load_font_source(fontdb::Source::Binary(Arc::new(face)));
         }
         Fonts {
@@ -2507,6 +2519,26 @@ mod tests {
             lowered, sorted,
             "sorted without regard to case, and once each"
         );
+    }
+
+    #[test]
+    fn the_title_collection_adds_distinct_usable_families() {
+        let mut db = fontdb::Database::new();
+        for face in BUNDLED
+            .into_iter()
+            .chain(BASE_FONTS)
+            .chain(SCRIPT_FALLBACKS)
+        {
+            db.load_font_source(fontdb::Source::Binary(Arc::new(face)));
+        }
+        let before = family_names(&db).len();
+        for face in title_fonts() {
+            let ids = db.load_font_source(fontdb::Source::Binary(Arc::new(face)));
+            assert_eq!(ids.len(), 1, "one TrueType face per catalog entry");
+        }
+        assert!(title_fonts().len() >= 150);
+        assert_eq!(family_names(&db).len(), before + title_fonts().len());
+        assert_eq!(family_names(&db), Fonts::bundled().families());
     }
 
     fn style(content: &str) -> TitleStyle {

@@ -462,6 +462,506 @@ scores.forEach(([name,style,bpm,root,chords,phrase,tags],i)=>{
   register('loop-'+slug(name),name,style,'music loop instrumental '+tags+' '+bpm+' bpm',960/bpm,'music',
     kit=>arrange(kit,bpm,root,chords,phrase,style,i%4))
 })
+
+// Spring stiffness, flutter speed and the overtone stack give each prop a
+// different voice. The gesture controls how it winds up and releases.
+family('Cartoon','cartoon comedy bounce spring elastic funny comic animation',
+  'Jack spring|Rubber duck|Slide whistle|Toy robot|Bubble gum|Flex ruler|Tin toy|Balloon',
+  'Boing|Double take|Tiptoe|Squash|Stretch|Hop away|Slip|Pop',
+  [.76,.72,1.49,.64,1.18,1.56,.95,.43],({wave,noise,kick,ring},i,j)=>{
+    const [f,wobble,edge,body]=[
+      [237,16,.25,2.78],[602,26,.54,2.03],[1137,4,.02,2],[345,39,.5,3.44],
+      [147,12,.19,1.5],[197,24,.46,4.3],[428,20,.33,3.56],[783,17,.18,1.26]
+    ][i]
+    const gesture=[
+      [[0,.69,.43,1.2]],[[0,.2,1,1.55],[.31,.35,1.9,.92]],
+      [[0,.11,.65,1],[.23,.11,.71,1.1],[.64,.12,.81,1.24],[1.01,.31,.65,1.7]],
+      [[0,.53,1.52,.34]],[[0,.85,.34,1.88],[.86,.29,2.11,.6]],
+      [[0,.32,.52,1.63],[.51,.29,.47,1.45],[.94,.22,.43,1.34],[1.3,.19,.41,1.27]],
+      [[0,.14,.8,2.13],[.13,.67,2.13,.28]],[[0,.08,.95,2.98],[.09,.24,1.3,.49]]
+    ][j]
+    for(const [k,[at,len,from,to]] of gesture.entries()){
+      const pan=j===5?-.46+.43*k:k%2?.2:-.11
+      const gain=j===5?1/(1+k*.46):1
+      wave(at,len,f*from,gain,pan,f*to,j===4&&!k?-2.5:2.4,edge,wobble)
+      wave(at,len*.84,f*body*from,gain*(i===2?.04:.19),-pan,f*body*to,4,edge*.4,wobble*1.51)
+      if(i===0||i===5||i===6)ring(at,len*.9,f*1.15,gain*.45,pan,[1,body,5.45])
+      if(i===1||i===2||i===7)noise(at,len,f*2,.25*gain,pan,f*4,.41,.67,wobble)
+      if(i===3)wave(at+len*.4,len*.56,2*f,.4*gain,pan,f,1.1,.26)
+      if(i===4||j===3||j===7)kick(at,f*.39,.65*gain,pan,len*.51)
+    }
+    if(j===7)noise(.07,.149,5300,.93,0,950,.024)
+    if(j===6)kick(.76,97,.89,0,.18)
+  })
+
+// Short stylised animal calls. The second voice in a duet has a distinct
+// register. A chorus fans independent voices across the stereo field.
+family('Wildlife','animal wildlife bird insect nature outdoors calls forest creature',
+  'Pond frog|Marsh cricket|Wood owl|Reed warbler|Garden dove|Field mouse|Cicada|Harbor gull',
+  'Call|Answer|Pair|Warning|Trill|Distant|Passing|Chorus',
+  [.69,.87,1.43,1.07,1.23,1.86,2.14,2.68],({wave,noise,roll,series},i,j)=>{
+    const f=[244,3560,417,1890,586,2780,2950,968][i]
+    const count=[1,2,2,3,5,2,4,11][j]
+    const span=[0,.31,.71,.68,.96,.87,1.64,2.11][j]
+    const length=[.52,.42,.59,.28,.21,.63,.42,.41][j]
+    series(count,span,(t,k,p)=>{
+      if(j===7)t=k?roll()*span:0
+      const pan=j===6?p*1.63-.81:j===7?roll()*1.5-.75:k%2?.36:-.25
+      const gain=j===6?.42+.63*Math.sin(p*Math.PI):.84+roll()*.16
+      const hz=f*(.97+roll()*.05)*(j===1?1.16:j===3?1.25:j===6?1.11-.22*p:j===7?.69+roll()*.68:k%2?.83:1)
+      const len=length*(.91+roll()*.09)
+      function voice(at,d,a,b,level,flutter=0,color=.05){
+        wave(t+at*len,len*d,hz*a,level*gain,pan,hz*b,1.35,color,flutter)
+        if(j===5)wave(t+.17+at*len,len*d,hz*a,level*gain*.32,-pan,hz*b,2.1,.02)
+      }
+      switch(i){
+        case 0:
+          voice(0,.9,1.5,.81,1,36,.4);voice(.09,.71,2.65,1.64,.32,33)
+          noise(t,len,970,.38,pan,314,.24,.52,38)
+          break
+        case 1:
+          for(let n=0;n<3;n++)voice(n*.32,.19,1.02,.98,.56,73,.12)
+          break
+        case 2:
+          voice(0,.23,.9,1.13,.72);voice(.29,.7,1.12,.84,1,5)
+          noise(t,len,hz,.11,pan,hz*2,.19)
+          break
+        case 3:
+          voice(0,.29,.75,1.34,.73);voice(.26,.19,1.16,.81,.46)
+          voice(.54,.46,1.41,.72,.82,29)
+          break
+        case 4:
+          voice(0,.4,.9,1,.93,7);voice(.51,.49,1.13,.79,.68,9)
+          voice(0,.37,1.8,2,.23)
+          break
+        case 5:
+          voice(.03,.13,.61,1.52,.64);voice(.25,.31,1.4,.92,.51,21)
+          noise(t,len*.37,2450,.32,pan,5010,.18)
+          break
+        case 6:
+          noise(t,len,hz,.78,pan,hz*1.98,.61,.54,96)
+          voice(.27,.59,1,1.06,.29,85,.24)
+          break
+        case 7:
+          voice(0,.72,1.48,.83,1,12,.48);voice(.69,.3,.82,.58,.42)
+          noise(t,len*.89,hz*3,.36,pan,hz,.27)
+      }
+    })
+  })
+
+// Air, shell and contact noises with different rebound and friction per ball.
+// Decaying bounces get closer together while a dribble stays in time.
+family('Sports','sports foley ball court game bounce throw impact action',
+  'Basketball|Table tennis|Beach ball|Tennis ball|Kickball|Handball|Volleyball|Rubber ball',
+  'Dribble|Free bounce|Catch|Long pass|Roll|Deflect|Skid|Slam',
+  [1.93,1.78,.59,1.51,1.72,.96,1.24,1.07],({noise,wave,kick,ring,series,roll},i,j)=>{
+    const [f,shell,elastic,air]=[
+      [124,339,.62,.17],[1014,3370,.83,.13],[98,381,.44,.82],[204,1250,.72,.57],
+      [85,206,.65,.4],[174,710,.51,.29],[185,592,.57,.62],[281,404,.79,.09]
+    ][i]
+    function contact(t,gain,pan,muted=false){
+      const hz=f*(.98+roll()*.047)
+      const len=(muted?.43:1)*[.187,.069,.216,.093,.168,.117,.159,.125][i]
+      wave(t,len,hz*(i===4?1.81:1.17),gain,pan,hz,4.5,.21)
+      wave(t,len,shell,gain*.43,pan,shell*(muted?.8:.96),5.7,.15)
+      noise(t,len*.45,shell*3,gain*(.13+air*.7),pan,hz*2,.04,.72)
+      if(i===0||i===4)wave(t+.012,len,hz*.71,gain*.61,pan,hz*.61,3.8,.12)
+      if(i===1||i===7)ring(t,len*.61,shell,gain*.59,pan,[1,1.61,2.75])
+      if(i===2||i===6)noise(t+.023,len*.69,shell*1.4,gain*.41,pan,210,.21,.69,49)
+      if(i===3||i===5)kick(t,hz*.94,gain*.51,pan,len*.55)
+      if(!muted)noise(t+.026,len*1.06,f*3,gain*.18,-pan,f*5,.09,.54)
+    }
+    switch(j){
+      case 0:
+        for(const t of [0,.44,.88,1.12,1.53])contact(t*(.72+elastic*.38),.93+roll()*.17,t-.77)
+        break
+      case 1:{
+        let t=0
+        const gap=1.35*(1-elastic)/(1-elastic**6)
+        for(let k=0;k<7;k++){contact(t,elastic**(k*.66),t*.32);t+=gap*elastic**k}
+        break
+      }
+      case 2:
+        noise(0,.29,272,.47,-.42,1430,.89);contact(.24,1,0,true)
+        noise(.26,.23,shell,.67,0,190,.17,.79)
+        break
+      case 3:
+        contact(0,.82,-.68)
+        noise(.04,1.13,227+shell,.93*air,-.59,543,.3,.52,13)
+        noise(.09,1.17,391,.81*air,.74,775,.87,.66,7)
+        contact(1.17,1.03,.68,true)
+        break
+      case 4:
+        noise(0,1.61,f*4,.8,0,f*1.1,.21,.61,7+elastic*12)
+        series(22,1.42,(t,k,p)=>contact(t*(.6+.4*p),.31*(1-.93*p),p*1.4-.7,true),.013)
+        break
+      case 5:
+        contact(0,.61,-.32);contact(.29,1,.46)
+        noise(.29,.37,shell*4,.5,.31,f,.1,.81)
+        contact(.68,.65,-.52)
+        break
+      case 6:
+        contact(0,.81,.47)
+        noise(.04,.79,shell,.83,.13,4120,.34,.7,17)
+        wave(.21,.29,shell*1.5,.22,-.13,shell*2.21,1.9,.24,35)
+        contact(.82,.54,-.51,true)
+        break
+      case 7:
+        noise(0,.18,f,.86,.1,1290,.87);contact(.16,1.3,-.14)
+        kick(.16,44+f*.12,.54,0,.19+air*.26)
+        contact(.33+.36*elastic,.49,.43);contact(.58+.41*elastic,.22,.65,true)
+    }
+  })
+
+// Each new score is four bars in 4/4. Read one digit per eighth note,
+// relative to that bar's chord: root, third, fifth, octave, ninth, seventh.
+// Dashes let the preceding note ring. The harmony uses scale degrees 0..5.
+// Independent lead phrases keep cues distinct even within the same ensemble.
+const albums=[
+  ['Felt Piano','warm chill solo piano intimate quiet',[
+    ['Porch Letters',76,48,'0354','1--2--31 0---2--- 1--2--41 2-1---0-'],
+    ['Autumn Study',68,50,'5213','2---10-- -1-2--0- 3---1-2- --4-3---'],
+    ['Ink Bottle',85,47,'1304','0--1--2- -3-20--- 1-2--3-- 4---2-1-'],
+    ['A Quiet Map',73,45,'3105','3-2-10-- 2-----1- 3-2-04-- 3-------'],
+    ['Covered Steps',81,49,'4010','0---1--- 2-1-32-- 1--0---2 1--4--3-'],
+    ['North Garden',70,46,'0243','-0-2--3- --2-1--- 0----4-- -2--1-0-'],
+    ['Velvet Notebook',78,52,'1530','1--4-3-- 2--0--2- 1-4-3--1 2-0-----'],
+    ['Sunroom',88,51,'3450','2-30-1-- -4--2--- 3-21-0-- 2-4--3--'],
+    ['Beneath the Rail',64,48,'5201','2-----1- -3---2-- 1--2-3-- --2---0-'],
+    ['Porcelain Bird',92,50,'0514','1-201-3- 4---3-2- 0-214-3- 2---1---']
+  ]],
+  ['Jazz','swing lounge cafe upright bass piano brushes',[
+    ['Amber Club',113,48,'1403','-15--2-1 4---3-2- -15--2-4 3--2-01-'],
+    ['Back Booth',96,46,'2501','2--43-1- --2--0-1 2--43--5 3-0--1--'],
+    ['Pepper Mill',129,50,'0351','0--2-153 -2-0--31 --24-130 1--5-2--'],
+    ['Train Car Five',121,47,'5214','1-5--42- -32-1--0 2-5--41- -3--203-'],
+    ['Open Table',104,45,'4130','-10-23-- 4-2--351 --3-21-- 2-1--0--'],
+    ['Side Street Cat',134,49,'3041','23-54-1- --0--12- 32--45-1 0--1-0-5'],
+    ['Plum Jacket',109,51,'1540','-32--51- 2--4--1- -23--40- 1--5-23-'],
+    ['After Hours',86,48,'0254','2---1-5- --4-3-2- --1-2--0 3--5--1-'],
+    ['Small Plates',118,46,'5021','-4-32--5 3--2--01 1--423-- 2-13---5'],
+    ['Drop In',126,52,'3504','1-2--3-5 --412-3- -21-5--2 0--43--1']
+  ]],
+  ['Bossa','latin nylon guitar soft summer clave lounge',[
+    ['Lemon Press',108,48,'0314','1--23-1- -42--3-2 1--20-4- -3-2--0-'],
+    ['Rattan Chair',99,47,'5140','2--1-3-- 4-23--10 -2-1-0-- 1-2--3--'],
+    ['Open Balcony',116,50,'1430','0-1--23- -4--3-21 --3-120- 1-24--3-'],
+    ['Tangerine Sky',121,45,'3104','1-0--2-1 3--2-4-- --0-32-1 4--2-0-1'],
+    ['Surf Glass',103,49,'0521','-2--03-2 1--0-2-- 4-3--1-2 3-21--0-'],
+    ['Shell Path',111,51,'1345','3--12--0 -2--41-3 2--10--2 -3--14-2'],
+    ['Green Shutters',94,52,'2150','2-3-1--2 -1-0--2- -3-4--10 3--2--0-'],
+    ['Papaya Stand',124,46,'4031','1--0-24- 3--1-0-2 1--0-21- 4--3-2--'],
+    ['Lagoon Picnic',106,48,'3540','-3-2-4-- 1-2--0-1 --2-41-- 2-3--10-'],
+    ['Sea Salt',114,50,'0143','2--0-1-- 3--42--1 -2--3--0 4-3--21-']
+  ]],
+  ['Funk','groove clavinet syncopated bass pop energetic',[
+    ['Cable Car',109,46,'0323','0--2-0-1 -32-0--4 0-2--3-0 1-20--3-'],
+    ['City Skates',117,48,'5141','-13-2--0 0-1--2-4 -3-21--3 0--1-23-'],
+    ['Double Parked',102,49,'3104','20--0-13 --2-1--2 20--3-24 --1--30-'],
+    ['Sharp Shoes',123,45,'5043','01--2-03 -0-1-24- 10--2-04 -3-2-01-'],
+    ['Grass Court',98,50,'1530','0-2-10-- -30--4-3 2-1-0--2 -1-03--1'],
+    ['Clean Cut',114,47,'4301','2--3--21 -4-0-10- 2--1--02 -3-4-21-'],
+    ['Hot Pavement',112,51,'0134','-2-30-1- 0-2--13- 3--01-2- 1-0--41-'],
+    ['Mustard Seed',105,46,'4045','-10--23- 4-21--0- -10--30- 2-34--1-'],
+    ['Neon Diner',119,52,'1540','1-3--0-1 2--024-- -1-3-40- 1--0-32-'],
+    ['Bus Lane',126,48,'0234','21-0--32 --30-1-4 -1-2--43 0-1--2-0']
+  ]],
+  ['Synthwave','electronic retro night drive synth bass analog',[
+    ['Sunset Interchange',103,45,'0532','0-20-31- 2--40-2- 3-21-04- 3--21-0-'],
+    ['Purple Exit',116,47,'3120','2---0-23 -2-1--43 2--0-321 -4--3---'],
+    ['Eastbound',129,50,'0514','01-230-2 4-3--12- 02-310-4 3-2--10-'],
+    ['Satellite Town',92,46,'2053','3--2-14- --2--10- 3--1-24- --3--21-'],
+    ['Night Circuit',124,48,'0145','0-3-20-1 2-4-30-2 1-3-02-0 4-3-21-0'],
+    ['Violet Coast',108,52,'4310','-1-2-30- 4--312-- -2-3-10- 3--210--'],
+    ['Taxi Light',112,49,'5054','3-10-2-- 3-04-2-- 3-10-3-2 1-02-4--'],
+    ['Pocket Console',135,51,'1523','20-03-01 21-24-32 31-20-30 42-31-02'],
+    ['Low Horizon',94,45,'4230','2--0-2-- --4-3-0- 2--0-21- --3-1-0-'],
+    ['Parallel Wires',118,47,'0251','0-2--31- -42-3--1 0-2--13- -04-3--2']
+  ]],
+  ['Baroque','chamber harpsichord classical strings elegant',[
+    ['The Clockmaker',111,50,'0421','01213210 2-103-21 01214321 3-214-32'],
+    ['Painted Vault',98,48,'5140','2-312-10 1210232- 3-241-02 2132010-'],
+    ['Courtyard Dance',126,49,'0314','10-123-2 123210-- 21-024-1 232101--'],
+    ['Golden Thread',105,46,'1305','2-430121 0-212310 3-214323 1-23210-'],
+    ['Pageant',116,47,'5013','3-21-012 10-232-1 4-32-123 21-012-0'],
+    ['Parchment',94,52,'3240','1-2-310- 1210-13- 2-4-321- 2321-20-'],
+    ['Pearl Buttons',122,45,'1034','01-21203 23-12102 12-32310 23-4321-'],
+    ['Boxwood Arch',113,51,'2530','2-123-01 2-103210 3-214-12 3-214321'],
+    ['Gallery Steps',132,48,'0124','012-3210 123-2120 234-3212 123-010-'],
+    ['Silver Inlay',107,50,'4023','3-120-21 4-210-12 3-210-32 1-2010--']
+  ]],
+  ['Chiptune','arcade game digital pixels synth fast cheerful',[
+    ['Tin Comet',144,48,'0214','03021312 0-31-420 03120423 103-210-'],
+    ['Marble Maze',138,46,'5034','012-03-1 2-043-12 210-03-2 1-234-32'],
+    ['Pixel Pond',128,49,'1304','0-23-102 34-20--1 0-14-320 21-32--0'],
+    ['Checkpoint Flag',156,45,'0345','1-103021 3-421-20 2-214032 1-320-13'],
+    ['Copper Coin',142,51,'3040','210-132- 032-140- 231-042- 103-201-'],
+    ['Bonus Round',148,47,'1540','0243-210 3120-314 0132-041 3210-120'],
+    ['Paper Rocket',133,50,'4103','3-02-031 2-30-421 3-21-042 1-20-123'],
+    ['Pocket Planet',125,48,'5302','013--421 0-23-1-2 032--410 3-21-0-1'],
+    ['Jump Circuit',153,52,'3145','2-30-120 134-3210 1-42-310 024-1230'],
+    ['Blue Cartridge',140,46,'0140','01-23021 04-32103 12-03102 34-2101-']
+  ]],
+  ['Soul','rhythm blues warm electric piano mellow smooth',[
+    ['Sidewalk Shade',89,46,'1405','1--5--32 -4--1--2 0--1--43 2--1-0--'],
+    ['Honey Jar',82,48,'5130','-2-43-1- 2---15-- 0--1-2-- -4-3--2-'],
+    ['Dinner Bell',96,51,'0312','2-0--13- --5-2-4- 3---0-12 -2-5---1'],
+    ['Midday Break',91,49,'2450','0--12--- 3-4--2-1 -3--5-24 3---2---'],
+    ['Orange Lamp',85,52,'0514','3-2-10-- --1-2-5- 3-2-15-- --4-3-2-'],
+    ['Woven Chair',102,45,'4035','1--3-2-- -15--42- --1-02-- 3-2--1--'],
+    ['Indigo Seat',74,47,'1430','2---1--5 4---3--- -1-5--2- 1-4---3-'],
+    ['Lazy Tram',94,50,'5210','-5--1-2- 3--2--40 1--2--35 2--3-1--'],
+    ['Late Checkout',98,46,'3054','0-1--53- -2-14--- 1-2--30- 5--42---'],
+    ['Toast and Tea',80,48,'3501','1---43-- --2--51- 3--2-14- 2---1--0']
+  ]],
+  ['Garage','uk shuffle electronic two step bass club',[
+    ['Bent Key',132,45,'0254','0-3--02- --12-3-0 1-20--4- --3-21-0'],
+    ['Tunnel Lights',138,48,'5103','-2-0-31- 2--10--3 -4-3-02- 1--30--1'],
+    ['City Ladder',136,49,'3510','1--20-1- 4-3--20- 1--32-4- 0-12-3--'],
+    ['Courier Line',129,46,'0134','2-3--0-2 -13--0-4 0-2--1-3 -42--1-0'],
+    ['Right Turn',141,52,'1530','0-21--30 -4-2-13- -0-2-314 3-10--2-'],
+    ['Lantern Stop',130,50,'3021','-12-3--0 2--40--3 2-30--14 -2--103-'],
+    ['Night Ferry',134,47,'4150','3-0--23- --41-2-- 3-1--02- -4-3--12'],
+    ['Orange Arrow',140,45,'5204','01--3-21 -23--40- 03--2-10 -41--23-'],
+    ['Glass Tunnel',127,51,'4302','1-30--2- --41-32- 1-20--3- -0-23--1'],
+    ['Last Stop',135,48,'1035','2--0-13- 4--3--02 -1-3-04- 3--2-10-']
+  ]],
+  ['Dub','reggae delay offbeat bass chill island',[
+    ['Tide Pool',81,48,'0350','0---2-1- --3----- 1---2--4 --3-0---'],
+    ['Painted Canoe',72,46,'2403','--3-1--- 2--0--1- 2---4--- -3-1--0-'],
+    ['Outer Pier',89,47,'0514','1--2---3 -2--0--- -1-2--0- --4---3-'],
+    ['Low Tide Cafe',76,50,'3103','-2---1-0 --2--3-- 4----2-3 --1--0--'],
+    ['Coconut Lane',87,45,'5140','3---0-2- --10--3- 4--3-2-- -1---02-'],
+    ['Old Jetty',69,51,'0135','2----0-- 1---2--3 --1--4-- 2--1--0-'],
+    ['Warm Rain',84,49,'1504','0--3--2- --1---0- -4--32-- 0--2---1'],
+    ['Island Letter',92,52,'3401','1---24-- 3--10--- 2--3-4-- -0--1--2'],
+    ['Cargo Deck',77,48,'4105','-3---2-0 1--4---- -2--0--3 1---2---'],
+    ['Cooler Box',80,46,'0354','2--0---1 --30--2- --2--4-3 0---1-0-']
+  ]],
+  ['Folk','acoustic guitar strum mandolin warm travel road',[
+    ['Meadow Road',105,50,'0340','0-12-321 0---201- 1-20-432 1---02--'],
+    ['Paper Atlas',96,48,'3150','1-2-13-- 2-10--21 3-4-31-- 2-01--0-'],
+    ['Pine Bench',121,45,'5043','21-023-- 4-3-21-0 12-034-- 3-2-10--'],
+    ['Sunflower Patch',114,51,'0143','3-012--1 0-2--34- 3-120--2 1-0--13-'],
+    ['Farm Gate',128,46,'1304','0-2-1-32 10--3-12 1-3-2-43 21--0-10'],
+    ['Almond Tree',92,52,'4103','1--2-10- 3--4--2- 1--2-03- -1--2-0-'],
+    ['First Frost',87,49,'5210','2--3--10 1--2--0- 4-3--201 3--2-1--'],
+    ['Footbridge',117,47,'3014','1-02-134 3-2-1--0 2-13-210 1--2-0--'],
+    ['House on a Hill',102,50,'0351','0--3-2-1 3-12--0- 4--3-2-0 1-23--1-'],
+    ['River Bend',110,48,'1540','-1-0-213 2---1-20 1-2--304 3--2--0-']
+  ]],
+  ['House','dance club bass driving four on floor bright',[
+    ['Floor Lights',124,45,'0534','-0-3-1-2 -0-4-3-- -2-3-0-1 4-3--2--'],
+    ['Turnstile',128,50,'3104','1-13-20- -4--21-0 1-13-02- -4--30-2'],
+    ['Afterimage',120,48,'2510','0--3-021 -2--4-30 1--3-102 -4--3-21'],
+    ['Sunlit Roof',126,51,'0345','-3-0-2-- 13--04-- -3-1-2-- 24--31--'],
+    ['Crossover',132,47,'5130','01--2-03 0-4-21-- 12--0-34 3-1-02--'],
+    ['Lift Ticket',119,46,'0143','2--3-0-1 --4-3-21 0--2-3-4 -13-2--0'],
+    ['Open Wire',127,49,'4520','-2-1-0-3 2-04---1 -2-1-3-0 4-23---2'],
+    ['Coast Run',123,52,'4103','0-2-30-- -4-1-20- 0-3-40-- -2-1-30-'],
+    ['Cherry Ice',130,45,'1045','1-32-0-- 2-34-01- 3-21-4-- 0-12-30-'],
+    ['Corner Lights',125,48,'3501','3--0-2-1 -4-0--2- 1--0-3-4 -3-1--0-']
+  ]],
+  ['Chillhop','lofi chill study keys late soft drums',[
+    ['Window Seat',79,45,'5104','1---25-- --4-3--2 -1--0-2- --5-1---'],
+    ['Skylight',84,46,'1340','-2-3---1 5---2--0 4-3--12- -0---2--'],
+    ['Cold Brew',92,48,'0513','0--1-25- 4-3----- 2--1-04- 3--2--1-'],
+    ['Margin Notes',88,52,'3015','3-2--5-- 1--4-32- --2-1-0- 5--2-3--'],
+    ['Wool Coat',75,47,'2041','1--0-2-- --5--4-3 -2-5--0- 1----2--'],
+    ['Ferry Ticket',81,49,'1405','2----13- -4--2--5 3---10-- --2-3-0-'],
+    ['Blank Cassette',90,51,'4253','-10--52- 4--2-3-- 1--5-0-4 3---1---'],
+    ['Slow Pages',71,50,'5132','3-----2- 1-0---5- --2--4-- 3---1-0-'],
+    ['Corner Studio',86,45,'3540','-1-23--- 5--0-1-- 4--2-51- -3--0---'],
+    ['Small Hours',77,48,'0142','2--1-0-- 3----52- --1-2--4 3--0--1-']
+  ]],
+  ['Minimal','calm ambient soft meditation mallet clean instrumental',[
+    ['Moving Shade',73,47,'0043','0-----2- ----1--- -3------ 2---4---'],
+    ['Paper Lantern',86,50,'0313','1---0--- --2---1- 3---0--- --4---2-'],
+    ['Rain Garden',78,45,'5030','2--1---- --3----- 4----2-- -0---1--'],
+    ['Slow Light',67,48,'3010','0------- 1---2--- --4----- 3---1---'],
+    ['Small Waves',95,52,'1403','2---0-1- ---2--3- 1---0-2- ---4--3-'],
+    ['Clay Vase',81,51,'0240','-1--2--- -1--3--- --4--2-- 0-----1-'],
+    ['Tracing Paper',88,46,'4501','3---2--- --1---0- 4---3--- --2-1---'],
+    ['Oval Mirror',76,49,'1510','0--2---- 1------3 --1-2--- --4---0-'],
+    ['Still Courtyard',64,48,'5103','--2----- 3----4-- --2----- 1---0---'],
+    ['Waterline',90,50,'0134','1----2-- -4-3---- 0----1-- -2-0----']
+  ]],
+  ['Trap','hip hop sub bass hats dark beat half time',[
+    ['Night Gate',138,45,'0521','2---3-20 --1--0-- 2---4-32 --0--1--'],
+    ['Side Mirror',148,47,'0154','0---0-24 -3--2--- --1-032- -4--3---'],
+    ['Hard Angle',142,51,'3204','1-2--0-- 4--32-1- 0-3--1-- 2--41-0-'],
+    ['Train Yard',132,46,'5014','-0--2-3- -0--4--- -1--3-2- -4--1---'],
+    ['Downshift',157,48,'0543','3---01-2 0--31--2 4---12-3 1--20--1'],
+    ['Deep Lane',145,50,'2301','2--10--- --3--2-4 0--12--- --4--3-1'],
+    ['Stairwell',130,52,'1405','0-3----- 2-1--4-- 1-3---0- 4-3--21-'],
+    ['Wind Tunnel',153,49,'0315','12--0-3- --2--401 23--0-1- --4--320'],
+    ['Blacktop',136,46,'1053','3--0--2- 4----310 2--0--1- 3----210'],
+    ['Lower Deck',149,45,'3102','-2--010- 3-41---- -2--343- 0-12----']
+  ]],
+  ['Orchestral','score strings horns cinematic film dramatic adventure',[
+    ['Highland Trail',96,48,'0354','0--1-2-- 3---4-3- 2--3-1-- 0---2---'],
+    ['City of Paper',108,50,'1304','1-21--03 2--3-4-- 3-21--02 1--0-3--'],
+    ['First Ascent',124,45,'5041','0-120-32 4-3---21 0-132-04 3-2---10'],
+    ['Ice Bridge',80,51,'0523','2---0--- --1--3-2 4---1--- -3--2---'],
+    ['Distant Peak',91,47,'3140','1--3--4- 3---2-1- 0--2-3-- 4---3---'],
+    ['Lost Compass',112,49,'4201','3-2--0-1 2--4-31- 3-2--1-0 4--2-10-'],
+    ['Night Watch',84,46,'5304','0-----2- 3---1--0 4---3-2- 1-----0-'],
+    ['Valley Run',130,52,'0143','12-3-210 21-4-321 01-2-103 32-1-0--'],
+    ['Sea of Flags',118,48,'1504','2--3-1-0 1--2-34- 2--3-0-1 4--3-2--'],
+    ['Final Ridge',102,50,'3010','0--12-3- -4-32--- 1--03-2- 4-3-----']
+  ]]
+]
+
+// Attack (ms), body and brightness decay (seconds^-1), then harmonic levels
+// 2, 3, 4, 5 and 7. Upper partials fade early on a pluck and hold on a reed.
+// A phase recurrence keeps the pitched parts inexpensive on older phones.
+const timbres={
+  felt:[7,2.1,2.9,.54,.18,.07,.11,.026],tine:[4,2.4,4.8,.1,.46,.03,.11,.06],
+  reed:[27,.93,.56,.19,.55,.15,.23,.06],nylon:[3,3.1,3.7,.68,.27,.06,.14,.05],
+  steel:[3,2.95,1.67,.57,.31,.24,.25,.18],clav:[2,7.7,3.6,.29,.68,.34,.36,.22],
+  chip:[2,.43,0,0,-.34,0,.2,-.14],saw:[6,2,.83,.51,.31,.24,.2,.14],
+  square:[3,2.5,1.3,.04,-.41,.06,.24,-.15],pluck:[2,5.4,2,.65,.38,.36,.41,.27],
+  bell:[4,2,1.9,.04,.09,.47,.1,.08],flute:[37,1.26,.63,.19,.073,.03,.11,.04],
+  bass:[6,2.3,4.1,.47,.14,.04,0,0],sub:[12,1.17,2.2,.22,.17,.04,0,0],
+  organ:[10,.86,.33,.68,.26,.38,.1,.1],strings:[90,.48,.46,.49,.3,.25,.12,.09],
+  pad:[103,.48,1.9,.14,.11,.05,.02,.01],horn:[44,.73,.66,.66,.43,.27,.21,.09]
+}
+function* renderNote({at,n,low,level,pan,voice},left,right){
+  const [attack,decay,damping,h2,h3,h4,h5,h7]=timbres[voice]
+  const gainL=level*Math.cos((pan+1)*tau/8),gainR=level*Math.sin((pan+1)*tau/8)
+  const step=Math.cos(tau*low/rate),sustain=Math.exp(-decay/rate),falloff=Math.exp(-damping/rate)
+  const onset=1/Math.min(n*.31,attack*.001*rate),release=1/Math.min(n*.34,rate*.091)
+  let previous=step,c=1,body=1,bright=1,j=at%left.length
+  for(let i=0;i<n;i++){
+    if(i&&i%16384===0)yield
+    // Multiple angle identities. Even the highest partial is below Nyquist.
+    const second=2*c*c-1,third=c*(2*second-1),fourth=2*second*second-1
+    const fifth=2*second*third-c,seventh=2*second*fifth-third
+    const overtones=h2*second+h3*third+h4*fourth+h5*fifth+h7*seventh
+    const envelope=Math.min(1,i*onset,(n-1-i)*release)
+    const value=(c+bright*overtones)*body*envelope*envelope*(3-2*envelope)
+    left[j]+=value*gainL;right[j]+=value*gainR
+    if(++j===left.length)j=0
+    const next=2*step*c-previous
+    previous=c;c=next;body*=sustain;bright*=falloff
+  }
+}
+
+// Rhythms use hexadecimal sixteenth-note positions (0 = downbeat, 8 = beat
+// three, f = final sixteenth). Staggered chords simulate a hand or pick.
+const ensemble={
+  // mode, lead, chords, bass hits, chord hits, kick, backbeat, cymbal, swing
+  'Felt Piano':['major','felt','felt','08','0368be','','','',.032],
+  Jazz:['major','reed','tine','048c','069e','08','4c','02468ace',.15],
+  Bossa:['major','nylon','nylon','068e','036ad','06e','36a','02468ace',.019],
+  Funk:['dorian','clav','organ','03689e','27ad','069b','4c','024678acef',.05],
+  Synthwave:['minor','saw','pad','02468ace','08','048c','4c','26ae',0],
+  Baroque:['minor','pluck','pluck','048c','02468ace','','','',0],
+  Chiptune:['major','chip','square','02468ace','13579bdf','06a','4c','26ae',0],
+  Soul:['major','tine','organ','078a','03ae','07a','4c','02468ace',.094],
+  Garage:['minor','square','tine','037ac','26bd','079','4c','2369ade',.079],
+  Dub:['dorian','organ','nylon','0378c','26ae','8','8','02468ace',.058],
+  Folk:['major','steel','nylon','08','0468ce','08','4c','268ace',.042],
+  House:['minor','saw','clav','26ae','369e','048c','4c','26ae',0],
+  Chillhop:['major','tine','felt','069d','089','069','4c','02468ace',.121],
+  Minimal:['major','bell','pad','0','0','','','',.023],
+  Trap:['minor','flute','bell','039d','06a','039d','8','024678abce',0],
+  Orchestral:['minor','horn','strings','068c','08','06c','','',.01]
+}
+const modes={
+  major:[0,2,4,5,7,9,11],minor:[0,2,3,5,7,8,10],dorian:[0,2,3,5,7,9,10]
+}
+function playScore({events,noise,kick,ring,roll},style,bpm,key,harmony,phrase){
+  const [mode,lead,chord,bass,comp,drum,snare,hats,swing]=ensemble[style]
+  const beat=60/bpm
+  const hz=degree=>440*2**((key+modes[mode][degree%7]-69)/12+Math.floor(degree/7))
+  const hit=(at,len,low,level,pan,voice)=>{
+    events.push({at:frames(at),n:frames(len),low,level,pan,voice})
+  }
+  const soft=style==='Minimal'||style==='Felt Piano',jazz=style==='Jazz'
+  const seventh=jazz||style==='Soul'||style==='Chillhop'||style==='Bossa'
+  const sub=style==='Trap'||style==='Garage'||style==='Dub'||style==='House'
+  const picked=style==='Baroque'||style==='Chiptune'||style==='Felt Piano'
+  const echo=style==='Dub'?.31:style==='Synthwave'?.18:soft?.1:0
+  for(let bar=0;bar<4;bar++){
+    const root=Number(harmony[bar]),start=bar*4*beat
+    const time=n=>start+beat*(n/4+(n%4===2?swing:n%2?swing*.42:0))
+    const rhythm=(pattern,play)=>{
+      for(let k=0;k<pattern.length;k++){
+        const slot=parseInt(pattern[k],16),end=k===pattern.length-1?16:parseInt(pattern[k+1],16)
+        play(time(slot),time(end)-time(slot),k,slot)
+      }
+    }
+    rhythm(bass,(t,len,k)=>{
+      const move=jazz?[0,2,4,6][k]:k%3===1&&bar%2?4:0
+      const f=hz(root+move)/2
+      hit(t,len*(soft?1.14:sub?.95:.8),f>115?f*.5:f,soft?.21:.35,0,sub?'sub':soft?'felt':'bass')
+    })
+    rhythm(comp,(t,len,k)=>{
+      const held=chord==='pad'||chord==='strings'
+      const degrees=seventh?[2,4,6]:[0,2,4]
+      if(picked){
+        const part=[0,4,2,7,4,2,7,4][k]
+        hit(t,len*(style==='Felt Piano'?2.56:.95),hz(root+part),.19,k%2?-.31:.22,chord)
+      }else{
+        const length=held?len+.08:Math.min(len*.89,beat*(style==='Dub'?.33:style==='Folk'?.81:1.23))
+        for(const [v,part] of degrees.entries()){
+          const f=hz(root+part)
+          const pan=(v-1)*.48
+          const at=t+v*(chord==='nylon'?.014:.004)
+          hit(at,length,f,held?.151:.118,pan,chord)
+          if(held)hit(at+.017,length,f*1.003,.062,-pan,chord)
+        }
+      }
+    })
+    const line=phrase[bar]
+    for(let i=0;i<8;i++){
+      if(line[i]==='-')continue
+      const at=time(i*2)
+      let end=i+1
+      while(end<8&&line[end]==='-')end++
+      const degree=[0,2,4,7,8,6][Number(line[i])]
+      const f=hz(root+degree)*(root>=4?1:2)
+      const length=(time(end*2)-at)*(soft?1.21:lead==='chip'?.77:.95)
+      const pan=bar%2?.09:-.11
+      const gain=(lead==='chip'?.17:.28)*(i%2?.81:.93+roll()*.14)
+      hit(at,length,f,gain,pan,lead)
+      if(lead==='felt'||lead==='steel'||lead==='nylon'){
+        noise(at,.029,lead==='felt'?630:2920,.055,pan,f,.041)
+        hit(at+.003,length*.81,f*1.002,.055,-.33,lead)
+      }
+      if(lead==='flute'||lead==='reed')noise(at,length,f*3,.038,pan,f*5,.26,.62,7)
+      if(echo)hit(at+beat*.75,length*.73,f,gain*echo,-pan*5,lead)
+      if(lead==='horn'||lead==='saw')hit(at+.012,length,f*.997,gain*.35,-pan*3,lead)
+    }
+    rhythm(drum,(t,len,k)=>{
+      kick(t,style==='Orchestral'?47:51+key%11,(k?.54:.63)*(jazz?.53:1),0,Math.min(len,.28))
+    })
+    rhythm(snare,(t,len,k)=>{
+      if(style==='Bossa'||style==='Dub'){
+        ring(t,.109,style==='Dub'?483:724,.21,.32,[1,1.71,3.08])
+        if(style==='Dub')ring(t+.75*beat,.109,483,.087,-.57,[1,1.71,3.08])
+      }else{
+        noise(t,jazz?.25:.135,2550+key%7*177,jazz?.122:.227,-.18,1540,jazz?.28:.034,.75)
+        hit(t,.112,179+k*17,.147,0,'clav')
+      }
+    })
+    rhythm(hats,(t,len,k,slot)=>{
+      const open=slot===14&&bar%2
+      noise(t,open?.164:.059,6720,k%2?.093:.068,.43,9600,.038,.71)
+      if(style==='Trap'&&slot===14)for(let n=1;n<4;n++)noise(t+n*len/4,.031,6700,.11,-.34)
+    })
+  }
+}
+for(const [style,tags,tracks] of albums){
+  for(const [name,bpm,key,chords,melody] of tracks){
+    if(!ensemble[style]||!/^[0-5]{4}$/.test(chords)||!/^[0-5-]{8}( [0-5-]{8}){3}$/.test(melody))
+      throw Error('Invalid score: '+name)
+    register('loop-'+slug(name),name,style,'music loop instrumental '+tags+' '+bpm+' bpm',960/bpm,'music',
+      kit=>playScore(kit,style,bpm,key,chords,melody.split(' ')))
+  }
+}
+
 export const soundBank=Object.freeze(Array.from(pool.values(),item=>item.info))
 
 // Limit filter cutoff below Nyquist and both noise poles inside the unit
@@ -526,7 +1026,8 @@ export async function renderSound(id){
   const n=frames(info.duration),left=new Float32Array(n),right=new Float32Array(n)
   let start=performance.now()
   for(const event of kit.events){
-    for(const _ of renderVoice(event,left,right,kit.roll,loop)){
+    const samples=event.voice?renderNote(event,left,right):renderVoice(event,left,right,kit.roll,loop)
+    for(const _ of samples){
       if(typeof window!=='undefined'&&performance.now()-start>10){await rest();start=performance.now()}
     }
     if(typeof window!=='undefined'&&performance.now()-start>10){await rest();start=performance.now()}

@@ -59,4 +59,6 @@ included components for their authors and separate terms.
 
 ## New sound bank
 
-The [CC0 dedication](studio/AUDIO-LICENSE.md) covers the 1,312 new rendered audio clips identified in the sound index. The source code, earlier sounds, sample images and imported media keep their respective terms.
+The [CC0 dedication](studio/AUDIO-LICENSE.md) covers the 1,664 rendered audio clips identified in the sound index. The source code, earlier sounds, sample images and imported media keep their respective terms.
+
+The [bundled title fonts](mobile/www/title-fonts.txt) retain the notices and SIL Open Font Licenses supplied by their authors. They are separate from the audio dedication.

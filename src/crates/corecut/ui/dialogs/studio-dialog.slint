@@ -87,10 +87,10 @@ export component StudioDialog inherits Rectangle {
         height: root.fill ? root.room-h : Math.max(0px, Math.min(root.surface-height, root.room-h - 24px));
         x: root.inset-left + (root.room-w - self.width) / 2;
         y: root.inset-top + (root.room-h - self.height) / 2;
-        background: Theme.panel;
-        border-radius: root.fill ? 0px : Theme.r-xl;
+        background: root.fill ? Theme.panel : Theme.glass-sheet;
+        border-radius: root.fill ? 0px : Theme.glass-radius;
         border-width: root.fill ? 0px : 1px;
-        border-color: Theme.line-strong;
+        border-color: Theme.glass-edge;
         clip: true;
         accessible-role: groupbox;
         accessible-label: root.title;

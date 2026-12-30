@@ -15,7 +15,7 @@ class PackagingTests(unittest.TestCase):
     def test_generator_gets_a_fresh_portable_folder(self):
         def generate(folder):
             folder.mkdir()
-            return range(1605)
+            return range(1957)
 
         with TemporaryDirectory() as directory:
             base = Path(directory)
@@ -36,6 +36,8 @@ class PackagingTests(unittest.TestCase):
             self.assertEqual((dest / 'portable/cards/card.jpg').read_bytes(), b'factory')
             for name, checksum in setup.CAPTION_FILES.items():
                 self.assertEqual(setup.sha256(dest / name), checksum)
+            self.assertEqual((dest / 'licenses/title-fonts.txt').read_bytes(),
+                             (setup.ROOT / 'mobile/www/title-fonts.txt').read_bytes())
             instructions = (dest / 'README.txt').read_text(encoding='utf-8')
             self.assertIn(f'CoreCut {setup.workspace_version()} | Windows x64', instructions)
             self.assertIn('Unknown publisher', instructions)

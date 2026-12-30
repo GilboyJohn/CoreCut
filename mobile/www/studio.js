@@ -2,6 +2,8 @@
 import {scaffold,opening,pictureSource,announce} from './loading.js'
 import {$,icon,el,sheet,fields,open,close,btn,group,toast,error,primary,note,input,range,choices} from './controls.js'
 import {workbench} from './workbench.js'
+import {facePicker,titleGallery} from './title-picker.js'
+import {titleFonts} from './title-fonts.js'
 import {extractAudio,reverseClip} from './clip-processing.js'
 import {command,boundaries,nearestCut,trimTo,insertStill} from './timeline-commands.js'
 import {showGuide} from './timeline-strip.js'
@@ -331,7 +333,7 @@ const browse=createBrowser({
 const photoMode=createPhotoMode({state:()=>model,position:()=>sec,change,
   tools:{adjust,transform,filter,retouch,keyColor,crop,enhance,labels,stickers,overlay,effects}})
 const android=location.hostname==='appassets.androidplatform.net'
-const source='https://github.com/GilboyJohn/CoreCut/tree/touch-v0.1.16/mobile'
+const source='https://github.com/GilboyJohn/CoreCut/tree/touch-v0.1.17/mobile'
 function linkTo(text,url){
   const link=el('a',text,'link')
   link.href=url;link.rel='noreferrer'
@@ -526,6 +528,10 @@ function render(){
   updateClip()
   alignTimeline()
   seek(sec)
+  const current=model
+  titleFonts(current.titles)?.then(()=>{
+    if(model===current&&!media.running()&&!record)media.paint(model,sec)
+  }).catch(()=>{if(model===current)toast('A title font could not load. Retry before exporting.')})
 }
 function tick(t,scroll=true){
   const d=duration()
@@ -1280,7 +1286,15 @@ function title(i=-1,sticker='',caption=null,preset=null){
   if(preset)Object.assign(a,preset)
   if(caption)Object.assign(a,styled(a,caption),{end:Math.min(a.end,a.start+3)})
   const [field,txt]=input('Text or emoji',a.value,'textarea'),[paint,color]=input('Text color',a.color,'color')
-  open(i<0?'Add text':'Edit text',field,choices(a,'font',['sans-serif','serif','monospace']),paint,
+  const picker=facePicker(a,txt)
+  const templates=btn('Text templates',()=>{
+    const rows=[...fields.children]
+    titleGallery({model:()=>model,time:()=>sec,change,seek},()=>{
+      open('Add text',...rows)
+      templates.focus()
+    })
+  },'text','title-browse')
+  open(i<0?'Add text':'Edit text',...(!sticker&&!caption&&i<0?[templates]:[]),field,picker,paint,
     ...(photoMode.active()?[]:[el('strong','Text entrance'),choices(a,'motion',looks.motion)]),
     range('Size',a,'size',3,32,1,'%'),range('Horizontal position',a,'x',5,95,1,'%'),range('Vertical position',a,'y',6,94,1,'%'),
     ...(photoMode.active()?[]:[range('Fade in and out',a,'fade',0,2,.05,'s'),...timing(a)]),
@@ -1848,6 +1862,22 @@ function outputScale(title,values,select){
 }
 
 function outputSettings(){
+  const waiting=titleFonts(model.titles)
+  if(waiting){
+    halt()
+    const current=model,loading=note('Preparing title fonts…')
+    open('Export',loading,btn('Cancel',close))
+    const active=()=>loading.isConnected&&sheet.open&&current===model
+    waiting.then(()=>{
+      if(!active())return
+      media.paint(current,sec)
+      outputSettings()
+    }).catch(()=>{
+      if(active())open('Title font unavailable',note('Export paused to preserve the selected typeface. Check that the editor finished installing.'),
+        primary('Retry',outputSettings),btn('Back to editor',close))
+    })
+    return
+  }
   finishRemix(true)
   halt()
   const webm=media.webmFormat(model)

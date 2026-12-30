@@ -134,7 +134,7 @@ component FrameShape inherits Rectangle {
         border-width: 1px;
         border-color: root.tint;
 
-        animate width, height { duration: 160ms; easing: cubic-bezier(0.4, 0, 0.2, 1); }
+        animate width, height { duration: Theme.travel; easing: cubic-bezier(0.2, 0.84, 0.26, 1); }
     }
 }
 
@@ -647,14 +647,15 @@ component BarAction inherits Pressable {
 // A single full-width action opens the existing project composer.
 component CreateBanner inherits Pressable {
     label: I18n.t("start.createProject");
-    radius: Theme.r-xl;
+    radius: Theme.glass-radius;
     background: @linear-gradient(112deg, Theme.accent-hover 0%, Theme.accent 76%);
     opacity: root.enabled ? 1 : 0.45;
     clip: true;
 
     Rectangle {
-        background: root.down ? #0000001a : root.lit ? #ffffff20 : Colors.transparent;
-        animate background { duration: 100ms; }
+        background: root.down ? Theme.glass-press : Theme.glass-light;
+        opacity: root.lit || root.down ? 1 : 0.44;
+        animate opacity { duration: Theme.feedback; easing: ease-out; }
     }
 
     HorizontalLayout {
@@ -694,6 +695,8 @@ component CreateBanner inherits Pressable {
 component ProjectAction inherits Pressable {
     in property <Glyph> glyph;
     radius: 7px;
+    border-width: 1px;
+    border-color: Theme.glass-edge;
     background: root.down ? Theme.launch-field-active
         : root.lit ? Theme.field-hover : Theme.launch-field;
     opacity: root.enabled ? 1 : 0.45;
@@ -1213,9 +1216,11 @@ component RailTab inherits Pressable {
     property <color> ink: root.selected ? Theme.accent : Theme.fg;
     radius: 7px;
     height: 32px;
-    background: root.selected ? Theme.launch-field
+    background: root.selected ? Theme.glass-selection
         : root.lit || root.down ? Theme.launch-field : Colors.transparent;
-    animate background { duration: 100ms; }
+    border-width: root.selected ? 1px : 0px;
+    border-color: Theme.glass-edge;
+    animate background { duration: Theme.feedback; easing: ease-out; }
 
     HorizontalLayout {
         padding-left: 14px;
@@ -1512,11 +1517,19 @@ component ActionCard inherits Pressable {
     property <length> icon-side: root.height < 130px ? 34px : 44px;
     horizontal-stretch: root.primary ? 13 : 10;
     opacity: root.enabled ? 1 : 0.45;
-    radius: 10px;
+    radius: Theme.glass-radius;
     background: root.primary
         ? (root.lit || root.down ? Theme.launch-field-active : Theme.launch-field)
         : root.lit || root.down ? Theme.launch-field : Theme.launch-raised;
-    animate background { duration: 100ms; }
+    animate background { duration: Theme.feedback; easing: ease-out; }
+    Rectangle {
+        border-radius: root.radius;
+        border-width: 1px;
+        border-color: Theme.glass-edge;
+        background: root.down ? Theme.glass-press : Theme.glass-light;
+        opacity: root.lit || root.down ? 1 : 0.62;
+        animate opacity { duration: Theme.feedback; easing: ease-out; }
+    }
 
     VerticalLayout {
         x: 0;

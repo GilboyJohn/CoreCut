@@ -204,9 +204,9 @@ export component ToastLayer inherits Rectangle {
         // themselves `panel`: the hairline draws its edge against a pane of
         // the same grey, and the shadow puts it above the pane rather than
         // in it.
-        background: Theme.raised;
+        background: Theme.glass-menu;
         border-width: 1px;
-        border-color: root.data.kind == ToastKind.failed ? Theme.danger-edge : Theme.line-strong;
+        border-color: root.data.kind == ToastKind.failed ? Theme.danger-edge : Theme.glass-edge;
         drop-shadow-blur: 18px;
         drop-shadow-offset-y: 4px;
         drop-shadow-color: Theme.dark ? #00000066 : #00000024;
@@ -216,11 +216,10 @@ export component ToastLayer inherits Rectangle {
         // gone once it has faded, so its TouchArea is gone with it.
         visible: root.data.message != "" && self.opacity > 0;
 
-        // Out is slower than in: a notice arriving should catch the eye, and
-        // one leaving should not.
+        // Restore pointer access promptly as the notice leaves.
         animate y, opacity {
-            duration: root.shown ? 260ms : 420ms;
-            easing: ease-out;
+            duration: root.shown ? Theme.travel : Theme.feedback;
+            easing: cubic-bezier(0.2, 0.84, 0.26, 1);
         }
 
         // Slint reaches the clipboard through a TextInput and nothing else, so

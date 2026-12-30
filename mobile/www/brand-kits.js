@@ -2,7 +2,8 @@
 // Style kits store preferences only. The separate local library holds
 // files and presets explicitly saved for reuse across projects.
 const colors=['#16d9e5','#0d1220','#ffffff','#fe6949','#f2cc43']
-export const typefaces=['sans-serif','serif','monospace']
+import {typefaces} from './title-fonts.js'
+export {typefaces}
 export const hex=value=>typeof value==='string'&&/^#[\da-f]{6}$/i.test(value)
 const defaults=(name,color)=>({name,swatches:[hex(color)?color:colors[0],...colors.slice(1)],selected:0,font:typefaces[0]})
 export function readKits(raw,legacy){

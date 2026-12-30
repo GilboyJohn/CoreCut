@@ -91,18 +91,20 @@ export component SegmentedControl inherits Rectangle {
         }
     }
 
+    // Animate the selection in segment units. Resizing the pane still
+    // positions the thumb immediately, even during a keyboard change.
+    property <float> thumb-position: Math.clamp(root.current, 0, Math.max(0, root.options.length - 1));
+    animate thumb-position { duration: Theme.travel; easing: cubic-bezier(0.2, 0.84, 0.26, 1); }
     thumb := Rectangle {
         visible: root.lit;
-        x: root.inset + root.current * root.seg-w;
+        x: root.inset + root.thumb-position * root.seg-w;
         y: root.inset;
         width: root.seg-w;
         height: root.height - 2 * root.inset;
         border-radius: root.tabs ? Theme.r-sm : Theme.r;
-        background: root.tabs ? Theme.field-hover : Theme.accent-soft;
-        border-width: root.tabs ? 0px : 1px;
-        border-color: Theme.accent;
-
-        animate x, width { duration: 180ms; easing: cubic-bezier(0.4, 0, 0.2, 1); }
+        background: root.tabs ? (Theme.dark ? Theme.field-hover : Theme.raised) : Theme.glass-selection;
+        border-width: 1px;
+        border-color: root.tabs ? Theme.glass-edge : Theme.accent;
     }
 
     for option[index] in root.options: Rectangle {

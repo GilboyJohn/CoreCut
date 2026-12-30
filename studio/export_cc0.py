@@ -23,7 +23,10 @@ def safe_part(name):
 def export(shelf, destination):
     index = json.loads((shelf/'library.json').read_bytes())
     rows = [item for item in index['sounds'] if item.get('license') == 'CC0-1.0']
-    if len(rows) != 1312 or len({r['sha256'] for r in rows}) != 1312:
+    if (len(rows) != 1664 or len({r['sha256'] for r in rows}) != len(rows)
+            or len({r['id'] for r in rows}) != len(rows)
+            or sum(r['kind'] == 'music' for r in rows) != 192
+            or sum(r['kind'] == 'sfx' for r in rows) != 1472):
         raise ValueError('Incomplete or duplicate sound bank')
     csvfile = io.StringIO(newline='')
     writer = csv.writer(csvfile)

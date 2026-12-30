@@ -120,8 +120,11 @@ def manifest(folder: Path, *, installed: bool = False,
                 expected.add(f'{folder_name}/{name}')
     index = json.loads((folder / 'portable/sound-effects/library.json').read_text(encoding='utf8'))
     sounds = index['sounds']
-    if len(sounds) != 1465 or len({s['file'] for s in sounds}) != 1465:
-        raise ValueError('Expected 1465 unique sounds')
+    # Smoke tests can read an earlier package. Only the current complete
+    # sound library can enter a newly built installer.
+    counts = (1817,) if require_captions else (1465, 1817)
+    if len(sounds) not in counts or len({s['file'] for s in sounds}) != len(sounds):
+        raise ValueError('Unexpected or duplicate sound files')
     for sound in sounds:
         filename = sound['file']
         path = f'portable/sound-effects/{filename}'
@@ -271,6 +274,10 @@ def build(payload: Path, nsis: Path, output: Path, *, publisher: str | None = No
     if output.name != name:
         raise ValueError(f'Expected output filename {name}')
     expected = manifest(payload, require_captions=True)
+    # Older inventories can still be verified. A new installer must include
+    # the original notices for every font embedded in the desktop editor.
+    if expected.get('licenses/title-fonts.txt') != sha256(ROOT / 'mobile/www/title-fonts.txt'):
+        raise ValueError('Missing or altered title font notices')
     defines = []
     if manual_sha256 is not None:
         if development or publisher is not None or signtool is not None:

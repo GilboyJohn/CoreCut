@@ -112,16 +112,16 @@ export component SectionTabs inherits Rectangle {
         }
     }
 
-    // The open section's bar, sitting on the strip's bottom hairline.
+    // Move by tab number, keeping the underline aligned during a resize.
+    property <float> underline: root.current;
+    animate underline { duration: Theme.travel; easing: cubic-bezier(0.2, 0.84, 0.26, 1); }
     Rectangle {
-        x: root.current * root.seg-w + 12px;
+        x: root.underline * root.seg-w + 12px;
         y: root.height - 2px;
-        width: root.seg-w - 24px;
+        width: Math.max(0px, root.seg-w - 24px);
         height: 2px;
         border-radius: 1px;
         background: Theme.accent;
-
-        animate x, width { duration: 180ms; easing: cubic-bezier(0.4, 0, 0.2, 1); }
     }
 
     FocusRing {

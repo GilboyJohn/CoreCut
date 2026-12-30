@@ -118,10 +118,10 @@ export component Modal inherits Rectangle {
         height: root.fill ? root.room-h : Math.min(
             root.surface-height > 0px ? root.surface-height : body.preferred-height,
             root.room-h - 24px);
-        background: Theme.panel;
+        background: root.fill ? Theme.panel : Theme.glass-sheet;
         border-width: root.fill ? 0px : 1px;
-        border-color: Theme.line-strong;
-        border-radius: root.fill ? 0px : Theme.r-xl;
+        border-color: Theme.glass-edge;
+        border-radius: root.fill ? 0px : Theme.glass-radius;
         // Lifted off the editor it floats over, as the voiceover card is.
         drop-shadow-blur: root.floating ? 24px : 0px;
         drop-shadow-offset-y: root.floating ? 6px : 0px;
@@ -286,7 +286,10 @@ export component Sheet inherits Rectangle {
     /// is away does not animate it back into view on the way to the new
     /// edge.
     property <float> lowered: root.open ? 0 : 1;
-    animate lowered { duration: 380ms; easing: cubic-bezier(0.16, 1, 0.3, 1); }
+    animate lowered {
+        duration: !Theme.loading-motion ? 0ms : root.open ? 310ms : 180ms;
+        easing: cubic-bezier(0.16, 1, 0.3, 1);
+    }
 
     // Up while open, and while it is still sliding away after closing, so
     // the way out is seen as well as the way in.
@@ -435,7 +438,16 @@ export component Button inherits Rectangle {
         : root.lit ? Theme.field-hover
         : Theme.field;
 
-    animate background, border-color { duration: 100ms; easing: cubic-bezier(0.4, 0, 0.2, 1); }
+    animate background, border-color { duration: Theme.feedback; easing: ease-out; }
+
+    // Only the lens moves under pressure. Leave the hit area and the
+    // keyboard focus ring at full size, even during a quick second click.
+    if root.enabled && (!root.ghost || root.lit): Rectangle {
+        border-radius: root.border-radius;
+        background: touch.pressed ? Theme.glass-press : Theme.glass-light;
+        opacity: touch.pressed || root.lit ? 1 : root.primary ? 0.65 : 0.38;
+        animate opacity { duration: Theme.feedback; easing: ease-out; }
+    }
 
     property <brush> ink: root.primary && root.danger ? Theme.on-scrim
         : root.primary ? Theme.on-accent
@@ -634,13 +646,13 @@ export component Progress inherits Rectangle {
         // Never thinner than it is tall once it has begun, so its end is
         // round from the first step.
         width: root.shown > 0 ? Math.max(parent.height, parent.width * root.shown) : 0px;
-        animate width { duration: 280ms; easing: ease-out; }
+        animate width { duration: Theme.travel; easing: ease-out; }
         height: parent.height;
         border-radius: self.height / 2;
         background: root.done ? Theme.green : Theme.accent;
         clip: true;
 
-        if root.live && !root.done: Rectangle {
+        if Theme.loading-motion && root.live && !root.done: Rectangle {
             property <float> phase: Math.mod(animation-tick() / 1ms, 1800) / 1800;
             width: Math.max(48px, root.width / 4);
             x: (parent.width + self.width) * self.phase - self.width;
@@ -815,7 +827,7 @@ export component DialogSection inherits VerticalLayout {
                         border-radius: Theme.r-xs;
                         background: Theme.on-accent;
 
-                        animate x { duration: 120ms; easing: cubic-bezier(0.4, 0, 0.2, 1); }
+                        animate x { duration: Theme.travel; easing: cubic-bezier(0.2, 0.84, 0.26, 1); }
                     }
 
                     TouchArea {

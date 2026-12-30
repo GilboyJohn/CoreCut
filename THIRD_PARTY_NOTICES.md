@@ -8,6 +8,10 @@ portable ZIP carry license texts in `licenses/`, including the notices for
 Microsoft ONNX Runtime 1.28.0. The [setup program](studio/windows) uses
 [NSIS 3.13](https://nsis.sourceforge.io/License).
 
+## Title typefaces
+
+The [font notices](mobile/www/title-fonts.txt) include the original copyrights and SIL Open Font License 1.1 terms for each of the 160 title families. The source is the [Google Fonts repository at d50d12f](https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl). Each entry in [the catalog](mobile/title-catalog.json) identifies an original font by path, offsets and SHA-256. The binary pack stores the unmodified files consecutively. Run `python -I -B scripts/sync_title_fonts.py --check` to verify it. Windows packages include the notices in `licenses/title-fonts.txt`. The web editor and Android app include them in `title-fonts.txt`.
+
 ## Project sharing
 
 The direct sharing library uses [Snow](https://crates.io/crates/snow)

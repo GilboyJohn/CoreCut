@@ -299,10 +299,10 @@ export component ContextMenu inherits Rectangle {
         }
 
         Rectangle {
-            background: Theme.raised;
+            background: Theme.glass-menu;
             border-width: 1px;
-            border-color: Theme.line-strong;
-            border-radius: Theme.r-lg;
+            border-color: Theme.glass-edge;
+            border-radius: Theme.glass-radius;
             clip: true;
 
             TouchArea {
@@ -355,6 +355,7 @@ export component ContextMenu inherits Rectangle {
                             background: !row.lit ? Colors.transparent
                                 : item.danger ? Theme.danger-soft
                                 : Theme.accent-soft;
+                            animate background { duration: Theme.feedback; easing: ease-out; }
 
                             property <brush> ink: !item.enabled ? Theme.fg-dim
                                 : item.danger ? Theme.danger

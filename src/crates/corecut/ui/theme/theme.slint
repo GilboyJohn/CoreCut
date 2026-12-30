@@ -52,7 +52,11 @@ export global Theme {
     /// (#681). Set once at start-up from the platform (lib.rs); read by
     /// `ActionPair`.
     in-out property <bool> ok-first: false;
+    /// Windows sets this from its client-area animation preference at launch.
+    /// The same switch drives shimmer, control feedback and travel.
     in-out property <bool> loading-motion: true;
+    out property <duration> feedback: loading-motion ? 110ms : 0ms;
+    out property <duration> travel: loading-motion ? 215ms : 0ms;
     /// Which of the palettes' accents the accent tokens are read from: an
     /// index into `accent-names`, and into each palette's `accents`.
     /// Settings > Appearance picks it (lib.rs, `on_settings_accent_changed`)
@@ -163,6 +167,25 @@ export global Theme {
     out property <color> field: dark ? Dark.field : Light.field;
     out property <color> field-hover: dark ? Dark.field-hover : Light.field-hover;
     out property <color> field-active: dark ? Dark.field-active : Light.field-active;
+
+    // The native renderer has no backdrop sampling. Opaque, subtly graded
+    // surfaces keep the chrome legible even over a moving, high-contrast frame.
+    // Specular highlights live on the controls, never on the preview itself.
+    out property <brush> glass-bar: @linear-gradient(174deg,
+        (dark ? raised.brighter(0.16) : raised) 0%, raised 38%, panel 100%);
+    out property <brush> glass-sheet: @linear-gradient(146deg,
+        (dark ? raised.brighter(0.13) : raised) 0%, panel 36%, panel 76%, raised 100%);
+    out property <brush> glass-menu: @linear-gradient(155deg,
+        (dark ? raised.brighter(0.12) : raised) 0%, raised 38%, panel 100%);
+    out property <brush> glass-edge: @linear-gradient(138deg,
+        (dark ? #ffffff4d : #818d9a80) 0%, line 42%, line 70%, line-strong 100%);
+    out property <brush> glass-light: @linear-gradient(160deg,
+        (dark ? #ffffff24 : #ffffff90) 0%, #ffffff00 55%, #ffffff0a 100%);
+    out property <brush> glass-press: @linear-gradient(165deg,
+        #00000029 0%, #0000000d 70%, #ffffff14 100%);
+    out property <brush> glass-selection: @linear-gradient(156deg,
+        accent.with-alpha(dark ? 0.23 : 0.15) 0%, accent.with-alpha(0.055) 100%);
+    out property <length> glass-radius: 12px;
 
     // the launch screen's ladder: the same five steps, cut deeper. Read by
     // start.slint and by the title strip while it is up, and by nothing

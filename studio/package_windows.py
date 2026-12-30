@@ -66,9 +66,13 @@ Try Heart Opening between two clips under Transitions. Find Rising Hearts
 under Effects. Under Audio, choose Sound effects, search for Ribbon swipe,
 and use the plus button to place it. These libraries work offline.
 
+Open Text and search for City Limits. Select the card to add an editable
+title, then select its clip to change the words or font. The new title
+collection works offline. See licenses/title-fonts.txt for font notices.
+
 CoreCut includes 70 original transitions, 70 original video effects and
-1,433 sound effects and 32 instrumental loops. Optional model downloads require a connection.
-The 1,312 WAVs marked CC0-1.0 in portable/sound-effects/library.json use
+1,625 sound effects and 192 instrumental loops. Optional model downloads require a connection.
+The 1,664 WAVs marked CC0-1.0 in portable/sound-effects/library.json use
 the CC0 public domain dedication (https://creativecommons.org/publicdomain/zero/1.0/).
 This dedication covers only those sounds. Other files retain their existing terms.
 Source and contributions: https://github.com/GilboyJohn/CoreCut
@@ -167,6 +171,7 @@ def assemble(engine: Path, onnx: Path, ffmpeg: Path, output: Path,
     files += [(onnx / name, name) for name in RUNTIME]
     files += [(ffmpeg / 'bin' / name, name) for name in FFMPEG]
     files += [(ROOT / name, name) for name in NOTICE]
+    files.append((ROOT / 'mobile/www/title-fonts.txt', 'licenses/title-fonts.txt'))
     files.append((ffmpeg / 'LICENSE.txt', 'FFmpeg-LICENSE.txt'))
     if licenses is not None:
         files += license_files(licenses)
@@ -183,7 +188,7 @@ def assemble(engine: Path, onnx: Path, ffmpeg: Path, output: Path,
     output.mkdir()
     # The generator owns creation of portable/. Copy the approved cards afterwards.
     items = make_library.build(output / 'portable')
-    if len(items) != 1605:
+    if len(items) != 1957:
         raise ValueError('Library did not pass the inventory check')
     for source, name in files:
         copy_checked(source, output / name)

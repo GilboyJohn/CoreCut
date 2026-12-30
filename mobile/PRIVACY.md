@@ -1,6 +1,8 @@
 # CoreCut Mobile privacy policy
 
-CoreCut Mobile 0.1.16 preview.
+CoreCut Mobile 0.1.17 preview.
+
+The editor ships its own offline title fonts and original sound generators. Choosing a font or editing a title never sends the text to a font service. The offline editor caches the complete font pack and opens individual typefaces as needed.
 
 ### Reviewing an error report
 
