@@ -23,7 +23,7 @@ import java.util.regex.Pattern;
  * Pick input documents explicitly. Export to a new scoped Downloads item. */
 public final class Editor extends Activity {
     // build.py checks the bundle against this same portable pattern.
-    private static final Pattern ASSET_NAME=Pattern.compile("[a-z]+(?:-[a-z]+)*[.](?:html|css|png|jpg|webp|webmanifest|js)|inter[.]woff2|inter-license[.]txt|speech-license[.]txt|help-(?:split|zoom|trim|captions)[.]gif|speech[.]wasm|speech-en[.]bin|title-fonts[.](?:bin|txt)");
+    private static final Pattern ASSET_NAME=Pattern.compile("[a-z]+(?:-[a-z]+)*[.](?:html|css|png|jpg|webp|webmanifest|js)|inter[.]woff2|inter-license[.]txt|(?:speech|whisper)-license[.]txt|help-(?:split|zoom|trim|captions)[.]gif|(?:speech|whisper-runtime)[.]wasm|(?:speech-en|whisper-base)[.]bin|title-fonts[.](?:bin|txt)");
     private static final String ORIGIN="https://appassets.androidplatform.net";
     private static final String HOME=ORIGIN+"/index.html";
     private WebView view;
@@ -112,8 +112,8 @@ public final class Editor extends Activity {
                     if(ASSET_NAME.matcher(name).matches()){
                         String type=name.endsWith(".js")?"text/javascript":name.endsWith(".html")?"text/html":
                             name.equals("inter.woff2")?"font/woff2":name.endsWith(".txt")?"text/plain":
-                            name.endsWith(".gif")?"image/gif":name.equals("speech.wasm")?"application/wasm":
-                            (name.equals("speech-en.bin")||name.equals("title-fonts.bin"))?"application/octet-stream":
+                            name.endsWith(".gif")?"image/gif":name.endsWith(".wasm")?"application/wasm":
+                            (name.equals("speech-en.bin")||name.equals("whisper-base.bin")||name.equals("title-fonts.bin"))?"application/octet-stream":
                             name.endsWith(".css")?"text/css":name.endsWith(".jpg")?"image/jpeg":
                             name.endsWith(".webp")?"image/webp":name.endsWith(".png")?"image/png":"application/manifest+json";
                         try{return new WebResourceResponse(type,type.startsWith("text")?"utf-8":null,getAssets().open(name));}

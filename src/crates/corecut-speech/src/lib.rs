@@ -5,7 +5,8 @@
 //!
 //! - [`transcribe`] - turns a clip's audio into timed captions: the fast
 //!   model (`parakeet`, on ONNX Runtime) for English and 24 European
-//!   languages where it is installed, whisper.cpp in-process for the rest.
+//!   languages where installed, except when a Large Whisper preset
+//!   is selected. Other languages use whisper.cpp in process.
 //!   [`words`] lays the words either hears into caption lines.
 //! - [`tts`] - Chatterbox on the desktop, and the phone's own voice on
 //!   Android, turn typed narration into a WAV in the project folder.

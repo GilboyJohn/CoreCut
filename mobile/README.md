@@ -3,7 +3,7 @@
 <h1 align="center">CoreCut Mobile</h1>
 
 <p align="center"><strong>Edit a short video on your phone and move the editable draft to another device.</strong></p>
-<p align="center"><a href="https://gilboyjohn.github.io/CoreCut/">Open the editor</a> · <a href="https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.17">0.1.17 preview downloads</a> · <a href="#move-an-edit-between-devices">Move a project</a> · <a href="#try-a-four-second-edit">Try a sample</a> · <a href="#run-locally">Run locally</a> · <a href="../CONTRIBUTING.md">Contribute</a></p>
+<p align="center"><a href="https://gilboyjohn.github.io/CoreCut/">Open the editor</a> · <a href="https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.18">0.1.18 preview downloads</a> · <a href="#move-an-edit-between-devices">Move a project</a> · <a href="#try-a-four-second-edit">Try a sample</a> · <a href="#run-locally">Run locally</a> · <a href="../CONTRIBUTING.md">Contribute</a></p>
 
 <p align="center">
   <a href="../assets/touch-home.png"><img src="../assets/touch-home.png" width="300" alt="The Edit tab shows a winter portrait, Try a sample, New video, Edit photo and four starter templates." /></a>
@@ -11,7 +11,9 @@
   <sub>Start with your footage or open Sunset drive from Templates. Add a vignette and scrub the timeline to see it on the moving image.</sub>
 </p>
 
-> **0.1.17 preview.** Browse 1,124 templates and preview 1,664 original sounds. Use a wide browser to edit a transcript or arrange your footage on the timeline. Export video-only WebM clips to MP4 at normal volume. Review recent failures in [Me → Settings → Error log](#review-an-error-report) before deciding whether to share a report. Higher video resolutions and on-device captions depend on your browser and device. Keep an encrypted backup of important drafts before you update.
+> **0.1.18 preview candidate.** The 0.1.18 links below activate on publication. Until then use [the published 0.1.17 files](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.17). In the source build, choose **Captions → Auto captions → Whisper Base** to transcribe locally. The wide toolbar now keeps its controls centered at fractional display scaling.
+
+> **In the editor.** Browse 1,124 templates and preview 1,664 original sounds. Use a wide browser to edit a transcript or arrange your footage on the timeline. Export video-only WebM clips to MP4 at normal volume. Review recent failures in [Me → Settings → Error log](#review-an-error-report) before deciding whether to share a report. Higher video resolutions and on-device captions depend on your browser and device. Keep an encrypted backup of important drafts before you update.
 
 > **Before upgrading.** Keep your original drafts and export a backup before trying new edits. Older builds cannot open backups with the new caption styles, portrait controls or Orbit effect.
 
@@ -28,7 +30,7 @@ Floating tools, menus and sheets use translucent edges in supported browsers. Tu
 
 ### Make a four-second title card
 
-Use the hosted editor or [run the same build locally](#run-locally). The 0.1.17 ZIP includes the wide layout. The Android app uses touch controls.
+Use the hosted editor or [run the same build locally](#run-locally). The 0.1.18 ZIP includes the wide layout. The Android app uses touch controls.
 
 <p align="center">
   <a href="assets/web-dashboard.png"><img src="assets/web-dashboard.png" width="800" alt="The wide dashboard shows Create new, Try a sample and a grid of starter projects." /></a><br />
@@ -150,7 +152,7 @@ Choose **Brand kit → New brand kit**. Give the kit a name, choose one of five 
 
 <p align="center">
   <a href="assets/web-transcribe.png"><img src="assets/web-transcribe.png" width="800" alt="The Transcript panel asks for a spoken language and a source before transcription." /></a><br />
-  <sub>Choose the video, soundtrack or mix. Choose built-in English or a language pack supported on this device.</sub>
+  <sub>Choose the video, soundtrack or mix. Select a local engine and review the transcript before applying it.</sub>
 </p>
 
 Search and select a line to seek. **Find and replace** and **Remove filler words** show proposed edits for review. A text correction leaves the picture intact. To remove footage, select the scissors beside a line and confirm. Later clips and titles move earlier. **Undo** restores the cut. This works at caption boundaries and requires a project without a separate soundtrack. Save plain text, SRT or VTT. Shortening a project hides later cues and undoing the trim restores them.
@@ -208,7 +210,9 @@ For a repeatable check, use the [browser test setup](#tests-and-android-builds) 
 
 ## Timeline controls
 
-Select a shot to see its tools. The right rail opens picture, sound and speed controls. Hide the left panel for more room. On a smaller screen, swipe along the tool row. If a portrait image fills a landscape project, the corner handles stay within reach.
+Select a shot to see its tools. In a wide browser window, the row above the ruler keeps playback and timecode centered between the edit tools and zoom controls. Narrow the window and choose **More timeline tools** for the remaining commands. On a phone, swipe along the tool row.
+
+The right rail opens picture, sound and speed controls. Hide the left panel for more room. If a portrait image fills a landscape project, the corner handles stay within reach.
 
 <p align="center">
   <a href="assets/timeline-controls.png"><img src="assets/timeline-controls.png" width="1000" alt="Four shots in Night train diary with a selected street scene, four resize handles, a title and a Rain effect." /></a><br />
@@ -259,7 +263,7 @@ On **Edit**, choose **New video** to select videos or photos, or **Edit photo** 
 
 To recreate the five-second edit above without choosing any personal files, follow these steps.
 
-Mobile 0.1.17 has 1,124 editable templates. The Windows source build shares 600 of them. Another 500 pair 25 mobile storyboards with 20 cuts each, and 24 are new sequences. Search **Field notes** to narrow the list to 24 cuts. Select a card and choose **Preview** for a sample sequence, or hover with a pointer. Reduced motion keeps the preview still. Use **Show more** for the next 24 results.
+Mobile 0.1.18 has 1,124 editable templates. The Windows source build shares 600 of them. Another 500 pair 25 mobile storyboards with 20 cuts each, and 24 are new sequences. Search **Field notes** to narrow the list to 24 cuts. Select a card and choose **Preview** for a sample sequence, or hover with a pointer. Reduced motion keeps the preview still. Use **Show more** for the next 24 results.
 
 1. Open **Templates → Travel**, search for **Sunset drive** and choose **Try template**. The sample opens as an editable portrait project.
 2. Tap **Effects → Vignette → Apply**. Press **Play** to see the slow zoom. Drag the filmstrip beneath the white playhead to inspect a frame.
@@ -458,16 +462,25 @@ Pinch or use the zoom button to examine details. Drag to pan. Preview zoom leave
 
 ### Caption the edited audio
 
-Choose **Captions → Auto captions** and enter the spoken language, for example <code>en-US</code>. For an edit of up to five minutes with an available on-device speech engine, choose **Generate captions**. Choose **Mix**, **Video** or, with a separate soundtrack, **Audio**. The editor listens for pauses and presents editable lines for review. Clear unwanted lines, choose **Add captions** and refine the timing under **Text**.
+**In this source build, pending release.** Open a clip with dialogue or add a soundtrack, then choose **Captions → Auto captions**. In the wide editor, **Transcript → Transcribe** opens the same controls.
 
-Select **Use built-in English** to use [Vosk US English](https://alphacephei.com/vosk/models) in browsers and Android WebViews with worker, WebAssembly, Web Audio, secure hashing and raw deflate support. The complete offline editor includes about 43 MiB of speech assets. Close other tabs if the model cannot start. Other languages require a supported on-device recognizer and an installed language pack. You can type the words or import a subtitle file without either engine. Check the words, names and ending times before adding them. Recognition can miss words, especially in music.
+1. Select **Mix**, **Video** or **Audio**. Audio is available when there is a separate soundtrack.
+2. Choose **Whisper Base · Multilingual**. Pick a spoken language such as **Filipino / Tagalog**, or choose **Detect language**. Use an explicit language when an introduction is short or noisy.
+3. Choose **Generate captions**. Check the editable lines and timings, clear any unwanted lines and choose **Add captions**. Open a caption under **Text** to adjust the timing. Cancel before applying to leave your draft unchanged.
 
-[Model notices](www/speech-license.txt) · [Rebuild the speech assets](prepare-speech.py) · [Interface font license](www/inter-license.txt)
+Whisper Base runs locally in a worker on devices with WebAssembly SIMD, Web Audio and secure hashing. It offers 99 language choices. Accuracy depends on the language and recording. Check names, numbers and pauses, especially in overlapping speech. The five-minute edit limit and existing audio memory limits still apply.
+
+The Android app and offline ZIP include the model. The hosted editor requests about 60 MB from its own site on the first Whisper run. It checks the model and runtime before use and keeps a local copy of the model when browser storage permits. Clearing browser data or storage eviction can require another download. Audio stays on this device.
+
+For lighter English transcription, select **Vosk · Fast English** on a compatible device. **Installed language pack** uses a browser recognizer only when local processing is available. If the device cannot mix audio or run a local model, type the words or import SRT.
+
+[Whisper notices](www/whisper-license.txt) · [Rebuild Whisper](prepare-whisper.py) · [Vosk notices](www/speech-license.txt) · [Rebuild Vosk](prepare-speech.py) · [Interface font license](www/inter-license.txt)
 
 <p align="center">
-  <a href="assets/auto-captions.png"><img src="assets/auto-captions.png" width="268" alt="Auto captions with an English engine, audio source options and a style selector." /></a>
+  <a href="assets/auto-captions.png"><img src="assets/auto-captions.png" width="268" alt="Auto captions with Whisper Base, the selected spoken language and a choice of sources." /></a>
+  <a href="assets/whisper-review.png"><img src="assets/whisper-review.png" width="268" alt="Editable lines from a synthetic English narration with a pause between sentences" /></a>
   <a href="assets/caption-segments.png"><img src="assets/caption-segments.png" width="268" alt="Two orange segments and an editable word under the playhead." /></a><br />
-  <sub>Select Spotlight to show one word at a time. The same timing is used for preview and export.</sub>
+  <sub>Review the captions and apply them as editable timeline segments. Select Spotlight to show one word at a time.</sub>
 </p>
 
 ## Move an edit between devices
@@ -550,7 +563,7 @@ Open **Me** for Favorites, recent edits and backups. **Edit profile** changes a 
 | iPhone and iPad | Open [CoreCut Mobile](https://gilboyjohn.github.io/CoreCut/) in Safari, tap Share and choose **Add to Home Screen**. Enable **Open as Web App** if offered. |
 | Mac | Open the same link. In a supported Safari version use **File → Add to Dock**, or install from Chrome. |
 | Linux | Open the same link in a current browser. Chrome and Chromium can install it through their app menu on supported distributions. |
-| Android | Install from Chrome, or get the [signed Android preview](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.17/CoreCut-Mobile-0.1.17-Android.apk) for Android 10 or later. Use an up-to-date Android System WebView. |
+| Android | Install from Chrome, or get the [signed Android preview](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.18/CoreCut-Mobile-0.1.18-Android.apk) for Android 10 or later. Use an up-to-date Android System WebView. |
 | Windows | Open the web editor or build the [Rust desktop editor](../README.md#build-on-windows). |
 
 Install before importing important footage. Browsers, installed web apps and the Android package can use separate storage. The Android app uses the system file picker and requests no Internet, camera, microphone or broad media-library permissions. **Save to device** writes completed exports and backups to **Downloads → CoreCut**. Wait for the saved message before closing the app. If a save times out, check Downloads before trying again.
@@ -567,13 +580,13 @@ The APK signature identifies Android updates. Windows checks publisher identity 
   <sub>On Android, open Templates and try Split screen · 4. The Edit screen shows a sample project retained after upgrading on Android 13. The grid example was captured on 0.1.8.</sub>
 </p>
 
-For an Android upgrade, install **0.1.17** directly over the previous CoreCut Mobile preview. Keep the app installed and avoid clearing storage. Open **Library** to check your saved projects. The [checksums](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.17/SHA256SUMS.txt) cover the Android APK and offline web ZIP.
+For an Android upgrade, install **0.1.18** directly over the previous CoreCut Mobile preview. Keep the app installed and avoid clearing storage. Open **Library** to check your saved projects. The [checksums](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.18/SHA256SUMS.txt) cover the Android APK and offline web ZIP.
 
-CoreCut Touch became CoreCut Mobile in 0.1.6. The Android package and browser storage identifiers stay the same in 0.1.17. Keep the app installed and use the same browser profile and site address to access existing drafts. Your `.cctouch` backups still work.
+CoreCut Touch became CoreCut Mobile in 0.1.6. The Android package and browser storage identifiers stay the same in 0.1.18. Keep the app installed and use the same browser profile and site address to access existing drafts. Your `.cctouch` backups still work.
 
 The hosted editor works offline after its first successful download. **Coming from 0.1.1 or earlier?** Open CoreCut online, allow the update to download, then close all its windows and reopen it once. The prompt is available from 0.1.2 onward.
 
-When you return to the editor or reconnect, CoreCut checks for a new release. It waits for the complete download, a saved draft and an idle editor before showing the prompt. Finish playback or export and close any open tool first. Save your work and close older tabs before opening the same project in 0.1.17. Tabs running builds older than 0.1.5 lack conflict checks.
+When you return to the editor or reconnect, CoreCut checks for a new release. It waits for the complete download, a saved draft and an idle editor before showing the prompt. Finish playback or export and close any open tool first. Save your work and close older tabs before opening the same project in 0.1.18. Tabs running builds older than 0.1.5 lack conflict checks.
 
 - **Update now** reloads the editor. Close other CoreCut windows if prompted, then try again. CoreCut reopens your saved project when session storage is available. Undo history resets on reload.
 - **Later** or Escape lets you keep editing. To bring the prompt back, choose **Me → Settings → Check for updates**. The browser can also apply a waiting release after all CoreCut windows close.
@@ -655,7 +668,7 @@ For a repeatable check using synthetic clips, run `node --test mobile/tests/mode
 
 ### Large libraries, captions and photo exports
 
-These improvements are in the unreleased source.
+These improvements are in the 0.1.18 candidate.
 
 - Open **Library** with more than 24 projects. The first 24 appear while the rest load in batches. Search and **Select all** cover every matching project, including rows still loading.
 - Rename a project with a long transcript. Existing caption buttons stay in place during rename, undo and redo. Editing a cue updates its label and position.
@@ -688,7 +701,7 @@ python -I -B mobile/version.py --check
 python -I -B -m http.server 49627 --directory mobile/www --bind 127.0.0.1
 ```
 
-Open [the local editor](http://127.0.0.1:49627/) in a current browser. Use HTTPS for any non-loopback host. For the [offline ZIP](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.17/CoreCut-Mobile-0.1.17-Web.zip), extract it, open a terminal in the folder containing `www` and run the server command with `--directory www`.
+Open [the local editor](http://127.0.0.1:49627/) in a current browser. Use HTTPS for any non-loopback host. For the [offline ZIP](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.18/CoreCut-Mobile-0.1.18-Web.zip), extract it, open a terminal in the folder containing `www` and run the server command with `--directory www`.
 
 ### Tests and Android builds
 
@@ -739,6 +752,7 @@ node mobile/tests/editor-performance.cjs
 - [Timeline](tests/timeline.cjs) uses Chrome touch events and generated video to check pinch, dragging both edges at 2× speed, cancellation, undo and reopen. [Menu](tests/menu.cjs) checks keyboard access and reuse of controls. [Cutout](tests/cutout.cjs) checks subject selection, transparent PNG output and video frames in Chrome.
 - [Clip tools](tests/clip-tools.cjs) tests selection, edits, keyboard access, reopening a draft and simulated screen insets. Set `TOUCH_WEBKIT=1` for WebKit. Chrome also checks volume and speed on a generated video when VP8 encoding is available.
 - [Updates](tests/updates.cjs) starts a separate loopback server and tests the prompt, multiple windows, draft recovery, offline reload and rejection of mismatched assets. Set TOUCH_IPV6=1 to use IPv6 loopback for this test.
+- [Whisper](tests/whisper.cjs) runs the actual model in Chromium. Make a short synthetic WAV that starts with “Good morning” in the first second, under 2 MiB. With Playwright Core installed and `CHROME` set, run `node mobile/tests/whisper.cjs example.wav`. It checks engine switching, corrected text on the timeline and a second transcription after going offline. Expect one model request. Set `TOUCH_IPV6=1` for IPv6 loopback.
 - [Output](tests/output.cjs) checks editing, reopening, local import, GIF, UHD availability, a simulated encoder failure and Motion JPEG size guidance, interpolation and the caption availability screen using bundled media. Run <code>node mobile/tests/output.cjs</code> with Playwright Core installed and the Chrome path set in <code>CHROME</code>. Set <code>TOUCH_WEBKIT=1</code> to use WebKit.
 - For the [full editor test](tests/browser.cjs), put a synthetic two-second H.264/AAC `clip.mp4` and a three-second `tone.wav` in a dedicated private folder. Run `node mobile/tests/browser.cjs <directory>` with that folder’s path. It writes screenshots and the rendered video there. Use a separate output folder for Browse screenshots to avoid overwriting captures with the same names.
 
@@ -754,7 +768,7 @@ For a signed build, provide `--key /private/path/keystore.p12` with a `touch` al
 
 ## Help, attribution and licensing
 
-**[Gilbert John Maskarino](https://github.com/GilboyJohn)** maintains CoreCut. In 0.1.17, open **Me → Settings → Credits and licenses** to see the maintainer, the original Concat authors and the sample photo credit. In a browser, choose the name to open the GitHub profile or **Source and license** to inspect the code. The previous 0.1.14 APK and offline ZIP call this menu **Open source software**.
+**[Gilbert John Maskarino](https://github.com/GilboyJohn)** maintains CoreCut. In 0.1.18, open **Me → Settings → Credits and licenses** to see the maintainer, the original Concat authors and the sample photo credit. In a browser, choose the name to open the GitHub profile or **Source and license** to inspect the code. The previous 0.1.14 APK and offline ZIP call this menu **Open source software**.
 
 <p align="center">
   <a href="assets/credits.png"><img src="assets/credits.png" width="300" alt="Credits and licenses names Gilbert John Maskarino as CoreCut project maintainer above the original author and photo credits." /></a><br />

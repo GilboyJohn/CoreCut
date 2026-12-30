@@ -13,6 +13,7 @@ import {regions} from './portrait.js'
 import {looksShelf} from './looks-shelf.js'
 import {captionStyles,styled,splitCue,cleanHesitations,captionMix} from './caption-timing.js'
 import {bundledEnglish} from './local-speech.js'
+import {canWhisper,languages,whisperLanguage} from './whisper.js'
 import {localEngine,transcribe} from './auto-captions.js'
 import {corrections} from './retouch.js'
 import {videoConfig,canEncodeAVC} from './encode.js'
@@ -334,7 +335,7 @@ const browse=createBrowser({
 const photoMode=createPhotoMode({state:()=>model,position:()=>sec,change,
   tools:{adjust,transform,filter,retouch,keyColor,crop,enhance,labels,stickers,overlay,effects}})
 const android=location.hostname==='appassets.androidplatform.net'
-const source='https://github.com/GilboyJohn/CoreCut/tree/touch-v0.1.17/mobile'
+const source='https://github.com/GilboyJohn/CoreCut/tree/touch-v0.1.18/mobile'
 function linkTo(text,url){
   const link=el('a',text,'link')
   link.href=url;link.rel='noreferrer'
@@ -1456,7 +1457,34 @@ function addCues(cues,style){
   change(()=>{model.titles.push(...cues.map(c=>styled(c,style)));sec=cues[0].start})
 }
 function autoCaptions(options={}){
-  const [label,field]=input('Spoken language',options.language||navigator.language||'en-US')
+  const preferred=options.language||navigator.language||'en-US'
+  const [label,field]=input('Spoken language code',preferred)
+  const local=canWhisper(),english=bundledEnglish('en-US')
+  const engineLabel=el('label','Caption engine'),engine=el('select')
+  const languageLabel=el('label','Spoken language'),language=el('select')
+  function option(control,value,text){
+    const item=el('option',text)
+    item.value=value
+    control.append(item)
+  }
+  if(local)option(engine,'whisper','Whisper Base · Multilingual')
+  if(english)option(engine,'vosk','Vosk · Fast English')
+  option(engine,'device','Installed language pack')
+  engine.setAttribute('aria-label','Caption engine')
+  language.setAttribute('aria-label','Spoken language')
+  engineLabel.append(engine)
+  languageLabel.append(language)
+  option(language,'auto','Detect language')
+  let names
+  try{names=new Intl.DisplayNames(['en'],{type:'language'})}catch{}
+  const named=languages.map(code=>{
+    const display=code==='tl'?'Filipino / Tagalog':names?.of(code)||code
+    return [code,display]
+  }).sort((a,b)=>a[1].localeCompare(b[1],'en'))
+  for(const [code,display] of named)option(language,code,display)
+  language.value=whisperLanguage(preferred)||'auto'
+  if(!local&&!/^en(-|$)/i.test(preferred))engine.value='device'
+  const currentLanguage=()=>engine.value==='device'?field.value.trim():engine.value==='vosk'?'en-US':language.value
   const status=note(''),draft={style:captionPreset,source:options.source||'Mix'}
   status.setAttribute('role','status')
   const advanced=el('details'),clean=el('input'),remove=el('label','Suggest removing “um” and “uh”','caption-all')
@@ -1474,15 +1502,20 @@ function autoCaptions(options={}){
     open('Generating captions',meter,progress,lines,btn('Cancel',()=>{abort();close()}))
     sheet.addEventListener('close',abort,{once:true})
     try{
-      const cues=await transcribe(captionMix(snapshot(),draft.source),media.assets,duration(),field.value.trim(),request.signal,
+      const cues=await transcribe(captionMix(snapshot(),draft.source),media.assets,duration(),currentLanguage(),request.signal,
         (index,total)=>{
+          if(index===0){progress.textContent='Loading Whisper Base…';return}
           meter.max=total;meter.value=index-1
           progress.textContent='Transcribing '+index+' of '+total
-        })
+        },engine.value)
       if(!stillOpen())return
+      const time=t=>{
+        const ms=Math.round(t*1000)
+        return clock(ms/1000)+'.'+String(ms%1000).padStart(3,'0')
+      }
       const review=cues.map(cue=>{
         if(clean.checked)cue.value=cleanHesitations(cue.value)||cue.value
-        const [row,area]=input(clock(cue.start)+' – '+clock(cue.end),cue.value,'textarea')
+        const [row,area]=input(time(cue.start)+' – '+time(cue.end),cue.value,'textarea')
         area.oninput=()=>{cue.value=area.value.trim()}
         return row
       })
@@ -1497,20 +1530,27 @@ function autoCaptions(options={}){
   })
   let requestId=0
   const check=async()=>{
-    const lang=field.value.trim(),id=++requestId
+    const lang=currentLanguage(),id=++requestId,mode=engine.value
+    label.hidden=mode!=='device'
+    languageLabel.hidden=mode!=='whisper'
     begin.disabled=true
     status.textContent='Checking this language…'
-    const builtIn=bundledEnglish(lang)
-    const supported=typeof AudioContext!=='undefined'&&(builtIn||await localEngine(lang))
-    if(id!==requestId||field.value.trim()!==lang)return
-    status.textContent=supported?(builtIn?'English · built-in Vosk model. Your audio stays on this device.':'Ready on device. No audio is uploaded.'):
-      'No local recognition for this language. Import SRT or write captions instead.'
+    const canMix=!!(globalThis.OfflineAudioContext||globalThis.webkitOfflineAudioContext)
+    const supported=canMix&&
+      (mode==='whisper'||mode==='vosk'||(typeof AudioContext!=='undefined'&&await localEngine(lang)))
+    if(id!==requestId||currentLanguage()!==lang)return
+    status.textContent=!canMix?'This browser cannot mix audio for captions. Import SRT or open a browser with Web Audio.':
+      !supported?'No local recognition for this language. Choose another engine or import SRT.':
+      mode==='whisper'?(android?'Included in this app. Audio stays on your device.':
+        'First use loads a 60 MB model. Audio stays on your device.'):
+      mode==='vosk'?'Built-in English for slower devices. Audio stays on your device.':
+        'Ready on device. No audio is uploaded.'
     begin.disabled=!supported
   }
-  field.onchange=check
-  field.oninput=()=>{begin.disabled=true;status.textContent='Finish entering the language code to check it.'}
+  engine.onchange=language.onchange=field.onchange=check
+  field.oninput=()=>{requestId++;begin.disabled=true;status.textContent='Finish entering the language code to check it.'}
   open('Auto captions',el('strong','Generate from'),choices(draft,'source',model.sound?['Mix','Video','Audio']:['Mix','Video']),
-    label,status,btn('Use built-in English',()=>{field.value='en-US';check()}),el('strong','Templates'),styleRibbon(draft),advanced,begin,btn('Back to captions',captions))
+    engineLabel,languageLabel,label,status,el('strong','Templates'),styleRibbon(draft),advanced,begin,btn('Back to captions',captions))
   check()
 }
 const importSrt=()=>choose(desk?.active()?'.srt,.ass,.ssa,.lrc,.vtt,text/plain,text/vtt,application/x-subrip':'.srt,text/plain,application/x-subrip',false,async([file])=>{

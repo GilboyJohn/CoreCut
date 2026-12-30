@@ -1,5 +1,12 @@
 # CoreCut changes
 
+## CoreCut Mobile 0.1.18 preview candidate and Windows source
+
+- Transcribe an edit with Whisper Base in a supported browser or Android WebView. Choose a language or use automatic detection. Review and correct the timing before adding captions. The web editor retrieves the model on first use. Android includes it.
+- Windows source builds offer Large v3 Turbo (Q5) and Large v3 as optional downloads. Selecting one keeps that model active even when Parakeet is present.
+- Keep the wide timeline toolbar centered on a single row, including when scaling the display. Switching to a narrow window restores the compact tools.
+- Reduce work when seeking through long tracks, searching large libraries, rendering photo sequences and saving Android exports. Web updates reuse unchanged offline packs after verifying their contents.
+
 ## CoreCut Mobile 0.1.17 preview and Windows source
 
 - Choose from 160 more editable two-line titles in ten collections. Each design has its own primary typeface from the [offline font pack](mobile/www/title-fonts.txt).

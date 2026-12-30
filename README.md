@@ -131,7 +131,7 @@ Browse 124 visual elements, 220 text designs, 99 effect choices, 88 transitions 
 
 <p align="center">
   <a href="mobile/assets/timeline-controls.png"><img src="mobile/assets/timeline-controls.png" width="800" alt="Night train diary in the editor with a selected picture, resize handles, clip controls and the timeline." /></a><br />
-  <sub>Resize the picture, then select a different shot to adjust its speed or sound.</sub>
+  <sub>Select a shot to edit it. Above the timeline, clip tools sit on the left, playback and timecode stay centered, and zoom sits on the right.</sub>
 </p>
 
 See [the wide web editor guide](mobile/README.md#wide-web-editor) for project setup, shortcuts, caption editing and browser limits.
@@ -282,7 +282,17 @@ These changes are available when you [build and package the editor](#build-on-wi
 
 **Split a clip.** Select a clip and move the playhead inside it. Press **Ctrl+B** or **Ctrl+Shift+K** to make two editable clips. Press **Ctrl+Z** to undo. An existing custom shortcut takes priority, and rebinding Split replaces both defaults. Point to an enabled toolbar button to highlight it. Selected tools keep a cyan highlight when the pointer moves away.
 
-**Generate English captions offline.** Place a clip with speech on the timeline. Under **Captions → Auto captions**, select the audio source and **Tiny (English)**, then choose **Generate captions**. Review the words and timing in the caption list. The bundled [Whisper Tiny English](studio/captions/Whisper-MIT.txt) model can miss words and names. For a different language, install a compatible model under **Settings → General → Transcriber**.
+**Generate captions locally.** Put a clip with dialogue on the timeline. In **Captions → Auto captions**, pick the source, spoken language and model, then choose **Generate captions**. Review the words and times before applying them. The bundled [Whisper Tiny English](studio/captions/Whisper-MIT.txt) runs offline.
+
+**New in source, pending release.** In **Settings → General → Transcriber**, download **Large v3 Turbo (Q5)** for multilingual speech on a capable computer, or **Large v3** for the full model. The downloads are about 574 MB and 3.10 GB respectively. Both need additional memory and can be slow on CPU. CoreCut checks the download against the [pinned model manifest](models/manifest.toml). Selecting either Large model keeps it active even when the faster Parakeet aligner is installed. Use Parakeet for precise word cuts in supported languages.
+
+[Android and web captions](mobile/README.md#caption-the-edited-audio) use a smaller multilingual model. Open **Captions → Auto captions** and choose **Whisper Base**. Pick the language or let the engine detect it. Check names, numbers and speaker changes against the audio.
+
+<p align="center">
+  <a href="mobile/assets/auto-captions.png"><img src="mobile/assets/auto-captions.png" width="270" alt="CoreCut caption engine and language choices on a phone" /></a>
+  <a href="mobile/assets/whisper-review.png"><img src="mobile/assets/whisper-review.png" width="270" alt="Reviewing editable English captions from a synthetic narration" /></a><br />
+  <sub>Choose an audio source and review the timed lines. The project changes only when you select Add captions.</sub>
+</p>
 
 ### Start from a template
 

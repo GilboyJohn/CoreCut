@@ -179,9 +179,8 @@ struct KnownModel {
 
 /// The models the settings panel offers, fastest first.
 ///
-/// All from the official `ggerganov/whisper.cpp` conversions. Nothing bigger
-/// than `small`: `medium` is 1.5 GB and minutes-per-minute on CPU, which is
-/// the opposite of what this feature is for.
+/// Official ggerganov/whisper.cpp conversions in increasing quality order.
+/// The Large models are opt-in downloads, never part of the default install.
 const KNOWN_MODELS: &[KnownModel] = &[
     KnownModel {
         id: "tiny.en",
@@ -226,9 +225,25 @@ const KNOWN_MODELS: &[KnownModel] = &[
     KnownModel {
         id: "small",
         label: "Small (Multilingual)",
-        blurb: "Best quality offered, any language.",
+        blurb: "Multilingual captions on a smaller memory budget.",
         approx_bytes: 487_601_967,
         sha256: "1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b",
+        english_only: false,
+    },
+    KnownModel {
+        id: "large-v3-turbo-q5_0",
+        label: "Large v3 Turbo (Q5)",
+        blurb: "Multilingual. Faster than Large v3. Needs more memory than Small.",
+        approx_bytes: 574_041_195,
+        sha256: "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2",
+        english_only: false,
+    },
+    KnownModel {
+        id: "large-v3",
+        label: "Large v3",
+        blurb: "Full multilingual model. For high-memory computers. Slow on CPU.",
+        approx_bytes: 3_095_033_483,
+        sha256: "64d182b440b98d5203c4f9bd541544d84c605196c4f7b845dfa11fb23594d1e2",
         english_only: false,
     },
 ];
@@ -1255,7 +1270,7 @@ impl Transcriber {
             }
         }
 
-        if fast_hears(dirs, fast_chosen, language) {
+        if fast_hears(dirs, &request.model_id, language) {
             drop(loaded);
             return run_fast(dirs, &reel, &speech, language, &cancel, &mut progress);
         }
@@ -1560,20 +1575,25 @@ fn fast_installed(dirs: &AppDirs) -> bool {
     }
 }
 
-/// Whether the fast model hears this run: it is on disk, and the language
-/// is one it hears - or, with none known, it was the model chosen. It is
-/// many times faster than whisper and times every word, so it hears every
-/// language it can, whichever model was chosen; whisper hears the rest.
-fn fast_hears(dirs: &AppDirs, fast_chosen: bool, language: Option<&str>) -> bool {
+/// Keep the existing fast alignment path for the lightweight presets.
+/// A user explicitly choosing Large is prioritizing its wording over
+/// Parakeet word timing. The prediction and the actual run must agree.
+fn fast_hears(dirs: &AppDirs, model: &str, language: Option<&str>) -> bool {
     #[cfg(feature = "parakeet")]
     {
-        fast_installed(dirs) && language.map_or(fast_chosen, crate::parakeet::covers)
+        prefer_fast(model, language) && fast_installed(dirs)
     }
     #[cfg(not(feature = "parakeet"))]
     {
-        let _ = (dirs, fast_chosen, language);
+        let _ = (dirs, model, language);
         false
     }
+}
+
+#[cfg(feature = "parakeet")]
+fn prefer_fast(model: &str, language: Option<&str>) -> bool {
+    !matches!(model, "large-v3-turbo-q5_0" | "large-v3")
+        && language.map_or(is_fast(model), crate::parakeet::covers)
 }
 
 /// Which model will hear a run that asks for `model` in `language`, and
@@ -1584,7 +1604,7 @@ fn fast_hears(dirs: &AppDirs, fast_chosen: bool, language: Option<&str>) -> bool
 pub fn hearing(dirs: &AppDirs, model: &str, language: Option<&str>) -> (String, bool) {
     let language = language.filter(|code| !code.is_empty() && *code != "auto");
     #[cfg(feature = "parakeet")]
-    if fast_hears(dirs, is_fast(model), language) {
+    if fast_hears(dirs, model, language) {
         return (crate::parakeet::ID.to_owned(), true);
     }
     let _ = (dirs, language);
@@ -2256,6 +2276,33 @@ mod tests {
         assert!(keep_segment(3.0, 4.0, "♪ ♪".to_owned()).is_none());
         assert!(keep_segment(3.0, 4.0, "Lalu (sambil tertawa) pergi.".to_owned()).is_some());
         assert!(keep_segment(3.0, 4.0, String::new()).is_none());
+    }
+
+    #[test]
+    fn large_models_have_pinned_sources_and_keep_the_requested_engine() {
+        let scratch =
+            std::env::temp_dir().join(format!("corecut-large-model-test-{}", std::process::id()));
+        let dirs = AppDirs::under(&scratch);
+        for id in ["large-v3-turbo-q5_0", "large-v3"] {
+            let entry = known(id).unwrap();
+            assert!(!entry.english_only);
+            assert_eq!(entry.sha256.len(), 64);
+            assert!(entry.approx_bytes > 500_000_000);
+            #[cfg(feature = "parakeet")]
+            for lang in [Some("en"), Some("tl"), None] {
+                assert!(!prefer_fast(id, lang));
+            }
+            std::fs::write(model_file(&dirs, id).unwrap(), b"placeholder").unwrap();
+            assert_eq!(best_whisper_for(&dirs, Some("tl")).as_deref(), Some(id));
+            assert_eq!(hearing(&dirs, id, Some("en")), (id.to_owned(), false));
+        }
+        #[cfg(feature = "parakeet")]
+        {
+            assert!(prefer_fast("tiny.en", Some("en")));
+            assert!(prefer_fast(crate::parakeet::ID, None));
+            assert!(!prefer_fast(crate::parakeet::ID, Some("tl")));
+        }
+        let _ = std::fs::remove_dir_all(scratch);
     }
 
     #[test]

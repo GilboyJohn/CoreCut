@@ -62,7 +62,7 @@ async function test(){
     assert.equal(manifest.id,'./')
     console.log('Waiting for initial shell')
     await page.waitForFunction(()=>navigator.serviceWorker.controller!==null)
-    assert.deepEqual([...new Set(binaryRequests)].sort(),['speech-en.bin','speech.wasm','title-fonts.bin'])
+    assert.deepEqual([...new Set(binaryRequests)].sort(),['speech-en.bin','speech.wasm','title-fonts.bin','whisper-runtime.wasm'])
     binaryRequests.length=0
     assert.equal(await page.isVisible('#update'),false)
     await page.click('#demo')
