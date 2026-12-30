@@ -11,6 +11,7 @@ function tour({motion = true, saveData = false, complete = true} = {}) {
   const window = new EventTarget();
   const document = Object.assign(new EventTarget(), {hidden: false});
   const preference = Object.assign(new EventTarget(), {matches: motion});
+  const connection = Object.assign(new EventTarget(), {saveData});
   const writes = [];
   const image = Object.assign(new EventTarget(), {dataset: {gif: 'editor.gif'}, src: 'editor.jpg', complete});
   image.getAttribute = key => image[key];
@@ -22,7 +23,8 @@ function tour({motion = true, saveData = false, complete = true} = {}) {
   let finish;
   image.id = 'editor-demo';
   document.querySelectorAll = () => [image];
-  document.querySelector = () => ({querySelectorAll: () => []});
+  const reduce = new EventTarget();
+  document.querySelector = q => q === '#reduce-motion' ? reduce : {querySelectorAll: () => []};
   let intersect;
   window.IntersectionObserver = class {
     constructor(callback) { intersect = isIntersecting => callback([{isIntersecting}]); }
@@ -30,10 +32,18 @@ function tour({motion = true, saveData = false, complete = true} = {}) {
   };
   runInNewContext(script, {document, window, IntersectionObserver: window.IntersectionObserver,
     setTimeout(fn, ms) { assert.ok(ms < 5000); finish = fn; }, clearTimeout() { finish = null; },
-    navigator: {connection: {saveData}}, matchMedia: () => preference});
+    navigator: {connection}, matchMedia: () => preference});
   intersect(true);
   return {
     image, writes, intersect, finish: () => finish(),
+    dataSaver(value) {
+      connection.saveData = value;
+      connection.dispatchEvent(new Event('change'));
+    },
+    reducePage(value) {
+      reduce.checked = value;
+      reduce.dispatchEvent(new Event('change'));
+    },
     hide(persisted) {
       window.dispatchEvent(Object.assign(new Event('pagehide'), {persisted}));
       this.visible(false);
@@ -52,6 +62,29 @@ function tour({motion = true, saveData = false, complete = true} = {}) {
     }
   };
 }
+
+test('the page motion setting also stops and restores visible walkthroughs', () => {
+  const t = tour();
+  t.reducePage(true);
+  assert.equal(t.image.src, 'editor.jpg');
+  t.reducePage(false);
+  assert.equal(t.image.src, 'editor.gif');
+});
+
+test('changes to data saver pause or restore only eligible walkthroughs', () => {
+  const t = tour();
+  t.dataSaver(true);
+  assert.equal(t.image.src, 'editor.jpg');
+  t.dataSaver(false);
+  assert.equal(t.image.src, 'editor.gif');
+  t.finish();
+  t.dataSaver(false);
+  assert.equal(t.image.src, 'editor.jpg');
+  t.dataSaver(true);
+  t.reducePage(true);
+  t.dataSaver(false);
+  assert.deepEqual(t.writes, ['editor.gif', 'editor.jpg', 'editor.gif', 'editor.jpg']);
+});
 
 test('a departing page never requests the still while the animated tour is visible', () => {
   for (const persisted of [false, true]) {
