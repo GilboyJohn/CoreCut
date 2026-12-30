@@ -1131,6 +1131,17 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     app.on_start_open_recent(on_window!(|state, path: SharedString| {
         state.handle(Msg::Start(StartMsg::OpenRecent(path.to_string())));
     }));
+    app.on_start_rename_recent(on_window!(
+        |state, path: SharedString, name: SharedString| {
+            state.handle(Msg::Start(StartMsg::RenameRecent(
+                path.to_string(),
+                name.to_string(),
+            )));
+        }
+    ));
+    app.on_start_duplicate_recent(on_window!(|state, path: SharedString| {
+        state.handle(Msg::Start(StartMsg::DuplicateRecent(path.to_string())));
+    }));
     app.on_start_forget_recent(on_window!(|state, path: SharedString| {
         state.handle(Msg::Start(StartMsg::ForgetRecent(path.to_string())));
     }));

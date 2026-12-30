@@ -1,0 +1,365 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { I18n } from "../i18n.slint";
+import { Theme } from "../theme/theme.slint";
+
+// These surfaces use window coordinates. Scrolling, sorting and filtering
+// never change the identity of the project whose menu was requested.
+component CommandRow inherits Rectangle {
+    in property <string> label;
+    in property <string> hint;
+    in property <bool> active;
+    in property <bool> allowed;
+    callback hover();
+    callback picked();
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-enabled: root.allowed;
+    accessible-action-default => { if root.allowed { root.picked(); } }
+    background: root.active && root.allowed ? Theme.projects-hover : transparent;
+    border-radius: 4px;
+    opacity: root.allowed ? 1 : 0.42;
+    Text {
+        x: 8px;
+        width: root.width - 16px - shortcut.width;
+        text: root.label;
+        font-size: 11px;
+        font-weight: 500;
+        color: Theme.fg;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    shortcut := Text {
+        width: root.hint == "" ? 0px : 18px;
+        x: root.width - self.width - 4px;
+        text: root.hint;
+        color: Theme.fg;
+        font-size: 12px;
+        horizontal-alignment: left;
+        vertical-alignment: center;
+    }
+    TouchArea {
+        enabled: root.allowed;
+        mouse-cursor: pointer;
+        changed has-hover => { if self.has-hover { root.hover(); } }
+        moved => { root.hover(); }
+        clicked => { root.picked(); }
+    }
+}
+
+component Answer inherits Rectangle {
+    in property <string> label;
+    in property <bool> primary;
+    in property <bool> highlighted;
+    in property <bool> allowed: true;
+    callback clicked();
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-enabled: root.allowed;
+    accessible-action-default => { if root.allowed { root.clicked(); } }
+    height: 22px;
+    min-width: 0px;
+    preferred-width: 0px;
+    horizontal-stretch: 1;
+    border-radius: 4px;
+    border-width: root.highlighted ? 1px : 0px;
+    border-color: Theme.fg;
+    property <color> fill: root.primary ? Theme.projects-ok : Theme.projects-cancel;
+    background: hit.pressed ? root.fill.darker(15%) : hit.has-hover ? root.fill.brighter(9%) : root.fill;
+    opacity: root.allowed ? 1.0 : 0.45;
+    Text {
+        text: root.label;
+        font-size: 11px;
+        font-weight: 600;
+        color: root.primary ? #07181a : Theme.projects-cancel-ink;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    hit := TouchArea {
+        enabled: root.allowed;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component ProjectCommands inherits Rectangle {
+    in property <bool> blocked;
+    in property <bool> sharing;
+    out property <bool> open: root.mode != "";
+    callback upload(string);
+    callback rename-project(string, string);
+    callback duplicate(string);
+    callback trash(string);
+    property <string> mode;
+    property <string> path;
+    property <string> name;
+    property <string> draft;
+    property <bool> missing;
+    property <length> anchor-x;
+    property <length> anchor-y;
+    property <int> current: -1;
+    property <bool> keyboard;
+    property <bool> confirming;
+    property <bool> can-rename: root.draft != "" && root.draft != root.name;
+    property <[string]> labels: [
+        I18n.t("start.upload"), I18n.t("phoneCommon.rename"),
+        I18n.t("studio.duplicate"), I18n.t("common.delete")
+    ];
+    pure function allowed(index: int) -> bool {
+        return index == 3 || (index >= 0 && index < 3 && !root.missing && (index != 0 || !root.sharing));
+    }
+    function move(by: int) {
+        root.keyboard = true;
+        root.current = root.current < 0 ? (by > 0 ? 0 : 3) : Math.mod(root.current + by + 4, 4);
+        if root.missing { root.current = 3; }
+        else if root.current == 0 && root.sharing { root.current = by > 0 ? 1 : 3; }
+    }
+    function dismiss() {
+        root.mode = "";
+        root.path = "";
+        root.draft = "";
+        root.name = "";
+    }
+    changed blocked => { if root.blocked { root.dismiss(); } }
+    public function request(path: string, name: string, missing: bool, x: length, y: length, action: string) {
+        if root.blocked || root.open || path == "" { return; }
+        if missing && action == "rename" { return; }
+        root.path = path;
+        root.name = name;
+        root.draft = name;
+        root.missing = missing;
+        root.anchor-x = x - root.absolute-position.x;
+        root.anchor-y = y - root.absolute-position.y;
+        root.current = -1;
+        root.confirming = false;
+        root.keyboard = action == "keyboard";
+        root.mode = action == "trash" || action == "rename" ? action : "menu";
+        if root.keyboard { root.move(1); }
+    }
+    function pick(index: int) {
+        if root.mode != "menu" || !root.allowed(index) || root.blocked { return; }
+        if index == 1 || index == 3 {
+            root.confirming = false;
+            root.keyboard = false;
+            root.mode = index == 1 ? "rename" : "trash";
+        } else {
+            if index == 0 { root.upload(root.path); }
+            else { root.duplicate(root.path); }
+            root.dismiss();
+        }
+    }
+    function submit() {
+        if root.blocked { return; }
+        if root.mode == "rename" {
+            if !root.can-rename { return; }
+            root.rename-project(root.path, root.draft);
+        } else if root.mode == "trash" {
+            root.trash(root.path);
+        }
+        root.dismiss();
+    }
+
+    visible: root.open;
+    background: root.mode == "menu" ? transparent : #0000009a;
+    if root.open: FocusScope {
+        width: root.width;
+        height: root.height;
+        focus-on-tab-navigation: false;
+        init => { if root.mode != "rename" { self.focus(); } }
+        key-pressed(e) => {
+            if e.text == Key.Escape || e.text == Key.Back {
+                root.dismiss();
+            } else if root.mode == "menu" {
+                if e.text == Key.DownArrow || (e.text == Key.Tab && !e.modifiers.shift) { root.move(1); }
+                else if e.text == Key.UpArrow || e.text == Key.Tab { root.move(-1); }
+                else if e.text == Key.Return || e.text == " " { root.pick(root.current); }
+                else if (e.text == "d" || e.text == "D" || e.text == Key.Delete)
+                    && !e.modifiers.alt && !e.modifiers.control && !e.modifiers.meta { root.pick(3); }
+                else if e.text == Key.F2 { root.pick(1); }
+            } else if e.text == Key.Tab || (root.mode == "trash"
+                && (e.text == Key.LeftArrow || e.text == Key.RightArrow)) {
+                root.keyboard = true;
+                root.confirming = !root.confirming;
+            } else if e.text == Key.Return || (e.text == " " && root.mode == "trash") {
+                if root.confirming || (root.mode == "rename" && !root.keyboard) { root.submit(); }
+                else { root.dismiss(); }
+            }
+            return accept;
+        }
+
+        TouchArea {
+            clicked => { if root.mode == "menu" { root.dismiss(); } }
+            pointer-event(e) => {
+                if root.mode == "menu" && e.button == PointerEventButton.right && e.kind == PointerEventKind.up {
+                    root.dismiss();
+                }
+            }
+            scroll-event(e) => { return accept; }
+        }
+        if root.mode == "menu": Rectangle {
+            width: Math.min(root.width, Math.max(134px, Math.min(260px, measure.preferred-width + 48px)));
+            height: 138.4px;
+            x: Math.max(0px, root.anchor-x + self.width <= root.width ? root.anchor-x : root.anchor-x - self.width);
+            y: Math.max(0px, root.anchor-y + self.height <= root.height ? root.anchor-y : root.anchor-y - self.height);
+            background: Theme.projects-menu;
+            border-width: 1px;
+            border-color: Theme.projects-rule;
+            border-radius: 7px;
+            drop-shadow-color: #00000070;
+            drop-shadow-offset-y: 11px;
+            drop-shadow-blur: 22px;
+            measure := Text {
+                visible: false;
+                font-size: 11px;
+                font-weight: 500;
+                text: root.labels[0] + "\n" + root.labels[1] + "\n" + root.labels[2] + "\n" + root.labels[3];
+            }
+            Rectangle {
+                x: 5px;
+                y: 68px;
+                width: parent.width - 10px;
+                height: 1px;
+                background: Theme.projects-rule;
+            }
+            for entry[i] in root.labels: CommandRow {
+                x: 5px;
+                y: 2px + i * 32px + (i >= 2 ? 5px : 0px);
+                width: parent.width - 10px;
+                height: 32px;
+                label: entry;
+                hint: i == 3 ? "D" : "";
+                active: root.current == i;
+                allowed: root.allowed(i);
+                hover => { root.current = i; root.keyboard = false; }
+                picked => { root.pick(i); }
+            }
+        }
+        if root.mode == "trash" || root.mode == "rename": Rectangle {
+            property <bool> trashing: root.mode == "trash";
+            width: Math.max(0px, Math.min(280px, root.width - 20px));
+            height: (self.trashing ? 202px : 121px) + Math.max(0px, headline.preferred-height - 21px)
+                + (self.trashing ? Math.max(0px, explanation.preferred-height - 30px) : 0px);
+            x: (root.width - self.width) / 2;
+            y: (root.height - self.height) / 2;
+            background: Theme.projects-dialog;
+            border-width: 1px;
+            border-color: Theme.projects-rule;
+            accessible-role: groupbox;
+            accessible-label: headline.text;
+            accessible-description: self.trashing ? explanation.text : root.name;
+
+            if root.mode == "trash": Rectangle {
+                x: (parent.width - self.width) / 2;
+                y: 19px;
+                width: 62px;
+                height: 61px;
+                Path {
+                    x: 2px; y: 2px; width: 54px; height: 50px;
+                    viewbox-width: 56;
+                    viewbox-height: 52;
+                    commands: "M24 4 Q28 -2 32 4 L54 44 Q57 51 49 51 H7 Q-1 51 2 44 Z";
+                    stroke: #ffffff;
+                    stroke-width: 2px;
+                    fill: @linear-gradient(180deg, #ffdc47 0%, #e6af00 100%);
+                }
+                Rectangle {
+                    x: 26px; y: 15px;
+                    width: 6px; height: 19px;
+                    background: #ffffff;
+                    border-radius: 3px;
+                }
+                Rectangle {
+                    x: 26px; y: 37px;
+                    width: 6px; height: 6px;
+                    border-radius: 3px;
+                    background: #ffffff;
+                }
+                Rectangle {
+                    x: 31px; y: 28px;
+                    width: 32px; height: 32px;
+                    border-radius: 7px;
+                    background: #ffffff;
+                    Image {
+                        x: 4px; y: 4px; width: 24px; height: 24px;
+                        source: @image-url("../assets/studio-mark.svg");
+                    }
+                }
+            }
+            headline := Text {
+                x: 12px;
+                y: parent.trashing ? 94px : 14px;
+                width: parent.width - 24px;
+                height: Math.max(21px, self.preferred-height);
+                text: parent.trashing ? I18n.t("start.trashQuestion") : I18n.t("phoneCommon.rename");
+                font-size: 16px;
+                font-weight: 500;
+                color: Theme.fg;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                wrap: word-wrap;
+            }
+            explanation := Text {
+                visible: parent.trashing;
+                x: 16px;
+                y: headline.y + headline.height + 4px;
+                width: parent.width - 32px;
+                height: Math.max(30px, self.preferred-height);
+                text: I18n.t("start.trashReminder");
+                color: Theme.projects-explanation;
+                font-size: 11px;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                wrap: word-wrap;
+            }
+            if root.mode == "rename": Rectangle {
+                x: 16px;
+                width: parent.width - 32px;
+                y: headline.y + headline.height + 8px;
+                height: 28px;
+                border-width: 1px;
+                border-radius: 4px;
+                border-color: input.has-focus && !root.keyboard ? Theme.accent : Theme.projects-rule;
+                background: Theme.projects-ground;
+                clip: true;
+                input := TextInput {
+                    x: 7px;
+                    width: parent.width - 14px;
+                    height: parent.height;
+                    text <=> root.draft;
+                    accessible-label: headline.text;
+                    font-size: 12px;
+                    single-line: true;
+                    vertical-alignment: center;
+                    color: Theme.fg;
+                    selection-background-color: Theme.accent;
+                    selection-foreground-color: Theme.on-accent;
+                    init => { self.focus(); self.select-all(); }
+                    edited => { root.keyboard = false; }
+                    accepted => {
+                        if root.keyboard && !root.confirming { root.dismiss(); }
+                        else { root.submit(); }
+                    }
+                }
+            }
+            HorizontalLayout {
+                x: 16px;
+                y: parent.height - 38px;
+                width: parent.width - 32px;
+                height: 22px;
+                spacing: 8px;
+                Answer {
+                    primary: true;
+                    label: I18n.t("start.projectConfirm");
+                    highlighted: root.keyboard && root.confirming;
+                    allowed: root.mode != "rename" || root.can-rename;
+                    clicked => { root.submit(); }
+                }
+                Answer {
+                    label: I18n.t("common.cancel");
+                    highlighted: root.keyboard && !root.confirming;
+                    clicked => { root.dismiss(); }
+                }
+            }
+        }
+    }
+}

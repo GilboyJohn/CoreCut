@@ -15,9 +15,37 @@ use crate::host::{self, Shell};
 use crate::i18n::{t, tf};
 use crate::ui::{App, Sharing};
 
+// Home can list projects with identical names in different folders.
+// Carry the exact selection through the review and explicit Send steps.
+#[derive(Clone)]
+struct Offer {
+    path: String,
+    name: String,
+}
+
+impl Offer {
+    fn from_library(recents: &[corecut_host::projects::Recent], path: &str) -> Option<Self> {
+        let selected = recents.iter().find(|r| r.present && r.info.path == path)?;
+        Some(Self {
+            path: selected.info.path.clone(),
+            name: selected.info.name.clone(),
+        })
+    }
+
+    fn verify(&self) -> Result<(), String> {
+        let current = corecut_host::projects::open(&self.path)?;
+        if current.name != self.name {
+            return Err("The selected project changed. Choose it again before sharing.".to_owned());
+        }
+        Ok(())
+    }
+}
+
 #[derive(Default)]
 pub(super) struct Panel {
     job: RefCell<Option<Session>>,
+    // Explicitly selected on Home. Never fall back to the active edit.
+    offered: RefCell<Option<Offer>>,
     sending: Cell<Option<u64>>,
     latest: RefCell<Option<PathBuf>>,
     addresses: RefCell<Vec<Ipv4Addr>>,
@@ -33,6 +61,26 @@ fn alert(sheet: &Sharing<'_>, error: impl ToString) {
 }
 
 impl Panel {
+    fn prepare(&self, sheet: &Sharing<'_>, name: &str, receiving: bool, selected: Option<Offer>) {
+        self.offered.replace(selected);
+        sheet.set_project(name.into());
+        sheet.invoke_choose(receiving);
+        sheet.set_status("".into());
+        sheet.set_failed(false);
+        sheet.set_progress(-1.);
+        sheet.set_invite("".into());
+        let choices = corecut_sync::addresses();
+        sheet.set_multiple(choices.len() > 1);
+        sheet.set_address(
+            choices
+                .first()
+                .map(ToString::to_string)
+                .unwrap_or_default()
+                .into(),
+        );
+        self.addresses.replace(choices);
+    }
+
     pub(super) fn shutdown(&self) {
         self.timer.stop();
         self.job.borrow_mut().take();
@@ -189,21 +237,34 @@ pub(super) fn install(app: &App) -> Rc<Panel> {
                     .as_ref()
                     .map(|s| s.name())
                     .unwrap_or_default();
-                sheet.set_project(name.into());
-                sheet.invoke_choose(name.is_empty() || view.latest.borrow().is_some());
-                let choices = corecut_sync::addresses();
-                sheet.set_multiple(choices.len() > 1);
-                sheet.set_address(
-                    choices
-                        .first()
-                        .map(ToString::to_string)
-                        .unwrap_or_default()
-                        .into(),
+                view.prepare(
+                    &sheet,
+                    name,
+                    name.is_empty() || view.latest.borrow().is_some(),
+                    None,
                 );
-                view.addresses.replace(choices);
             }
             sheet.set_visible(true);
         })
+    });
+    let offer = panel.clone();
+    sheet.on_offer_project(move |path| {
+        Shell::with(|shell, app| {
+            let sheet = app.global::<Sharing>();
+            if sheet.get_active() {
+                return;
+            }
+            let studio = shell.studio.borrow();
+            if !studio.on_start || studio.start.busy || studio.start.removed.is_some() {
+                return;
+            }
+            let Some(selected) = Offer::from_library(&studio.recents, path.as_str()) else {
+                return;
+            };
+            let name = selected.name.clone();
+            offer.prepare(&sheet, &name, false, Some(selected));
+            sheet.set_visible(true);
+        });
     });
     let cycle = panel.clone();
     sheet.on_cycle_address(move || {
@@ -227,6 +288,24 @@ pub(super) fn install(app: &App) -> Rc<Panel> {
                 return;
             };
             let mut studio = shell.studio.borrow_mut();
+            if let Some(selected) = send.offered.borrow().clone() {
+                if !studio.on_start
+                    || !studio.recents.iter().any(|r| {
+                        r.present && r.info.path == selected.path && r.info.name == selected.name
+                    })
+                {
+                    return alert(&sheet, t("start.folderNotFound"));
+                }
+                // Start sharing is the first network action. Recheck the
+                // selection on the worker before the sync packer reads media.
+                let folder = PathBuf::from(&selected.path);
+                send.start(
+                    &app,
+                    Session::share(folder, ip, move || selected.verify()),
+                    true,
+                );
+                return;
+            }
             let Some(session) = studio.session.as_mut() else {
                 return;
             };
@@ -297,4 +376,38 @@ pub(super) fn install(app: &App) -> Rc<Panel> {
         })
     });
     panel
+}
+
+#[cfg(test)]
+mod offer_tests {
+    use super::Offer;
+    use corecut_host::projects::{ProjectInfo, Recent};
+
+    #[test]
+    fn offer_keeps_the_selected_folder_even_if_names_match() {
+        let row = |path: &str, present| Recent {
+            info: ProjectInfo {
+                name: "Harbor".into(),
+                path: path.into(),
+                width: 1920,
+                height: 1080,
+                rate_num: 25,
+                rate_den: 1,
+                canvas: [0, 0, 0, 255],
+                opened_at: 1,
+            },
+            present,
+            edited_at: None,
+        };
+        let rows = [
+            row("set-one", true),
+            row("set-two", true),
+            row("offline", false),
+        ];
+        let selected = Offer::from_library(&rows, "set-two").unwrap();
+        assert_eq!(selected.path, "set-two");
+        assert_eq!(selected.name, "Harbor");
+        assert!(Offer::from_library(&rows, "offline").is_none());
+        assert!(Offer::from_library(&rows, "absent").is_none());
+    }
 }

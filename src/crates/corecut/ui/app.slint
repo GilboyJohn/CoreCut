@@ -51,6 +51,7 @@ import {
     SystemFactData,
 } from "dialogs/settings.slint";
 import { ProjectDialog, ProjectSheetData } from "dialogs/project.slint";
+import { ProjectCommands } from "dialogs/project-commands.slint";
 import { Sharing, SharingDialog } from "dialogs/sharing.slint";
 import {
     RelinkDialog,
@@ -334,6 +335,8 @@ export component App inherits Window {
     in property <bool> show-removed;
     callback start-open-recent(path: string);
     callback start-forget-recent(path: string);
+    callback start-rename-recent(path: string, name: string);
+    callback start-duplicate-recent(path: string);
     callback start-reveal-recent(path: string);
     callback start-search-edited(query: string);
     callback start-sort-changed(sort: int);
@@ -364,7 +367,7 @@ export component App inherits Window {
     property <length> sheets-top: root.own-window-buttons ? 35px : 0px;
     /// A sheet is up. The strip keeps the window's buttons and its drag
     /// then, and nothing that acts on what the sheet covers.
-    property <bool> sheet-up: root.start.composing || root.export.open || root.settings.open
+    property <bool> sheet-up: project-actions.open || root.start.composing || root.export.open || root.settings.open
         || root.project-sheet.open || root.new-voice.open || root.relink.open
         || root.confirm.open || root.account.open || Sharing.visible;
     /// Which floating tool card is in front: "captions" or "speech". The
@@ -623,7 +626,7 @@ export component App inherits Window {
         width: 100%;
         height: 100%;
         focus-on-tab-navigation: false;
-        enabled: !Sharing.visible && !root.update-visible;
+        enabled: !Sharing.visible && !root.update-visible && !project-actions.open;
 
         // The editor's chords were bound here, one KeyBinding apiece —
         // save, undo, redo, split, copy and the rest. They are the
@@ -894,6 +897,11 @@ export component App inherits Window {
                 auto-import => { root.start-auto-import(); }
                 index-folder => { root.index-folder(); }
                 show-removed: root.show-removed;
+                sync-active: Sharing.active;
+                project-sync => { Sharing.show-panel(); }
+                project-actions(item, x, y, action) => {
+                    project-actions.request(item.path, item.name, item.missing, x, y, action);
+                }
                 removed-changed(show) => { root.removed-changed(show); }
                 open-settings => { root.open-settings(); }
                 open-recent(path) => { root.start-open-recent(path); }
@@ -1258,6 +1266,24 @@ export component App inherits Window {
         retry => { root.account-retry(); }
     }
 
+    project-actions := ProjectCommands {
+        x: 0;
+        y: root.sheets-top;
+        width: root.width;
+        height: root.height - root.sheets-top;
+        blocked: !root.on-start || root.show-removed || root.start.busy || Sharing.visible
+            || root.start.composing || root.account.open || root.settings.open || root.confirm.open;
+        sharing: Sharing.active;
+        changed open => {
+            Tips.close();
+            if !self.open && !Sharing.visible { keys.focus(); }
+        }
+        upload(path) => { Sharing.offer-project(path); }
+        trash(path) => { root.start-forget-recent(path); }
+        rename-project(path, name) => { root.start-rename-recent(path, name); }
+        duplicate(path) => { root.start-duplicate-recent(path); }
+    }
+
     // Keep the session alive when hidden. The panel has its own keyboard
     // scope so a paste can never become an edit in the timeline.
     sharing-panel := SharingDialog {
@@ -1284,7 +1310,7 @@ export component App inherits Window {
     // A startup answer may arrive in the middle of another task. Keep the
     // offer pending until the other sheet or job is gone, including a
     // running export whose dialog isn't visible.
-    property <bool> update-visible: root.update-version != "" && !root.sheet-open
+    property <bool> update-visible: !project-actions.open && root.update-version != "" && !root.sheet-open
         && !root.confirm.open && !root.relink.open && !root.voiceover.open
         && !root.start.busy && root.export.phase != ExportPhase.running
         && !root.captions.running && !Speech.data.running && !Editor.recording

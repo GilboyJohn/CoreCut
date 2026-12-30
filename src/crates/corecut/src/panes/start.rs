@@ -56,6 +56,8 @@ pub enum StartMsg {
     CapcutChosen(PathBuf),
     OpenRecent(String),
     ForgetRecent(String),
+    RenameRecent(String, String),
+    DuplicateRecent(String),
     /// Show a project's folder in the file manager.
     RevealRecent(String),
     /// What the projects' search field holds now.
@@ -98,6 +100,39 @@ pub fn shown<'a>(
         shown.sort_by_cached_key(|recent| recent.info.name.to_lowercase());
     }
     shown
+}
+
+/// Keep a short take number or version visible after the ellipsis. Only
+/// split at a safe ASCII boundary. Other endings keep normal text elision.
+pub(crate) fn name_tail(name: &str) -> &str {
+    let tail = name.get(name.len().saturating_sub(6)..).unwrap_or("");
+    if name != tail && tail.is_ascii() {
+        tail.trim_start()
+    } else {
+        ""
+    }
+}
+
+/// Compact grid metadata. A measured empty edit is 00:00. A missing
+/// measurement stays absent until the background reader supplies it.
+pub(crate) fn project_details(bytes: Option<u64>, seconds: Option<f64>) -> String {
+    let mut line = match bytes {
+        Some(n) if n >= 1_000_000_000 => format!("{:.1}G", n as f64 / 1e9),
+        Some(n) if n >= 1_000_000 => format!("{:.1}M", n as f64 / 1e6),
+        Some(n) if n >= 1_000 => format!("{:.1}K", n as f64 / 1e3),
+        Some(n) => format!("{n}B"),
+        None => String::new(),
+    };
+    if let Some(seconds) = seconds.filter(|s| s.is_finite() && *s >= 0.) {
+        if !line.is_empty() {
+            line.push_str(" | ");
+        }
+        if seconds < 600. {
+            line.push('0');
+        }
+        line.push_str(&crate::format::running_time(seconds));
+    }
+    line
 }
 
 /// The public project. All desktop support and contribution links stay here.
@@ -270,6 +305,37 @@ fn first_free_untitled(taken: impl Fn(&str) -> bool) -> String {
 }
 
 impl StartPane {
+    fn change_project(&mut self, studio: &mut Studio, path: String, name: Option<String>) {
+        if self.busy || self.removed.is_some() || !studio.on_start {
+            return;
+        }
+        let config = studio.host.dirs.config.clone();
+        self.busy = true;
+        crate::host::spawn_long(
+            move || {
+                let result = match name {
+                    Some(name) => projects::rename_recent(&config, &path, &name),
+                    None => projects::duplicate_recent(&config, &path),
+                };
+                (result, projects::recents(&config))
+            },
+            |studio, _, _, (result, recents)| {
+                studio.start.busy = false;
+                if !studio.on_start {
+                    return;
+                }
+                studio.recents = recents;
+                match result {
+                    Ok(info) => {
+                        studio.start.query.clear();
+                        studio.notify(&info.name, false);
+                    }
+                    Err(e) => studio.notify(&e, true),
+                }
+            },
+        );
+    }
+
     fn set_location(&mut self, folder: String) {
         self.location_revision = self.location_revision.wrapping_add(1);
         self.name_pending = false;
@@ -445,6 +511,8 @@ impl StartPane {
                     studio.notify(&error, true);
                 }
             }
+            StartMsg::RenameRecent(path, name) => self.change_project(studio, path, Some(name)),
+            StartMsg::DuplicateRecent(path) => self.change_project(studio, path, None),
             StartMsg::ForgetRecent(path) => {
                 let config = &studio.host.dirs.config;
                 if let Err(error) = projects::move_reference(config, &path, self.removed.is_some())
@@ -787,6 +855,33 @@ fn free_untitled_in(location: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cover_metadata_waits_for_measurements_and_keeps_zero_duration() {
+        assert_eq!(project_details(None, None), "");
+        assert_eq!(project_details(Some(120), None), "120B");
+        assert_eq!(project_details(None, Some(62.9)), "01:02");
+        assert_eq!(project_details(Some(69_200), Some(0.)), "69.2K | 00:00");
+        assert_eq!(
+            project_details(Some(21_300_000), Some(600.)),
+            "21.3M | 10:00"
+        );
+        assert_eq!(
+            project_details(Some(2_000_000_000), Some(3601.)),
+            "2.0G | 1:00:01"
+        );
+        assert_eq!(project_details(Some(12_000), Some(f64::NAN)), "12.0K");
+        assert_eq!(project_details(None, Some(-1.)), "");
+    }
+
+    #[test]
+    fn cover_names_keep_version_endings_without_splitting_unicode() {
+        assert_eq!(name_tail("Harbor"), "");
+        assert_eq!(name_tail("City lights - Take 4"), "Take 4");
+        assert_eq!(name_tail("海辺 Take 3"), "Take 3");
+        assert_eq!(name_tail("A very long name 🎬"), "");
+        assert_eq!(name_tail("A very long name 海1234"), "");
+    }
 
     #[test]
     fn a_pinned_location_is_immediate_and_survives_one_off_choices() {

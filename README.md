@@ -36,8 +36,8 @@
 </p>
 
 <p align="center">
-  <a href="assets/windows-home.png"><img src="assets/windows-home.png" width="1000" alt="CoreCut Home with Create project, the local draft importer and a recent sample project." /></a><br />
-  <sub>On Windows, choose Import latest draft to open a local CapCut edit or select a project to resume editing.</sub>
+  <a href="assets/windows-home.png"><img src="assets/windows-home.png" width="1000" alt="CoreCut Home with Create project, local draft import and seven square project previews." /></a><br />
+  <sub>In the Windows source build, choose Import latest draft or select a cover under Projects to resume editing.</sub>
 </p>
 
 <p align="center">
@@ -363,6 +363,27 @@ CoreCut.exe --smoke-import .\examples\migration\Harbor "$env:TEMP\CoreCutProject
 The command creates a new project folder with the four-second Harbor edit and an import report. An existing project of the same name stays in place.
 
 ### Organize and preview
+
+In the **Windows source build**, open **Home → Projects**. Each square cover shows the project name with its folder size and running time underneath. Hover over a shortened name to see it in full. Select the magnifying glass to search by name or folder. Press **Esc** to clear the search. Use the menu beside it to switch between **Grid view** and **List view** or sort by **Recent** or **Name**.
+
+<p align="center">
+  <a href="assets/windows-projects.png"><img src="assets/windows-projects.png" width="800" alt="Projects in a wide Home window with twelve covers in the first row, two in the second and the search, view, Trash and Project sync controls." /></a><br />
+  <sub>Select a cover to open the project. Hover to reveal its folder or remove its shortcut.</sub>
+</p>
+
+Right-click a project cover or a Library row, or focus it and press **Shift+F10**. Use the arrow keys to choose a command and **Enter** to run it. **Esc** closes the menu or cancels a prompt.
+
+<p align="center">
+  <a href="assets/windows-project-menu.png"><img src="assets/windows-project-menu.png" width="275" alt="Right-clicking Harbor shows Upload, Rename, Duplicate and Delete." /></a>
+  <a href="assets/windows-project-rename.png"><img src="assets/windows-project-rename.png" width="284" alt="Rename dialog with the new project name being typed." /></a>
+  <a href="assets/windows-project-trash.png"><img src="assets/windows-project-trash.png" width="284" alt="Move to Trash asks for confirmation and explains the 30-day shortcut recovery period." /></a><br />
+  <sub>Right-click the sample project to manage its saved edit. The prompts let you confirm or cancel a change.</sub>
+</p>
+
+- **Upload** opens **Share &amp; sync** on **Send** with the selected saved project. Review the name and local network, then choose **Start sharing** to create a private invite for the saved edit and its linked media. Only give that invite to a trusted recipient. **Project sync** also lets you receive an edit.
+- **Rename** (**F2**) changes the saved display name. Folder paths and media links stay the same.
+- **Duplicate** creates an independently editable copy in a new folder beside the original. The copy links to the original media. Keep those files in place.
+- **Delete** (**D**) asks before moving the shortcut to **Trash**. Choose **OK** to confirm, or **Cancel** to keep it. Open **Trash** and select the shortcut to restore it within 30 days. Later, use **Open project** to add the folder again. The original project and media remain on disk. Shortcuts removed with older versions have no expiry date.
 
 Choose **Library → Add project folder** to index a CoreCut project or a folder of projects without copying media. This checks one level and keeps existing shortcuts. Use **Library** for search, recent or name order, and grid or list views. The list shows project paths. Removing a shortcut leaves the project files on disk. Open **Removed** and choose the row to restore it. The Library holds up to 8,192 entries. If the Library is full, remove a shortcut before restoring another project.
 
