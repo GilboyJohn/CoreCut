@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="io.github.gilboyjohn.corecut.touch"
-    android:versionCode="17" android:versionName="0.1.16">
+    android:versionCode="18" android:versionName="0.1.17">
     <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="36"/>
     <application android:label="CoreCut Mobile" android:icon="@drawable/icon"
         android:usesCleartextTraffic="false" android:allowBackup="false"

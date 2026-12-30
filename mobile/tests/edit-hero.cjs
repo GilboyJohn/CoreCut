@@ -7,12 +7,13 @@ const path=require('node:path')
 const {chromium,webkit}=require('playwright-core')
 
 const root=path.join(__dirname,'../www')
-const types={js:'text/javascript',css:'text/css',html:'text/html',jpg:'image/jpeg',webp:'image/webp',png:'image/png',webmanifest:'application/manifest+json'}
+const types={js:'text/javascript',css:'text/css',html:'text/html',jpg:'image/jpeg',webp:'image/webp',png:'image/png',
+  webmanifest:'application/manifest+json',woff2:'font/woff2',wasm:'application/wasm',gif:'image/gif'}
 const files=new Set(fs.readdirSync(root))
 const server=http.createServer((req,res)=>{
   const file=new URL(req.url,'http://localhost').pathname.slice(1)||'index.html'
   if(!files.has(file))return res.writeHead(404).end()
-  res.writeHead(200,{'Content-Type':types[file.split('.').pop()]})
+  res.writeHead(200,{'Content-Type':types[file.split('.').pop()]||'application/octet-stream'})
   res.end(fs.readFileSync(path.join(root,file)))
 })
 

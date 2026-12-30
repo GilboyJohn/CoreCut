@@ -545,6 +545,21 @@ component PreferenceTabs inherits Rectangle {
         }
     }
 
+    // Keep text and keyboard focus at their final positions while a single
+    // highlight follows the active section, including the General subpages.
+    property <float> thumb-position: root.selected;
+    animate thumb-position { duration: Theme.travel; easing: cubic-bezier(0.2, 0.84, 0.26, 1); }
+    Rectangle {
+        width: (root.width - 6px) / 4;
+        height: root.height - 6px;
+        x: 3px + root.thumb-position * self.width;
+        y: 3px;
+        border-radius: Theme.r;
+        border-width: 1px;
+        border-color: Theme.glass-edge;
+        background: Theme.dark ? Theme.field-hover : Theme.raised;
+    }
+
     for label[index] in root.labels: tab := Rectangle {
         width: (root.width - 6px) / 4;
         height: root.height - 6px;
@@ -552,8 +567,8 @@ component PreferenceTabs inherits Rectangle {
         y: 3px;
         border-radius: Theme.r-sm;
         property <bool> selected: index == root.selected;
-        background: self.selected ? Theme.field-hover
-            : area.has-hover ? Theme.field : Colors.transparent;
+        background: !self.selected && area.has-hover ? Theme.field : Colors.transparent;
+        animate background { duration: Theme.feedback; easing: ease-out; }
         accessible-role: AccessibleRole.tab;
         accessible-label: label;
         accessible-checked: self.selected;
@@ -906,8 +921,10 @@ component PreferenceSwitch inherits Rectangle {
         height: 22px;
         border-radius: 11px;
         background: root.on ? Theme.accent : Theme.fg-dim;
+        animate background { duration: Theme.feedback; easing: ease-out; }
         Rectangle {
             x: root.on ? parent.width - 20px : 2px;
+            animate x { duration: Theme.travel; easing: cubic-bezier(0.2, 0.84, 0.26, 1); }
             y: 2px;
             width: 18px;
             height: 18px;

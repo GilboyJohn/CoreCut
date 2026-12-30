@@ -32,5 +32,10 @@ tiny-skia = { version = "0.12", features = ["png-format"] }
 # already brings in, so nothing new is built.
 png = "0.18"
 
+[build-dependencies]
+# Verify the shared title faces and prepare their byte ranges once at build time.
+serde_json.workspace = true
+sha2 = "0.10"
+
 [lints]
 workspace = true

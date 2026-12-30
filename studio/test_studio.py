@@ -40,7 +40,7 @@ class StudioTests(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             new=Path(tmp).resolve()/'portable'
             data=make_library.build(new)
-            self.assertEqual(len(data),1605)
+            self.assertEqual(len(data),1957)
             self.assertEqual(sum(i['probes'] for i in data),560)
             next((new/'sound-effects').glob('*.wav')).write_bytes(b'not a recording')
             with self.assertRaises(ValueError):

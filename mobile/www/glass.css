@@ -1,0 +1,203 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* Light falls from the same edge on floating controls, sheets and tool rails.
+   The compact editor stays dark even when the desktop workspace is light. */
+:root {
+  --glass-base:#1a1c20;
+  --glass-frost:rgb(22 25 29 / .85);
+  --glass-gleam:rgb(216 244 255 / .085);
+  --glass-edge:rgb(230 247 255 / .14);
+  --glass-line:rgb(235 251 255 / .23);
+  --glass-shadow:rgb(0 6 16 / .28);
+  --glass-tint:rgb(50 220 233 / .16);
+  --glass-key:#77eff1;
+  --glass-return:cubic-bezier(.17,.81,.23,1);
+  --glass-space: ;
+}
+@supports (background:linear-gradient(in oklab, white, black)) {
+  :root {--glass-space:in oklab}
+}
+:root:not(.wide.wb-dark) #home,
+#notice,
+.wide:not(.wb-dark) :is(.wb-blank,#editor.wb-mode,#sheet:not(.exporting)) {
+  --glass-base:#f6f9fb;
+  --glass-frost:rgb(249 252 254 / .88);
+  --glass-gleam:rgb(255 255 255 / .88);
+  --glass-edge:rgb(37 69 82 / .14);
+  --glass-line:rgb(255 255 255 / .97);
+  --glass-shadow:rgb(15 42 64 / .13);
+  --glass-tint:rgb(4 173 192 / .135);
+  --glass-key:#005f69;
+}
+/* Keep all tokens local to their palette. Each layer has an opaque default. */
+:is(#home,#editor,.wb-blank,#sheet,#notice,#update) {
+  --glass-reflection:linear-gradient(154deg var(--glass-space),
+      var(--glass-gleam),transparent 58%,rgb(211 247 255 / .045));
+  --glass-rim:inset 0 1px 0 var(--glass-line),inset 0 0 0 1px var(--glass-edge);
+  --glass-float:var(--glass-rim),0 2px 5px rgb(3 19 28 / .06),0 9px 22px var(--glass-shadow);
+  --glass-surface:var(--glass-base);
+}
+
+@media (forced-colors:none) {
+  /* Frost only surfaces that actually sit above other content. No blur on
+     scrolling lists, filmstrips, the canvas or full-screen progress. */
+  @supports (backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px)) {
+    @media (prefers-reduced-transparency:no-preference) and (prefers-contrast:no-preference) {
+      :root:not(.wide) #home #dock,
+      .wide #editor.wb-mode:not(:has(#play[aria-label="Pause"])) :is(.wb-selection,.tl-side,.wb-ratio),
+      #notice,#update,
+      #sheet:not(.exporting):not(:has(.help-guide,.template-stage,.photo-exit)) {
+        --glass-surface:var(--glass-frost);
+        -webkit-backdrop-filter:blur(14px) saturate(135%);
+        backdrop-filter:blur(14px) saturate(135%);
+      }
+      /* Mix from the actual panel, including sound and export surfaces. */
+      @supports (background-color:color-mix(in oklab, white, transparent)) {
+        #sheet:not(.exporting):not(:has(.help-guide,.template-stage,.photo-exit)) {
+          background-color:color-mix(in oklab,var(--panel) 92%,transparent);
+        }
+      }
+    }
+  }
+
+  /* Navigation follows the real button bounds, including safe-area padding
+     and wrapped labels. The buttons retain their full original hit areas. */
+  :root:not(.wide) #home #dock {
+    inset-inline:calc(env(safe-area-inset-left,0px) + 6px) calc(env(safe-area-inset-right,0px) + 6px);
+    background:var(--glass-reflection),var(--glass-surface);
+    border:0;border-radius:21px 21px 0 0;
+    box-shadow:var(--glass-rim),0 -5px 20px var(--glass-shadow);
+  }
+  :root:not(.wide) #home #dock button {
+    border-radius:17px;min-width:0;color:#4b5763;
+  }
+  :root:not(.wide) #home #dock button[aria-current],
+  .wide #home #dock button[aria-current],
+  .wide :is(#editor.wb-mode,.wb-blank) .wb-rail button[aria-pressed=true] {
+    color:var(--glass-key);font-weight:680;background-color:var(--glass-tint);
+  }
+  .wide #home #dock,.wide :is(#editor.wb-mode,.wb-blank) .wb-rail {
+    background:var(--glass-reflection),var(--glass-base);
+  }
+  .wide :is(#editor.wb-mode,.wb-blank) .wb-rail {position:relative;isolation:isolate}
+  @supports (position-anchor:--tool) and (inset-block-start:anchor(self-start)) and selector(:has(button)) {
+    #dock button[aria-current] {anchor-name:--home-selection}
+    .wide .wb-rail button[aria-pressed=true] {anchor-name:--tool-selection}
+    #dock:has(>button[aria-current])::after,
+    .wide .wb-rail:has(>button[aria-pressed=true])::after {
+      content:"";position:absolute;pointer-events:none;z-index:-1;
+      position-anchor:--home-selection;
+      inset-inline:anchor(self-start) anchor(self-end);
+      inset-block:anchor(self-start) anchor(self-end);
+      border-radius:12px;box-shadow:var(--glass-rim);
+      background:var(--glass-reflection),var(--glass-tint);
+    }
+    .wide .wb-rail:has(>button[aria-pressed=true])::after {position-anchor:--tool-selection}
+    :root:not(.wide) #dock::after {margin:5px 3px;border-radius:16px}
+    :root:not(.wide) #home #dock button[aria-current],
+    .wide #home #dock button[aria-current],
+    .wide :is(#editor.wb-mode,.wb-blank) .wb-rail button[aria-pressed=true] {
+      background-color:transparent;
+    }
+    @media (prefers-reduced-motion:no-preference) {
+      #dock::after,.wide .wb-rail::after {transition:inset 235ms var(--glass-return)}
+    }
+  }
+
+  /* Keep the imagery and artwork untinted. Frame only the active tools. */
+  #home #heroReel h1 {box-shadow:inset 0 1px 0 #ffffff57,inset 0 0 0 1px #ffffff24}
+  #home .starters button,.wide #home .wb-launch button {
+    border-radius:16px;box-shadow:inset 0 1px 0 #ffffffe0,inset 0 0 0 1px #ffffff54,0 4px 13px rgb(0 0 0 / .08);
+  }
+  #home .starters button::before {
+    background:linear-gradient(150deg var(--glass-space),#f7ffffdb,#f1f8ff8a 59%,#f7ffffab);
+  }
+  .wide #editor.wb-mode :is(.wb-selection,.wb-ratio,.tl-side),
+  .wide :is(#editor.wb-mode,.wb-blank) .wb-shell>.wb-icon,
+  .wide .wb-blank .wb-empty select,#notice,#update {
+    background:var(--glass-reflection),var(--glass-surface);
+    box-shadow:var(--glass-float);border-color:transparent;
+  }
+  .wide #editor.wb-mode .wb-selection {border-radius:16px}
+  .wide #editor.wb-mode .tl-side {border-radius:17px}
+  .wide #editor.wb-mode .tl-side button {color:var(--wb-type);border-radius:13px}
+  .wide #editor.wb-mode .wb-ratio {border-radius:13px}
+
+  #editor>.bar,#editor>.transport,.wide .wb-blank :is(.wb-blank-title,.wb-empty-bar),
+  .wide #editor.wb-mode>.transport,#editor.photo-mode #photoGroups,
+  #editor :is(#tools,#clipTools,#cueTools,#portraitTools),
+  .wide #editor.wb-mode :is(#clipTools,#cueTools) {
+    background-image:var(--glass-reflection);
+    box-shadow:inset 0 1px 0 var(--glass-edge);
+  }
+  #editor :is(#tools,#clipTools,#cueTools,#portraitTools) {
+    border-start-start-radius:18px;border-start-end-radius:18px;
+    background-color:var(--glass-base);border-color:transparent;
+  }
+  #editor #export,#editor #resolution,#editor.photo-mode :is(.photo-quality,.photo-save),
+  .wide #editor.wb-mode #export,.wide #home #dock .wb-new,#fields .primary {
+    border-radius:10px;box-shadow:var(--glass-rim);
+  }
+  /* The dedicated preview button has a 44px hit target on tall phones.
+     Keep the ring on the icon and the centered button's transform intact. */
+  #editor:not(.wb-mode) #play svg {
+    border-radius:50%;box-sizing:content-box;padding:5px;
+    background:var(--glass-reflection),var(--lane);
+    box-shadow:var(--glass-rim);color:var(--action);
+  }
+  #sheet:not(.exporting):not(:has(.help-guide,.template-stage,.photo-exit)) {
+    background-image:var(--glass-reflection);box-shadow:var(--glass-float);
+  }
+  #sheet:not(.exporting):not(:has(.help-guide,.template-stage,.photo-exit))>.bar {
+    background-color:var(--panel);background-image:var(--glass-reflection);
+    margin-inline:-18px;padding-inline:18px;
+  }
+  #sheet:not(.exporting) #dismiss {
+    border-radius:50%;background-color:var(--tile);box-shadow:var(--glass-rim);
+  }
+  #sheet:not(.exporting) #dismiss svg {width:19px;height:19px}
+  :is(#editor,#sheet,.wb-blank) :is(input,textarea) {caret-color:var(--glass-key)}
+  :is(#editor,#sheet,.wb-blank) ::selection {background:#acf5f7;color:#071720}
+}
+
+/* Opening follows the trigger. Closing is immediate so Escape releases focus,
+   Back stays responsive and a new sheet can open in the same event. */
+@media (prefers-reduced-motion:no-preference) {
+  #sheet:not(.exporting):not(:has(.template-stage,.help-guide))[open],#update[open] {
+    --sheet-offset:0 18px;
+    transition:translate 240ms var(--glass-return),opacity 155ms ease-out,display 240ms,overlay 240ms;
+    transition-behavior:allow-discrete;
+  }
+  #sheet:not(.exporting):has(.output-panel,.enhance-slider)[open] {--sheet-offset:0 -14px}
+  .wide #sheet:not(.exporting):not(:has(.template-stage,.help-guide))[open] {--sheet-offset:10px -4px}
+  #editor :is(#clipTools,#cueTools,#portraitTools):not([hidden]),
+  .wide :is(#editor.wb-mode,.wb-blank) .wb-shelf,
+  #notice:not([hidden]) {
+    transition:translate 195ms var(--glass-return),opacity 130ms ease-out;
+  }
+  @starting-style {
+    #sheet:not(.exporting):not(:has(.template-stage,.help-guide))[open],#update[open] {
+      opacity:.6;translate:var(--sheet-offset);
+    }
+    .wide :is(#editor.wb-mode,.wb-blank) .wb-shelf {opacity:.73;translate:-8px 0}
+    #editor :is(#clipTools,#cueTools,#portraitTools):not([hidden]),
+    #notice:not([hidden]) {opacity:.74;translate:0 9px}
+  }
+
+  /* Animate the symbol inside the hit area. Never transform trim handles,
+     the scrubbing surface, draggable media, or any rendered video. */
+  :is(#dock,#quick,.starters,.wb-launch,.wb-rail,#editor>.bar,.transport,.wb-selection,
+      .tl-side,#tools,#clipTools,#portraitTools,#cueTools,#photoGroups) button>svg,
+  :is(#sheet,#update) :is(.primary,.options button),#editor :is(#export,#resolution) {
+    transition:scale 170ms var(--glass-return);
+  }
+  :is(#dock,#quick,.starters,.wb-launch,.wb-rail,#editor>.bar,.transport,.wb-selection,
+      .tl-side,#tools,#clipTools,#portraitTools,#cueTools,#photoGroups) button:enabled:active:not([aria-disabled=true])>svg {
+    scale:.87;transition-duration:65ms;
+  }
+  :is(#sheet,#update) :is(.primary,.options button):enabled:active,#editor :is(#export,#resolution):enabled:active {
+    scale:.97;transition-duration:65ms;
+  }
+}
+@media (forced-colors:active) {
+  .wide .wb-rail button[aria-pressed=true] {outline:2px solid Highlight;outline-offset:-4px}
+}

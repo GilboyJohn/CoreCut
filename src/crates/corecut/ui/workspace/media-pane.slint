@@ -1914,6 +1914,11 @@ export component MediaPane inherits Rectangle {
     Pane {
         body := Rectangle {
             vertical-stretch: 1;
+            Rectangle {
+                y: 0px;
+                height: root.bar-height;
+                background: Theme.glass-bar;
+            }
             LibraryBar {
                 x: 4px;
                 y: 0px;

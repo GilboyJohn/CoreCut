@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import {layouts} from './title-catalog.js'
 // These designs contain just ordinary CoreCut text layers. An exported backup
 // needs neither a template catalogue nor new text properties to restore them.
 import {captionStyles} from './caption-timing.js'
@@ -62,6 +63,22 @@ export const designs=[
   item('Celebrations','Together',line('Kai & Mia',13,43,white,book,'Still',.3),line('UNDER THE STARS',5,59,sky,type,'Reveal')),
   item('Celebrations','Thank you',line('Thank you',13,43,gold,book,'Lift'),line('FOR BEING HERE',5,59,white,type,'Reveal'))
 ]
+
+// Only the editable layers are saved. A renamed gallery item cannot change
+// the appearance of a project that was made with a previous release.
+for(const [category,name,text,sub,font,height,offset,motion,color,accent] of layouts){
+  const size=height*100,center=50+offset*100
+  const above=['Journal','Invitations','Cinema','Posters'].includes(category)
+  const y=center+(above?1:-1)*size*.3
+  const second=center+(above?-1:1)*size*.78
+  const label=line(sub,Math.min(5.4,Math.max(3.5,size*.46)),second,accent,
+    ['Technology','Retro','Field guides'].includes(category)?type:subtitleFont(category),
+    motion==='Still'?'Still':'Lift',.22)
+  designs.push(item(category,name,line(text,size,y,color,font,motion,motion==='Still' ? .32 : 0),label))
+}
+function subtitleFont(category){
+  return category==='Invitations'||category==='Cinema'?book:bold
+}
 
 // Effects are composed of separate editable copies, so playback, save and
 // export stay portable even in a browser without CSS filters.

@@ -3,9 +3,9 @@
 
 //! Text presets: a title's look, named, that the library's Text page
 //! offers as a card. Presets are data, never code, and their names are
-//! their authors' own and are not translated. The app holds one, the plain
-//! title; the library's packs bring the rest with the fonts they are set
-//! in, downloaded once and kept (see `crate::packs`); a folder of TOML
+//! their authors' own and are not translated. The plain title and the
+//! shared title collection are built in. Library packs bring additional
+//! styles and fonts, downloaded once and kept (see `crate::packs`). A folder of TOML
 //! files beside the app's settings adds a person's own, among them the
 //! styles saved from the inspector (see `save_style`), and a preset shared
 //! between people travels as a folder with its font inside.
@@ -63,6 +63,8 @@ use corecut_doc::{TickDur, TickLen};
 use serde::{Deserialize, Serialize};
 
 use crate::AppDirs;
+
+mod catalog;
 
 /// The id of the plain title, the Text page's first card. The window gives
 /// it the interface's words and the kept look; see `add_title`.
@@ -464,8 +466,7 @@ pub fn delete_style(dirs: &AppDirs, id: &str) -> Result<(), String> {
     std::fs::remove_dir_all(dir(dirs).join(id)).map_err(|error| error.to_string())
 }
 
-/// The plain title, the one preset inside the app: text-presets/default,
-/// read exactly as a user's is. Every other look is the library's.
+/// The plain title from text-presets/default, read exactly as a user's is.
 fn plain() -> TextPreset {
     parse(include_str!("../text-presets/default/preset.toml"), None)
         .expect("the plain title reads; a test holds it to that")
@@ -609,12 +610,13 @@ pub fn check(text: &str) -> Result<String, String> {
     Ok(file.id.trim().to_owned())
 }
 
-/// Every preset the page offers: the plain title, the library's whose
+/// Every preset the page offers: built-in titles, the library's whose
 /// fonts are here, less any the library has taken back, then the user's.
 /// The library's copy of the plain title stands in for it when its version
 /// is higher; a user's with the id of another always does.
 pub fn all(dirs: &AppDirs) -> Vec<TextPreset> {
     let mut presets = vec![plain()];
+    presets.extend(catalog::bundled());
     let at = |presets: &[TextPreset], id: &str| presets.iter().position(|held| held.id == id);
     let recalled = crate::packs::recalled(dirs);
     let (library, wrong) = folder(&crate::packs::texts(dirs), &crate::packs::fonts(dirs));
@@ -749,7 +751,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(root);
     }
 
-    /// The one preset inside the app reads, and is the plain title.
+    /// The plain title stays at the head of the built-in styles.
     #[test]
     fn the_app_holds_the_plain_title() {
         let title = plain();

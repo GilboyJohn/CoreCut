@@ -44,11 +44,17 @@ component Tab inherits Rectangle {
     // Bottom corners squared: the tab meets the strip's edge, it does not
     // float above it. Slint has no per-corner radius, so the two lower corners
     // are filled back in by the band below.
-    background: root.current ? Theme.raised
+    background: root.current ? Theme.field
         : touch.has-hover ? Theme.field
         : Colors.transparent;
 
-    animate background { duration: 100ms; easing: cubic-bezier(0.4, 0, 0.2, 1); }
+    animate background { duration: Theme.feedback; easing: ease-out; }
+    Rectangle {
+        border-radius: Theme.r-sm;
+        background: Theme.glass-light;
+        opacity: root.current ? 1 : 0;
+        animate opacity { duration: Theme.feedback; easing: ease-out; }
+    }
 
     // squares off the bottom corners the radius above rounded
     Rectangle {

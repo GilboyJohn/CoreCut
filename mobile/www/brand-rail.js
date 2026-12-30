@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import {loadFace,familyCSS,familyOptions} from './title-fonts.js'
 import {btn,close,el,input,note,open,primary,toast} from './controls.js'
 import {length,clock} from './timeline.js'
-import {readKits,addKit,typefaces,hex} from './brand-kits.js'
+import {readKits,addKit,hex} from './brand-kits.js'
 import {brandLibrary} from './brand-kit.js'
 
 export function brandShelf(content,api,{read,remember,refresh,wrap,box,card,action,picture,previewLook,grade,set,loadFiles}){
@@ -50,9 +51,9 @@ export function brandShelf(content,api,{read,remember,refresh,wrap,box,card,acti
   const palette=box('kit-palette')
   const family=el('select')
   family.setAttribute('aria-label','Title typeface')
-  typefaces.forEach((font,i)=>family.add(new Option(['Sans','Serif','Mono'][i],font)))
-  family.value=kit.font
+  familyOptions(family,kit.font)
   function paint(){
+    loadFace(kit.font)?.catch(()=>{if(family.isConnected)toast('Typeface preview unavailable.')})
     picker.value=color()
     code.textContent=color()
     for(const [i,b] of [...palette.children].entries()){
@@ -61,7 +62,7 @@ export function brandShelf(content,api,{read,remember,refresh,wrap,box,card,acti
       b.setAttribute('aria-pressed',String(i===kit.selected))
     }
     for(const text of presets.querySelectorAll('.wb-poster')){
-      text.style.fontFamily=kit.font;text.style.color=color()
+      text.style.fontFamily=familyCSS(kit.font);text.style.color=color()
       const [r,g,b]=[1,3,5].map(i=>parseInt(color().slice(i,i+2),16))
       text.style.backgroundColor=.299*r+.587*g+.114*b>145?'#14161a':'#fff'
     }

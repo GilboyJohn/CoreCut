@@ -47,7 +47,14 @@ class WindowsSetupTests(unittest.TestCase):
                 target.write_bytes(b'synthetic fixture')
                 reviewed[target.relative_to(path).as_posix()] = setup.sha256(target)
             with patch.object(setup, 'CAPTION_FILES', reviewed):
-                self.assertEqual(len(setup.manifest(path, require_captions=True)), 1905)
+                with self.assertRaisesRegex(ValueError, 'sound files'):
+                    setup.manifest(path, require_captions=True)
+                for idx in range(1465, 1817):
+                    sample = bank / f'studio-test-{idx:012x}.wav'
+                    sample.write_bytes(b'fixture')
+                    sounds.append({'file': sample.name, 'sha256': setup.sha256(sample)})
+                (bank / 'library.json').write_text(json.dumps({'sounds': sounds}), encoding='utf8')
+                self.assertEqual(len(setup.manifest(path, require_captions=True)), 2257)
                 for target in (model, notice):
                     with self.subTest(target=target.name):
                         target.write_bytes(b'wrong contents')
@@ -64,7 +71,7 @@ class WindowsSetupTests(unittest.TestCase):
             card.write_bytes(b'factory')
             reviewed = {'portable/cards/card.jpg': setup.sha256(card)}
             with patch.object(setup, 'reviewed_cards', return_value=reviewed):
-                self.assertEqual(len(setup.manifest(path)), 1904)
+                self.assertEqual(len(setup.manifest(path)), 2256)
                 extra = card.parent / 'personal.jpg'
                 extra.write_bytes(b'other')
                 with self.assertRaisesRegex(ValueError, 'effect previews'):
@@ -76,7 +83,7 @@ class WindowsSetupTests(unittest.TestCase):
             card.unlink()
             marker = path / '.corecut-installed'
             marker.write_bytes(str(path).encode('utf-16-le'))
-            self.assertEqual(len(setup.manifest(path, installed=True)), 1903)
+            self.assertEqual(len(setup.manifest(path, installed=True)), 2255)
             with self.assertRaises(ValueError):
                 setup.manifest(path)
             marker.write_bytes(str(path.parent).encode('utf-16-le'))
@@ -123,8 +130,16 @@ class WindowsSetupTests(unittest.TestCase):
             with (setup.ROOT / 'src/Cargo.toml').open('rb') as cargo:
                 version = tomllib.load(cargo)['workspace']['package']['version']
             output = base / f'CoreCut-{version}-Windows-x64-Setup.exe'
-            with patch.object(setup, 'manifest', return_value={'CoreCut.exe': 'fixture'}), \
+            inventory = {'CoreCut.exe': 'fixture'}
+            with patch.object(setup, 'manifest', return_value=inventory), \
                     patch.object(setup.subprocess, 'run') as run:
+                with self.assertRaisesRegex(ValueError, 'font notices'):
+                    setup.build(base / 'payload', compiler, output, development=True)
+                inventory['licenses/title-fonts.txt'] = 'incorrect'
+                with self.assertRaisesRegex(ValueError, 'font notices'):
+                    setup.build(base / 'payload', compiler, output, development=True)
+                inventory['licenses/title-fonts.txt'] = setup.sha256(
+                    setup.ROOT / 'mobile/www/title-fonts.txt')
                 with self.assertRaisesRegex(ValueError, 'NSIS'):
                     setup.build(base / 'payload', compiler, output, development=True)
                 run.assert_not_called()

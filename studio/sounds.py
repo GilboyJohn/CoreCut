@@ -358,7 +358,9 @@ def render(folder):
     # the original WAVs and IDs intact for projects made in earlier editors.
     result=subprocess.run([node,str(module),str(folder.resolve())],check=True,stdout=subprocess.PIPE,timeout=600)
     shared=json.loads(result.stdout)
-    if len(shared)!=1312:
+    if (len(shared)!=1664 or sum(item.get('kind')=='music' for item in shared)!=192
+            or sum(item.get('kind')=='sfx' for item in shared)!=1472
+            or any(item.get('license')!='CC0-1.0' for item in shared)):
         raise ValueError('Incomplete shared sounds')
     build()
     rows=[]

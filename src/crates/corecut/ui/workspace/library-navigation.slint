@@ -29,7 +29,8 @@ component NavigationButton inherits Rectangle {
     border-color: Theme.accent;
     background: pointer.pressed ? Theme.field-active
         : root.current && !root.tool ? Theme.accent-soft
-        : pointer.has-hover ? Theme.raised : transparent;
+        : pointer.has-hover ? Theme.field : transparent;
+    animate background { duration: Theme.feedback; easing: ease-out; }
 
     keyboard := FocusScope {
         key-pressed(e) => {
@@ -186,6 +187,24 @@ export component LibraryBar inherits Rectangle {
         (root.shown == root.pages.length ? root.width : root.room) / root.edges[root.shown]);
     property <int> hidden: root.pages.length - root.shown;
 
+    // A single luminous marker follows the chosen tool. Use the same slot
+    // table as the buttons, including the overflow trigger at the far end.
+    property <bool> folded: root.active >= root.shown;
+    property <float> center: (root.edges[root.active] + root.edges[root.active + 1]) / 2;
+    property <float> span: root.edges[root.active + 1] - root.edges[root.active];
+    animate center, span { duration: Theme.travel; easing: cubic-bezier(0.2, 0.84, 0.26, 1); }
+    Rectangle {
+        x: Math.clamp((root.folded ? root.width - 14px : root.center * root.unit)
+            - self.width / 2, 0px, Math.max(0px, root.width - self.width));
+        width: Math.min(root.width, root.folded ? 22px : Math.max(0px, root.span * root.unit - 6px));
+        y: 2px;
+        height: Math.max(0px, parent.height - 4px);
+        border-radius: Theme.r-lg;
+        background: Theme.glass-selection;
+        border-width: 1px;
+        border-color: Theme.glass-edge;
+    }
+
     for i in root.shown: Tool {
         x: root.edges[i] * root.unit;
         width: (root.edges[i + 1] - root.edges[i]) * root.unit;
@@ -220,10 +239,10 @@ export component LibraryBar inherits Rectangle {
             Panes.room-below(root.absolute-position.y + root.height)));
         close-policy: close-on-click-outside;
         Rectangle {
-            background: Theme.raised;
+            background: Theme.glass-menu;
             border-width: 1px;
-            border-color: Theme.line-strong;
-            border-radius: Theme.r;
+            border-color: Theme.glass-edge;
+            border-radius: Theme.r-lg;
             clip: true;
 
             PaneScroll {

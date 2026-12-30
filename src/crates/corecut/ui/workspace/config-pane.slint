@@ -525,7 +525,7 @@ export component ConfigPane inherits Rectangle {
         if !root.has-selection && !root.on-transition && !root.caption-mode: Rectangle {
             // The same 52px as the panes either side of it; see PaneHeader.
             height: 42px;
-            background: Theme.raised;
+            background: Theme.glass-bar;
 
             Rectangle {
                 x: 0;
@@ -612,7 +612,7 @@ export component ConfigPane inherits Rectangle {
 
         if !root.has-selection && !root.on-transition && !root.caption-mode: Rectangle {
             height: 36px;
-            background: Theme.raised;
+            background: Theme.glass-bar;
 
             Rectangle {
                 x: 0;
@@ -651,7 +651,7 @@ export component ConfigPane inherits Rectangle {
         // ── a transition ─────────────────────────────────────────────────
         if root.on-transition: Rectangle {
             height: 42px;
-            background: Theme.raised;
+            background: Theme.glass-bar;
 
             Rectangle {
                 x: 0;
@@ -709,7 +709,7 @@ export component ConfigPane inherits Rectangle {
         // ── the captions' inspector ──────────────────────────────────────
         if root.caption-mode: Rectangle {
             height: 42px;
-            background: Theme.raised;
+            background: Theme.glass-bar;
 
             Rectangle {
                 x: 0;
@@ -786,7 +786,7 @@ export component ConfigPane inherits Rectangle {
             // Matched to the Details bar above, or the top of the column
             // would jump by four pixels every time a clip was selected.
             height: 42px;
-            background: Theme.raised;
+            background: Theme.glass-bar;
 
             Rectangle {
                 x: 0;

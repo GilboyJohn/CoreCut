@@ -113,7 +113,10 @@ fn register_base(
     collection: &mut fontique::Collection,
 ) -> Vec<(FamilyId, Vec<fontique::FontInfo>)> {
     let mut registered = Vec::new();
-    for face in corecut_text::BASE_FONTS {
+    for face in corecut_text::BASE_FONTS
+        .into_iter()
+        .chain(corecut_text::title_fonts())
+    {
         let blob = fontique::Blob::new(Arc::new(face));
         registered.extend(collection.register_fonts(blob, None));
     }
@@ -264,6 +267,23 @@ mod tests {
             assert_eq!(listed.len(), 1, "{script:?}");
             assert_eq!(collection.family_name(listed[0]), Some("Inter"));
         }
+    }
+
+    /// Every bundled title face is also available to the inspector's font
+    /// picker on a machine without any of the families installed.
+    #[test]
+    fn the_picker_registers_every_title_face() {
+        let mut collection = collection();
+        let registered = register_base(&mut collection);
+        let count = corecut_text::title_fonts().len();
+        assert_eq!(registered.len(), corecut_text::BASE_FONTS.len() + count);
+        let ids: std::collections::HashSet<_> = registered
+            .iter()
+            .skip(corecut_text::BASE_FONTS.len())
+            .map(|(id, _)| *id)
+            .collect();
+        assert_eq!(ids.len(), count);
+        assert_eq!(interface_family(&mut collection), "Inter");
     }
 
     /// Every character every shipped locale uses has a glyph in the

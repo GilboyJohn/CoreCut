@@ -1,6 +1,6 @@
 # Studio library for CoreCut
 
-The source build adds 20 effects and 20 transitions, for a total of 70 of each. The desktop pack includes 1,465 stereo WAVs at 48 kHz and 16 bits per sample. Everything is generated locally without a catalog account.
+The source build adds 20 effects and 20 transitions, for a total of 70 of each. The desktop pack includes 1,817 stereo WAVs at 48 kHz and 16 bits per sample. Everything is generated locally without a catalog account.
 
 <p align="center">
   <a href="assets/anamorphic-bloom.jpg"><img src="assets/anamorphic-bloom.jpg" width="188" alt="A soft horizontal light streak." /></a>
@@ -12,13 +12,17 @@ The source build adds 20 effects and 20 transitions, for a total of 70 of each. 
 
 ## Sound rights and format
 
-- The new [CC0 bank](AUDIO-LICENSE.md) contains 1,280 sound effects. Each of 160 synthesized sources has eight actions across 20 families. The crowd, machines, weather and other sounds are synthesized interpretations.
-- The 32 original music cues are four-bar instrumental loops in eight styles. The standalone archive includes tempo in each music filename and a CSV of names, categories, durations, tempo and hashes.
+- The [CC0 bank](AUDIO-LICENSE.md) contains 1,472 synthesized effects. Each of 184 sources has eight actions across 23 families. The latest 192 effects include cartoon props, animal calls and sports impacts. These are synthesized interpretations.
+- The 192 four-bar instrumental loops cover 24 styles. The latest 160 have individual melodies, from **Porch Letters** on felt piano to **Tin Comet** in the Chiptune collection. The standalone archive includes tempo in each music filename and a CSV of names, categories, durations, tempo and hashes.
 - The desktop pack retains the 153 earlier sounds under their existing terms. Only entries marked CC0-1.0 are included in the standalone audio archive.
 
 ## Run locally
 
-Open CoreCut.exe from the portable Windows folder. Open an editing project. Search the Transitions page for Heart Opening and add it at the join between two clips. Try Rising Hearts from Effects on one clip. Under Audio, choose Sound effects, type Ribbon swipe, then use the plus to place it at the playhead. Clearing the text and selecting All restores the full list. The editable My sounds library is separate.
+Open CoreCut.exe from the portable Windows folder. Open an editing project. Search the Transitions page for Heart Opening and add it at the join between two clips. Try Rising Hearts from Effects on one clip.
+
+Under **Audio**, choose **Sound effects**, search for **Lemon Press** and use the plus button to place the 108 BPM loop at the playhead. Search for **Basketball** to compare a dribble with a free bounce. Clearing the text and selecting All restores the full list. The editable My sounds library is separate.
+
+In a wide browser, open **Audio → Music** and search for **Bossa**. On a phone, choose **Audio → Browse sounds → Library → Music** and select **Bossa**. Preview a cue before adding it. The web editor creates only the selected WAV and plays it once from the start. Replacing an existing soundtrack asks for confirmation.
 
 Keep the portable folder with the editor. Projects copy the sounds they use. When moving a project to another computer, keep the matching visual packages installed there for predictable renders.
 
@@ -34,7 +38,7 @@ python -B make_library.py --verify $pack
 python -B export_cc0.py "$pack/sound-effects" "$pack-CC0.zip"
 ```
 
-Expect 1,465 sounds, 70 effects, 70 transitions and 560 GPU probe definitions. The final command creates a separate ZIP with 1,312 WAV files and does not overwrite an existing file. Import a WAV from **Music → Beat** into your project to try it.
+Expect 1,817 sounds, 70 effects, 70 transitions and 560 GPU probe definitions. The final command creates a separate ZIP with 1,664 WAV files and does not overwrite an existing file. Import **Music/Bossa/Lemon Press - 108 BPM.wav** into your project to try it.
 
 If you have built the CoreCut CLI, run the GPU probes with `corecut-cli check "$pack/effects"`. The 560 probes check reference pixels and transition endpoints for these shaders. They do not compare the output to another editor.
 

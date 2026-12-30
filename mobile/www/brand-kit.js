@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import {loadFace,familyCSS} from './title-fonts.js'
 // This private, device-local store is separate from drafts. A clip added
 // from this library gets a normal project key and survives library removal.
 import {pictureSource,scaffold} from './loading.js'
@@ -135,7 +136,8 @@ function tile(row,style,manage){
   else if(kind==='title'&&style){
     glyph.textContent='Aa'
     glyph.style.color=style.color
-    glyph.style.fontFamily=style.font
+    glyph.style.fontFamily=familyCSS(style.font)
+    loadFace(style.font)?.catch(()=>{glyph.title='Typeface preview unavailable'})
     const [r,g,b]=style.color.slice(1).match(/../g).map(c=>parseInt(c,16))
     glyph.style.backgroundColor=(r*299+g*587+b*114)<128000?'#fff':'#111'
   }else glyph.append(icon(kind==='audio'?'audio':'adjust'))

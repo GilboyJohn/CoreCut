@@ -147,10 +147,10 @@ component RatioPicker inherits Rectangle {
         close-policy: close-on-click-outside;
 
         Rectangle {
-            background: Theme.raised;
+            background: Theme.glass-menu;
             border-width: 1px;
-            border-color: Theme.line-strong;
-            border-radius: Theme.r;
+            border-color: Theme.glass-edge;
+            border-radius: Theme.r-lg;
             clip: true;
 
             VerticalLayout {
@@ -1431,7 +1431,7 @@ export component PreviewPane inherits Rectangle {
         // ── the transport ────────────────────────────────────────────────
         Rectangle {
             height: 42px;
-            background: Theme.panel;
+            background: Theme.glass-bar;
 
             Rectangle {
                 x: 0;

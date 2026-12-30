@@ -134,3 +134,43 @@
 @media (pointer:coarse) {
   .wide :is(#editor.wb-mode,.wb-blank) :is(.word-filters,.word-commands,.word-designer,.word-list) :is(button,input,select) {min-block-size:2.75rem}
 }
+
+/* Real offline type specimens. Always use a neutral plate so an underlying
+   image or the workspace theme cannot wash out a sample. */
+#fields .face-picker,.title-browser,.word-form{display:grid;min-width:0;gap:.6rem}
+#fields .face-picker{grid-template-columns:auto minmax(0,1fr);align-items:center}
+#fields .face-picker :is(output,span){grid-column:1/-1}
+#fields .face-picker span:empty,.word-form [role=alert]:empty{display:none}
+#fields .face-example{
+  overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:center;
+  color:#f5f7fa;background:#13171e;border-radius:.65rem;padding:.45rem .8rem;
+  font-size:1.875rem;line-height:1.6;font-synthesis:none
+}
+#fields .title-browse{display:flex;align-items:center;justify-content:center;gap:.55rem;color:var(--mint)}
+#fields .title-browse svg{width:1.2rem;height:1.2rem}
+.title-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(7rem,40%);gap:.5rem}
+.title-pages{display:flex;align-items:center;justify-content:space-between;gap:.35rem;flex-wrap:wrap}
+.title-pages span{font-size:.8125rem;font-variant-numeric:tabular-nums}
+#fields .title-pages button{min-height:44px;padding:.45rem .75rem}
+.title-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:.6rem}
+#fields .title-cards button{
+  display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:.35rem;padding:0;
+  align-content:start;text-align:start;background:transparent;border-radius:.5rem
+}
+#fields .title-cards button span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:.85rem}
+.title-cards canvas,.word-form .word-preview{
+  display:block;inline-size:100%;background:#141922;object-fit:contain;border-radius:.55rem;
+  border:1px solid #8796ad52;aspect-ratio:1
+}
+.title-cards canvas{max-height:12rem}
+.word-form .word-preview{max-block-size:min(32dvh,18rem);max-width:100%}
+#fields .title-cards button:is(:hover,:focus-visible) canvas{border-color:var(--mint)}
+#fields :is(.title-browser,.face-picker,.word-form) :focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+@media(max-width:380px){
+  .title-filters{grid-template-columns:minmax(0,1fr)}
+  #fields .title-pages button{padding-inline:.4rem}
+}
+@media(prefers-reduced-motion:no-preference){
+  .title-cards canvas{transition:transform .16s ease-out,border-color .16s ease}
+  .title-cards button:active canvas{transform:scale(.975)}
+}

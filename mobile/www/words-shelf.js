@@ -3,6 +3,7 @@
 // are used by the compact editor. No project text is stored in preferences.
 import {btn,el,icon,toast,open,close,input,note,primary,group} from './controls.js'
 import {clock,total,frame} from './timeline.js'
+import {typefaces,titleFonts} from './title-fonts.js'
 import {captionStyles,styled} from './caption-timing.js'
 import {designs,makeTitles,letterStyles,effects,lettering} from './words-layouts.js'
 import {writeLines,updateLines,withoutFillers,replaceWords,divideCaption,joinCaptions,subtitleText} from './words-cues.js'
@@ -56,7 +57,22 @@ const clips=[{start:0,end:2,rate:1,transition:'Cut'}]
 function poster(canvas,titles,sec=.8){
   frame(canvas.getContext('2d'),backing,null,{titles,clips},sec,true)
 }
-function tile(design,card,choose){
+// Decode only faces that can be seen. Each observer disconnects as soon as
+// its card enters the shelf, including keyboard navigation into a row.
+function previewFont(canvas,titles){
+  const paint=()=>{
+    titleFonts(titles)?.then(()=>{
+      if(canvas.isConnected)poster(canvas,titles)
+    }).catch(()=>{canvas.title='Typeface preview unavailable'})
+  }
+  if(!('IntersectionObserver' in window))return paint()
+  const view=new IntersectionObserver(entries=>{
+    if(entries.some(e=>e.isIntersecting)){view.disconnect();paint()}
+  },{rootMargin:'75px'})
+  view.observe(canvas)
+}
+
+export function templateCard(design,card,choose){
   const canvas=el('canvas',null,'word-sample')
   canvas.setAttribute('aria-hidden','true')
   canvas.width=canvas.height=240
@@ -69,6 +85,7 @@ function tile(design,card,choose){
     size:effect?t.size:design.lines.length===1?Math.min(30,t.size+14):Math.max(9,t.size*1.3)}))
   poster(canvas,titles)
   const button=card(design.name,canvas,choose)
+  if(titles.some(t=>typefaces.indexOf(t.font)>2))previewFont(canvas,titles)
   if(!titles.some(t=>t.motion&&t.motion!=='Still'||t.fade))return button
   let timer
   function stop(){
@@ -93,7 +110,7 @@ function tile(design,card,choose){
   return button
 }
 
-function compose(api,design){
+export function compose(api,design,back=null){
   const m=api.model(),limit=duration(api)
   if(remaining(m)<design.lines.length)return toast(full)
   const start=Math.min(api.time(),Math.max(0,limit-.1))
@@ -116,7 +133,18 @@ function compose(api,design){
     api.change(()=>m.titles.push(...titles))
     api.seek(range[0]+Math.min(.6,(range[1]-range[0])/2))
   }
-  open(design.name,form('Add text layers',save,canvas,...fields.map(([label])=>label),times))
+  const controls=form('Add text layers',save,canvas,...fields.map(([label])=>label),times)
+  open(design.name,...(back?[btn('Back to templates',back)]:[]),controls)
+  const wait=titleFonts(design.lines)
+  if(wait){
+    const add=controls.querySelector('button[type=submit]')
+    add.disabled=true
+    wait.then(()=>{
+      if(!controls.isConnected)return
+      preview()
+      add.disabled=false
+    }).catch(()=>{controls.querySelector('[role=alert]').textContent='Font unavailable. Reopen the template to retry.'})
+  }
   fields[0][1].select()
 }
 
@@ -138,7 +166,7 @@ function designer(content,api,ready,sample=letteringDrafts.get(api.model())||let
   const base=sample.lines.at(-1)
   const [text,value]=field('Text',base.value)
   const [type,method]=selector('Effect',effects,sample.name)
-  const [family,font]=selector('Typeface',['sans-serif','serif','monospace'],base.font)
+  const [family,font]=selector('Typeface',typefaces,base.font)
   const [animation,motion]=selector('Entrance',['Still','Pop','Reveal','Lift'],base.motion)
   const [paint,color]=field('Fill',base.color,'color')
   const [depth,accent]=field('Back',sample.lines[0].color,'color')
@@ -171,7 +199,11 @@ function designer(content,api,ready,sample=letteringDrafts.get(api.model())||let
     if(!size.validity.valid||!color.validity.valid||!accent.validity.valid)return
     const current=design()
     if(api.model())letteringDrafts.set(api.model(),current)
-    poster(canvas,current.lines.map(t=>({...t,start:0,end:2})))
+    const titles=current.lines.map(t=>({...t,start:0,end:2}))
+    poster(canvas,titles)
+    titleFonts(titles)?.then(()=>{
+      if(canvas.isConnected&&font.value===titles[0].font)poster(canvas,titles)
+    }).catch(()=>{if(canvas.isConnected)toast('Typeface preview unavailable.')})
   }
   controls.oninput()
   content.append(controls)
@@ -232,13 +264,13 @@ export function textShelf(content,api,ready,collections,card){
     content.append(filters)
     const items=templates?designs.filter(t=>t.lines.length>1):[...letterStyles,...designs.filter(t=>t.lines.length===1)]
     collections(templates?'text templates':'text effects',items,t=>t.category,t=>{
-      if(t.category==='Text effects')return tile(t,card,()=>{
+      if(t.category==='Text effects')return templateCard(t,card,()=>{
         render('Text FX',t)
         content.querySelector('input').focus()
       })
-      if(t.lines.length>1)return tile(t,card,ready(()=>compose(api,t)))
+      if(t.lines.length>1)return templateCard(t,card,ready(()=>compose(api,t)))
       const {value,...style}=t.lines[0]
-      return tile(t,card,add(style))
+      return templateCard(t,card,add(style))
     },t=>[t.name,...t.lines.flatMap(a=>[a.motion,a.font,a.value])].join(' '))
     const search=content.querySelector('.wb-search')
     const favorites=search.querySelector('.wb-icon')
