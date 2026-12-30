@@ -175,7 +175,26 @@ fn github_message(value: &serde_json::Value) -> String {
 
 /// Asks GitHub for the releases; see [`releases_from_json`].
 pub fn fetch_releases() -> Result<Vec<Release>, String> {
-    releases_from_json(&get_text(RELEASES_URL)?)
+    let json = get_text(RELEASES_URL)?;
+    if cfg!(all(target_os = "windows", target_arch = "x86_64")) {
+        return windows_releases(&json, Version::current());
+    }
+    releases_from_json(&json)
+}
+
+// Skip newer tags whose installer is still missing or incomplete. Recheck
+// the pinned release by tag immediately before any actual download.
+fn windows_releases(json: &str, current: Version) -> Result<Vec<Release>, String> {
+    let mut releases = releases_from_json(json)?;
+    let entries: Vec<serde_json::Value> = serde_json::from_str(json).map_err(|e| e.to_string())?;
+    releases.retain(|release| {
+        release.version <= current
+            || entries.iter().any(|e| {
+                e["tag_name"] == release.tag
+                    && windows::package(&e.to_string(), release.version, current).is_ok()
+            })
+    });
+    Ok(releases)
 }
 
 /// Where this build sits among the releases.

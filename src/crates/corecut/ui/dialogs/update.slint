@@ -6,6 +6,7 @@ import { StudioDialog, StudioAction } from "studio-dialog.slint";
 
 // A stray Return when this sheet first appears takes Later.
 export component UpdateDialog inherits FocusScope {
+    in property <bool> manual-update;
     in property <string> current-version;
     in property <string> new-version;
     in property <length> inset-top;
@@ -54,7 +55,7 @@ export component UpdateDialog inherits FocusScope {
             padding-top: 6px;
             padding-bottom: 4px;
             Text {
-                text: I18n.t1("settings.updateHint", root.current-version);
+                text: root.manual-update ? I18n.t("settings.manualUpdateHint") : I18n.t1("settings.updateHint", root.current-version);
                 color: Theme.fg;
                 font-size: Theme.fs-prose;
                 wrap: word-wrap;
@@ -75,7 +76,7 @@ export component UpdateDialog inherits FocusScope {
             update-button := StudioAction {
                 primary: true;
                 large: true;
-                label: I18n.t("settings.updateNow");
+                label: root.manual-update ? I18n.t("settings.download") : I18n.t("settings.updateNow");
                 clicked => { root.update(); }
             }
         }

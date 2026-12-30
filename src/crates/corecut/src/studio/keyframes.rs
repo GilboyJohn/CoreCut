@@ -1863,6 +1863,12 @@ impl Studio {
                     RecentProjectData {
                         path: project.path.as_str().into(),
                         name: project.name.as_str().into(),
+                        name_tail: crate::panes::start::name_tail(&project.name).into(),
+                        details: crate::panes::start::project_details(
+                            facts.and_then(|f| f.bytes),
+                            facts.and_then(|f| f.seconds),
+                        )
+                        .into(),
                         size: facts
                             .and_then(|facts| facts.bytes)
                             .map(|count| crate::format::bytes(count as f32))

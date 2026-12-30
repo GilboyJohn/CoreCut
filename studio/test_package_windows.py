@@ -42,6 +42,14 @@ class PackagingTests(unittest.TestCase):
             self.assertIn(f'CoreCut {setup.workspace_version()} | Windows x64', instructions)
             self.assertIn('Unknown publisher', instructions)
             self.assertIn('require a trusted signature', instructions)
+            self.assertIn(f'/releases/tag/v{setup.workspace_version()}', instructions)
+            if setup.workspace_version() == setup.MANUAL_VERSION:
+                self.assertIn('Manual installation only.', instructions)
+                self.assertIn(f'{setup.MANUAL_VERSION} installer are unsigned.', instructions)
+            self.assertIn('SHA256SUMS.txt', instructions)
+            self.assertIn('Replace the earlier version and keep my data', instructions)
+            self.assertIn('Keep both and copy my settings', instructions)
+            self.assertIn('CoreCut-backup', instructions)
 
     def test_offline_captions(self):
         from package_windows import caption_files

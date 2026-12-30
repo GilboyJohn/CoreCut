@@ -21,7 +21,7 @@ pub struct Verified {
     version: Version,
 }
 
-fn package(json: &str, version: Version, current: Version) -> Result<Package, String> {
+pub(super) fn package(json: &str, version: Version, current: Version) -> Result<Package, String> {
     let data: serde_json::Value = serde_json::from_str(json).map_err(|e| e.to_string())?;
     let tag = version.tag();
     if version <= current
@@ -59,6 +59,83 @@ fn package(json: &str, version: Version, current: Version) -> Result<Package, St
         bytes,
         sha256: digest.to_ascii_lowercase(),
     })
+}
+
+/// This exception affects only the download UI in the unsigned 0.2.21 build.
+/// A download can never produce a Verified handle or call after_save.
+pub fn manual_download() -> bool {
+    cfg!(all(target_os = "windows", target_arch = "x86_64"))
+        && Version::current() == Version::new(0, 2, 21)
+}
+
+/// The result of acquiring a Windows update.
+#[derive(Clone, Debug)]
+pub enum Prepared {
+    /// Verified download for the user to inspect in Explorer and install by hand.
+    Manual(PathBuf),
+    /// Publisher-verified package for the signed update flow.
+    Signed(Verified),
+}
+
+/// Acquire the selected stable update without launching a program.
+pub fn acquire(
+    version: Version,
+    cancel: &AtomicBool,
+    progress: &mut dyn FnMut(u64, u64),
+) -> Result<Prepared, Halt> {
+    if !manual_download() {
+        return prepare(version, cancel, progress).map(Prepared::Signed);
+    }
+    if cancel.load(Ordering::Relaxed) {
+        return Err(Halt::Cancelled);
+    }
+    let setup = release_asset(version)?;
+    let mut path = std::env::var_os("LOCALAPPDATA")
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .ok_or_else(|| Halt::Failed("Windows local application data is unavailable.".into()))?;
+    path.push("CoreCutUpdates");
+    std::fs::create_dir_all(&path).map_err(|e| e.to_string())?;
+    let folder = new_folder(path)?;
+    let result = download_manual(setup, &folder, cancel, progress);
+    if result.is_err() {
+        let _ = std::fs::remove_dir(&folder);
+    }
+    result.map(Prepared::Manual)
+}
+
+fn download_manual(
+    mut setup: Package,
+    folder: &std::path::Path,
+    cancel: &AtomicBool,
+    progress: &mut dyn FnMut(u64, u64),
+) -> Result<PathBuf, Halt> {
+    let done = folder.join(&setup.file);
+    // Only expose an .exe after the exact length, SHA-256 and internet zone
+    // marker have succeeded. Retain Windows' normal downloaded-file warnings.
+    setup.file.push_str(".download");
+    let staged = download_package(&setup, folder, cancel, progress).inspect_err(|_| {
+        // The transfer helper keeps partial downloads for resumable models.
+        // Each installer attempt has its own directory and cannot reuse them.
+        let _ = std::fs::remove_file(folder.join(format!("{}.part", setup.file)));
+    })?;
+    // The transfer helper coalesces progress every 2 MiB. Always signal
+    // completion after verification, before exposing the executable.
+    progress(setup.bytes, setup.bytes);
+    let result = (|| {
+        if cancel.load(Ordering::Relaxed) {
+            return Err(Halt::Cancelled);
+        }
+        let mut stream = staged.as_os_str().to_owned();
+        stream.push(":Zone.Identifier");
+        std::fs::write(stream, b"[ZoneTransfer]\r\nZoneId=3\r\n").map_err(|e| e.to_string())?;
+        std::fs::rename(&staged, &done).map_err(|e| e.to_string())?;
+        Ok(done)
+    })();
+    if result.is_err() {
+        let _ = std::fs::remove_file(staged);
+    }
+    result
 }
 
 fn helper(update: Option<&Verified>, action: &'static str) -> Result<Command, String> {
@@ -124,23 +201,8 @@ pub fn prepare(
     if cancel.load(Ordering::Relaxed) {
         return Err(Halt::Cancelled);
     }
-    let api = format!(
-        "https://api.github.com/repos/{REPO}/releases/tags/{}",
-        version.tag()
-    );
-    let setup = package(
-        &get_text(&api).map_err(Halt::Failed)?,
-        version,
-        Version::current(),
-    )
-    .map_err(Halt::Failed)?;
-    let stamp = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_nanos();
-    let folder =
-        std::env::temp_dir().join(format!("CoreCut-update-{}-{stamp}", std::process::id()));
-    std::fs::create_dir(&folder).map_err(|e| e.to_string())?;
+    let setup = release_asset(version)?;
+    let folder = new_folder(std::env::temp_dir())?;
     let path = download_package(&setup, &folder, cancel, progress)?;
     let verified = Verified {
         path,
@@ -152,6 +214,29 @@ pub fn prepare(
     }
     check(Some(&verified)).map_err(Halt::Failed)?;
     Ok(verified)
+}
+
+fn release_asset(version: Version) -> Result<Package, Halt> {
+    let api = format!(
+        "https://api.github.com/repos/{REPO}/releases/tags/{}",
+        version.tag()
+    );
+    package(
+        &get_text(&api).map_err(Halt::Failed)?,
+        version,
+        Version::current(),
+    )
+    .map_err(Halt::Failed)
+}
+
+fn new_folder(parent: PathBuf) -> Result<PathBuf, Halt> {
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_nanos();
+    let folder = parent.join(format!("CoreCut-update-{}-{stamp}", std::process::id()));
+    std::fs::create_dir(&folder).map_err(|e| e.to_string())?;
+    Ok(folder)
 }
 
 impl Verified {
@@ -167,6 +252,81 @@ impl Verified {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn incomplete_windows_releases_do_not_prompt() {
+        let old = Version::new(0, 2, 20);
+        let newer = Version::new(0, 2, 21);
+        let file = "CoreCut-0.2.21-Windows-x64-Setup.exe";
+        let asset = json!({"name":file,"size":123,"state":"uploaded","digest":format!("sha256:{}","b".repeat(64)),
+            "browser_download_url":format!("https://github.com/{REPO}/releases/download/v0.2.21/{file}")});
+        let ready = json!({"tag_name":"v0.2.21","draft":false,"prerelease":false,"assets":[asset]});
+        let feed = json!([{"tag_name":"v0.2.22","draft":false,"prerelease":false,"assets":[]},
+            {"tag_name":"mobile-v0.1.19","draft":false,"prerelease":true}, ready]);
+        let releases = super::super::windows_releases(&feed.to_string(), old).unwrap();
+        assert_eq!(releases.len(), 1);
+        assert_eq!(releases[0].version, newer);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn manual_download_checks_bytes_and_marks_the_file_without_running_it() {
+        use std::io::{Read, Write};
+        const DIGEST: &str = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+        let temp = tempfile::tempdir().unwrap();
+        for (bytes, hash, cancel_at_end, good) in [
+            (3, DIGEST, false, true),
+            (4, DIGEST, false, false),
+            (3, "wrong", false, false),
+            (3, DIGEST, true, false),
+        ] {
+            let folder = new_folder(temp.path().into()).unwrap();
+            let addr = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            let fake = Package {
+                file: "test-setup.exe".into(),
+                url: format!("http://{}/setup", addr.local_addr().unwrap()),
+                bytes,
+                sha256: hash.into(),
+            };
+            let server = std::thread::spawn(move || {
+                let (mut client, _) = addr.accept().unwrap();
+                let mut input = [0; 4096];
+                let _ = client.read(&mut input);
+                client
+                    .write_all(
+                        b"HTTP/1.1 200 OK\r\nContent-Length: 3\r\nConnection: close\r\n\r\nabc",
+                    )
+                    .unwrap();
+            });
+            let cancel = AtomicBool::new(false);
+            let result = download_manual(fake, &folder, &cancel, &mut |done, _| {
+                if cancel_at_end && done == 3 {
+                    cancel.store(true, Ordering::Relaxed);
+                }
+            });
+            assert_eq!(
+                result.is_ok(),
+                good,
+                "{bytes} {hash} {cancel_at_end} {result:?}"
+            );
+            if cancel_at_end {
+                assert!(matches!(&result, Err(Halt::Cancelled)));
+            }
+            if !good {
+                assert_eq!(folder.read_dir().unwrap().count(), 0);
+            }
+            assert_eq!(folder.join("test-setup.exe").exists(), good);
+            if let Ok(file) = result {
+                assert_eq!(std::fs::read(&file).unwrap(), b"abc");
+                assert!(
+                    std::fs::read_to_string(format!("{}:Zone.Identifier", file.display()))
+                        .unwrap()
+                        .contains("ZoneId=3")
+                );
+            }
+            server.join().unwrap();
+        }
+    }
 
     #[test]
     fn windows_accepts_only_one_exact_uploaded_asset_on_a_new_stable_release() {

@@ -52,6 +52,71 @@ fn harbor_frame() -> slint::Image {
     slint::Image::from_rgb8(frame)
 }
 
+// Project thumbnails come from CoreCut's original four-by-three gallery.
+// Load it only during the opt-in capture, never into the desktop binary.
+fn project_covers() -> Vec<RecentProjectData> {
+    let atlas = image::open(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../mobile/www/scenes.webp"),
+    )
+    .unwrap()
+    .into_rgb8();
+    let (w, h) = (atlas.width() / 4, atlas.height() / 3);
+    let examples = [
+        ("Harbor", 8_000_000, 4),
+        ("Morning ride", 72_300_000, 86),
+        ("Across the bay", 44_100_000, 57),
+        ("First assembly", 69_200, 0),
+        ("Sunday recipes - Take 2", 2_075_000_000, 934),
+        ("White rooftops", 806_000_000, 468),
+        ("Our next stop", 18_000_000, 21),
+        ("Board tricks - Cut 01", 461_700_000, 26),
+        ("Wedding day", 197_000_000, 43),
+        ("Red lanterns - Final", 468_800_000, 27),
+        ("At the workshop", 7_100_000, 122),
+        ("One minute", 25_500_000, 58),
+        ("Evening sails", 293_200_000, 37),
+        ("Night session", 30_000_000, 54),
+    ];
+    let mut tile = 0;
+    examples
+        .into_iter()
+        .map(|(name, bytes, seconds)| {
+            let poster = if name == "Harbor" {
+                harbor_frame()
+            } else if seconds == 0 {
+                slint::Image::default()
+            } else {
+                let picture = image::imageops::crop_imm(
+                    &atlas,
+                    (tile % 4) * w + 4,
+                    (tile / 4) * h + 4,
+                    w - 8,
+                    h - 8,
+                )
+                .to_image();
+                tile += 1;
+                slint::Image::from_rgb8(slint::SharedPixelBuffer::clone_from_slice(
+                    picture.as_raw(),
+                    picture.width(),
+                    picture.height(),
+                ))
+            };
+            RecentProjectData {
+                path: format!("D:/Films/{name}").into(),
+                name: name.into(),
+                name_tail: crate::panes::start::name_tail(name).into(),
+                details: crate::panes::start::project_details(Some(bytes), Some(seconds as f64))
+                    .into(),
+                size: crate::format::bytes(bytes as f32).into(),
+                when: "Today".into(),
+                length: crate::format::running_time(seconds as f64).into(),
+                poster,
+                ..Default::default()
+            }
+        })
+        .collect()
+}
+
 impl Platform for Headless {
     fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, slint::PlatformError> {
         Ok(self.0.clone())
@@ -86,17 +151,11 @@ fn render_migration_views() {
     });
     app.global::<Theme>().set_dark(true);
     app.set_app_version(env!("CARGO_PKG_VERSION").into());
+    app.set_manual_update(corecut_host::updates::windows::manual_download());
     app.set_on_start(true);
-    app.set_recents_total(1);
-    app.set_recents(ModelRc::new(VecModel::from(vec![RecentProjectData {
-        path: "D:/Films/Harbor".into(),
-        name: "Harbor".into(),
-        size: "8 MB".into(),
-        when: "Today".into(),
-        length: "0:04".into(),
-        poster: harbor_frame(),
-        ..Default::default()
-    }])));
+    let covers = project_covers();
+    app.set_recents_total(7);
+    app.set_recents(ModelRc::new(VecModel::from(covers[..7].to_vec())));
     app.show().unwrap();
     let capture = |name: &str, w: u32, h: u32| {
         window.set_size(slint::PhysicalSize::new(w, h));
@@ -126,6 +185,11 @@ fn render_migration_views() {
         ))
     };
     capture("home", 1440, 900);
+    app.set_recents_total(covers.len() as i32);
+    app.set_recents(ModelRc::new(VecModel::from(covers.clone())));
+    capture("projects", 2048, 1080);
+    app.set_recents_total(1);
+    app.set_recents(ModelRc::new(VecModel::from(covers[..1].to_vec())));
     app.set_migration_status(i18n::tf("start.migrationProgress", &[&1, &3]).into());
     app.set_migration_action(i18n::t("start.migrationStop").into());
     app.set_migration_active(true);
@@ -135,7 +199,7 @@ fn render_migration_views() {
     app.set_migration_status("".into());
     app.set_migration_action("".into());
     // Simulate an offer without contacting GitHub or starting the installer.
-    app.set_update_version("0.2.18".into());
+    app.set_update_version("0.2.22".into());
     capture("update", 1120, 720);
     app.set_update_version("".into());
     let mut settings = SettingsData {
@@ -159,7 +223,7 @@ fn render_migration_views() {
         pref_cache_age: 1,
         pref_save_delay: 1,
         pref_quality: 1,
-        shortcuts: crate::panes::settings::shortcut_rows(&Default::default()),
+        shortcuts: crate::panes::settings::shortcut_rows(&Default::default(), None),
         ..Default::default()
     };
     for (tab, view) in [

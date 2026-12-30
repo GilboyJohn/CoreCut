@@ -597,6 +597,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     app.set_macos(platform::MACOS);
     // The launch screen's version line.
     app.set_app_version(env!("CARGO_PKG_VERSION").into());
+    app.set_manual_update(corecut_host::updates::windows::manual_download());
 
     // The user's own packages - imported looks, and any effect folder they
     // or the community wrote - sit beside the built-ins from the first
@@ -1130,6 +1131,17 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     }));
     app.on_start_open_recent(on_window!(|state, path: SharedString| {
         state.handle(Msg::Start(StartMsg::OpenRecent(path.to_string())));
+    }));
+    app.on_start_rename_recent(on_window!(
+        |state, path: SharedString, name: SharedString| {
+            state.handle(Msg::Start(StartMsg::RenameRecent(
+                path.to_string(),
+                name.to_string(),
+            )));
+        }
+    ));
+    app.on_start_duplicate_recent(on_window!(|state, path: SharedString| {
+        state.handle(Msg::Start(StartMsg::DuplicateRecent(path.to_string())));
     }));
     app.on_start_forget_recent(on_window!(|state, path: SharedString| {
         state.handle(Msg::Start(StartMsg::ForgetRecent(path.to_string())));
@@ -2517,6 +2529,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
                 state.settings.capturing = None;
                 // The chord is one action's: whoever held it loses it,
                 // and the toast says which row is now unbound.
+                state.settings.discard_shortcut_preview();
                 let lost = keymap::bind(&mut state.prefs, &id, &chord);
                 match lost {
                     Some(lost) => {
@@ -2609,7 +2622,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
                 // apart — the same door on_shortcut keeps open.
                 "save" | "undo" | "redo" | "import" | "export" | "settings" | "zoom-in"
                 | "zoom-out" | "start" | "end" | "prev-edit" | "next-edit" | "snap" | "pan"
-                | "preview-axis" | "preview-full" | "delete" => {
+                | "magnetic" | "linkage" | "preview-axis" | "preview-full" | "delete" => {
                     let _asked = studio::Asked::by("shortcut");
                     app.invoke_app_menu_selected(SharedString::from(action));
                 }

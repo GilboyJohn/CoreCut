@@ -153,9 +153,9 @@ def supplement(path, back):
     if path == "privacy":
         return '<p>' + link(REPO + "/blob/main/mobile/PRIVACY.md", "CoreCut Mobile privacy policy") + " · " + link(REPO + "/blob/main/SECURITY.md", "Private security reporting") + "</p>"
     if path in ("guides/install", "guides/update"):
-        return ("<p>" + link(REPO + "/releases/tag/v0.2.20", "Windows 0.2.20 release notes")
-                + " · " + link(REPO + "/releases/download/v0.2.20/SHA256SUMS.txt",
-                               "Windows 0.2.20 checksums") + "</p>")
+        return ("<p>" + link(REPO + "/releases/tag/v0.2.21", "Windows 0.2.21 release notes")
+                + " · " + link(REPO + "/releases/download/v0.2.21/SHA256SUMS.txt",
+                               "Windows 0.2.21 checksums") + "</p>")
     if path == "guides/report-a-problem":
         return "<p>" + link(REPO + "/issues", "Search and report issues") + "</p>"
     if path.startswith("blog/") and path != "blog/preview-performance":

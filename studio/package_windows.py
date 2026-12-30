@@ -18,24 +18,35 @@ FFMPEG = ('avcodec-62.dll', 'avdevice-62.dll', 'avfilter-11.dll', 'avformat-62.d
 NOTICE = ('LICENSE', 'NOTICE.md', 'THIRD_PARTY_NOTICES.md')
 README = """CoreCut {version} | Windows x64
 
+{release}
+Windows may show Unknown publisher for unsigned files. Before opening
+the setup file or portable ZIP, compare the full SHA-256 with the entry
+for that filename in SHA256SUMS.txt on the matching release page.
+Stop if it differs. The checksum alone cannot establish publisher identity.
+https://github.com/GilboyJohn/CoreCut/releases/tag/v{version}
+
+Keep Windows protections on. A download does not start setup.
+Automatic installation and updater launch require a trusted signature.
+
+Portable edition
+Extract the entire ZIP to a new writable folder and open CoreCut.exe.
+Keep the portable folder and all nine runtime DLLs beside the program.
+This build needs a processor with AVX2. If the Visual C++ runtime is
+missing, get the x64 package from https://aka.ms/vc14/vc_redist.x64.exe
+
+Upgrading with Setup
+Save your projects, close CoreCut and run the verified installer manually.
+On Choose how to install CoreCut, check the earlier installation folder.
+For an installed copy, choose Replace the earlier version and keep my data.
+Setup keeps the same path and saves the old folder in CoreCut-backup
+beside it. For a portable copy, choose Keep both and copy my settings
+and portable projects. Keep your old copy until you verify the new one.
+
 English auto captions work offline using Whisper Tiny English. To switch
 models, open Settings > General > Transcriber and choose Tiny (English).
 Review the words and timing before sharing. The bundled model is from
 https://huggingface.co/ggerganov/whisper.cpp/blob/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-tiny.en.bin
 under the MIT license in licenses/Whisper-MIT.txt.
-
-Double-click CoreCut.exe. Keep the portable folder and all nine
-runtime DLLs beside the program. The folder must be writable.
-This {version} build targets processors with AVX2.
-If Windows reports a missing Visual C++ runtime, get the x64 package
-from Microsoft at https://aka.ms/vc14/vc_redist.x64.exe
-
-Check the release notes for signing status. For an unsigned manual
-build, Windows may show Unknown publisher. Before running a file, compare
-its SHA-256 with SHA256SUMS.txt on the matching GitHub release. For an
-upgrade, install to a new folder and choose Copy my settings and portable
-projects. Keep the old folder until you have checked your projects.
-Automatic installation and updater launch require a trusted signature.
 
 A new profile selects preview quality and proxies for your hardware.
 Change these in Settings. New profiles also check GitHub for releases
@@ -70,14 +81,15 @@ Open Text and search for City Limits. Select the card to add an editable
 title, then select its clip to change the words or font. The new title
 collection works offline. See licenses/title-fonts.txt for font notices.
 
-CoreCut includes 70 original transitions, 70 original video effects and
-1,625 sound effects and 192 instrumental loops. Optional model downloads require a connection.
+CoreCut includes 70 original transitions, 70 original video effects,
+1,625 sound effects and 192 instrumental loops. Optional model downloads
+require a connection.
 The 1,664 WAVs marked CC0-1.0 in portable/sound-effects/library.json use
 the CC0 public domain dedication (https://creativecommons.org/publicdomain/zero/1.0/).
 This dedication covers only those sounds. Other files retain their existing terms.
 Source and contributions: https://github.com/GilboyJohn/CoreCut
 Maintained by Gilbert John Maskarino.
-Copyright 2026 Jareer Abdullah and contributors. Modified 2026-12-27.
+Copyright 2026 Jareer Abdullah and contributors. See NOTICE.md for changes.
 No warranty. You can modify and redistribute under AGPL-3.0-or-later.
 
 Projects are real files. Keep backups and choose a separate folder for
@@ -198,8 +210,11 @@ def assemble(engine: Path, onnx: Path, ffmpeg: Path, output: Path,
     if cards is not None:
         card_files(output / 'portable/cards')
     with (output / 'README.txt').open('x', encoding='utf-8') as note:
-        from windows.setup import workspace_version
-        note.write(README.format(version=workspace_version()))
+        from windows.setup import MANUAL_VERSION, workspace_version
+        version = workspace_version()
+        release = (f'Manual installation only. CoreCut.exe and the {version} installer are unsigned.'
+                   if version == MANUAL_VERSION else 'Check the release notes for signing status.')
+        note.write(README.format(version=version, release=release))
     print(f'Verified {len(files)} inputs and {len(items)} library entries in {output}')
 
 

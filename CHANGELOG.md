@@ -1,5 +1,14 @@
 # CoreCut changes
 
+## Windows 0.2.21
+
+- Home and Settings can check for updates. Choose Download on a newer release to check the installer against GitHub and reveal it in Explorer. This version is unsigned and requires manual installation.
+- Manage project covers, duplicate and rename projects, prepare a local transfer or restore a removed shortcut in Trash. Media stays in place.
+
+- Setup detects a recognized older version, replaces it at the same path and keeps a backup. You can also keep both versions.
+- A fresh profile can import compatible keyboard shortcuts from a local CapCut profile. Use Settings → General → Shortcuts to preview changes and protect existing custom keys.
+- Software preview skips unnecessary blending on aligned opaque pictures and empty rows. Preparing upcoming frames now looks up the video sources without calculating their effects and placement in advance.
+
 ## CoreCut Mobile 0.1.18 preview candidate and Windows source
 
 - Transcribe an edit with Whisper Base in a supported browser or Android WebView. Choose a language or use automatic detection. Review and correct the timing before adding captions. The web editor retrieves the model on first use. Android includes it.

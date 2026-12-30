@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
 
 internal static class Transfer
@@ -115,6 +116,223 @@ internal static class Transfer
         RequireClosed(oldFolder);
     }
 
+    // Setup detection is about installation identity, not publisher trust.
+    // Read version resources without launching any installed program.
+    private const string Marker = ".corecut-installed";
+    private static readonly Version FirstSetup = new Version(0, 2, 14);
+    private static readonly Version FirstMarker = new Version(0, 2, 17);
+    private static readonly UnicodeEncoding Encoding = new UnicodeEncoding(false, false, true);
+    private static readonly HashSet<string> PackageNames = new HashSet<string>(Paths) {
+        "CoreCut.exe", Marker, "portable", "licenses", "LICENSE", "NOTICE.md",
+        "THIRD_PARTY_NOTICES.md", "FFmpeg-LICENSE.txt", "README.txt",
+        "onnxruntime.dll", "onnxruntime_providers_shared.dll", "avcodec-62.dll",
+        "avdevice-62.dll", "avfilter-11.dll", "avformat-62.dll", "avutil-60.dll",
+        "swresample-6.dll", "swscale-9.dll"
+    };
+
+    private static Version Release(string value)
+    {
+        Version version;
+        if (!Version.TryParse(value, out version) || version.Build < 0
+            || version.Revision >= 0 || version.ToString() != value)
+            throw new IOException("Expected a release version.");
+        return version;
+    }
+
+    private static Version EditorVersion(string folder)
+    {
+        ApplicationFolder(folder);
+        foreach (string name in new[] { "onnxruntime.dll", "onnxruntime_providers_shared.dll" })
+        {
+            string file = Path.Combine(folder, name);
+            RejectLink(file);
+            if (!File.Exists(file)) throw new IOException("Missing runtime.");
+        }
+        var info = FileVersionInfo.GetVersionInfo(Path.Combine(folder, "CoreCut.exe"));
+        if (info.ProductName != "CoreCut"
+            || (!String.IsNullOrEmpty(info.OriginalFilename) && !Paths.Equals(info.OriginalFilename, "CoreCut.exe")))
+            throw new IOException("Unexpected application.");
+        return Release(info.ProductVersion);
+    }
+
+    private static void CheckMarker(string folder)
+    {
+        string path = Path.Combine(folder, Marker);
+        RejectLink(path);
+        if (new FileInfo(path).Length != folder.Length * 2
+            || !Paths.Equals(Encoding.GetString(File.ReadAllBytes(path)), folder))
+            throw new IOException("Setup marker does not match this folder.");
+    }
+
+    private static bool Installed(string folder, Version prior, string local)
+    {
+        // A pre-marker portable copy is indistinguishable from setup outside
+        // the historical versioned Programs location. Offer only a data copy.
+        if (prior < FirstMarker && !File.Exists(Path.Combine(folder, Marker)))
+            return Paths.Equals(folder, Path.Combine(local, "Programs", "CoreCut " + prior));
+        try { CheckMarker(folder); return true; }
+        catch (FileNotFoundException) { return false; }
+    }
+
+    private static void CheckRoot(string folder)
+    {
+        // Never move a user's loose files or projects out of their paths.
+        foreach (string entry in Directory.EnumerateFileSystemEntries(folder))
+        {
+            RejectLink(entry);
+            string name = Path.GetFileName(entry);
+            if (!PackageNames.Contains(name)
+                || Directory.Exists(entry) != (Paths.Equals(name, "portable") || Paths.Equals(name, "licenses")))
+                throw new IOException("Unexpected items in the application folder.");
+        }
+    }
+
+    private static string[] Entries(string parent, string pattern, bool links)
+    {
+        try
+        {
+            parent = DirectoryPath(parent);
+            return links ? Directory.GetFiles(parent, pattern) : Directory.GetDirectories(parent, pattern);
+        }
+        catch (IOException) { return new string[0]; }
+        catch (UnauthorizedAccessException) { return new string[0]; }
+    }
+
+    // Prefer a recognized installation over a side-by-side archive. Among
+    // installations, compare actual executable versions, keeping a Start
+    // menu target first on ties (including a custom install location).
+    internal static int Detect(string local, string menu, string release, string output)
+    {
+        var candidates = new List<string>();
+        foreach (string link in Entries(menu, "CoreCut*.lnk", true))
+        {
+            if (!Regex.IsMatch(Path.GetFileName(link), @"^CoreCut( \d+\.\d+\.\d+)?\.lnk$",
+                               RegexOptions.IgnoreCase)) continue;
+            try
+            {
+                RejectLink(link);
+                dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell", true));
+                dynamic item = shell.CreateShortcut(link);
+                string target = item.TargetPath;
+                if (String.IsNullOrEmpty(item.Arguments)
+                    && Paths.Equals(Path.GetFileName(target), "CoreCut.exe"))
+                    candidates.Add(Path.GetDirectoryName(target));
+            }
+            catch (Exception) { /* A broken shortcut must not hide a normal install. */ }
+        }
+        candidates.AddRange(Entries(Path.Combine(local, "Programs"), "CoreCut*", false));
+        candidates.AddRange(Entries(Path.Combine(local, "CoreCutUpdates"), "v*", false));
+        string chosen = null;
+        Version best = null, current = Release(release);
+        bool replace = false;
+        foreach (string folder in candidates)
+        {
+            try
+            {
+                if (Regex.IsMatch(Path.GetFileName(folder), @"^CoreCut-(backup|stage|new)-",
+                                  RegexOptions.IgnoreCase))
+                    continue;
+                Version prior = EditorVersion(folder);
+                if (prior < FirstSetup || prior >= current) continue;
+                bool installed = Installed(folder, prior, local);
+                if (installed)
+                {
+                    try { CheckRoot(folder); }
+                    catch (IOException) { installed = false; }
+                }
+                if (best != null && (replace && !installed || replace == installed && prior <= best))
+                    continue;
+                chosen = folder;
+                best = prior;
+                replace = installed;
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+            catch (ArgumentException) { }
+            catch (NotSupportedException) { }
+            catch (System.ComponentModel.Win32Exception) { }
+        }
+        if (chosen == null) return 2;
+        WriteChoice(output, best, chosen);
+        return replace ? 0 : 3;
+    }
+
+    private static void WriteChoice(string output, Version version, string folder)
+    {
+        // A private, single-use UTF-16 file. Do not truncate existing files.
+        byte[] data = Encoding.GetBytes(version + "\r\n" + folder);
+        using (var file = new FileStream(output, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            file.Write(data, 0, data.Length);
+    }
+
+    private static Version CheckUpgrade(string original, Version current, string local)
+    {
+        Version prior = EditorVersion(original);
+        if (prior < FirstSetup || prior >= current || !Installed(original, prior, local))
+            throw new IOException("Expected an earlier installation.");
+        CheckRoot(original);
+        RequireClosed(original);
+        return prior;
+    }
+
+    internal static void Prepare(string original, string release, string local, string output)
+    {
+        Version prior = CheckUpgrade(original, Release(release), local);
+        string sibling = Path.Combine(Path.GetDirectoryName(original),
+            "CoreCut-stage-" + Guid.NewGuid().ToString("N").Substring(0, 12));
+        WriteChoice(output, prior, sibling);
+    }
+
+    // Move entire siblings, never merge program files into a live install.
+    // The backup is never overwritten or deleted, even if rollback is blocked.
+    internal static void SwitchFolders(string original, string staged, string backup,
+                                       Action<string> validate)
+    {
+        if (File.Exists(backup) || Directory.Exists(backup))
+            throw new IOException("Backup location already in use.");
+        Directory.Move(original, backup);
+        try
+        {
+            Directory.Move(staged, original);
+            try { validate(original); }
+            catch { Directory.Move(original, staged); throw; }
+        }
+        catch { Directory.Move(backup, original); throw; }
+    }
+
+    internal static void Upgrade(string original, string staged, string release,
+                                 string expected, string local)
+    {
+        Version current = Release(release);
+        Version prior = CheckUpgrade(original, current, local);
+        if (prior != Release(expected)
+            || !Paths.Equals(Path.GetDirectoryName(original), Path.GetDirectoryName(staged))
+            || !Regex.IsMatch(Path.GetFileName(staged), @"^CoreCut-stage-[0-9a-f]{12}$")
+            || EditorVersion(staged) != current)
+            throw new IOException("Unexpected setup staging folder or version.");
+        CheckRoot(staged);
+        CheckMarker(staged);
+        CopyProfile(original, staged);
+        // Replace only our freshly written staging marker. Never truncate a
+        // file that could be linked to the old installation.
+        string marker = Path.Combine(staged, Marker);
+        string temp = Path.Combine(staged, Guid.NewGuid().ToString("N") + ".tmp");
+        byte[] bytes = Encoding.GetBytes(original);
+        using (var file = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            file.Write(bytes, 0, bytes.Length);
+        File.Replace(temp, marker, null);
+        if (CheckUpgrade(original, current, local) != prior)
+            throw new IOException("The installed version changed during setup.");
+        string backup = Path.Combine(Path.GetDirectoryName(original),
+            "CoreCut-backup-" + prior + "-" + Guid.NewGuid().ToString("N").Substring(0, 12));
+        SwitchFolders(original, staged, backup, delegate(string active) {
+            CheckMarker(active);
+            if (EditorVersion(active) != current)
+                throw new IOException("Replacement verification failed.");
+        });
+    }
+
+
     private static bool Managed(string path, string previous, string local, Version version)
     {
         if (Paths.Equals(path, previous)) return true;
@@ -161,7 +379,8 @@ internal static class Transfer
             if (!Paths.Equals(old, editor))
             {
                 string dir = Path.GetDirectoryName(old);
-                if (String.IsNullOrEmpty(dir) || !Managed(dir, previous, local, version)
+                if (Paths.Equals(previous, folder) || String.IsNullOrEmpty(dir)
+                    || !Managed(dir, previous, local, version)
                     || !File.Exists(old) || !Directory.Exists(Path.Combine(dir, "portable"))) continue;
                 ApplicationFolder(dir);
                 string id = Guid.NewGuid().ToString("N");
@@ -195,12 +414,20 @@ internal static class Transfer
     {
         try
         {
-            if (args.Length == 3 && args[0] == "copy")
+            string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            if (args.Length == 3 && args[0] == "detect")
+                return Detect(local, Environment.GetFolderPath(Environment.SpecialFolder.Programs),
+                              args[1], args[2]);
+            if (args.Length == 4 && args[0] == "prepare")
+                Prepare(args[1], args[2], local, args[3]);
+            else if (args.Length == 5 && args[0] == "upgrade")
+                Upgrade(args[1], args[2], args[3], args[4], local);
+            else if (args.Length == 3 && args[0] == "copy")
                 CopyProfile(args[1], args[2]);
             else if (args.Length == 4 && args[0] == "link")
                 Shortcuts(args[1], args[2], args[3],
                     Environment.GetFolderPath(Environment.SpecialFolder.Programs),
-                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
+                    local);
             else return 2;
             return 0;
         }

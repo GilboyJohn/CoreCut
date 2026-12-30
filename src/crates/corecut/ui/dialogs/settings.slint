@@ -65,6 +65,7 @@ export struct ShortcutData {
     /// with no key at all, which the row draws as an em dash
     keys: string,
     custom: bool,
+    pending: bool,
 }
 
 export struct SettingsData {
@@ -190,8 +191,15 @@ export struct SettingsData {
     /// package that can be put in place; and why not, when not
     can-install: bool,
     install-note: string,
+    manual-update: bool,
     /// The Shortcuts page's rows, in the order the page draws them.
     shortcuts: [ShortcutData],
+    shortcut-available: bool,
+    shortcut-profiles: [string],
+    shortcut-profile: int,
+    shortcut-status: string,
+    shortcut-reading: bool,
+    shortcut-pending: bool,
     /// The row listening for its keys: its action id, or "" when none
     /// is. A key pressed while this is set binds instead of dispatching,
     /// and Escape puts it back to "".
@@ -710,6 +718,7 @@ component ShortcutRow inherits Rectangle {
     /// the chord moved from the one it ships on (or the action was left
     /// with none): the row draws a reset
     in property <bool> custom;
+    in property <bool> pending;
     /// this row is holding the window's next key
     in property <bool> capturing;
 
@@ -718,7 +727,7 @@ component ShortcutRow inherits Rectangle {
 
     height: 30px;
     border-radius: Theme.r-sm;
-    background: root.capturing ? Theme.accent-soft
+    background: root.capturing || root.pending ? Theme.accent-soft
         : touch.has-hover ? Theme.field
         : Colors.transparent;
 
@@ -1269,7 +1278,7 @@ export component SettingsDialog inherits StudioDialog {
                     width: view.width;
                     height: self.preferred-height;
                     alignment: start;
-                    if root.data.tab < 8 && root.data.tab != 0 && root.data.tab != 5 && root.data.tab != 6: HorizontalLayout {
+                    if root.data.tab < 8 && root.data.tab != 0 && root.data.tab != 5 && root.data.tab != 6 && !(root.data.tab == 7 && root.data.shortcut-available): HorizontalLayout {
                         padding-left: 14px;
                         padding-right: 14px;
                         padding-top: 12px;
@@ -2280,6 +2289,8 @@ export component SettingsDialog inherits StudioDialog {
                                         color: Theme.fg-muted;
                                         font-size: Theme.fs-prose;
                                         wrap: word-wrap;
+                                        accessible-role: text;
+                                        accessible-label: self.text;
                                     }
 
                                     if root.data.checking: Skeleton { height: 6px; }
@@ -2326,7 +2337,7 @@ export component SettingsDialog inherits StudioDialog {
 
                                         if root.data.has-update && !root.data.installing: StudioAction {
                                             primary: true;
-                                            label: I18n.t("settings.updateNow");
+                                            label: root.data.manual-update ? I18n.t("settings.download") : I18n.t("settings.updateNow");
                                             enabled: !root.data.checking && !root.data.installing;
                                             clicked => { root.update-now(); }
                                         }
@@ -2480,6 +2491,34 @@ export component SettingsDialog inherits StudioDialog {
                                 hint: I18n.t("shortcuts.hint");
 
                                 ShortcutDemo { }
+                                if root.data.shortcut-available: VerticalLayout {
+                                    spacing: 8px;
+                                    PreferenceRow {
+                                        title: I18n.t("shortcuts.fromCapCut");
+                                        PreferenceSelect {
+                                            name: I18n.t("shortcuts.fromCapCut");
+                                            options: root.data.shortcut-profiles;
+                                            index: root.data.shortcut-profile;
+                                            enabled: !root.data.shortcut-reading;
+                                            changed(index) => { root.preference("shortcut-profile", index); }
+                                        }
+                                        Button {
+                                            glyph: root.data.shortcut-pending ? Glyph.close : Glyph.import;
+                                            enabled: !root.data.shortcut-reading;
+                                            label: root.data.shortcut-reading ? I18n.t("shortcuts.reading")
+                                                : root.data.shortcut-pending ? I18n.t("shortcuts.discard")
+                                                : I18n.t("shortcuts.preview");
+                                            clicked => { root.preference(root.data.shortcut-pending ? "shortcut-discard" : "shortcut-preview", 0); }
+                                        }
+                                    }
+                                    if root.data.shortcut-status != "": PreferenceNote {
+                                        text: root.data.shortcut-status;
+                                        color: Theme.fg;
+                                    }
+                                    PreferenceNote {
+                                        text: root.data.shortcut-pending ? I18n.t("shortcuts.pending") : I18n.t("shortcuts.help");
+                                    }
+                                }
 
                                 // Flat rows, one per action, the way the system report
                                 // draws its lines: a page of chords is scanned, not
@@ -2492,6 +2531,7 @@ export component SettingsDialog inherits StudioDialog {
                                         label: row.label;
                                         keys: row.keys;
                                         custom: row.custom;
+                                        pending: row.pending;
                                         capturing: root.data.capturing == row.id;
 
                                         pressed => {

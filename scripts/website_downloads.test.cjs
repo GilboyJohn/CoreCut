@@ -85,7 +85,7 @@ test('each card pairs its version with the complete release’s UTC publication 
   const visible = view => view.dates.map(d => d.hidden ? null : [d.dateTime, d.textContent]);
   const original = [
     ['2026-12-30', 'Updated Dec 30, 2026'],
-    ['2026-12-29', 'Updated Dec 29, 2026'],
+    ['2026-12-30', 'Updated Dec 30, 2026'],
     ['2026-12-30', 'Updated Dec 30, 2026']
   ];
   assert.deepEqual(visible(s), original);
@@ -182,7 +182,7 @@ test('refresh, visibility, older page, partial release, outage, poisoned storage
   assert.ok(restricted.href('setup').includes('/v2.0.0/'));
 });
 
-test('Windows 0.2.20 keeps the unsigned manual fallback, then advances only to a complete stable build', async () => {
+test('Windows 0.2.21 keeps the unsigned manual fallback, then advances only to a complete stable build', async () => {
   const cache = new Map([['corecut.downloads.v1.windows',
     JSON.stringify({version:'0.2.19',at:Date.UTC(2026,11,28)})]]);
   const s = await page(new Error('offline'), cache);
@@ -201,18 +201,18 @@ test('Windows 0.2.20 keeps the unsigned manual fallback, then advances only to a
     for (const key of ['desktopGuide','sharingGuide','credits']) assert.ok(s.href(key).includes('/blob/'+tag+'/'));
     assert.equal(s.href('apk'),mobile);
   }
-  checkVersion('0.2.20');
+  checkVersion('0.2.21');
   assert.match(html,/Install manually\./);
   assert.match(s.ids.signing.textContent,/unsigned.*Unknown publisher/);
-  const next = release('0.2.21');
+  const next = release('0.2.22');
   for (const missing of next.assets) {
     const partial = {...next, assets:next.assets.filter(asset => asset !== missing)};
     await s.refresh([release('0.2.19'),{...next,draft:true},{...next,prerelease:true},partial]);
-    checkVersion('0.2.20');
+    checkVersion('0.2.21');
     assert.match(s.ids.signing.textContent,/unsigned.*Unknown publisher/);
   }
   await s.refresh([next]);
-  checkVersion('0.2.21');
+  checkVersion('0.2.22');
   assert.match(s.ids.signing.textContent,/release notes/);
 });
 
@@ -235,9 +235,9 @@ test('the sitemap keeps historical Windows articles and guides link to the curre
   assert.match(previous,/Automatic installation requires matching trusted publishers/);
   for (const route of ['install','update']) {
     const guide = read('guides/'+route+'/index.html');
-    assert.match(guide,/Windows 0\.2\.20 is unsigned/);
-    assert.ok(guide.includes(root+'download/v0.2.20/SHA256SUMS.txt'));
-    assert.ok(guide.includes(root+'tag/v0.2.20"'));
+    assert.match(guide,/Windows 0\.2\.21 is unsigned/);
+    assert.ok(guide.includes(root+'download/v0.2.21/SHA256SUMS.txt'));
+    assert.ok(guide.includes(root+'tag/v0.2.21"'));
   }
   assert.ok(read('guides/update/index.html').includes('blog/windows-0-2-19/'));
 });
@@ -299,7 +299,7 @@ function counted(version, mobile, one, two, brand) {
 }
 
 test('counts package downloads across releases, keeping a single shared web total', async () => {
-  const desktop = counted('0.2.20',false,90,3);
+  const desktop = counted('0.2.21',false,90,3);
   const mobile = counted('0.1.17',true,1250,5);
   const old = counted('0.1.4',true,7,9,'Touch');
   const alias = counted('0.1.17',true,12,11,'Touch');
@@ -309,7 +309,7 @@ test('counts package downloads across releases, keeping a single shared web tota
   const broken = counted('4.0.0',true,7889,400);
   broken.assets[0].browser_download_url='https://unrelated.invalid/app.apk';
   const view = await page([desktop, mobile, old, mobile, bad, broken, { ...desktop, draft:true },
-    { ...counted('0.2.21',false,10000,10000), prerelease:true }, counted('0.2.19',false,10,1)]);
+    { ...counted('0.2.22',false,10000,10000), prerelease:true }, counted('0.2.19',false,10,1)]);
   assert.equal(view.rows.length,3);
   assert.ok(view.rows.every(row=>!row.hidden));
   assert.deepEqual(view.numbers(),{windows:'104', setup:'100', portable:'4', web:'25', apk:'1,269'});
@@ -320,7 +320,7 @@ test('counts package downloads across releases, keeping a single shared web tota
 
 test('counts use a separate cache, expire, retain zero, and cannot change executable links', async () => {
   const cache = new Map();
-  const data=[counted('0.2.20',false,10,0),counted('0.1.17',true,2,0)];
+  const data=[counted('0.2.21',false,10,0),counted('0.1.17',true,2,0)];
   const first=await page(data,cache);
   assert.equal(first.numbers().web,'0');
   const hit=await page(403,cache,first.now+1);
@@ -329,7 +329,7 @@ test('counts use a separate cache, expire, retain zero, and cannot change execut
   await hit.refresh(403);
   assert.match(hit.ids['download-status'].textContent,/Last available/);
   for (const n of [-1, 2.5, null, '80', Number.MAX_SAFE_INTEGER+1, '<img>']) {
-    await hit.refresh([counted('0.2.20',false,15,12),counted('0.1.17',true,7,n)]);
+    await hit.refresh([counted('0.2.21',false,15,12),counted('0.1.17',true,7,n)]);
     assert.equal(hit.numbers().setup,'10');
   }
   await hit.refresh(403,86400000);
@@ -340,12 +340,12 @@ test('counts use a separate cache, expire, retain zero, and cannot change execut
   assert.ok((await page(403,cache,hit.now)).rows.every(row=>row.hidden));
   const denied=await page(data,null);
   assert.equal(denied.numbers().windows,'10');
-  await denied.refresh([counted('0.2.20',false,15,2),data[1]]);
+  await denied.refresh([counted('0.2.21',false,15,2),data[1]]);
   assert.equal(denied.numbers().windows,'17');
 });
 
 test('pagination stays on the fixed feed and never replaces totals with the first page alone',async()=>{
-  const front = [counted('0.2.20',false,17,1),counted('0.1.17',true,1,5)];
+  const front = [counted('0.2.21',false,17,1),counted('0.1.17',true,1,5)];
   const back = [counted('0.2.18',false,50,2)];
   const feed=url=>url.endsWith('&page=2') ? {ok:true,json:async()=>back} :
     {ok:true,headers:{get:()=>'<https://wrong.invalid/>; rel="next"'},json:async()=>front};
