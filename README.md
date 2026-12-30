@@ -418,7 +418,7 @@ In the **Windows source build**, type a title on two lines and zoom in. The [tim
   <sub>Scroll past the start of a title. Its words stay beside the track controls while there is room to read them.</sub>
 </p>
 
-[Watch the title stay in view while you zoom and scroll](docs/assets/timeline-zoom.gif) · 7 seconds, 2.4 MiB
+[Watch the title stay in view while you zoom and scroll](docs/assets/timeline-zoom.gif) · 7 seconds, 2.7 MiB
 
 ### Edit from the timeline toolbar
 
@@ -427,11 +427,15 @@ In the Windows source build, the first timeline opens in a tab above the toolbar
 Select a video and move the playhead inside it. The left group puts Split, Delete left, Delete right and Delete beside Freeze, Reverse, Mirror, Rotate and Crop. Use the arrow beside the pointer to change tools, add a track or find Merge. On narrow panes, **More** holds commands that no longer fit.
 
 <p align="center">
-  <a href="assets/timeline-tools.png"><img src="assets/timeline-tools.png" width="1000" alt="Timeline 01 and the add button above the toolbar, with two captions, a selected video overlay, the main picture and a blue audio waveform." /></a><br />
+  <a href="assets/timeline-tools.png"><img src="assets/timeline-tools.png" width="1000" alt="Timeline 01 and the add button above the toolbar, with two titles, two overlays, the taller main picture and two compact audio tracks." /></a><br />
   <sub>The brighter row marks the main picture in dark mode. Select an overlay to edit it or use the slider on the right to zoom.</sub>
 </p>
 
-Use the padlock to protect a track from edits, the eye to hide picture and the speaker to mute sound. Select the track type icon for **Row height** and track management. Drag the lower edge to resize a row for this session or double-click it to reset. In this source build, **Auto** uses 26 logical pixels for text, 54 for overlays, 60 for audio and 90 for the main picture track. Changing the height leaves export dimensions unchanged.
+Use the padlock to protect a track from edits, the eye to hide picture and the speaker to mute sound.
+
+**Adjust one track at a time.** Drag the bottom edge of its header to give a waveform or thumbnail more room. Double-click the edge to reset that track, or right-click its header and choose **Auto**. Manual sizes apply for the current session.
+
+In the Windows source build after 0.2.21, **Auto** keeps the main picture at 78 logical pixels, overlays at 54, audio at 52 and text at 26. This leaves more room for sound tracks while keeping the main picture strip the same height. Track sizing leaves your edit and export dimensions unchanged.
 
 Choose **Full**, **Half** or **Quarter** in the player to adjust preview resolution. Narrow panes show **100%**, **50%** and **25%** in the header. Use **Tab** to focus the menu, **Space** to open it, the arrow keys to move, and **Enter** to select. Press **Esc** to cancel. This setting leaves export dimensions unchanged.
 

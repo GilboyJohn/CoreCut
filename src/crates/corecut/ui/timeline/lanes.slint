@@ -1472,9 +1472,7 @@ export component Lanes inherits Rectangle {
     // The same inset drives the live bar and its drop preview. Keep room for
     // the title and trim handles when a user drags a track down to minimum.
     pure function bar-inset(row: int) -> length {
-        return Math.min(row == root.picture-row ? 8px
-            : root.tracks[row].kind == ClipKind.audio ? 5px : 2px,
-            Math.max(0px, (root.tracks[row].height - 22px) / 2));
+        return Math.min(2px, Math.max(0px, (root.tracks[row].height - 22px) / 2));
     }
 
     // The ruler's tick ladder, from Rust. Zero means unbound, which draws no
@@ -1569,25 +1567,20 @@ export component Lanes inherits Rectangle {
         // ── banded lanes ─────────────────────────────────────────────────
         for track[row] in root.tracks: Rectangle {
             x: 0;
-            y: root.ruler-height + track.top - root.track-scroll;
+            // Center the band inside the same row as the header and clip.
+            property <length> inset: Theme.dark ? 1px : 0px;
+            y: root.row-y(row) + self.inset;
             width: parent.width;
-            height: track.height;
-            property <bool> primary: row == root.picture-row;
-            background: Theme.dark ? (self.primary ? #303030 : Theme.lane-alt)
+            height: Math.max(0px, track.height - 2 * self.inset);
+            background: Theme.dark ? (row == root.picture-row ? #323232 : Theme.lane-alt)
                 : Math.mod(row, 2) == 0 ? Theme.lane : Theme.lane-alt;
-            visible: self.y + track.height > root.ruler-height && self.y < root.height;
+            visible: self.y + self.height > root.ruler-height && self.y < root.height;
 
-            if Theme.dark && row == root.picture-row: Rectangle {
-                y: 7px;
-                height: Math.max(0px, parent.height - 14px);
-                background: #323232;
-            }
-            Rectangle {
-                x: 0;
-                y: Theme.dark && parent.primary ? 0px : parent.height - self.height;
+            if !Theme.dark: Rectangle {
+                y: parent.height - 1px;
                 width: parent.width;
-                height: Theme.dark && !parent.primary ? 2px : 1px;
-                background: !Theme.dark ? Theme.line : parent.primary ? #070709 : Theme.lane;
+                height: 1px;
+                background: Theme.line;
             }
         }
 

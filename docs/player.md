@@ -26,7 +26,7 @@ In the normal player, the full readout fits at 320 logical pixels and above. Wid
   <sub>The first clip starts before the visible time range. Its title stays beside the track controls.</sub>
 </p>
 
-[Watch the title stay in view as the timeline zooms and scrolls](assets/timeline-zoom.gif) · 7 seconds, 2.4 MiB
+[Watch the title stay in view as the timeline zooms and scrolls](assets/timeline-zoom.gif) · 7 seconds, 2.7 MiB
 
 ## Move around a layered cut
 
@@ -37,7 +37,7 @@ Zoom in until the project extends beyond the timeline. During playback the playh
 In the Windows source build, the main picture starts as close to the vertical center as the other tracks allow. If the tracks fit, you can see every row. For an edit with a few titles and many audio tracks, the top title starts just below the ruler so more sound tracks fit on screen.
 
 <p align="center">
-  <a href="assets/timeline-opening.png"><img src="assets/timeline-opening.png" width="1000" alt="Timeline 01 appears above the toolbar. The ruler, two title tracks, video and six complete audio rows are visible below it." /></a><br />
+  <a href="assets/timeline-opening.png"><img src="assets/timeline-opening.png" width="1000" alt="Timeline 01 appears above the toolbar. The ruler, two title tracks, video and eight complete audio rows are visible below it." /></a><br />
   <sub>Open a project with several audio tracks. The track buttons line up with their clips from the first frame.</sub>
 </p>
 
@@ -47,7 +47,8 @@ In the Windows source build, the main picture starts as close to the vertical ce
 </p>
 
 - Right-click a **track header** or click its media icon. Select a height, change visibility, lock the row or mute it. The available controls depend on the track. Use the arrow keys and Enter to choose a command, or Escape to dismiss the menu.
-- In the Windows source build, choose **Auto** for a 90-pixel main picture row, 54-pixel overlays, 60-pixel audio rows and 26-pixel text rows. These are logical pixels. Drag the lower edge to set a custom height or double-click it to restore automatic sizing.
+- In the Windows source build after 0.2.21, **Auto** uses 78 logical pixels for the main picture, 54 for overlays, 52 for audio and 26 for text. A two-pixel inset above and below each clip leaves 74 logical pixels for the main picture and 48 for each audio clip.
+- To inspect a waveform, drag the bottom edge of its header down. The rows below move together without changing height. Double-click that edge to reset just the resized track. You can also choose **Auto** in the track menu.
 - To move an **audio clip**, drag its name strip. To change the level, drag the horizontal line through its waveform up or down.
 - Right-click a **clip** for actions on the selection. Depending on the media, you can apply **Mirror**, **Rotate**, **Crop** or **Reverse**. Unlock the track before editing. Scroll inside a long menu to reach more commands.
 

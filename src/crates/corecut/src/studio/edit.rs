@@ -54,7 +54,7 @@ fn lane_controls_and_height_follow_the_entire_lane() {
     }
     let pitch = |kind| track_pitch(track_mark([kind]), TrackSize::Auto, None, false);
     assert_eq!(pitch(Text), 26.);
-    assert_eq!(pitch(Audio), 60.);
+    assert_eq!(pitch(Audio), 52.);
     assert_eq!(pitch(Video), 54.);
     assert_eq!(pitch(Image), 54.);
     assert_eq!(pitch(Layer), 54.);
@@ -64,15 +64,15 @@ fn lane_controls_and_height_follow_the_entire_lane() {
     );
     assert_eq!(
         track_pitch(ClipKind::Video, TrackSize::Auto, None, true),
-        90.
+        78.
     );
     assert_eq!(
         track_pitch(ClipKind::Image, TrackSize::Auto, None, true),
-        90.
+        78.
     );
     assert_eq!(
         track_pitch(ClipKind::Audio, TrackSize::Auto, None, true),
-        60.
+        52.
     );
     assert_eq!(
         track_pitch(ClipKind::Text, TrackSize::Large, None, false),
@@ -90,6 +90,30 @@ fn lane_controls_and_height_follow_the_entire_lane() {
         track_pitch(ClipKind::Audio, TrackSize::Auto, Some(93.), false),
         93.
     );
+}
+
+#[test]
+fn mixed_track_boundaries_survive_individual_resizing_and_reset() {
+    let stack = |custom| {
+        [
+            track_pitch(ClipKind::Text, TrackSize::Auto, None, false),
+            track_pitch(ClipKind::Image, TrackSize::Auto, None, false),
+            track_pitch(ClipKind::Video, TrackSize::Auto, custom, true),
+            track_pitch(ClipKind::Audio, TrackSize::Auto, None, false),
+            track_pitch(ClipKind::Audio, TrackSize::Auto, None, false),
+        ]
+    };
+    let auto = stack(None);
+    assert_eq!(auto, [26., 54., 78., 52., 52.]);
+    let custom = stack(drag_height(107.6));
+    assert_eq!(custom, [26., 54., 108., 52., 52.]);
+    for (rows, audio_top) in [(auto, 158.), (custom, 188.)] {
+        assert_eq!(row_top(&rows, 3), audio_top);
+        assert_eq!(row_at(&rows, audio_top - 0.5), 2);
+        assert_eq!(row_at(&rows, audio_top), 3);
+        assert_eq!(nearest_row(&rows, audio_top + 51.), 4);
+    }
+    assert_eq!(stack(None), auto);
 }
 
 impl Studio {
