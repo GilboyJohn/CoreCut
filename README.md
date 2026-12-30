@@ -382,6 +382,18 @@ CoreCut.exe --smoke-import .\examples\migration\Harbor "$env:TEMP\CoreCutProject
 
 The command creates a new project folder with the four-second Harbor edit and an import report. An existing project of the same name stays in place.
 
+### Check color after importing phone footage
+
+In the **Windows source build after 0.2.21**, import into a new folder and pause on a frame with faces and bright details. Select the clip and compare **Source Grade** on and off. For compatible 1,000-nit HLG video in an SDR edit, **HLG to SDR match** lowers bright midtones on that clip. Move it toward zero to return to CoreCut’s standard conversion. Leave it at zero if you replace the shot with SDR media or switch the timeline to HDR.
+
+<p align="center">
+  <a href="assets/source-grade-before.png"><img src="assets/source-grade-before.png" width="400" alt="A camera and citrus fruit under bright light with CoreCut’s standard HLG conversion." /></a>
+  <a href="assets/source-grade-after.png"><img src="assets/source-grade-after.png" width="400" alt="The same frame with darker midtones and stronger orange tones after enabling HLG to SDR match." /></a><br />
+  <sub>One frame from a synthetic HLG clip, rendered in CoreCut with the standard conversion first and Source Grade second.</sub>
+</p>
+
+CoreCut also reads enabled hue, saturation and lightness adjustments for eight color ranges and RGB highlight offsets from log color wheels. The match is approximate. Review the import report and compare a short export with the original. Existing project folders stay unchanged.
+
 ### Organize and preview
 
 In the **Windows source build**, open **Home → Projects**. Each square cover shows the project name with its folder size and running time underneath. Hover over a shortened name to see it in full. Select the magnifying glass to search by name or folder. Press **Esc** to clear the search. Use the menu beside it to switch between **Grid view** and **List view** or sort by **Recent** or **Name**.

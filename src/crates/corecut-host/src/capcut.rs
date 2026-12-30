@@ -15,7 +15,7 @@ use corecut_doc::model::{
     Animated, Content, Frame, Item, ItemId, LaneId, Media, MediaCut, MediaId, MediaKind, Model,
     SequenceId, TimeMap, Title,
 };
-use corecut_doc::model::{CaptionLook, Color, CutIn, Effect, EffectId, Entry};
+use corecut_doc::model::{CaptionLook, Color, ColorSpace, CutIn, Effect, EffectId, Entry};
 use corecut_doc::{Document, Tick, TickDur, TickLen};
 use corecut_effects::{Catalogue, Kind};
 use serde_json::Value;
@@ -31,6 +31,7 @@ pub(crate) mod presets;
 #[cfg(test)]
 mod regression;
 pub mod shortcuts;
+mod source_grade;
 mod treatments;
 
 /// The files a CapCut draft keeps its edit in, newest name first.
@@ -249,6 +250,13 @@ fn timeline_frame(edit: &Value, fallback: &Frame) -> Result<Frame, String> {
 }
 
 fn import_draft(draft: &Draft) -> Result<Imported, String> {
+    import_with_probe(draft, local_video_info)
+}
+
+fn import_with_probe(
+    draft: &Draft,
+    mut probe: impl FnMut(&Path) -> Option<VideoInfo>,
+) -> Result<Imported, String> {
     let first = &draft.timelines.first().ok_or("No editable timeline.")?.edit;
     let frame = timeline_frame(first, &Frame::hd())?;
     let mut document = Document::<Model>::new();
@@ -265,6 +273,7 @@ fn import_draft(draft: &Draft) -> Result<Imported, String> {
     };
 
     let mut files = HashMap::<(String, MediaKind), MediaId>::new();
+    let mut probes = HashMap::new();
     let mut resolved = HashMap::<String, String>::new();
     let mut budget = expand::Budget::default();
     let mut links = links::Resolver::new(Path::new(&draft.folder));
@@ -363,6 +372,23 @@ fn import_draft(draft: &Draft) -> Result<Imported, String> {
                             _ => MediaKind::Video,
                         };
                         let key = (path.clone(), kind.clone());
+                        // A later cut can be the first one to request HDR
+                        // conversion. Share the header check with legacy
+                        // audio discovery and cache failures as well.
+                        let audio = material["has_audio"].as_bool();
+                        let hdr = kind == MediaKind::Video
+                            && source_grade::hdr_requested(leaf.segment, &frame);
+                        let info = if hdr
+                            || (kind == MediaKind::Video
+                                && audio.is_none()
+                                && !files.contains_key(&key))
+                        {
+                            *probes
+                                .entry(path.clone())
+                                .or_insert_with(|| probe(Path::new(&path)))
+                        } else {
+                            None
+                        };
                         let id = if let Some(&id) = files.get(&key) {
                             id
                         } else {
@@ -377,10 +403,7 @@ fn import_draft(draft: &Draft) -> Result<Imported, String> {
                             );
                             let has_sound = kind == MediaKind::Audio
                                 || (kind == MediaKind::Video
-                                    && material["has_audio"]
-                                        .as_bool()
-                                        .or_else(|| local_video_audio(Path::new(&path)))
-                                        .unwrap_or(true));
+                                    && audio.or_else(|| info.map(|v| v.audio)).unwrap_or(true));
                             let media = Media {
                                 name: Path::new(&path)
                                     .file_name()
@@ -409,12 +432,23 @@ fn import_draft(draft: &Draft) -> Result<Imported, String> {
                             files.insert(key, id);
                             id
                         };
-                        Some((id, kind))
+                        Some((id, kind, hdr && info.is_some_and(|v| v.hlg)))
                     }
                     _ => None,
                 };
                 let mut draft_doc = document.begin("Import", corecut_doc::Origin(0));
-                let content = if let Some((id, kind)) = media {
+                let content = if let Some((id, kind, hlg)) = media {
+                    if hlg
+                        && draft_doc
+                            .media
+                            .get(id)
+                            .is_some_and(|m| m.color != ColorSpace::Hlg)
+                    {
+                        draft_doc
+                            .media
+                            .update(id, |m| m.color = ColorSpace::Hlg)
+                            .map_err(|e| e.to_string())?;
+                    }
                     let mut cut = MediaCut::whole(id);
                     if kind != MediaKind::Image {
                         let Some((source, required)) = leaf
@@ -673,11 +707,17 @@ fn direct_path(path: &Path, directory: bool) -> bool {
     directory || missing
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct VideoInfo {
+    audio: bool,
+    hlg: bool,
+}
+
 /// Older saves can omit the sound flag. Never submit a playlist or arbitrary
 /// draft reference to the decoder. Check the resolved file (which may be an
 /// archive recovery) and its container header before the file-only probe.
 /// Unavailable or unreadable footage retains the legacy relinking default.
-fn local_video_audio(path: &Path) -> Option<bool> {
+fn local_video_info(path: &Path) -> Option<VideoInfo> {
     use std::io::Read;
     let matches_header: fn(&[u8]) -> bool =
         match path.extension()?.to_str()?.to_ascii_lowercase().as_str() {
@@ -704,7 +744,10 @@ fn local_video_audio(path: &Path) -> Option<bool> {
         return None;
     }
     let info = corecut_media::probe(path).ok()?;
-    info.video.map(|_| info.audio.is_some())
+    info.video.map(|video| VideoInfo {
+        audio: info.audio.is_some(),
+        hlg: video.signal == corecut_core::frame::Signal::Hlg,
+    })
 }
 
 /// Find the newest direct, local draft by the saved edit's timestamp.
@@ -1512,14 +1555,14 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let media = dir.path().join("list.mp4");
         std::fs::write(&media, b"#EXTM3U\nclip.mp4\n").unwrap();
-        assert_eq!(local_video_audio(&media), None);
+        assert_eq!(local_video_info(&media), None);
         let playlist = dir.path().join("list.m3u8");
         std::fs::write(
             &playlist,
             include_bytes!("../../corecut-media/fixtures/vfr-still-screen.mp4"),
         )
         .unwrap();
-        assert_eq!(local_video_audio(&playlist), None);
+        assert_eq!(local_video_info(&playlist), None);
     }
 
     #[test]

@@ -5,8 +5,9 @@ use super::*;
 use corecut_doc::model::{Blend, Crop, Mask, MaskId, MaskShape, MaskSource, Move};
 
 fn color(input: &Value) -> Option<u32> {
-    let raw = input.as_str()?.trim_start_matches('#');
-    if raw.len() != 6 && raw.len() != 8 {
+    let raw = input.as_str()?;
+    let raw = raw.strip_prefix('#').unwrap_or(raw);
+    if !matches!(raw.len(), 6 | 8) || !raw.bytes().all(|b| b.is_ascii_hexdigit()) {
         return None;
     }
     u32::from_str_radix(raw.get(..6)?, 16).ok()
@@ -151,6 +152,8 @@ pub(super) fn apply(
     item.picture.crop = crop(clip.material.raw);
     let mut pending = None;
     let mut adjusted = None;
+    let mut grades = source_grade::for_clip(doc, item, clip, frame, note)?;
+    let mut keys = Vec::new();
     for (depth, l) in clip.layers.iter().rev().enumerate() {
         let main = (depth == 0).then_some(clip.material);
         for Material { group, raw } in l.refs.iter().copied().chain(main) {
@@ -232,22 +235,25 @@ pub(super) fn apply(
                 );
                 let amount = |key: &str| raw[key].as_f64().unwrap_or_default().clamp(0., 1.);
                 for (name, v) in [
-                    ("color", color as f64),
+                    // A key is an explicit RGB sample. The shader expects
+                    // RRGGBBAA and reserves zero alpha for auto detection.
+                    ("color", f64::from((color << 8) | 0xff)),
                     ("strength", 100. + 50. * amount("intensity_value")),
                     ("feather", 8. * amount("edge_smooth_value")),
                     ("spill", 100. * amount("spill_value")),
                 ] {
                     fx.params.insert(name.into(), Animated::fixed(Some(v)));
                 }
-                item.effects.push(Entry::Known(fx));
+                if grades.is_empty() {
+                    item.effects.push(Entry::Known(fx));
+                } else {
+                    keys.push(Entry::Known(fx));
+                }
                 note("chroma key approximated by local controls");
                 continue;
             }
-            if matches!(
-                group,
-                "video_trackings" | "vocal_beautifys" | "log_color_wheels" | "hsl"
-            ) {
-                note("tracking, voice and color metadata may need manual adjustment");
+            if matches!(group, "video_trackings" | "vocal_beautifys") {
+                note("tracking and voice metadata may need manual adjustment");
             }
             let Some(kind) = (Material { group, raw }).kind() else {
                 continue;
@@ -256,6 +262,11 @@ pub(super) fn apply(
                 continue;
             }
             if let Some((key, value)) = adjustment(raw) {
+                if !source_grade::enabled(l.segment, "enable_adjust")
+                    || !source_grade::enabled(raw, "enabled")
+                {
+                    continue;
+                }
                 if adjusted.is_none() {
                     adjusted = Some(Effect::new(
                         doc.mint::<EffectId>().map_err(|e| e.to_string())?,
@@ -308,6 +319,13 @@ pub(super) fn apply(
                 }
             }
         }
+    }
+    // A picked screen color refers to ungraded pixels, irrespective of
+    // the order of material IDs in the draft.
+    if !grades.is_empty() {
+        keys.append(&mut grades);
+        keys.append(&mut item.effects);
+        item.effects = keys;
     }
     if let Some(fx) = adjusted {
         item.effects.push(Entry::Known(fx));

@@ -25,6 +25,293 @@ fn segment(id: &str, start: i64, duration: i64) -> Value {
     json!({"material_id":id,"target_timerange":{"start":start,"duration":duration}})
 }
 
+fn color_draft(edit: Value) -> Draft {
+    Draft {
+        name: "Color checks".into(),
+        folder: ".".into(),
+        timelines: vec![DraftTimeline {
+            name: "Rushes".into(),
+            edit,
+        }],
+    }
+}
+
+fn grade_segment(start: i64) -> Value {
+    let mut cut = segment("video", start, 1_000_000);
+    cut["hdr_settings"] = json!({"mode":4, "nits":1000, "intensity":1.0});
+    cut
+}
+
+#[test]
+fn source_grade_after_the_key_and_before_other_filters_survives_reopen() {
+    let mut cut = grade_segment(0);
+    cut["extra_material_refs"] = json!(["light", "mono", "yellow", "neutral", "key", "wheel"]);
+    cut["enable_hsl"] = json!(true);
+    cut["enable_color_wheels"] = json!(true);
+    cut["enable_adjust"] = json!(true);
+    let draft = color_draft(json!({"materials":{
+        "videos":[{"id":"video","path":"clip.mp4","has_audio":false}],
+        "effects":[{"id":"light","type":"brightness","value":0.25}],
+        "filters":[{"id":"mono","name":"Mono"}],
+        "chromas":[{"id":"key","color":"#b4cc59ff"}],
+        "hsl":[{"id":"yellow","hsl_color_type":3,"saturation":75,"hue":-5,
+                "lightness":12,"interacting":false,"custom_color":"#FFF2F224"},
+               {"id":"neutral","hsl_color_type":1,"saturation":0}],
+        "log_color_wheels":[{"id":"wheel","intensity":0.5,
+            "highlight":{"red":-0.018,"green":0.01,"blue":-0.046,"luma":0,"saturation":0},
+            "shadow":{"red":0},"midtone":{"green":0},"offset":{"blue":0}}]
+    },"tracks":[{"type":"video","segments":[cut]}]}));
+    let result = import_with_probe(&draft, |_| {
+        Some(VideoInfo {
+            audio: true,
+            hlg: true,
+        })
+    })
+    .unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("example.corecut");
+    corecut_doc::save::save_document(&file, &result.document).unwrap();
+    let doc = corecut_doc::save::open(&file).unwrap().document;
+    let media = doc.media.iter().next().unwrap().1;
+    assert_eq!(media.color, ColorSpace::Hlg);
+    assert!(!media.has_sound, "keep the explicit sound flag");
+    assert_eq!(
+        doc.sequences.get(doc.view.tabs[0]).unwrap().frame.color,
+        ColorSpace::Sdr
+    );
+    let effects: Vec<_> = doc
+        .items
+        .iter()
+        .next()
+        .unwrap()
+        .1
+        .effects
+        .iter()
+        .filter_map(Entry::known)
+        .collect();
+    assert_eq!(
+        effects
+            .iter()
+            .map(|fx| fx.package.as_str())
+            .collect::<Vec<_>>(),
+        [
+            "corecut.chroma-key",
+            "corecut.source-grade",
+            "corecut.mono",
+            "corecut.adjust"
+        ]
+    );
+    assert_eq!(
+        effects[0].params["color"].value,
+        Some(f64::from(0xb4cc59ff_u32))
+    );
+    for (key, value) in [
+        ("hlg", 1.),
+        ("hue_center", 60.),
+        ("hue_shift", -5.),
+        ("saturation", 75.),
+        ("lightness", 12.),
+        ("red", -0.009),
+        ("green", 0.005),
+        ("blue", -0.023),
+    ] {
+        assert!(
+            (effects[1].params[key].value.unwrap() - value).abs() < 1e-10,
+            "{key}"
+        );
+    }
+    assert_eq!(effects[3].params["brightness"].value, Some(25.));
+}
+
+#[test]
+fn hdr_is_per_cut_and_the_probe_is_shared_with_audio_discovery() {
+    let mut partial = grade_segment(2_000_000);
+    partial["hdr_settings"]["intensity"] = json!(0.5);
+    let mut invalid = grade_segment(3_000_000);
+    invalid["hdr_settings"]["nits"] = json!(400);
+    let mut off = grade_segment(4_000_000);
+    off["hdr_settings"]["intensity"] = json!(0);
+    let mut hidden = grade_segment(5_000_000);
+    hidden["visible"] = json!(false);
+    let mut mode = grade_segment(6_000_000);
+    mode["hdr_settings"]["mode"] = json!(1);
+    let mut draft = color_draft(json!({
+        "materials":{"videos":[{"id":"video","path":"plain.mov"}]},
+        "tracks":[{"type":"video","segments":[segment("video", 0, 1_000_000),
+            grade_segment(1_000_000),partial,invalid,off,hidden,mode]}]
+    }));
+    for hlg in [true, false] {
+        let mut calls = 0;
+        let result = import_with_probe(&draft, |_| {
+            calls += 1;
+            Some(VideoInfo { audio: false, hlg })
+        })
+        .unwrap();
+        assert_eq!(calls, 1);
+        assert_eq!(result.document.items.len(), 7);
+        assert!(!result.document.media.iter().next().unwrap().1.has_sound);
+        for (_, item) in result.document.items.iter() {
+            let needs_grade = hlg && (SECOND..3 * SECOND).contains(&item.start.get());
+            assert_eq!(item.effects.len(), usize::from(needs_grade));
+            if needs_grade {
+                let intensity = item.effects[0].known().unwrap().params["hlg"].value;
+                assert_eq!(
+                    intensity,
+                    Some(if item.start.get() == SECOND { 1. } else { 0.5 })
+                );
+            }
+        }
+    }
+    let edit = &mut draft.timelines[0].edit;
+    edit["materials"]["videos"][0]["has_audio"] = json!(true);
+    let mut calls = 0;
+    let result = import_with_probe(&draft, |_| {
+        calls += 1;
+        Some(VideoInfo {
+            audio: false,
+            hlg: true,
+        })
+    })
+    .unwrap();
+    assert_eq!(calls, 1, "first HDR cut after an ordinary cut");
+    assert!(result.document.media.iter().next().unwrap().1.has_sound);
+    assert_eq!(
+        result
+            .document
+            .items
+            .iter()
+            .filter(|(_, i)| !i.effects.is_empty())
+            .count(),
+        2
+    );
+    let mut calls = 0;
+    let missing = import_with_probe(&draft, |_| {
+        calls += 1;
+        None
+    })
+    .unwrap();
+    assert_eq!(calls, 1);
+    assert!(
+        missing
+            .document
+            .items
+            .iter()
+            .all(|(_, i)| i.effects.is_empty())
+    );
+    for space in [ColorSpace::Hlg, ColorSpace::Pq] {
+        assert!(!source_grade::hdr_requested(
+            &grade_segment(0),
+            &Frame {
+                color: space,
+                ..Frame::hd()
+            }
+        ));
+    }
+}
+
+#[test]
+fn hdr_import_uses_the_video_tag_not_the_file_name_or_draft_claim() {
+    use corecut_core::time::FrameRate;
+    use corecut_media::{EncodeOptions, Encoder, FrameSink, VideoCodec};
+
+    let dir = tempfile::tempdir().unwrap();
+    let check = |name: &str, expected_hlg: bool| {
+        let mut draft = color_draft(json!({
+            "materials":{"videos":[{"id":"video","path":name,"has_audio":false,"color_space":"hlg"}]},
+            "tracks":[{"type":"video","segments":[grade_segment(0)]}]
+        }));
+        draft.folder = dir.path().to_string_lossy().into_owned();
+        let result = import_draft(&draft).unwrap();
+        let media = result.document.media.iter().next().unwrap().1;
+        assert_eq!(media.color == ColorSpace::Hlg, expected_hlg);
+        let item = result.document.items.iter().next().unwrap().1;
+        assert_eq!(item.effects.len(), usize::from(expected_hlg));
+    };
+    std::fs::write(
+        dir.path().join("HLG.mp4"),
+        include_bytes!("../../../corecut-media/fixtures/vfr-still-screen.mp4"),
+    )
+    .unwrap();
+    check("HLG.mp4", false);
+    // Some distributions have no software ten-bit encoder. The synthetic
+    // probe tests still exercise HLG and the shared cache on those builds.
+    if VideoCodec::Hevc.ten_bit_only_on_hardware() {
+        return;
+    }
+    let options = EncodeOptions {
+        codec: VideoCodec::Hevc,
+        preset: "ultrafast".into(),
+        software_only: true,
+        threads: 1,
+        ..EncodeOptions::default()
+    };
+    for (name, pq) in [("one.mp4", false), ("two.mp4", true)] {
+        let mut encoder = Encoder::create_mislabelled_hdr(
+            dir.path().join(name),
+            64,
+            64,
+            FrameRate::from_int(25),
+            &options,
+            pq,
+        )
+        .unwrap();
+        for _ in 0..3 {
+            encoder
+                .write_frame(&corecut_core::Frame::black(64, 64))
+                .unwrap();
+        }
+        encoder.finish().unwrap();
+        check(name, !pq);
+    }
+}
+
+#[test]
+fn disabled_and_neutral_controls_are_inert_and_active_bands_are_independent() {
+    let mut disabled = segment("video", 0, 1_000_000);
+    disabled["extra_material_refs"] = json!(["red", "yellow", "shadow", "highlight", "light"]);
+    disabled["enable_adjust"] = json!(false);
+    disabled["enable_hsl"] = json!(false);
+    disabled["enable_color_wheels"] = json!(false);
+    let mut neutral = segment("video", 1_000_000, 1_000_000);
+    neutral["extra_material_refs"] = json!(["empty", "zero", "ignored"]);
+    let mut active = segment("video", 2_000_000, 1_000_000);
+    active["extra_material_refs"] = json!(["red", "yellow", "red", "highlight", "green-screen"]);
+    let mut unsupported = segment("video", 3_000_000, 1_000_000);
+    unsupported["extra_material_refs"] = json!(["unknown", "invalid", "shadow", "bad-key"]);
+    let draft = color_draft(json!({"materials":{
+        "videos":[{"id":"video","path":"example.mp4","has_audio":true}],
+        "effects":[{"id":"light","type":"brightness","value":0.25},
+                   {"id":"ignored","type":"saturation","value":1,"enabled":false}],
+        "chromas":[{"id":"green-screen","color":"#00ff00"},{"id":"bad-key","color":"b4cc59xx"}],
+        "hsl":[{"id":"red","hsl_color_type":1,"hue":18},
+               {"id":"yellow","hsl_color_type":3,"lightness":-7},
+               {"id":"empty","hsl_color_type":1,"hue":0},
+               {"id":"unknown","hsl_color_type":18,"hue":5},
+               {"id":"invalid","hsl_color_type":1,"saturation":1000}],
+        "log_color_wheels":[{"id":"zero","intensity":0,"highlight":{"blue":0.2}},
+            {"id":"highlight","intensity":1,"highlight":{"red":0.1}},
+            {"id":"shadow","shadow":{"red":0.1},"highlight":{"blue":-2}}]
+    },"tracks":[{"type":"video","segments":[disabled,neutral,active,unsupported]}]}));
+    let result = import_with_probe(&draft, |_| panic!("no HDR or sound check needed")).unwrap();
+    assert_eq!(result.document.items.len(), 4);
+    for (_, item) in result.document.items.iter() {
+        if item.start.get() != 2 * SECOND {
+            assert!(item.effects.is_empty());
+            continue;
+        }
+        let fx: Vec<_> = item.effects.iter().filter_map(Entry::known).collect();
+        assert_eq!(fx.len(), 3);
+        assert_eq!(fx[0].params["color"].value, Some(f64::from(0x00ff00ff_u32)));
+        assert_eq!(fx[1].params["hue_center"].value, Some(0.));
+        assert_eq!(fx[1].params["red"].value, Some(0.1));
+        assert_eq!(fx[2].params["hue_center"].value, Some(60.));
+        assert!(!fx[2].params.contains_key("red"));
+        assert!(fx.iter().all(|fx| !fx.params.contains_key("hlg")));
+    }
+    assert!(result.notes.iter().any(|n| n.contains("unsupported HSL")));
+    assert!(result.notes.iter().any(|n| n.contains("only RGB")));
+}
+
 #[test]
 fn a_custom_root_can_win_and_fall_back_without_writing_into_either_root() {
     let temp = tempfile::tempdir().unwrap();
