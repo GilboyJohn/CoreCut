@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import {canvasFont} from './title-fonts.js'
 import {portrait} from './portrait.js'
 import {enter,extraEffects,extraTransitions,movingEffects,paintEffect} from './motion-palette.js'
 import {orbit} from './orbit.js'
@@ -263,7 +264,7 @@ export function frame(ctx,source,stamp,model,sec,transparent=false){
         ctx.beginPath();ctx.rect(0,0,w*progress,h);ctx.clip()
       }
     }
-    ctx.font='700 '+fs+'px '+a.font
+    ctx.font=canvasFont(a.font,fs)
     ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round'
     ctx.fillStyle=a.color;ctx.strokeStyle='rgba(0,0,0,.8)';ctx.lineWidth=fs*.105
     const lines=wordAt(a,sec).value.split('\n').slice(0,6)

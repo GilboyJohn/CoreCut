@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import {typefaces} from './title-fonts.js'
 // User-selected backups. No network, persistent password or remote file references.
 import {editorEffects,editorTransitions} from './motion-palette.js'
 import {corrections} from './retouch.js'
@@ -78,7 +79,7 @@ function validate(m){
     check([undefined,'Still','Lift','Reveal','Pop'].includes(t.motion))
     span(t);numbers(t,{y:[0,100],size:[1,32]})
     check(inRange(t.x??50,0,100)&&inRange(t.fade??0,0,2)&&text(t.value,1024))
-    check(['sans-serif','serif','monospace'].includes(t.font)&&text(t.color,7)&&/^#[a-f\d]{6}$/i.test(t.color))
+    check(typefaces.includes(t.font)&&text(t.color,7)&&/^#[a-f\d]{6}$/i.test(t.color))
   }
   if(m.overlay!==null){
     fields(m.overlay,'key x y width opacity start end')

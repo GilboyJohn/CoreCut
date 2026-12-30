@@ -46,11 +46,7 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
 #fields strong,#fields .sub{overflow-wrap:anywhere}
 /* Keep dialog changes local and show the controls on the first frame. */
 #sheet{contain:layout style paint}
-@keyframes reveal-sheet{from{opacity:.84;transform:translateY(5px)}}
 @keyframes reveal-stage{from{opacity:.55}}
 @media(prefers-reduced-motion:no-preference){
-  dialog[open]{animation:reveal-sheet 95ms cubic-bezier(.17,.75,.22,1)}
   #editor:not([hidden]) .stage{animation:reveal-stage 150ms ease-out}
-  :is(#tools,#clipTools) button,#quick button,#new,#migrate,.options button,.primary{transition:transform 75ms ease-out}
-  :is(#tools,#clipTools) button:active,#quick button:active,#new:active,#migrate:active,.options button:active,.primary:active{transform:scale(.97)}
 }
