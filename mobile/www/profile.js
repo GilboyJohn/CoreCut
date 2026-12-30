@@ -33,7 +33,7 @@ export function initProfile({android,source,linkTo,quality,updates,library}){
   const name=()=>cleanName(read('name'))
   const preview=()=>qualities.includes(quality())?quality():'Auto'
   const version=page.querySelector('.me-version span').textContent
-  const docs='https://github.com/GilboyJohn/CoreCut/blob/touch-v'+version+'/mobile/'
+  const docs='https://github.com/GilboyJohn/CoreCut/blob/web-collections-1/mobile/'
   const release='https://github.com/GilboyJohn/CoreCut/releases?q=touch-v'
   const done=()=>primary('Done',close)
   const storageError='Unable to save. Check device storage and try again.'
@@ -174,6 +174,7 @@ export function initProfile({android,source,linkTo,quality,updates,library}){
     open('Credits and licenses',credit,
       note('CoreCut is based on Concat by Jareer Abdullah and contributors.'),
       note('CoreCut Mobile is free software under AGPL-3.0-or-later. Sample photograph by Sou Jest on Unsplash.'),
+      note('The editor uses CapCut Sans Text if installed. The bundled Inter font is from the Inter Project Authors under the SIL Open Font License 1.1.'),
       android?note(source):linkTo('Source and license',source),done())
   }
   function updateAction(){

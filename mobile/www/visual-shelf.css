@@ -1,0 +1,148 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.wide .wb-visual {
+  --vs-gap:9px;
+  --vs-preview:clamp(68px,calc((100% - 3 * var(--vs-gap)) / 3.55),85px);
+  --vs-small:.75rem;
+  --vs-large:.875rem;
+  color:var(--wb-type);
+  min-inline-size:0;
+  container-type:inline-size;
+  caret-color:var(--wb-key)
+}
+.wide .wb-visual .wb-pair {margin-block-end:12px}
+.wide .wb-visual .wb-search {margin-block-end:8px;gap:6px}
+.wide .wb-visual .wb-search input[type=search] {
+  padding:0;
+  block-size:36px;
+  min-block-size:36px;
+  font-size:.8125rem;
+  color:var(--wb-type);
+  background:none;
+  border:none;
+  outline-offset:-2px
+}
+.wide .wb-visual .wb-search input::placeholder {color:var(--wb-muted);opacity:1}
+.wide .wb-visual .wb-search:focus-within {outline:2px solid var(--wb-key);outline-offset:1px}
+.wide :is(#editor.wb-mode,.wb-blank) .wb-visual .wb-search .wb-icon {
+  min-inline-size:30px;
+  min-block-size:30px;
+  padding:4px;
+  color:var(--wb-muted)
+}
+.wide .wb-visual .wb-search [aria-pressed=true] svg {stroke:var(--wb-key)}
+.wide .vs-topics {
+  display:flex;
+  overflow-x:auto;
+  gap:6px;
+  padding-block:2px;
+  scrollbar-width:none;
+  overscroll-behavior-inline:contain
+}
+.wide :is(#editor.wb-mode,.wb-blank) .vs-topics button {
+  flex:0 0 auto;
+  min-block-size:26px;
+  padding:4px 10px;
+  border-radius:6px;
+  font-size:var(--vs-small);
+  background:var(--wb-item);
+  color:var(--wb-type);
+  font-weight:500
+}
+.wide :is(#editor.wb-mode,.wb-blank) .vs-topics button[aria-pressed=true] {
+  background:var(--wb-select);
+  color:var(--wb-key);
+  font-weight:700
+}
+.wide .wb-visual .wb-section {padding-block:14px 6px}
+.wide .wb-visual .wb-section h3 {font-size:var(--vs-large);font-weight:800;line-height:1.4}
+.wide :is(#editor.wb-mode,.wb-blank) .wb-visual .wb-see {font-weight:500;font-size:var(--vs-small);padding-inline-end:0}
+.wide .wb-visual ul {margin:0;padding:0;list-style:none}
+.wide .wb-visual li {min-inline-size:0;scroll-snap-align:start}
+.wide .wb-visual .wb-row {
+  gap:var(--vs-gap);
+  grid-auto-columns:var(--vs-preview);
+  padding-block-end:1px;
+  overscroll-behavior-inline:contain
+}
+.wide .wb-visual .wb-catalog {
+  gap:12px var(--vs-gap);
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,4.375rem),1fr))
+}
+.wide .wb-visual .wb-art {aspect-ratio:1;border-radius:6px;inline-size:100%;block-size:auto}
+.wide :is(#editor.wb-mode,.wb-blank) .wb-visual .wb-choice .wb-card {
+  border-radius:6px;
+  display:block;
+  text-align:start;
+  padding:0;
+  margin:0;
+  border:none;
+  overflow:clip
+}
+.wide :is(#editor.wb-mode,.wb-blank) .wb-visual .wb-choice .wb-card:enabled:hover {
+  filter:none;
+  background:transparent;
+  box-shadow:none
+}
+.wide .wb-visual .wb-card b {
+  font-size:var(--vs-small);
+  font-weight:500;
+  line-height:1.4;
+  padding:5px 1px 0;
+  text-align:start;
+  color:var(--wb-type)
+}
+.wide .wb-visual .wb-card[aria-pressed=true] b {color:var(--wb-key);font-weight:700}
+.wide .wb-visual .wb-card:hover .wb-art {outline:1px solid var(--wb-key);outline-offset:-1px}
+.wide :is(#editor.wb-mode,.wb-blank) .wb-visual .wb-card:focus-visible {outline-offset:-2px}
+.wide .wb-visual .wb-choice>.wb-icon {inset:3px auto auto 3px}
+.wide :is(#editor.wb-mode,.wb-blank) .wb-visual .wb-lane>.wb-icon {
+  inline-size:28px;
+  block-size:28px;
+  inset-block-start:calc((100% - 22px) / 2)
+}
+.wide .wb-visual .wb-lane>.wb-icon {left:2px}
+.wide .wb-visual .wb-lane>.wb-icon:last-child {right:3px;left:auto}
+.wide .wb-visual .wb-section {padding-inline-end:4px}
+.wide .wb-visual :is(.vs-hint,.vs-amount) {
+  display:flex;
+  gap:8px;
+  align-items:center;
+  font-size:var(--vs-small);
+  line-height:1.4;
+  color:var(--wb-type)
+}
+.wide .wb-visual .vs-hint {
+  background:var(--wb-item);
+  padding:10px;
+  border-radius:7px;
+  margin-block-end:12px
+}
+.wide .wb-visual .vs-cut {display:flex;align-items:center}
+.wide .wb-visual .vs-cut span {display:block;inline-size:21px;block-size:25px;border-radius:3px;background:var(--wb-key)}
+.wide .wb-visual .vs-cut span:last-child {background:var(--wb-muted)}
+.wide .wb-visual .vs-cut svg {margin-inline:-4px;z-index:1;color:var(--wb-type);background:var(--wb-base);border-radius:4px}
+.wide .wb-visual .vs-amount {margin-block-start:8px;gap:6px}
+.wide .wb-visual .vs-amount span:first-child {max-width:38%;overflow-wrap:anywhere;font-weight:600}
+.wide .wb-visual .vs-amount input {flex:1;min-inline-size:48px;block-size:26px;margin:0;accent-color:var(--wb-key)}
+.wide .wb-visual .vs-amount span+input+span {font-variant-numeric:tabular-nums;white-space:nowrap}
+.wide :is(#editor.wb-mode,.wb-blank) .vs-amount .wb-icon {min-width:25px;min-height:25px;padding:0}
+.wide .wb-visual .vs-buttons {display:flex;flex-wrap:wrap;gap:4px;margin-block-start:8px}
+.wide :is(#editor.wb-mode,.wb-blank) .wb-visual :is(.vs-buttons button,.vs-all) {
+  color:var(--wb-muted);
+  min-height:28px;
+  font-weight:500;
+  font-size:var(--vs-small);
+  padding:4px;
+  gap:3px
+}
+.wide :is(#editor.wb-mode,.wb-blank) .wb-visual :is(.vs-buttons,.vs-all) svg {width:14px;height:14px}
+.wide .wb-visual .vs-result {
+  position:absolute;
+  block-size:1px;
+  inline-size:1px;
+  overflow:clip;
+  clip-path:inset(50%)
+}
+@media(prefers-reduced-motion:reduce){
+  .wide .wb-visual :is(button,.wb-row) {scroll-behavior:auto;transition:none}
+}

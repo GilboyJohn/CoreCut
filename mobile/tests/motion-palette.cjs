@@ -67,8 +67,8 @@ async function check(){
       }
       return total
     })
-    assert.equal(count,72)
-    console.log('PASS 72 distinct treatments across 3 aspect ratios, source time, intensity and endpoints')
+    assert.equal(count,495)
+    console.log('PASS 165 distinct treatments at each of 3 aspect ratios, source time, intensity and endpoints')
     await page.locator('#demo').click()
     await page.locator('#clips button').first().waitFor()
     const sheet=page.locator('#sheet'),tools=page.locator('#tools')

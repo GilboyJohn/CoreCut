@@ -25,6 +25,8 @@ export function applyTemplate(t,m,files){
     const text=i?change?.text:t.title
     if(text)m.titles.push({value:text,start:duration,end:duration+c.end,fade:.2,
       color:'#ffffff',font:t.font,size:i?6:8,y:t.y,...(t.entrance?{motion:t.entrance}:{})})
+    if(t.closing&&i===m.clips.length-1)m.titles.push({value:t.closing,start:duration,end:duration+c.end,fade:.2,
+      color:'#ffffff',font:t.font,size:5,y:80,motion:'Lift'})
     duration+=c.end
     Object.assign(c,{light,contrast,sat:t.sat??sat,gray,sepia,toZoom:change?.zoom??t.zoom,curve:'Smooth'})
     if(t.pan!==undefined){
@@ -34,10 +36,23 @@ export function applyTemplate(t,m,files){
       if(i)c.entrance=Math.min(.48,Math.max(.1,c.end*.4))
     }
     if(i)c.transition=change?.transition??t.transition
+    if(t.effect&&(i===0||i===m.clips.length-1))Object.assign(c,{effect:t.effect,strength:66})
+  }
+  // A shorter source removes only the tail of its slot. Preserve the local
+  // offsets of later imported titles and trim cues that span a removed tail.
+  function atShot(time){
+    let offset=0
+    for(const [i,c] of m.clips.entries()){
+      const seconds=t.durations?.[i]??t.seconds
+      if(time<=seconds)return offset+Math.min(time,c.end)
+      time-=seconds
+      offset+=c.end
+    }
+    return duration
   }
   for(const a of t.labels??[]){
-    const end=Math.min(a.end,duration)
-    if(a.start<end)m.titles.push({...a,end})
+    const start=atShot(a.start),end=atShot(a.end)
+    if(start<end)m.titles.push({...a,start,end})
   }
 }
 

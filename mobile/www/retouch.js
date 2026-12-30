@@ -10,7 +10,7 @@ export const corrections={
 
 // Work on a bounded grid even when saving a 4K still. Each video frame is
 // independent, so seeking, reversing an edit and exporting give the same matte.
-function subjectMask(pixels,width,c,grid=false){
+export function subjectMask(pixels,width,c,grid=false){
   const height=pixels.length/(4*width),scale=Math.min(1,224/Math.max(width,height))
   const w=Math.max(1,Math.round(width*scale)),h=Math.max(1,Math.round(height*scale))
   const n=w*h,colors=new Uint8Array(3*n),labels=new Int32Array(n),queue=new Int32Array(n)

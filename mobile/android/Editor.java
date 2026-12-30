@@ -24,7 +24,7 @@ import java.util.regex.Pattern;
  * Pick input documents explicitly. Export to a new scoped Downloads item. */
 public final class Editor extends Activity {
     // build.py checks the bundle against this same portable pattern.
-    private static final Pattern ASSET_NAME=Pattern.compile("[a-z]+(?:-[a-z]+)*[.](?:html|css|png|jpg|webp|webmanifest|js)");
+    private static final Pattern ASSET_NAME=Pattern.compile("[a-z]+(?:-[a-z]+)*[.](?:html|css|png|jpg|webp|webmanifest|js)|inter[.]woff2|inter-license[.]txt");
     private static final String ORIGIN="https://appassets.androidplatform.net";
     private static final String HOME=ORIGIN+"/index.html";
     private WebView view;
@@ -111,6 +111,7 @@ public final class Editor extends Activity {
                     String name=url.substring(ORIGIN.length()+1);
                     if(ASSET_NAME.matcher(name).matches()){
                         String type=name.endsWith(".js")?"text/javascript":name.endsWith(".html")?"text/html":
+                            name.equals("inter.woff2")?"font/woff2":name.equals("inter-license.txt")?"text/plain":
                             name.endsWith(".css")?"text/css":name.endsWith(".jpg")?"image/jpeg":
                             name.endsWith(".webp")?"image/webp":name.endsWith(".png")?"image/png":"application/manifest+json";
                         try{return new WebResourceResponse(type,type.startsWith("text")?"utf-8":null,getAssets().open(name));}

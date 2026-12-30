@@ -8,7 +8,7 @@ const {chromium}=require('playwright-core')
 
 const root=path.join(__dirname,'../www')
 const files=new Map(fs.readdirSync(root).map(name=>[name,fs.readFileSync(path.join(root,name))]))
-const types={js:'text/javascript',css:'text/css',html:'text/html',jpg:'image/jpeg',webp:'image/webp',png:'image/png',webmanifest:'application/manifest+json'}
+const types={woff2:'font/woff2',txt:'text/plain',js:'text/javascript',css:'text/css',html:'text/html',jpg:'image/jpeg',webp:'image/webp',png:'image/png',webmanifest:'application/manifest+json'}
 let revision='initial',broken=false,checks=0
 function asset(name){
   let body=files.get(name)

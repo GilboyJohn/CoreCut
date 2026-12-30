@@ -1,0 +1,136 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* Keep the tool chrome quiet around the real title artwork. */
+.wide {
+  --word-board:#171a20;
+  --word-size:.75rem;
+  --word-heading:.875rem;
+  --word-radius:.5rem;
+  --word-gap:.5rem;
+  --word-step:2rem;
+}
+.wide :is(#editor.wb-mode,.wb-blank) [data-panel=Text] .wb-shelf h2 {
+  position:absolute;clip-path:inset(50%);inline-size:1px;block-size:1px;overflow:hidden;padding:0
+}
+.wide :is(#editor.wb-mode,.wb-blank) .wb-content .word-tabs {
+  position:sticky;top:0;z-index:3;padding-top:.25rem;background:var(--wb-base)
+}
+.wide :is(#editor.wb-mode,.wb-blank) .wb-content .word-tabs button {
+  min-inline-size:0;font-size:var(--word-size);font-weight:650;overflow-wrap:anywhere
+}
+.wide :is(#editor.wb-mode,.wb-blank) .wb-content .word-tabs button:first-child {flex:1.3}
+.wide [data-panel=Text] .wb-content {scroll-padding-top:3.5rem}
+.wide [data-panel=Text] .wb-content h3,.wide [data-panel=Captions] .wb-content h3,
+.wide [data-panel=Transcript] .wb-content h3 {font-size:var(--word-heading);font-weight:800}
+.wide :is(#editor.wb-mode,.wb-blank) .wb-content .word-add button.wb-command {
+  justify-content:center;min-block-size:2.45rem;margin:0 0 .375rem;padding:.35rem;text-align:center;
+  font-size:.875rem;font-weight:500
+}
+.wide :is(#editor.wb-mode,.wb-blank) .wb-content .word-add button.wb-command:first-child {
+  min-block-size:3rem;font-size:1.375rem;font-weight:800;letter-spacing:-.025em
+}
+.wide .word-add {margin-bottom:.875rem}
+.wide .word-layers {margin-block:.35rem}
+.wide .word-layers summary {padding-block:.45rem;cursor:pointer;font-size:var(--word-size);font-weight:600}
+.wide .word-layers summary:focus-visible {outline:2px solid var(--wb-key);outline-offset:2px}
+.wide [data-panel=Text] .wb-row {grid-auto-columns:calc((100% - 16px) / 3)}
+.wide [data-panel=Text] .wb-section {padding-inline-end:3.625rem}
+.wide :is(#editor.wb-mode,.wb-blank) [data-panel=Text] .wb-lane>.wb-icon {
+  top:-2.125rem;transform:none;left:auto;right:1.8rem;box-shadow:none;background:var(--wb-item)
+}
+.wide :is(#editor.wb-mode,.wb-blank) [data-panel=Text] .wb-lane>.wb-icon:last-child {right:0}
+.wide [data-panel=Text] .wb-card .word-sample {display:block;inline-size:100%;aspect-ratio:1;object-fit:contain;
+  background:var(--word-board);border-radius:var(--word-radius)}
+.wide [data-panel=Text] :is(.wb-row,.wb-catalog) .wb-card b {
+  text-align:start;font-weight:500;font-size:var(--word-size);padding:.25rem 0 .125rem;color:var(--wb-muted)
+}
+.wide :is(#editor.wb-mode,.wb-blank) [data-panel=Text] .wb-choice .wb-card:focus-visible {
+  outline-offset:0;outline:2px solid var(--wb-key);border-radius:var(--word-radius)
+}
+.wide :is(#editor.wb-mode,.wb-blank) [data-panel=Text] .wb-choice .wb-card:hover .word-sample {
+  outline:2px solid var(--wb-key);outline-offset:-2px
+}
+.wide .word-filters,.wide .word-commands {
+  display:flex;align-items:center;gap:.25rem;flex-wrap:wrap;margin:.35rem 0
+}
+.wide :is(#editor.wb-mode,.wb-blank) .word-filters button,
+.wide #editor.wb-mode .word-commands button {
+  background:var(--wb-item);line-height:1.35;
+  font-size:var(--word-size);font-weight:500;padding:.375rem .625rem;min-block-size:1.875rem;border-radius:var(--word-radius)
+}
+.wide :is(#editor.wb-mode,.wb-blank) .word-filters button {border-radius:1rem;padding-inline:.85rem}
+.wide :is(#editor.wb-mode,.wb-blank) .word-filters [aria-pressed=true] svg {fill:currentColor}
+.wide :is(#editor.wb-mode,.wb-blank) .word-filters button[aria-pressed=true] {
+  background:var(--wb-select);color:var(--wb-key);font-weight:700
+}
+.wide .word-form {display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem}
+.wide .word-form input,.wide .word-form textarea,.wide .word-form select {min-width:0}
+.wide .word-form [role=alert]:empty {display:none}
+.wide .word-preview,.wide .word-designer canvas {
+  display:block;inline-size:100%;max-block-size:11rem;background:var(--word-board);
+  object-fit:contain;border-radius:var(--word-radius)
+}
+.wide .word-preview {max-block-size:min(32vh,18rem)}
+.wide .word-designer {gap:var(--word-gap)}
+.wide .word-select {display:grid;gap:.25rem;min-width:0}
+.wide .word-combined {overflow-wrap:anywhere;white-space:pre-wrap}
+.wide .word-designer .options {grid-template-columns:repeat(auto-fit,minmax(min(100%,6rem),1fr))}
+.wide :is(.word-designer,.word-transcribe) label {
+  display:grid;gap:.25rem;font:inherit;font-size:var(--word-size);font-weight:500;min-width:0
+}
+.wide :is(.word-designer,.word-transcribe) :is(input,select) {
+  inline-size:100%;display:block;min-block-size:var(--word-step);min-inline-size:0;padding:.35rem .45rem;
+  border:1px solid var(--wb-muted);background:var(--wb-item);color:var(--wb-type);font-size:.8125rem
+}
+.wide .word-designer input[type=color] {padding:.125rem;cursor:pointer}
+.wide :is(#editor.wb-mode,.wb-blank) .wb-content :is(.word-designer,.word-transcribe) .primary {
+  background:var(--wb-key);color:var(--wb-base);inline-size:100%;font-size:var(--word-heading);min-height:2.6rem
+}
+.wide :is(#editor.wb-mode,.wb-blank) .wb-content :is(.word-designer,.word-transcribe) .primary:hover {text-decoration:underline}
+.wide .word-actions {display:grid;gap:.75rem;margin:.25rem 0 1rem}
+.wide .word-method {
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;position:relative;align-content:center;
+  gap:.25rem .75rem;padding:1rem;min-height:5.25rem;border-radius:var(--word-radius);background:var(--wb-item)
+}
+.wide .word-method svg {grid-row:1/3;align-self:center}
+.wide :is(#editor.wb-mode,.wb-blank) .word-method svg:first-child {width:1.5rem;height:1.5rem}
+.wide .word-method svg:last-child {grid-column:3}
+.wide :is(#editor.wb-mode,.wb-blank) .word-method button {
+  grid-column:2;grid-row:1;text-align:start;justify-content:flex-start;padding:0;min-height:0;
+  font-size:var(--word-heading);font-weight:700;line-height:1.45;overflow-wrap:anywhere;background:transparent
+}
+.wide .word-method button::after {content:'';position:absolute;inset:0;border-radius:var(--word-radius)}
+.wide .word-method button:focus-visible::after {outline:2px solid var(--wb-key);outline-offset:-2px}
+.wide .word-method:hover {background:var(--wb-hover)}
+.wide .word-method small {
+  grid-column:2;grid-row:2;color:var(--wb-muted);font-size:var(--word-size);line-height:1.35;overflow-wrap:anywhere
+}
+.wide .word-transcribe {display:grid;gap:.75rem;margin-bottom:1rem}
+.wide .word-transcribe .wb-transcribe {align-items:stretch;text-align:start}
+.wide .word-transcribe .wb-transcribe h3,.wide .word-transcribe .wb-transcribe p.sub {margin:0}
+.wide .word-demo {display:grid;gap:.25rem;background:var(--wb-base);padding:.625rem;border-radius:var(--word-radius)}
+.wide .word-demo span {font-size:.8rem;line-height:1.45;font-weight:500}
+.wide .word-demo mark {background:var(--wb-select);color:var(--wb-type);border-bottom:2px solid var(--wb-key)}
+.wide .word-list {list-style:none;padding:0;margin:0}
+.wide #editor.wb-mode .word-list .wb-cue {gap:.125rem;align-items:flex-start;border-bottom:1px solid var(--wb-line);margin:0;padding:.375rem 0}
+.wide #editor.wb-mode .word-list .wb-word {
+  font-size:.8125rem;line-height:1.45;font-weight:500;gap:.25rem;white-space:pre-wrap;overflow-wrap:anywhere;
+  text-align:start;background:transparent;border-inline-start:3px solid transparent
+}
+.wide #editor.wb-mode .word-list .wb-word[aria-current=time] {
+  background:var(--wb-select);border-inline-start-color:var(--wb-key)
+}
+.wide #editor.wb-mode .word-list .wb-word small {font-size:var(--word-size);font-variant-numeric:tabular-nums}
+.wide #editor.wb-mode .word-list .wb-icon {min-width:1.75rem;min-height:2rem}
+.wide .word-commands {margin-bottom:.75rem}
+.wide #editor.wb-mode .word-commands button {flex:1 0 auto;min-height:var(--word-step);padding-inline:.425rem}
+.wide .word-review {display:grid;gap:.5rem;max-height:38vh;overflow-y:auto}
+.wide .word-review p {white-space:pre-wrap;overflow-wrap:anywhere}
+.wide .word-review del {color:var(--wb-muted)}
+.wide .word-review ins {display:block;text-decoration:none;font-weight:600}
+.wide .word-summary {font-variant-numeric:tabular-nums}
+.wide .word-summary:empty {display:none}
+.wide :is(#editor.wb-mode,.wb-blank) .word-form :focus-visible,
+.wide :is(#editor.wb-mode,.wb-blank) .word-transcribe :focus-visible {outline:2px solid var(--wb-key);outline-offset:1px}
+@media (pointer:coarse) {
+  .wide :is(#editor.wb-mode,.wb-blank) :is(.word-filters,.word-commands,.word-designer,.word-list) :is(button,input,select) {min-block-size:2.75rem}
+}
