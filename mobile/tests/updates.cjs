@@ -10,6 +10,7 @@ const root=path.join(__dirname,'../www')
 const files=new Map(fs.readdirSync(root).map(name=>[name,fs.readFileSync(path.join(root,name))]))
 const types={wasm:'application/wasm',bin:'application/octet-stream',gif:'image/gif',woff2:'font/woff2',txt:'text/plain',js:'text/javascript',css:'text/css',html:'text/html',jpg:'image/jpeg',webp:'image/webp',png:'image/png',webmanifest:'application/manifest+json'}
 let revision='initial',broken=false,checks=0
+const binaryRequests=[]
 function asset(name){
   let body=files.get(name)
   if(!body)return {status:404,body:''}
@@ -22,6 +23,7 @@ function asset(name){
 }
 const server=http.createServer((req,res)=>{
   const name=new URL(req.url,'http://localhost').pathname.replace(/^\/CoreCut\//,'')||'index.html'
+  if(/\.(bin|wasm)$/.test(name))binaryRequests.push(name)
   const file=asset(name)
   res.writeHead(file.status,{'Content-Type':file.contentType||'text/plain','Cache-Control':'no-store'})
   res.end(file.body)
@@ -43,6 +45,13 @@ async function test(){
       if(process.argv[2])await page.screenshot({path:path.join(process.argv[2],name+'.png'),animations:'disabled'})
     }
     const check=type=>page.evaluate(type=>window.dispatchEvent(new Event(type)),type)
+    // Browsers may restore a scroll position with the Home hero folded.
+    // Reopen the named draft through the always accessible Library tab.
+    const reopen=async()=>{
+      await page.click('[data-page=library]')
+      await page.locator('#drafts .lib-card').filter({hasText:'Golden hour, second edit'}).click()
+      await page.waitForSelector('#editor')
+    }
     const waiting=()=>page.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration())?.waiting)
     console.log('Loading editor')
     await page.goto(home,{waitUntil:'domcontentloaded',timeout:120000})
@@ -53,6 +62,8 @@ async function test(){
     assert.equal(manifest.id,'./')
     console.log('Waiting for initial shell')
     await page.waitForFunction(()=>navigator.serviceWorker.controller!==null)
+    assert.deepEqual([...new Set(binaryRequests)].sort(),['speech-en.bin','speech.wasm','title-fonts.bin'])
+    binaryRequests.length=0
     assert.equal(await page.isVisible('#update'),false)
     await page.click('#demo')
     await page.click('#export')
@@ -93,8 +104,7 @@ async function test(){
     await page.reload()
     await page.waitForSelector('#update')
     await page.click('#later')
-    await page.click('#recents button:not(.all-projects)')
-    await page.waitForSelector('#editor')
+    await reopen()
     console.log('PASS already waiting and other tab protected')
 
     // A newer release must be offered even after dismissing an earlier one.
@@ -106,11 +116,16 @@ async function test(){
     assert.equal(await page.textContent('#rename'),'Golden hour, second edit')
     assert.equal(await page.isVisible('#update'),false)
     assert.deepEqual(await page.evaluate(()=>caches.keys()),['corecut-touch:/CoreCut/:third'])
+    assert.deepEqual(binaryRequests,[],'reuse verified packs on successive updates')
     await ctx.setOffline(true)
     await page.reload()
-    await page.click('#recents button:not(.all-projects)')
-    await page.waitForSelector('#editor')
+    await reopen()
     assert.equal(await page.textContent('#rename'),'Golden hour, second edit')
+    assert.ok(await page.evaluate(async()=>{
+      const response=await fetch('./speech.wasm')
+      return response.ok&&response.headers.get('Content-Type')==='application/wasm'&&
+        (await response.arrayBuffer()).byteLength>0
+    }),'reused speech runtime available offline')
     await ctx.setOffline(false)
     console.log('PASS newer offer, update now, single reload, draft restoration and offline reopening')
 
@@ -133,7 +148,8 @@ async function test(){
     assert.equal(await page.isVisible('#update'),false)
     await ctx.setOffline(true)
     await page.reload()
-    await page.waitForSelector('#recents .recent-label')
+    await reopen()
+    assert.equal(await page.textContent('#rename'),'Golden hour, second edit')
     assert.deepEqual(errors,[])
     console.log('PASS focus check, mixed revision rejected, offline editor preserved')
 

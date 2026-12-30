@@ -11,7 +11,6 @@ import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.util.Base64;
 import android.view.WindowInsets;
 import android.webkit.*;
 import java.io.*;
@@ -35,6 +34,7 @@ public final class Editor extends Activity {
     private final ScheduledThreadPoolExecutor io=new ScheduledThreadPoolExecutor(1);
     private ScheduledFuture<?> expiry;
     private String transfer;
+    private SaveChunks chunks;
     private OutputStream stream;
     private Uri item;
     private long remaining;
@@ -192,6 +192,7 @@ public final class Editor extends Activity {
             if(item==null)throw new IOException();
             stream=getContentResolver().openOutputStream(item,"w");
             if(stream==null)throw new IOException();
+            chunks=new SaveChunks(id);
             ready();
         }catch(Exception e){end("Cannot write to Downloads.");}
     }
@@ -212,13 +213,19 @@ public final class Editor extends Activity {
         }
         String message=success?"Saved to Downloads / CoreCut":result!=null?result:"Incomplete file.";
         send("done:"+transfer+":"+message);
-        item=null;stream=null;transfer=null;remaining=0;
+        item=null;stream=null;chunks=null;transfer=null;remaining=0;
     }
     private void receive(String msg){
         if(msg==null||msg.length()>66000||!HOME.equals(view.getUrl()))return;
         io.execute(()->writeMessage(msg));
     }
     private void writeMessage(String msg){
+        if(chunks!=null&&msg.startsWith("chunk:")){
+            try{
+                int written=chunks.write(msg,stream,remaining);
+                if(written>0){remaining-=written;ready();return;}
+            }catch(Exception ex){end("Save failed. Check available storage.");return;}
+        }
         String[] fields=msg.split(":",3);
         if(fields.length<2||!fields[1].matches("[0-9]{1,10}"))return;
         String action=fields[0],id=fields[1];
@@ -226,12 +233,7 @@ public final class Editor extends Activity {
         if(!id.equals(transfer))return;
         if(action.equals("cancel")){end("Save cancelled.");return;}
         if(action.equals("finish")&&fields.length==2){end(null);return;}
-        try{
-            if(!action.equals("chunk")||fields.length!=3)throw new IOException();
-            byte[] chunk=Base64.decode(fields[2],Base64.NO_WRAP);
-            if(chunk.length>49152||chunk.length>remaining||chunk.length==0||stream==null)throw new IOException();
-            stream.write(chunk);remaining-=chunk.length;ready();
-        }catch(Exception ex){end("Save failed. Check available storage.");}
+        end("Save failed. Check available storage.");
     }
     private boolean allowed(Uri u){
         return u!=null&&"content".equals(u.getScheme())&&u.getAuthority()!=null

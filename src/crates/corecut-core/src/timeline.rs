@@ -10,7 +10,9 @@
 //! Track order is explicit and bottom-first: `track_ids()[0]` is composited
 //! first and everything after it draws on top.
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 
 use crate::animate::Animation;
 use crate::animate::RidingMask;
@@ -315,6 +317,9 @@ impl Clip {
     /// The masks at `time`, top first: each one's keyed numbers at their
     /// rides' values.
     pub fn masks_at(&self, time: Rational) -> MaskStack {
+        if self.masks.is_empty() {
+            return MaskStack::default();
+        }
         let x = self.fraction_at(time);
         MaskStack {
             masks: self.masks.iter().map(|mask| mask.at(x)).collect(),
@@ -341,6 +346,9 @@ impl Clip {
     /// the clip, next to `source_time_at`, because it is the same kind of
     /// fact: the one definition every renderer has to agree with.
     pub fn video_fade_factor(&self, time: Rational) -> f32 {
+        if self.video_fade_in.is_zero() && self.video_fade_out.is_zero() {
+            return 1.0;
+        }
         let mut factor = 1.0f32;
         let local = time - self.start;
 
@@ -438,6 +446,20 @@ impl Track {
     }
 }
 
+/// A time-ordered view of the longer tracks. Keep the original order for
+/// the editor and for resolving overlaps, where the last paste wins.
+#[derive(Debug)]
+struct Interval {
+    start: Rational,
+    end: Rational,
+    /// Latest end of this and all earlier entries, including nested clips.
+    through: Rational,
+    position: usize,
+}
+
+// A handful of clips are cheaper to walk directly, especially on a fresh edit.
+const INDEX_AT: usize = 12;
+
 /// The edit: output format, tracks, and the clips on them.
 #[derive(Debug)]
 pub struct Timeline {
@@ -455,6 +477,9 @@ pub struct Timeline {
     tracks: Arena<Track>,
     clips: Arena<Clip>,
     order: Vec<TrackId>,
+    /// Shared while playing and exporting. Any mutable access that could
+    /// move a clip or replace a track discards the index before the edit.
+    intervals: OnceLock<HashMap<TrackId, Vec<Interval>>>,
 }
 
 impl Timeline {
@@ -468,6 +493,7 @@ impl Timeline {
             tracks: Arena::new(),
             clips: Arena::new(),
             order: Vec::new(),
+            intervals: OnceLock::new(),
         }
     }
 
@@ -478,6 +504,7 @@ impl Timeline {
 
     /// Adds a track on top of the existing ones.
     pub fn add_track(&mut self, track: Track) -> TrackId {
+        self.intervals.take();
         let id = self.tracks.insert(track);
         self.order.push(id);
         id
@@ -495,6 +522,7 @@ impl Timeline {
 
     /// Mutably borrows a track.
     pub fn track_mut(&mut self, id: TrackId) -> Option<&mut Track> {
+        self.intervals.take();
         self.tracks.get_mut(id)
     }
 
@@ -508,6 +536,7 @@ impl Timeline {
     /// Removes a track and every clip on it.
     pub fn remove_track(&mut self, id: TrackId) -> Option<Track> {
         let track = self.tracks.remove(id)?;
+        self.intervals.take();
         for &clip in &track.clips {
             self.clips.remove(clip);
         }
@@ -520,6 +549,7 @@ impl Timeline {
         // Insert into the clip arena only once we know the track is real,
         // otherwise a stale handle leaks an orphaned clip.
         self.tracks.get(track)?;
+        self.intervals.take();
         let id = self.clips.insert(clip);
         self.tracks
             .get_mut(track)
@@ -536,12 +566,14 @@ impl Timeline {
 
     /// Mutably borrows a clip.
     pub fn clip_mut(&mut self, id: ClipId) -> Option<&mut Clip> {
+        self.intervals.take();
         self.clips.get_mut(id)
     }
 
     /// Removes a clip from wherever it sits.
     pub fn remove_clip(&mut self, id: ClipId) -> Option<Clip> {
         let clip = self.clips.remove(id)?;
+        self.intervals.take();
         for (_, track) in self.tracks.iter_mut() {
             track.clips.retain(|&other| other != id);
         }
@@ -557,14 +589,51 @@ impl Timeline {
     ///
     /// Clips on one track are not supposed to overlap; if they do, the
     /// last-added one wins, which matches what you see after a paste.
-    pub fn clip_on_track_at(&self, track: TrackId, time: Rational) -> Option<ClipId> {
-        let track = self.tracks.get(track)?;
+    pub fn clip_on_track_at(&self, id: TrackId, time: Rational) -> Option<ClipId> {
+        let track = self.tracks.get(id)?;
+        if track.clips.len() >= INDEX_AT {
+            let index = self.intervals.get_or_init(|| self.index_intervals());
+            let spans = index.get(&id)?;
+            let after = spans.partition_point(|span| span.start <= time);
+            return spans[..after]
+                .iter()
+                .rev()
+                .take_while(|span| span.through > time)
+                .filter(|span| span.end > time)
+                .map(|span| span.position)
+                .max()
+                .map(|position| track.clips[position]);
+        }
         track
             .clips
             .iter()
             .rev()
             .copied()
             .find(|&id| self.clips.get(id).is_some_and(|clip| clip.contains(time)))
+    }
+
+    fn index_intervals(&self) -> HashMap<TrackId, Vec<Interval>> {
+        let mut index = HashMap::new();
+        for (id, track) in self.tracks().filter(|(_, t)| t.clips.len() >= INDEX_AT) {
+            let mut spans = Vec::with_capacity(track.clips.len());
+            for (position, &clip) in track.clips.iter().enumerate() {
+                if let Some(clip) = self.clip(clip) {
+                    let end = clip.range().end();
+                    spans.push(Interval {
+                        start: clip.start,
+                        end,
+                        through: end,
+                        position,
+                    });
+                }
+            }
+            spans.sort_unstable_by_key(|span| span.start);
+            for i in 1..spans.len() {
+                spans[i].through = spans[i - 1].through.max(spans[i].end);
+            }
+            index.insert(id, spans);
+        }
+        index
     }
 
     /// Where the last clip ends. Zero for an empty timeline.
@@ -747,6 +816,77 @@ mod tests {
         let (timeline, track, clip) = fixture();
         assert_eq!(timeline.clip_on_track_at(track, seconds(3)), Some(clip));
         assert_eq!(timeline.clip_on_track_at(track, seconds(9)), None);
+    }
+
+    #[test]
+    fn indexed_tracks_keep_paste_order_gaps_and_exact_cut_boundaries() {
+        let mut timeline = Timeline::hd();
+        let track = timeline.add_track(Track::new("Captions", TrackKind::Video));
+        let tick = |n: i64| Rational::new(n * 1001, 30_000);
+        let clip = |start, length| Clip::new(MediaRef::new("ink.png"), tick(start), tick(length));
+        // Shuffled spans, coincident starts, a long clip behind shorter
+        // ones, and some empty spans which must never cover a frame.
+        for n in 0..96 {
+            timeline
+                .add_clip(track, clip((n * 47) % 61 - 4, (n * 7) % 8))
+                .unwrap();
+        }
+        timeline.add_clip(track, clip(90, 50)).unwrap();
+        timeline.add_clip(track, clip(95, 10)).unwrap();
+        timeline.add_clip(track, clip(95, 1)).unwrap();
+        timeline.add_clip(track, clip(105, 3)).unwrap();
+        for i in -10..150 {
+            let time = tick(i);
+            let expected = timeline
+                .track(track)
+                .unwrap()
+                .clips()
+                .iter()
+                .rev()
+                .copied()
+                .find(|&id| timeline.clip(id).unwrap().contains(time));
+            assert_eq!(timeline.clip_on_track_at(track, time), expected, "tick {i}");
+        }
+    }
+
+    #[test]
+    fn edits_invalidate_the_index_even_when_clip_and_track_slots_are_reused() {
+        let mut timeline = Timeline::hd();
+        let add = |t: &mut Timeline| {
+            let track = t.add_track(Track::new("Picture", TrackKind::Video));
+            for i in 0..INDEX_AT as i64 {
+                t.add_clip(
+                    track,
+                    Clip::new(MediaRef::new("picture.png"), seconds(i), seconds(1)),
+                )
+                .unwrap();
+            }
+            track
+        };
+        let track = add(&mut timeline);
+        let original = timeline.clip_on_track_at(track, seconds(1)).unwrap();
+        timeline.clip_mut(original).unwrap().start = seconds(20);
+        assert!(timeline.clip_on_track_at(track, seconds(1)).is_none());
+        assert_eq!(
+            timeline.clip_on_track_at(track, seconds(20)),
+            Some(original)
+        );
+        let paste = Clip::new(MediaRef::new("paste.png"), seconds(20), seconds(2));
+        let front = timeline.add_clip(track, paste).unwrap();
+        assert_eq!(timeline.clip_on_track_at(track, seconds(20)), Some(front));
+        let undo = timeline.remove_clip(front).unwrap();
+        assert_eq!(
+            timeline.clip_on_track_at(track, seconds(20)),
+            Some(original)
+        );
+        let redo = timeline.add_clip(track, undo).unwrap();
+        assert_ne!(front, redo);
+        assert_eq!(timeline.clip_on_track_at(track, seconds(21)), Some(redo));
+        timeline.remove_track(track);
+        let next = add(&mut timeline);
+        assert!(timeline.clip_on_track_at(track, seconds(1)).is_none());
+        assert!(timeline.clip_on_track_at(next, seconds(1)).is_some());
+        assert!(timeline.clip_on_track_at(next, seconds(20)).is_none());
     }
 
     #[test]

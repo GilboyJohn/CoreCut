@@ -2,7 +2,7 @@
 // Render MP4 on the timeline, independently of screen refresh and the
 // preview resolution. The online editor and installed PWA run this locally.
 import {paneVideos} from './layouts.js'
-import {at,frame,length,total} from './timeline.js'
+import {at,frame,holdUntil,length,total} from './timeline.js'
 import {mp4Track,scale,stamp} from './movie.js'
 
 import {profile} from './export-options.js'
@@ -369,24 +369,42 @@ export async function canEncodeAVC(config,signal){
     canvas.width=canvas.height=1
   }
 }
-async function compose(ctx,model,assets,time,signal,picture){
+// A photo may stay on the export canvas until the next visible change.
+// Recheck within 1 ms of a boundary because wordAt rounds near a word
+// change and the frame clock can land just below its fractional timestamp.
+export function photoHold(model,pos,time){
+  return holdUntil(model,pos,time)-.001
+}
+async function compose(ctx,model,assets,time,signal,picture,canHold=true){
   const pos=at(model.clips,time)
   const videos=paneVideos(pos.c,assets)
   if(videos.length)await Promise.all(videos.map(a=>seek(a.el,pos.time,signal)))
   check(signal)
   const source=pos.c.tiles?picture(pos.c,ctx.canvas.width,ctx.canvas.height):assets.get(pos.c.key).el
   frame(ctx,source,assets.get(model.overlay?.key)?.el,model,time)
+  return canHold&&!videos.length?photoHold(model,pos,time):-Infinity
 }
 
 export async function renderGIF(canvas,model,assets,fps,events,signal,picture,options){
   const {width,height}=canvas,{start,seconds}=options
   const ctx=canvas.getContext('2d',{alpha:false,willReadFrequently:true})
   const track=gifTrack(width,height,seconds,fps)
+  let hold=-Infinity,yieldAt=0
   for(let i=0;i<track.count;i++){
-    await compose(ctx,model,assets,start+i/fps,signal,picture)
-    track.add(ctx.getImageData(0,0,width,height).data)
+    check(signal)
+    const time=start+i/fps
+    const reuse=time<hold
+    if(reuse)track.repeat()
+    else{
+      hold=await compose(ctx,model,assets,time,signal,picture)
+      track.add(ctx.getImageData(0,0,width,height).data)
+    }
     events.tick(Math.min(seconds,(i+1)/fps),i+1,track.count)
-    await pause()
+    // On a hold, avoid scheduling a separate timer per tiny metadata write.
+    if(!reuse||i+1===track.count||performance.now()>=yieldAt){
+      await pause()
+      yieldAt=performance.now()+40
+    }
   }
   check(signal)
   return {blob:track.finish(),info:{frames:track.count,fps,video:'GIF',audio:'Silent'}}
@@ -457,18 +475,23 @@ async function renderTrack(canvas,ctx,model,assets,fps,events,signal,picture,tra
     // Bound queued frames instead of flushing every six frames. Repeated
     // flushes force sync frames and stall hardware encoders between batches.
     const depth=canvas.width*canvas.height>2500000?2:5
+    // Optical flow writes intermediate canvases, and a forward hold says
+    // nothing about the preceding frames of a reversed clip.
+    const canHold=!flow&&!reverse
+    let hold=-Infinity,jpeg
     let previous,next,ahead=-1,yieldAt=performance.now()+40
     for(let i=0;i<track.count;i++){
       check(signal)
       const time=(reverse?track.count-1-i:i)/fps
+      const redraw=time>=hold
       if(i===ahead)ctx.drawImage(next.canvas,0,0)
       else if(flow&&i%2&&i+1<track.count&&sameShot(model,time,1/fps)){
         previous??=buffer();next??=buffer()
         previous.drawImage(canvas,0,0)
-        await compose(next,model,assets,(i+1)/fps,signal,picture)
+        await compose(next,model,assets,(i+1)/fps,signal,picture,false)
         ahead=i+1
         interpolate(ctx,previous.canvas,next.canvas)
-      }else await compose(ctx,model,assets,time,signal,picture)
+      }else if(redraw)hold=await compose(ctx,model,assets,time,signal,picture,canHold)
       const timestamp=stamp(i,fps)
       if(encoder){
         let vf
@@ -477,8 +500,10 @@ async function renderTrack(canvas,ctx,model,assets,fps,events,signal,picture,tra
           encoder.encode(vf,{keyFrame:i%(fps*2)===0})
         }catch(e){unavailable(e)}finally{vf?.close()}
       }else{
-        const blob=await bounded(new Promise(r=>canvas.toBlob(r,'image/jpeg',.9)),signal,'Frame encoding timed out.')
-        track.jpeg(blob,timestamp)
+        // Every sample keeps its own timestamp. Only independent JPEGs can
+        // reuse the compressed payload. H.264 still receives every frame.
+        if(redraw)jpeg=await bounded(new Promise(r=>canvas.toBlob(r,'image/jpeg',.9)),signal,'Frame encoding timed out.')
+        track.jpeg(jpeg,timestamp)
       }
       if(failure)unavailable(failure)
       if(encoder){

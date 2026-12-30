@@ -57,8 +57,6 @@ fn render_in_bands(plan: &FramePlan, rows: usize) -> Frame {
     // Geometry, masks, transitions and blending: what a frame is made of
     // besides its effects, which are the GPU's alone and are held to
     // their packages' probes instead.
-    let mut ground = Frame::black(plan.width, plan.height);
-    ground.fill(plan.canvas);
     let shallow: Vec<Option<Frame>> = plan
         .layers
         .iter()
@@ -70,12 +68,42 @@ fn render_in_bands(plan: &FramePlan, rows: usize) -> Frame {
                 .map(top_bytes)
         })
         .collect();
-    let layers: Vec<Placed<'_>> = plan
+    let mut layers: Vec<Placed<'_>> = plan
         .layers
         .iter()
         .zip(&shallow)
         .filter_map(|(layer, shallow)| Placed::of(plan, layer, shallow.as_ref()))
         .collect();
+    // An opaque native-size picture is the ground for everything above
+    // it. Copy it once, omitting the canvas and every concealed layer.
+    // Check the pixels themselves: titles and cutouts can have holes.
+    let (mut ground, layers) = match layers.iter().rposition(|layer| {
+        layer.aligned
+            && layer.weigh.can_copy()
+            && layer.geometry.corner() == (0, 0)
+            && layer.picture.width() == plan.width
+            && layer.picture.height() == plan.height
+            && all_alpha(layer.picture.pixels(), 255)
+    }) {
+        Some(i) => (layers[i].picture.as_ref().clone(), &layers[i + 1..]),
+        None => {
+            // Only the bottom picture sees a uniform canvas. Its opaque
+            // texels share a blend for each of the 256 input levels.
+            if let Some(layer) = layers.first_mut()
+                && layer.aligned
+                && layer.picture.pixels().len() >= 4096 * BYTES_PER_PIXEL
+                && !layer.weigh.can_copy()
+                && layer.weigh.uniform()
+            {
+                layer.weigh.canvas = Some(layer.weigh.over_canvas(plan.canvas));
+            }
+            let mut ground = Frame::transparent(plan.width, plan.height);
+            if plan.canvas != [0; 4] {
+                ground.fill(plan.canvas);
+            }
+            (ground, layers.as_slice())
+        }
+    };
     if layers.is_empty() {
         return ground;
     }
@@ -86,11 +114,10 @@ fn render_in_bands(plan: &FramePlan, rows: usize) -> Frame {
         let mut bands = pixels.chunks_mut(rows * stride).enumerate();
         let first = bands.next();
         for (index, band) in bands {
-            let layers = &layers;
             scope.spawn(move || draw_band(band, (index * rows) as u32, width, layers));
         }
         if let Some((_, band)) = first {
-            draw_band(band, 0, width, &layers);
+            draw_band(band, 0, width, layers);
         }
     });
     ground
@@ -188,6 +215,7 @@ impl<'a> Placed<'a> {
             stack: layer.stack_uniform(&geometry),
             opacity,
             blend: layer.blend,
+            canvas: None,
         };
         let aligned = geometry.is_aligned() && geometry.fits_source() && !flip_h && !flip_v;
         Some(Placed {
@@ -270,9 +298,36 @@ struct Weighing<'a> {
     stack: Option<StackUniform>,
     opacity: f32,
     blend: Blend,
+    /// For an aligned bottom layer only. Each entry is the result of
+    /// compositing an opaque grey texel over the current canvas.
+    canvas: Option<Box<[[u8; 4]; 256]>>,
 }
 
 impl Weighing<'_> {
+    /// A fully covered source pixel can replace the ground verbatim.
+    fn can_copy(&self) -> bool {
+        self.plain && self.opacity == 1.0 && self.uniform()
+    }
+
+    fn uniform(&self) -> bool {
+        self.shading.keeps(0.0)
+            && self.shading.keeps(1.0)
+            && self.mask.is_none()
+            && self.shape == MaskUniform::NONE
+            && self.stack.is_none()
+    }
+
+    /// The blend operates independently per channel. Use the regular
+    /// linear-light math once at each level, including canvas alpha.
+    fn over_canvas(&self, canvas: [u8; 4]) -> Box<[[u8; 4]; 256]> {
+        Box::new(std::array::from_fn(|level| {
+            let c = level as f32;
+            let mut under = canvas;
+            self.blend_into(&mut under, [c, c, c, 255.0], 0.5, 0.5);
+            under
+        }))
+    }
+
     /// One pixel of the picture, `sample` its straight colour and alpha in
     /// `0..=255` at `u`, `v` across the picture, blended into `under`.
     #[inline]
@@ -481,6 +536,10 @@ fn overlap(offset: i32, source: u32, destination: u32) -> Option<(u32, u32, u32)
     (count > 0).then_some((dst_start as u32, src_start as u32, count as u32))
 }
 
+fn all_alpha(rgba: &[u8], alpha: u8) -> bool {
+    rgba.chunks_exact(BYTES_PER_PIXEL).all(|p| p[3] == alpha)
+}
+
 /// Blends a picture placed by whole pixels, texel for pixel: the aligned
 /// case, no resampling.
 fn blend_aligned(band: &mut Band<'_>, picture: &Frame, geometry: &Geometry, weigh: &Weighing<'_>) {
@@ -499,6 +558,7 @@ fn blend_aligned(band: &mut Band<'_>, picture: &Frame, geometry: &Geometry, weig
     let (fitted_w, fitted_h) = (picture.width() as f32, picture.height() as f32);
 
     let src_pixels = picture.pixels();
+    let copy = weigh.can_copy();
 
     for row in 0..rows as usize {
         let src_offset = (src_y as usize + row) * src_stride + src_x as usize * BYTES_PER_PIXEL;
@@ -507,12 +567,35 @@ fn blend_aligned(band: &mut Band<'_>, picture: &Frame, geometry: &Geometry, weig
 
         let src_row = &src_pixels[src_offset..src_offset + span];
         let dst_row = &mut band.pixels[dst_offset..dst_offset + span];
+        // Titles have many empty rows. Video often has no transparency at
+        // all. Mixed rows still take the original linear-light blend below.
+        if all_alpha(src_row, 0) {
+            continue;
+        }
+        if copy && all_alpha(src_row, 255) {
+            dst_row.copy_from_slice(src_row);
+            continue;
+        }
+        if let Some(levels) = &weigh.canvas
+            && all_alpha(src_row, 255)
+        {
+            for (src, dst) in src_row.chunks_exact(4).zip(dst_row.chunks_exact_mut(4)) {
+                dst[0] = levels[src[0] as usize][0];
+                dst[1] = levels[src[1] as usize][1];
+                dst[2] = levels[src[2] as usize][2];
+                dst[3] = levels[0][3];
+            }
+            continue;
+        }
 
         for (column, (src_pixel, dst_pixel)) in src_row
             .chunks_exact(BYTES_PER_PIXEL)
             .zip(dst_row.chunks_exact_mut(BYTES_PER_PIXEL))
             .enumerate()
         {
+            if src_pixel[3] == 0 {
+                continue;
+            }
             let u = (src_x as f32 + column as f32 + 0.5) / fitted_w;
             let sample = [
                 f32::from(src_pixel[0]),
@@ -650,6 +733,103 @@ mod tests {
         let mut frame = Frame::transparent(width, height);
         frame.fill(rgba);
         frame
+    }
+
+    #[test]
+    fn opaque_copy_preserves_ownership_and_obeys_wipes_and_masks() {
+        let rgb = [19, 33, 44, 255];
+        let black = [0, 0, 0, 255];
+        let mut clip = layer(solid(8, 4, rgb));
+        let original = clip.source.clone().unwrap();
+        let image = render(8, 4, vec![clip.clone()]);
+        assert_eq!(&image, original.as_ref());
+        assert_ne!(image.id(), original.id());
+        clip.transitions.push(Transition::Wipe {
+            uncovered: 0.5,
+            from_right: false,
+        });
+        let wiped = render(8, 4, vec![clip.clone()]);
+        assert_eq!(wiped.pixel(0, 0), Some(rgb));
+        assert_eq!(wiped.pixel(7, 0), Some(black));
+        clip.transitions.clear();
+        clip.mask = Some(Arc::new(Frame::transparent(8, 4)));
+        assert_eq!(render(8, 4, vec![clip]), Frame::black(8, 4));
+    }
+
+    #[test]
+    fn canvas_blends_match_scalar_math_for_every_level_and_blend() {
+        let mut picture = Frame::black(256, 16);
+        for (i, p) in picture.pixels_mut().chunks_exact_mut(4).enumerate() {
+            let c = i as u8;
+            p.copy_from_slice(&[
+                c,
+                255 - c,
+                c.wrapping_mul(17),
+                if i < 256 { c } else { 255 },
+            ]);
+        }
+        let mut layer = layer(picture);
+        layer.opacity = 0.42;
+        layer.transitions.push(Transition::FadeTo {
+            colour: [0.1, 0.34, 0.85],
+            amount: 0.28,
+        });
+        for blend in Blend::ALL {
+            layer.blend = blend;
+            for alpha in [0, 137, 255] {
+                let mut scene = plan(256, 16, vec![layer.clone()]);
+                scene.canvas = [42, 119, 239, alpha];
+                // Draw once directly, without the optional canvas table.
+                let original = Placed::of(&scene, &scene.layers[0], None).unwrap();
+                let mut expected = solid(256, 16, scene.canvas);
+                draw_band(expected.pixels_mut(), 0, 256, &[original]);
+                assert_eq!(
+                    render_in_bands(&scene, 8),
+                    expected,
+                    "{blend:?}, alpha {alpha}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn only_a_whole_opaque_picture_hides_every_layer_beneath_it() {
+        let red = [177, 0, 0, 255];
+        let green = [0, 219, 0, 255];
+        let lower = layer(solid(7, 3, red));
+        let mut upper = layer(solid(7, 3, green));
+        let draw = |upper: PlannedLayer| render(7, 3, vec![lower.clone(), upper]);
+        assert_eq!(draw(upper.clone()), solid(7, 3, green));
+        upper.blend = Blend::Multiply;
+        assert_eq!(draw(upper.clone()), Frame::black(7, 3));
+        upper.blend = Blend::Normal;
+        upper.opacity = 0.5;
+        let mixed = draw(upper.clone()).pixel(6, 2).unwrap();
+        assert!(mixed[0] > 0 && mixed[1] > 0);
+        upper.opacity = 1.0;
+        let picture = Arc::make_mut(upper.source.as_mut().unwrap());
+        picture.set_pixel(6, 2, [80, 130, 220, 0]);
+        let with_hole = draw(upper);
+        assert_eq!(with_hole.pixel(6, 2), Some(red));
+        assert_eq!(with_hole.pixel(5, 2), Some(green));
+    }
+
+    #[test]
+    fn aligned_rows_preserve_empty_and_mixed_coverage_across_bands() {
+        let base = [22, 55, 77, 255];
+        let ink = [160, 80, 44, 255];
+        let mut title = solid(8, 4, ink);
+        title.pixels_mut()[..32].fill(0);
+        title.pixels_mut()[35] = 0;
+        title.pixels_mut()[39] = 128;
+        let scene = plan(8, 4, vec![layer(solid(8, 4, base)), layer(title)]);
+        let result = render_in_bands(&scene, 2);
+        assert_eq!(result, render_in_bands(&scene, 4));
+        assert_eq!(result.pixel(2, 0), Some(base));
+        assert_eq!(result.pixel(0, 1), Some(base));
+        assert_ne!(result.pixel(1, 1), Some(base));
+        assert_ne!(result.pixel(1, 1), Some(ink));
+        assert_eq!(result.pixel(7, 3), Some(ink));
     }
 
     /// A layer moved by whole pixels; the transform is fractions of the

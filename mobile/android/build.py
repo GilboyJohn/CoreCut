@@ -82,7 +82,8 @@ with tempfile.TemporaryDirectory(prefix="touch-") as work:
     classes.mkdir()
     run(jdk / ("javac" + exe), "-J-Xmx256m", "-J-XX:ActiveProcessorCount=2",
         "-encoding", "UTF-8", "-g:none", "--release", "8", "-classpath",
-        android, "-d", classes, HERE / "Editor.java", HERE / "GitHubLinks.java")
+        android, "-d", classes, HERE / "Editor.java", HERE / "GitHubLinks.java",
+        HERE / "SaveChunks.java")
     java("d8", "--release", "--lib", android, "--min-api", "29", "--output", tmp,
          *sorted(classes.rglob("*.class")))
     with zipfile.ZipFile(apk, "a") as z:
@@ -102,9 +103,15 @@ with tempfile.TemporaryDirectory(prefix="touch-") as work:
             raise SystemExit("Missing Android launcher resource.")
         if expected != {n for n in check.namelist() if n.startswith("assets/")}:
             raise SystemExit("Invalid asset list.")
+        # Verify every byte without holding two copies of the speech model.
         for name in expected:
-            if check.read(name) != (MOBILE / "www" / Path(name).name).read_bytes():
-                raise SystemExit("Asset mismatch.")
+            with check.open(name) as packed, (MOBILE / "www" / Path(name).name).open("rb") as original:
+                while True:
+                    block = original.read(256 * 1024)
+                    if block != packed.read(256 * 1024):
+                        raise SystemExit("Asset mismatch.")
+                    if not block:
+                        break
     with aligned.open("rb") as src, dest.open("xb") as out:
         shutil.copyfileobj(src, out)
     print(f"Verified {len(expected)} application assets in {dest.name}")

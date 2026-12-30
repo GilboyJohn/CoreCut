@@ -649,9 +649,27 @@ duration=4.000000
 
 Dragging the timeline while a video is still seeking queues the latest position for each pane. The grid redraws when all its videos are ready. During playback, a still image can stay on screen between changes while the playhead keeps moving.
 
-Try a photo with no motion and add a caption that starts halfway through the clip. Play it from the beginning. The caption should appear on cue while the time advances. The optimization only affects preview playback. You can still choose the export resolution independently.
+Try a photo with no motion and add a caption that starts halfway through the clip. Play it from the beginning. The caption should appear on cue while the time advances. You can choose the export resolution independently.
 
 For a repeatable check using synthetic clips, run `node --test mobile/tests/model.test.mjs` from the repository root. The scrubbing test sends 100 positions to two busy video panes and checks that each seeks to only the first and last targets.
+
+### Large libraries, captions and photo exports
+
+These improvements are in the unreleased source.
+
+- Open **Library** with more than 24 projects. The first 24 appear while the rest load in batches. Search and **Select all** cover every matching project, including rows still loading.
+- Rename a project with a long transcript. Existing caption buttons stay in place during rename, undo and redo. Editing a cue updates its label and position.
+- Export two still photos as a GIF or Motion JPEG. Unchanged frames can reuse the same compressed image. The output keeps its full duration, including captions, motion and transitions. Android saves also reuse temporary buffers as each block is written.
+- On an installed web editor, an update checks the previous speech and font packs against the new hashes. Missing or changed packs download again. The first installation still needs the full offline bundle.
+
+Run the following from the repository root using the [browser test setup](#tests-and-android-builds). The checks use an isolated profile and synthetic projects.
+
+~~~sh
+node mobile/tests/editor-performance.cjs
+node --test mobile/tests/export-stills.test.mjs mobile/tests/offline-reuse.test.mjs
+~~~
+
+Expect both browser checks to pass with 1,000 captions and 400 projects. The Node tests cover export timing, cancellation, cache integrity and recovery from an interrupted update.
 
 ## Scope and privacy
 
@@ -703,6 +721,7 @@ node mobile/tests/recovery.cjs
 node mobile/tests/browse.cjs
 node mobile/tests/migration.cjs
 node mobile/tests/updates.cjs
+node mobile/tests/editor-performance.cjs
 ~~~
 
 - [Sound library](tests/sound-library.cjs) checks search, preview, adding or replacing audio, recovery and saved drafts. [Motion palette](tests/motion-palette.cjs) compares effect frames and entrance endpoints at three aspect ratios. Both tests accept an optional screenshot directory.

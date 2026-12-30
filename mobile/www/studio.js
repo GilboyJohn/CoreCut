@@ -73,6 +73,7 @@ async function home(){
   finishRemix(false)
   $('notice').hidden=true
   closeReview();exitPortrait();closeCue();media.clear();model=null;photoMode.sync();past.length=future.length=0;unsaved=conflict=false
+  cueRows.length=0;cueLane.replaceChildren()
   document.querySelector('meta[name="theme-color"]').content='#ffffff'
   $('editor').hidden=true;$('home').hidden=false
   const finish=[
@@ -1330,6 +1331,7 @@ function styleRibbon(draft,preview=()=>{}){
   return row
 }
 const cueBar=$('cueTools'),cueLane=$('cueLane'),guide=$('cueGuide')
+const cueRows=[]
 let selection=null
 function closeCue(focus=false){
   if(cueBar.hidden)return
@@ -1356,24 +1358,48 @@ function positionGuide(){
   guide.style.height=Math.max(34,(selection.value.split('\n').length+.55)*Math.min(w,h)*scale*selection.size/100)+'px'
 }
 new ResizeObserver(positionGuide).observe(guide.parentNode)
+function makeCueRow(){
+  // Read the current title index at click time. Undo, transcript cuts and
+  // non-caption titles can all change which title occupies this slot.
+  const row={index:-1}
+  const b=btn('',e=>{
+    const {left,width}=b.getBoundingClientRect()
+    const atPointer=e.detail&&width?clamp((e.clientX-left)/width,0,.99):.5
+    selectCue(row.index,b,atPointer)
+  })
+  b.setAttribute('aria-controls','cueTools');b.setAttribute('aria-pressed',false)
+  row.button=b
+  return row
+}
 function renderCues(){
   closeCue()
-  cueLane.replaceChildren()
   const d=duration()
+  let count=0,added
   if(!photoMode.active())model.titles.forEach((cue,i)=>{
     if(!cue.caption||cue.start>=d)return
-    const b=btn(cue.value,e=>{
-      const {left,width}=b.getBoundingClientRect()
-      const atPointer=e.detail?clamp((e.clientX-left)/width,0,.99):.5
-      selectCue(i,b,atPointer)
-    })
-    b.setAttribute('aria-label','Caption '+(i+1)+' · '+clock(cue.start)+' · '+cue.value)
-    b.setAttribute('aria-controls','cueTools');b.setAttribute('aria-pressed',false)
-    b.style.left=100*cue.start/d+'%'
-    b.style.width=100*(Math.min(cue.end,d)-cue.start)/d+'%'
-    cueLane.append(b)
+    if(count===cueRows.length){
+      const row=makeCueRow()
+      cueRows.push(row)
+      added??=document.createDocumentFragment()
+      added.append(row.button)
+    }
+    // Keep scalar snapshots, not references to titles mutated in place.
+    const row=cueRows[count++],b=row.button
+    if(row.value!==cue.value)b.textContent=cue.value
+    if(row.index!==i||row.value!==cue.value||row.start!==cue.start){
+      b.setAttribute('aria-label','Caption '+(i+1)+' · '+clock(cue.start)+' · '+cue.value)
+      row.index=i;row.value=cue.value
+    }
+    if(row.duration!==d||row.start!==cue.start||row.end!==cue.end){
+      b.style.left=100*cue.start/d+'%'
+      b.style.width=100*(Math.min(cue.end,d)-cue.start)/d+'%'
+      row.start=cue.start;row.end=cue.end;row.duration=d
+    }
   })
-  cueLane.hidden=!cueLane.childElementCount
+  if(added)cueLane.append(added)
+  if(!count&&cueRows.length){cueLane.replaceChildren();cueRows.length=0}
+  while(cueRows.length>count)cueRows.pop().button.remove()
+  cueLane.hidden=!count
   $('strip').classList.toggle('has-cues',!cueLane.hidden)
 }
 function selectCue(i,b,part=.5){

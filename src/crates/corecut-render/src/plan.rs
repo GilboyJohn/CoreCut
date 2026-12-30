@@ -904,6 +904,26 @@ pub fn detached_clip() -> ClipId {
         .expect("the track was just added")
 }
 
+/// Source pixels needed at this instant, in layer order. Decode-ahead uses
+/// this same selection without evaluating transforms, masks and opacity or
+/// allocating an intermediate frame plan for every future frame.
+pub fn video_sources(
+    timeline: &Timeline,
+    time: Rational,
+) -> impl Iterator<Item = (usize, ClipId, &corecut_core::timeline::Clip, Rational)> {
+    timeline
+        .tracks()
+        .enumerate()
+        .filter_map(move |(track, (track_id, lane))| {
+            if !lane.enabled || lane.kind != TrackKind::Video {
+                return None;
+            }
+            let id = timeline.clip_on_track_at(track_id, time)?;
+            let clip = timeline.clip(id)?;
+            Some((track, id, clip, clip.source_time_at(time)?))
+        })
+}
+
 /// Works out what is on screen at `time`.
 ///
 /// Audio tracks and disabled tracks are skipped. A track with no clip under the
@@ -912,20 +932,7 @@ pub fn detached_clip() -> ClipId {
 pub fn plan_frame(timeline: &Timeline, time: Rational) -> FramePlan {
     let mut layers = Vec::new();
 
-    for (track, (track_id, lane)) in timeline.tracks().enumerate() {
-        if !lane.enabled || lane.kind != TrackKind::Video {
-            continue;
-        }
-        let Some(clip_id) = timeline.clip_on_track_at(track_id, time) else {
-            continue;
-        };
-        let Some(clip) = timeline.clip(clip_id) else {
-            continue;
-        };
-        let Some(source_time) = clip.source_time_at(time) else {
-            continue;
-        };
-
+    for (track, clip_id, clip, source_time) in video_sources(timeline, time) {
         layers.push(PlannedLayer {
             clip: clip_id,
             clip_start: clip.start,

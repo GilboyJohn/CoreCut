@@ -49,19 +49,26 @@ export function gifTrack(w,h,seconds,fps){
   const count=Math.ceil(seconds*fps-1e-7),dims=[word(w),word(h)]
   const parts=[ascii('GIF89a'),...dims,bytes(247,0,0),palette,
     bytes(33,255,11),ascii('NETSCAPE2.0'),bytes(3,1,0,0,0)]
-  let i=0,total=0
+  let i=0,total=0,previous
   const stamp=n=>Math.round(100*Math.min(n/fps,seconds))
+  // Reuse only the immutable image data. At e.g. 12 fps consecutive GIF
+  // frames may have different centisecond delays even when pixels match.
+  function append(data){
+    if(!data||i>=count)throw Error('Incorrect GIF frame size or count.')
+    if(total+data.size>48*1024*1024)throw Error('GIF exceeds 48 MiB. Choose a shorter loop or fewer frames.')
+    total+=data.size
+    const delay=Math.max(2,stamp(i+1)-stamp(i))
+    parts.push(bytes(33,249,4,4),word(delay),bytes(0,0,44,0,0,0,0),...dims,bytes(0,8),data)
+    previous=data
+    i++
+  }
   return {
     count,
     add(pixels){
       if(i>=count||pixels.length!==4*w*h)throw Error('Incorrect GIF frame size or count.')
-      const data=compress(pixels)
-      total+=data.length
-      if(total>48*1024*1024)throw Error('GIF exceeds 48 MiB. Choose a shorter loop or fewer frames.')
-      const delay=Math.max(2,stamp(i+1)-stamp(i))
-      parts.push(bytes(33,249,4,4),word(delay),bytes(0,0,44,0,0,0,0),...dims,bytes(0,8),data)
-      i++
+      append(new Blob([compress(pixels)]))
     },
+    repeat(){append(previous)},
     finish(){
       if(i!==count)throw Error('The GIF is incomplete. Try again.')
       return new Blob([...parts,bytes(59)],{type:'image/gif'})
