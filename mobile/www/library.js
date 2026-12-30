@@ -62,10 +62,13 @@ function fileSize(bytes){
   return Number(bytes.toFixed(bytes<10?1:0))+' '+units[n]
 }
 const count=n=>n+(n===1?' project':' projects')
+const batchSize=24
+const yieldForInput=()=>globalThis.scheduler?.yield?.()??new Promise(resolve=>setTimeout(resolve,0))
 
 // The Library reads only the card index. Opening a project loads its files.
 export function createLibrary(root,handlers){
   let cards=[],visible=[],collection='Projects',filter='All',order='Last edited',selecting=false
+  let generation=0,deferred=false
   const selected=new Set()
   const header=el('header'),title=el('h1','Library')
   const find=action('search','Search projects',()=>toggleSearch(searchBox.hidden))
@@ -186,7 +189,7 @@ export function createLibrary(root,handlers){
     const main=btn('',()=>{
       if(!selecting)return card.trashed?more(card):handlers.open(card.id)
       if(!selected.delete(card.id))selected.add(card.id)
-      syncSelection()
+      syncSelection(main)
     })
     main.className='lib-card'
     main.append(pic,label)
@@ -194,12 +197,13 @@ export function createLibrary(root,handlers){
     if(selecting){
       main.append(glyph('check'))
       main.dataset.id=card.id
+      main.setAttribute('aria-pressed',String(selected.has(card.id)))
     }else article.append(action('dots','More options for '+card.name,()=>more(card)))
     li.append(article)
     return li
   }
 
-  function syncSelection(){
+  function syncSelection(changed){
     const trash=collection==='Trash'
     all.hidden=bulk.hidden=!selecting
     create.hidden=selecting||trash
@@ -211,18 +215,44 @@ export function createLibrary(root,handlers){
     remove.textContent=trash?'Delete permanently':'Move to Trash'
     mark.textContent=trash?'Restore':selected.size&&allFavorites(selected)?'Unfavorite':'Favorite'
     remove.disabled=mark.disabled=!selected.size
-    for(const card of list.querySelectorAll('.lib-card')){
+    for(const card of changed?[changed]:list.querySelectorAll('.lib-card')){
       card.setAttribute('aria-pressed',String(selected.has(card.dataset.id)))
     }
   }
+  // The full filtered index owns selection and bulk actions, even for rows
+  // that have not been painted yet. A newer search cancels the previous pass.
+  async function appendRemaining(token){
+    let cursor=batchSize
+    while(cursor<visible.length){
+      await yieldForInput()
+      if(token!==generation)return
+      if(root.closest('[hidden]')){
+        deferred=true
+        list.replaceChildren()
+        break
+      }
+      const rows=document.createDocumentFragment(),deadline=performance.now()+7
+      const end=Math.min(visible.length,cursor+batchSize)
+      do{rows.append(row(visible[cursor++]))}while(cursor<end&&performance.now()<deadline)
+      list.append(rows)
+    }
+    list.removeAttribute('aria-busy')
+  }
   function display(){
+    const token=++generation
+    deferred=false
+    list.removeAttribute('aria-busy')
     for(const button of tabs.children)button.setAttribute('aria-pressed',String(button.textContent===collection))
     for(const button of chips.children)button.setAttribute('aria-pressed',String(button.textContent===filter))
     const needle=query.value.trim().normalize().toLocaleLowerCase(),now=Date.now()
     visible=(cards??[]).filter(c=>collections[collection](c,now)&&filters[filter](c)
       &&c.name.normalize().toLocaleLowerCase().includes(needle)).sort(orders[order])
-    list.replaceChildren(...visible.map(row))
+    list.replaceChildren(...visible.slice(0,batchSize).map(row))
     syncSelection()
+    if(visible.length>batchSize){
+      list.setAttribute('aria-busy','true')
+      appendRemaining(token)
+    }
     if(!visible.length){
       const filtered=needle||filter!=='All'
       const message=!cards?'Local storage unavailable':filtered?'No matching projects':{
@@ -242,7 +272,20 @@ export function createLibrary(root,handlers){
     query.value='';searchBox.hidden=true;find.setAttribute('aria-expanded','false');display()
   }
   return {
-    render(index){cards=index;clearSelection();display()},
+    render(index){
+      cards=index
+      clearSelection()
+      // Home already has its own recent cards. Keep small libraries instant,
+      // but avoid constructing a second, hidden tree for a large collection.
+      if(root.hidden&&cards?.length>batchSize){
+        generation++
+        deferred=true
+        visible=[]
+        list.removeAttribute('aria-busy')
+        list.replaceChildren()
+      }else display()
+    },
+    reveal(){if(deferred)display()},
     reset,
     search(){reset();toggleSearch(true)},
   }

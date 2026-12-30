@@ -542,6 +542,23 @@ of reviewed `.txt` notices including `README.txt` for the exact libraries you
 ship. Follow the [installer build and verification steps](studio/windows/README.md)
 before distributing a package.
 
+### Check performance on long edits
+
+In the unreleased Windows source, playback looks up clips on long tracks
+using a time index. Seeking still respects gaps, clip boundaries and the
+order of pasted clips. An edit invalidates the index. No project conversion
+is needed.
+
+After setting up the [Windows build](#build-on-windows), run these checks
+from `src`. Each command should report one passing test.
+
+```sh
+cargo test --locked -p corecut-core --lib indexed_tracks_keep_paste_order_gaps_and_exact_cut_boundaries
+cargo test --locked -p corecut-core --lib edits_invalidate_the_index_even_when_clip_and_track_slots_are_reused
+```
+
+For the browser and Android changes, see [large libraries, captions and photo exports](mobile/README.md#large-libraries-captions-and-photo-exports).
+
 ### Check audio export
 
 To verify mixing a clip with thousands of volume keyframes, set up the

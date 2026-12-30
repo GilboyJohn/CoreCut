@@ -2312,7 +2312,7 @@ fn render_picture(
                     &sought,
                     (request.width, request.height),
                 ),
-                treatments: Vec::new(),
+                treatments: live_treatments(&treatments, time),
                 output: output_of(request.color_space),
             };
             let drawing = std::time::Instant::now();
@@ -2334,10 +2334,10 @@ fn render_picture(
             // waits for those ahead of it to come back first.
             let mut drawn = Vec::new();
             let mut unsent = Some(frame_plan);
-            if !transitions.iter().any(|span| span.covers(time))
-                && let Some(mut plan) = unsent.take()
+            let transition = transitions.iter().find(|span| span.covers(time));
+            if transition.is_none()
+                && let Some(plan) = unsent.take()
             {
-                plan.treatments = live_treatments(&treatments, time);
                 if cpu_draws_instead(device.compositor.gpu(), &plan) {
                     // The frames ahead of it first, so they are written in
                     // order; a run of such frames has none in flight.
@@ -2367,7 +2367,7 @@ fn render_picture(
                 // layers' pictures were never copied, and their passes are
                 // not either.
                 drawn.push(Drawn::Rgba(device.surviving(index, time, |clock| {
-                    composite_treated(clock, &frame_plan, &treatments, &transitions)
+                    composite_treated(clock, &frame_plan, transition)
                 })?));
             }
             let queueing = std::time::Instant::now();
@@ -2972,41 +2972,31 @@ impl Compositor for EffectClock<'_> {
     }
 }
 
-/// Draws `plan` with every treatment live at its instant applied to the
-/// stack beneath its track: each goes into the plan, and the compositor
-/// applies it where it draws. The plan is borrowed: a frame carries its
-/// treatments in a copy of its own only when one is live, which most frames
-/// have none of - the export and the monitor both draw every frame through
-/// here, and the copy is a whole plan's worth of layers and passes.
+/// The plan already contains this frame's resolved treatments. Reuse it
+/// for the GPU, the software path, and a retry after a device loss.
 fn composite_treated(
     compositor: &mut dyn Compositor,
     plan: &FramePlan,
-    treatments: &[Treatment],
-    transitions: &[TransitionSpan],
+    transition: Option<&TransitionSpan>,
 ) -> Frame {
-    let time = plan.time;
-    let planned = live_treatments(treatments, time);
     // A packaged transition live at this instant combines the outgoing stack
     // with the incoming picture through its shader, and an adjustment layer
     // live over the same frame grades it where it sits: one above the
     // incoming lane grades the combined picture, one below grades the
     // stacks being combined. Leaving the pairing to the dissolve turned
     // every transition under a filter layer into a plain fade.
-    if let Some(span) = transitions.iter().find(|span| span.covers(time)) {
-        return combine_transition(compositor, plan, span, &planned)
-            .unwrap_or_else(|| dissolve_transition(compositor, plan, span, &planned));
+    if let Some(span) = transition {
+        return combine_transition(compositor, plan, span, &plan.treatments)
+            .unwrap_or_else(|| dissolve_transition(compositor, plan, span, &plan.treatments));
     }
-    compositor.render(&with_treatments(plan, planned))
+    compositor.render(plan)
 }
 
 /// The treatments live at `time`, in track order, as a plan carries them.
 fn live_treatments(treatments: &[Treatment], time: Rational) -> Vec<PlannedTreatment> {
-    let mut live: Vec<&Treatment> = treatments
+    let mut live: Vec<PlannedTreatment> = treatments
         .iter()
         .filter(|treatment| treatment.covers(time))
-        .collect();
-    live.sort_by_key(|treatment| treatment.track);
-    live.iter()
         .map(|treatment| PlannedTreatment {
             masks: treatment.masks_at(time),
             track: treatment.track,
@@ -3014,20 +3004,9 @@ fn live_treatments(treatments: &[Treatment], time: Rational) -> Vec<PlannedTreat
             strength: treatment.strength_at(time),
             start: treatment.start.as_f64(),
         })
-        .collect()
-}
-
-/// `plan` carrying `planned`: borrowed as it is when neither has any.
-fn with_treatments(
-    plan: &FramePlan,
-    planned: Vec<PlannedTreatment>,
-) -> std::borrow::Cow<'_, FramePlan> {
-    if planned.is_empty() && plan.treatments.is_empty() {
-        return std::borrow::Cow::Borrowed(plan);
-    }
-    let mut plan = plan.clone();
-    plan.treatments = planned;
-    std::borrow::Cow::Owned(plan)
+        .collect();
+    live.sort_by_key(|treatment| treatment.track);
+    live
 }
 
 /// How many frames an export keeps on their way back from the device: the
@@ -3423,8 +3402,9 @@ pub fn preview_frame(
 /// it where it is shown.
 pub struct PreviewSources {
     plan: FramePlan,
-    treatments: Vec<Treatment>,
-    transitions: Vec<TransitionSpan>,
+    /// Only the live span. The plan owns the resolved treatments, so a
+    /// queued preview never copies other clips' transitions or keyframes.
+    transition: Option<TransitionSpan>,
     exact: bool,
 }
 
@@ -3449,9 +3429,7 @@ impl PreviewSources {
     /// [`PreviewSources::composite`]: a live transition is a two-input
     /// combine a plain `FramePlan` has no way to describe.
     pub fn needs_cpu(&self) -> bool {
-        self.transitions
-            .iter()
-            .any(|span| span.covers(self.plan.time))
+        self.transition.is_some()
     }
 
     /// The instant, in seconds.
@@ -3461,7 +3439,7 @@ impl PreviewSources {
 
     /// The frame, treatments and transitions included, drawn with `compositor`.
     pub fn composite(&self, compositor: &mut dyn Compositor) -> Frame {
-        composite_treated(compositor, &self.plan, &self.treatments, &self.transitions)
+        composite_treated(compositor, &self.plan, self.transition.as_ref())
     }
 
     /// The frame as raw RGBA, drawn on the shared headless compositor: the
@@ -3486,14 +3464,10 @@ impl PreviewSources {
         gpu: &mut corecut_render::WgpuCompositor,
     ) -> Option<corecut_render::wgpu::Texture> {
         let time = self.plan.time;
-        if self
-            .treatments
-            .iter()
-            .any(|treatment| treatment.covers(time))
-        {
+        if !self.plan.treatments.is_empty() {
             return None;
         }
-        let span = self.transitions.iter().find(|span| span.covers(time))?;
+        let span = self.transition.as_ref()?;
         if self
             .plan
             .layers
@@ -3525,18 +3499,36 @@ pub fn preview_sources(
 fn frame_request(
     plan: &PreviewPlan,
     layer: &corecut_render::PlannedLayer,
+    size: (u32, u32),
+    still: bool,
+) -> corecut_media::FrameRequest {
+    source_request(
+        plan,
+        layer.clip,
+        &layer.media,
+        layer.source_time,
+        size,
+        still,
+    )
+}
+
+fn source_request(
+    plan: &PreviewPlan,
+    clip: ClipId,
+    media: &std::path::Path,
+    time: Rational,
     (width, height): (u32, u32),
     still: bool,
 ) -> corecut_media::FrameRequest {
-    corecut_media::FrameRequest::new(&layer.media, layer.source_time, width, height)
+    corecut_media::FrameRequest::new(media, time, width, height)
         .covering(plan.width.max(width), plan.height.max(height))
         .as_still(still)
-        .in_range(plan.built.ranges.get(&layer.clip).copied())
+        .in_range(plan.built.ranges.get(&clip).copied())
         // The compositor fits the picture into its place, so an untreated
         // frame is drawn at the level it was decoded at - deep, for an HDR
         // clip, unless a cutout has to cut it in eight bits.
         .at_any_size(true)
-        .deep_when_untreated(!plan.built.cutouts.contains_key(&layer.clip))
+        .deep_when_untreated(!plan.built.cutouts.contains_key(&clip))
 }
 
 /// [`preview_sources`] for one instant of a plan already built. With
@@ -3635,7 +3627,7 @@ pub fn preview_sources_of(
         ));
     }
 
-    let mut frame_plan = FramePlan {
+    let frame_plan = FramePlan {
         time,
         width: plan.width,
         height: plan.height,
@@ -3647,29 +3639,12 @@ pub fn preview_sources_of(
             pool,
             (plan.width, plan.height),
         ),
-        treatments: Vec::new(),
+        treatments: live_treatments(treatments, time),
         output: plan.output,
     };
-    // Every live treatment goes into the plan now, so a caller drawing the
-    // plan itself has them.
-    frame_plan.treatments = treatments
-        .iter()
-        .filter(|treatment| treatment.covers(time))
-        .map(|treatment| PlannedTreatment {
-            masks: treatment.masks_at(time),
-            track: treatment.track,
-            effects: treatment.passes_at(time),
-            strength: treatment.strength_at(time),
-            start: treatment.start.as_f64(),
-        })
-        .collect();
-    frame_plan
-        .treatments
-        .sort_by_key(|treatment| treatment.track);
     Ok(PreviewSources {
         plan: frame_plan,
-        treatments: treatments.clone(),
-        transitions: transitions.clone(),
+        transition: transitions.iter().find(|span| span.covers(time)).cloned(),
         exact,
     })
 }
@@ -3680,6 +3655,9 @@ pub fn preview_sources_of(
 /// [`preview_plan`].
 pub struct PreviewPlan {
     built: BuiltTimeline,
+    /// Starts of moving pictures, in time order. Only playback asks
+    /// about upcoming cuts, so a single paused frame pays nothing.
+    cuts: std::sync::OnceLock<Vec<(Rational, ClipId)>>,
     rate: FrameRate,
     width: u32,
     height: u32,
@@ -3735,6 +3713,7 @@ pub fn preview_plan(
     };
     PreviewPlan {
         built: build_timeline(&shim, rate, &visible, transitions),
+        cuts: std::sync::OnceLock::new(),
         rate,
         width,
         height,
@@ -3816,33 +3795,36 @@ pub fn preview_cuts(plan: &PreviewPlan, seconds: f64, within: f64) -> Vec<Coming
         decode_sizes,
         ..
     } = &plan.built;
-    let mut coming: Vec<Coming> = timeline
-        .tracks()
-        .filter(|(_, track)| track.enabled)
-        .flat_map(|(_, track)| track.clips().iter().copied())
-        .filter(|id| !stills.contains(id))
-        .filter_map(|id| {
-            let clip = timeline.clip(id)?;
-            let start = clip.start;
-            let starts = start.as_f64();
-            if starts <= seconds || starts > seconds + within {
-                return None;
-            }
+    let cuts = plan.cuts.get_or_init(|| {
+        let mut cuts: Vec<_> = timeline
+            .tracks()
+            .filter(|(_, track)| track.enabled && track.kind == TrackKind::Video)
+            .flat_map(|(_, track)| track.clips().iter().copied())
+            .filter(|id| !stills.contains(id))
+            .filter_map(|id| Some((timeline.clip(id)?.start, id)))
+            .collect();
+        cuts.sort_by_key(|&(start, _)| start);
+        cuts
+    });
+    let first = cuts.partition_point(|(start, _)| start.as_f64() <= seconds);
+    let mut coming: Vec<Coming> = cuts[first..]
+        .iter()
+        .take_while(|(start, _)| start.as_f64() <= seconds + within)
+        .filter_map(|&(start, id)| {
             // The first output frame the clip is on.
-            let mut shown = quantise(starts, rate);
+            let mut shown = quantise(start.as_f64(), rate);
             if shown < start {
                 shown += frame;
             }
-            let at = plan_frame(timeline, shown);
-            let layer = at.layers.iter().find(|layer| layer.clip == id)?;
-            let step = frame * layer.speed * Rational::from_int(2);
-            let runs_on = plan_frame(timeline, shown - frame)
-                .layers
-                .iter()
-                .any(|before| {
-                    let moved = layer.source_time - before.source_time;
-                    before.media == layer.media && moved >= Rational::ZERO && moved <= step
-                });
+            let (track, _, clip, at) = corecut_render::plan::video_sources(timeline, shown)
+                .find(|(_, candidate, _, _)| *candidate == id)?;
+            let step = frame * clip.speed * Rational::from_int(2);
+            let runs_on = corecut_render::plan::video_sources(timeline, shown - frame).any(
+                |(_, _, before, time)| {
+                    let moved = at - time;
+                    before.media == clip.media && moved >= Rational::ZERO && moved <= step
+                },
+            );
             if runs_on {
                 return None;
             }
@@ -3852,9 +3834,9 @@ pub fn preview_cuts(plan: &PreviewPlan, seconds: f64, within: f64) -> Vec<Coming
                 .unwrap_or((plan.width, plan.height));
             Some(Coming {
                 time: shown,
-                track: layer.track,
-                request: frame_request(plan, layer, size, false),
-                lasts: clip.duration * layer.speed,
+                track,
+                request: source_request(plan, id, &clip.media.path, at, size, false),
+                lasts: clip.duration * clip.speed,
             })
         })
         .collect();
@@ -3882,18 +3864,15 @@ pub fn preview_moments(
     (1..=frames)
         .map(|ahead| {
             let time = seconds + f64::from(ahead) / fps;
-            let plan_at = plan_frame(timeline, quantise(time, rate));
             corecut_media::Moment {
                 time,
-                frames: plan_at
-                    .layers
-                    .iter()
-                    .map(|layer| {
+                frames: corecut_render::plan::video_sources(timeline, quantise(time, rate))
+                    .map(|(_, id, clip, at)| {
                         let size = decode_sizes
-                            .get(&layer.clip)
+                            .get(&id)
                             .copied()
                             .unwrap_or((plan.width, plan.height));
-                        frame_request(plan, layer, size, stills.contains(&layer.clip))
+                        source_request(plan, id, &clip.media.path, at, size, stills.contains(&id))
                     })
                     .collect(),
             }
@@ -3933,6 +3912,82 @@ mod tests {
             .collect();
         assert_eq!(coming, [(2.0, 40.0), (2.0, 5.0)]);
         assert_eq!(crate::preview_cuts(&plan, 2.0, 2.0).len(), 1);
+        // A seek back through the same index includes the far boundary,
+        // excludes the playhead, and ignores the intervening still.
+        assert_eq!(crate::preview_cuts(&plan, 1.0, 1.0).len(), 2);
+        assert!(crate::preview_cuts(&plan, 2.0, 0.999).is_empty());
+
+        // Compare the light decode-ahead path with the actual renderer
+        // across a trim, simultaneous cuts, an added still and a gap.
+        for moment in crate::preview_moments(&plan, 0.5, 120) {
+            let frame = crate::plan_frame(
+                &plan.built.timeline,
+                crate::quantise(moment.time, plan.rate),
+            );
+            let expected: Vec<_> = frame
+                .layers
+                .iter()
+                .map(|layer| {
+                    let size = plan
+                        .built
+                        .decode_sizes
+                        .get(&layer.clip)
+                        .copied()
+                        .unwrap_or((plan.width, plan.height));
+                    crate::frame_request(
+                        &plan,
+                        layer,
+                        size,
+                        plan.built.stills.contains(&layer.clip),
+                    )
+                })
+                .collect();
+            assert_eq!(moment.frames, expected);
+        }
+    }
+
+    #[test]
+    fn queued_previews_keep_only_the_live_transition_and_resolved_treatments() {
+        let mut plan = preview_plan(&[], 64, 36, 30, 1, ColorSpace::Sdr, [0, 0, 0, 255]);
+        let transition = |track, start, end| TransitionSpan {
+            start: Rational::from_int(start),
+            end: Rational::from_int(end),
+            track,
+            id: "corecut.push".to_owned(),
+            params: Default::default(),
+            from: Default::default(),
+            to: Default::default(),
+        };
+        let treatment = |track| Treatment {
+            start: Rational::ONE,
+            end: Rational::from_int(3),
+            masks: Vec::new(),
+            effects: vec![AppliedFilter::new("corecut.mono")],
+            track,
+            strength: 1.0,
+            ramp_in: 1.0,
+            ramp_out: 0.0,
+        };
+        plan.built.transitions = vec![transition(2, 1, 2), transition(3, 1, 3)];
+        plan.built.treatments = vec![treatment(5), treatment(1)];
+        let pool = corecut_media::ReaderPool::with_defaults();
+        let get = |time| preview_sources_of(&pool, &plan, time, false).unwrap();
+        assert!(!get(0.5).needs_cpu());
+        let first = get(1.5);
+        let second = get(2.0);
+        let after = get(3.0);
+        drop(plan);
+        assert!(first.needs_cpu());
+        assert_eq!(first.transition.as_ref().unwrap().track, 2);
+        assert_eq!(second.transition.as_ref().unwrap().track, 3);
+        assert_eq!(first.plan.treatments.len(), 2);
+        assert_eq!(first.plan.treatments[0].track, 1);
+        assert_eq!(first.plan.treatments[1].track, 5);
+        assert_eq!(first.plan.treatments[0].strength, 0.5);
+        assert_eq!(second.plan.treatments[0].strength, 1.0);
+        assert!(after.plan.treatments.is_empty());
+        assert!(!after.needs_cpu());
+        assert_eq!(after.composite(&mut CpuCompositor), Frame::black(64, 36));
     }
 
     /// An Animate pick reaches the frame: a clip from the document with a
@@ -4015,7 +4070,7 @@ mod tests {
         // track 2 at the top-left.
         let red = solid(8, 8, [255, 0, 0, 255]);
         let blue = solid(2, 2, [0, 0, 255, 255]);
-        let stack = |time: Rational| {
+        let stack = |time: Rational, treatments: &[Treatment]| {
             let ground = ground_layer(red.clone());
             let mut top = PlannedLayer::picture(
                 corecut_render::detached_clip(),
@@ -4035,7 +4090,7 @@ mod tests {
                 height: 8,
                 canvas: [0, 0, 0, 255],
                 layers: vec![ground, top],
-                treatments: Vec::new(),
+                treatments: live_treatments(treatments, time),
                 output: corecut_core::frame::Signal::Sdr,
             }
         };
@@ -4054,9 +4109,8 @@ mod tests {
         };
         let out = composite_treated(
             &mut compositor,
-            &stack(Rational::from_int(1)),
-            std::slice::from_ref(&mono),
-            &[],
+            &stack(Rational::from_int(1), std::slice::from_ref(&mono)),
+            None,
         );
         // Red through Mono is grey where nothing sits on top...
         let grey = at_of(&out, 7, 7);
@@ -4072,7 +4126,11 @@ mod tests {
             strength: 0.5,
             ..mono.clone()
         };
-        let out = composite_treated(&mut compositor, &stack(Rational::from_int(1)), &[half], &[]);
+        let out = composite_treated(
+            &mut compositor,
+            &stack(Rational::from_int(1), &[half]),
+            None,
+        );
         let pixel = at_of(&out, 7, 7);
         assert!(
             pixel[0] > pixel[1] + 60 && pixel[1] > grey[1] / 4 && pixel[0] < 255,
@@ -4082,9 +4140,8 @@ mod tests {
         // Outside its span the treatment does nothing.
         let out = composite_treated(
             &mut compositor,
-            &stack(Rational::from_int(20)),
-            &[mono],
-            &[],
+            &stack(Rational::from_int(20), &[mono]),
+            None,
         );
         assert_eq!(at_of(&out, 7, 7), [255, 0, 0]);
         fn at_of(frame: &Frame, x: usize, y: usize) -> [u8; 3] {
@@ -4168,13 +4225,10 @@ mod tests {
         let Some(mut gpu) = WgpuCompositor::new() else {
             return; // no renderer here
         };
-        let pushed = composite_treated(&mut gpu, &plan(), &[], std::slice::from_ref(&span));
-        let graded = composite_treated(
-            &mut gpu,
-            &plan(),
-            std::slice::from_ref(&mono),
-            std::slice::from_ref(&span),
-        );
+        let pushed = composite_treated(&mut gpu, &plan(), Some(&span));
+        let mut graded_plan = plan();
+        graded_plan.treatments = live_treatments(&[mono], time);
+        let graded = composite_treated(&mut gpu, &graded_plan, Some(&span));
         let at = |frame: &Frame, x: usize| {
             let p = &frame.pixels()[(4 * 16 + x) * 4..(4 * 16 + x) * 4 + 3];
             [p[0], p[1], p[2]]

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import {dimensions} from './export-options.js'
-import {renderGIF,renderMP4,nativeVideo} from './encode.js'
+import {renderGIF,renderMP4,nativeVideo,photoHold} from './encode.js'
 export {nativeVideo}
 import {mosaic,mediaKeys,paneKeys,paneVideos,seekPreview} from './layouts.js'
 import {fitPhotoClock,renderPhotos} from './webm.js'
@@ -206,7 +206,16 @@ export async function play(model,from,events,config){
       if(photoExport(model,config.mime)){
         const job=render=new AbortController()
         try{
-          const blob=await renderPhotos(canvas,duration,fps,t=>paint(model,t),events.tick,job.signal,config.bitrate)
+          // Only the frame-clock encoder can reuse an unchanged surface.
+          // Real-time capture below still needs a paint for every frame.
+          let hold=-Infinity,painted=-1
+          const draw=time=>{
+            if(time<hold&&painted===paintId)return
+            paint(model,time)
+            painted=paintId
+            hold=photoHold(model,at(model.clips,time),time)
+          }
+          const blob=await renderPhotos(canvas,duration,fps,draw,events.tick,job.signal,config.bitrate)
           if(job.signal.aborted)return
           if(blob){
             render=null;stop();events.end();deliver(blob)
