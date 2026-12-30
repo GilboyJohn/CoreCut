@@ -6,6 +6,64 @@ const {join} = require('node:path');
 const {runInNewContext} = require('node:vm');
 
 const player = readFileSync(join(__dirname, '../website/player.js'), 'utf8');
+const motion = readFileSync(join(__dirname, '../website/motion.js'), 'utf8');
+
+test('visible clocks loop, ignore hidden time and wait for a finished scrub', () => {
+  const window = new EventTarget(), preference = Object.assign(new EventTarget(), {matches:true});
+  const reduce = Object.assign(new EventTarget(), {parentElement:{}});
+  const connection = new EventTarget(), frames = new Map(), timers = new Map();
+  const document = Object.assign(new EventTarget(), {
+    getElementById: () => reduce, querySelectorAll: () => []
+  });
+  let observe, id = 0;
+  window.IntersectionObserver = class {
+    constructor(callback) { observe = callback; }
+    observe() {}
+  };
+  const api = runInNewContext(motion+'\npreviewMotion', {
+    window, document, navigator:{connection}, matchMedia: () => preference,
+    IntersectionObserver:window.IntersectionObserver,
+    requestAnimationFrame: fn => (frames.set(++id, fn), id),
+    cancelAnimationFrame: key => frames.delete(key),
+    setTimeout: fn => (timers.set(++id, fn), id), clearTimeout: key => timers.delete(key)
+  });
+  const input = new EventTarget(), scene = {}, painted = [];
+  const show = ratio => observe([{target:scene,isIntersecting:ratio>0,intersectionRatio:ratio}]);
+  const step = now => {
+    assert.equal(frames.size, 1);
+    const [fn] = frames.values();
+    frames.clear();
+    fn(now);
+  };
+  api.loop(scene, 4, value => painted.push(value)).scrub(input);
+  show(.05);
+  assert.equal(frames.size, 0);
+  show(1);
+  step(0); step(10); step(4250);
+  assert.deepEqual(painted, [.25]);
+  for (const change of [
+    hidden => {document.hidden=hidden;document.dispatchEvent(new Event('visibilitychange'));},
+    hidden => window.dispatchEvent(new Event(hidden?'pagehide':'pageshow')),
+    hidden => {connection.saveData=hidden;connection.dispatchEvent(new Event('change'));},
+    hidden => show(hidden ? 0 : 1)
+  ]) {
+    change(true);
+    assert.equal(frames.size, 0);
+    change(false);
+    step(10000);
+    assert.deepEqual(painted,[.25]);
+  }
+  input.dispatchEvent(new Event('pointerdown'));
+  input.valueAsNumber = 2;
+  input.dispatchEvent(new Event('input'));
+  assert.equal(frames.size, 0);
+  assert.equal(timers.size, 0);
+  window.dispatchEvent(new Event('pointercancel'));
+  assert.equal(timers.size, 1);
+  timers.values().next().value();
+  step(20000); step(20500);
+  assert.deepEqual(painted,[.25,2,2.5]);
+});
 
 function preview(hash, clipboard) {
   const elements = new Map();
@@ -30,8 +88,9 @@ function preview(hash, clipboard) {
   });
   find('seek').max = '24';
   find('manual-link').hidden = true;
-  runInNewContext(player, {
-    window, document, location, navigator: {clipboard}, matchMedia: () => ({matches:true}),
+  find('reduce-motion').parentElement = {};
+  runInNewContext(motion + '\n' + player, {
+    window, document, location, navigator: {clipboard}, matchMedia: () => new EventTarget(),
     setTimeout(){}, clearTimeout(){}, cancelAnimationFrame(){}
   });
   return {find, document, async copy(){

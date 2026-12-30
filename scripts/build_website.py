@@ -11,7 +11,7 @@ from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "website"
-SHELL = ("style.css", "home.css", "loading.css", "loading.js", "player.js", "tour.js", "looks.js", "downloads.js", "blog.css")
+SHELL = ("style.css", "home.css", "loading.css", "loading.js", "motion.js", "player.js", "tour.js", "looks.js", "downloads.js", "blog.css")
 ASSETS = (
     "corecut-symbol.svg", "corecut_logo_256.png", "HankenGrotesk-Bold.ttf",
     "HankenGrotesk-Regular.ttf", "LICENSE-HankenGrotesk.txt", "home.jpg",

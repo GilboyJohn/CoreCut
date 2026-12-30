@@ -41,17 +41,16 @@
   const scene = $('scene');
   const still = scene.querySelector('.still');
   const img = still.querySelector('img');
-  const timeline = studio.querySelector('.timeline');
+  const needle = studio.querySelector('.needle');
   const shots = all('.shot');
   const sliders = all('.slider input');
   const start = [0,5,8,12,15,19];
   const desc = ['A smiling musician on a city tram','A yellow taxi passing a sunlit crosswalk','A dancer beside a warm orange wall','A skateboarder jumping above palm trees','A surfer riding a turquoise wave','A lantern-lit street in the rain'];
   const seek = $('seek');
   const duration = Number(seek.max);
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const demo = $('demo');
   const big = $('expand');
-  let time = 0, index = -1, playing = false, frame = 0, origin = 0, lastSecond = -1;
+  let time = 0, index = -1, lastSecond = -1;
   function enlarge(toggle) {
     studio.classList.toggle('large', toggle);
     big.setAttribute('aria-pressed',String(toggle));
@@ -73,7 +72,7 @@
     } else if (studio.classList.contains('large')) {
       enlarge(false);
       big.focus();
-    } else if (playing) stop();
+    }
   });
   function color() {
     const [exp,contrast,sat,warm] = sliders.map(s=>{
@@ -84,8 +83,8 @@
     still.style.filter = 'brightness('+(1+exp/150)+') contrast('+(1+contrast/130)+') saturate('+(1+sat/80)+') sepia('+Math.max(warm,0)/70+')';
     scene.style.setProperty('--cool',Math.max(-warm,0)*.8+'%');
   }
-  sliders.forEach(input => input.addEventListener('input',color));
-  $('reset').addEventListener('click',()=>{sliders.forEach(s=>s.value='0');color()});
+  sliders.forEach(input => input.addEventListener('input', () => { color(); reel.hold(2000); }));
+  $('reset').addEventListener('click',()=>{sliders.forEach(s=>s.value='0');color();reel.hold(2000);});
   function paint(t) {
     time = Math.min(duration,Math.max(0,t));
     const n = start.reduce((sel,v,i)=>time>=v?i:sel,0);
@@ -97,52 +96,24 @@
       scene.setAttribute('aria-label',desc[n]);
     }
     const elapsed = (time-start[n])/((start[n+1]||duration)-start[n]);
-    still.style.transform = reduce.matches ? 'none' : 'scale('+(1+elapsed*.07)+')';
+    // Alternate pushes and pullbacks without moving the controls or the bin.
+    const progress = n % 2 ? 1 - elapsed : elapsed;
+    still.style.transform = previewMotion.allowed() ? 'scale('+(1+progress*.085)+')' : 'none';
     const sec=Math.trunc(time);
     if (sec!==lastSecond) {
       lastSecond=sec;
       $('clock').textContent = '00:'+String(sec).padStart(2,'0');
       seek.setAttribute('aria-valuetext',sec+' of 24 seconds, '+desc[n]);
     }
-    timeline.style.setProperty('--pos',100*time/duration+'%');
+    needle.style.transform = 'translateX('+100*time/duration+'%)';
     seek.value = String(time);
   }
-  function state(value) {
-    playing=value;
-    studio.classList.toggle('playing',playing);
-    const txt = playing ? 'Pause preview' : (time>=duration ? 'Replay preview' : 'Play preview');
-    $('play').setAttribute('aria-label',txt);
-  }
-  function stop() {
-    cancelAnimationFrame(frame);
-    state(false);
-  }
-  function render(now) {
-    if (!playing) return;
-    paint((now-origin)/1000);
-    if (time>=duration) stop();
-    else frame=requestAnimationFrame(render);
-  }
-  function togglePlay() {
-    if (playing) return stop();
-    if(time>=duration) paint(0);
-    origin=performance.now()-time*1000;
-    state(true);
-    frame=requestAnimationFrame(render);
-  }
-  function jump(t) {
-    stop();
-    paint(t);
-  }
-  $('play').addEventListener('click',togglePlay);
-  $('prev').addEventListener('click',()=>jump(start[(index+shots.length-1)%shots.length]));
-  $('next').addEventListener('click',()=>jump(start[(index+1)%shots.length]));
-  shots.forEach((btn,n)=>btn.addEventListener('click',()=>jump(start[n])));
-  seek.addEventListener('input',()=>jump(Number(seek.value)));
-  document.addEventListener('visibilitychange',()=>{if(document.hidden && playing) stop()});
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver(([entry])=>{if(!entry.isIntersecting && playing) stop()}).observe(studio);
-  }
+  const reel = previewMotion.loop(scene, duration, paint);
+  const selectClip = n => reel.jump(start[n], 1800);
+  $('prev').addEventListener('click',()=>selectClip((index+shots.length-1)%shots.length));
+  $('next').addEventListener('click',()=>selectClip((index+1)%shots.length));
+  shots.forEach((btn,n)=>btn.addEventListener('click',()=>selectClip(n)));
+  reel.scrub(seek);
   paint(0);
   color();
   demo.hidden=false;
@@ -171,14 +142,15 @@
     dismissCopy();
     sliders.forEach((input, i) => { input.value = String(values[i]); });
     color();
-    jump(position / 10);
+    // Preserve the shared frame until the visitor changes the preview.
+    reel.jump(position / 10, Infinity);
     studio.scrollIntoView({block:'center', behavior:'instant'});
   }
 
   copy.addEventListener('click', async () => {
     const id = ++ticket;
     clearTimeout(clear);
-    if (playing) stop();
+    reel.hold(3500);
     const look = [Math.floor(time * 10 + 1e-7), ...sliders.map(s => Number(s.value))];
     const url = 'https://corecut.org/#look=' + look.join(',');
     manual.hidden = true;

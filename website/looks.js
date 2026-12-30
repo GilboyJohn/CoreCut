@@ -11,12 +11,10 @@ if (location.hostname === 'www.corecut.org') {
 
 const section = document.getElementById('looks');
 const picture = new Image();
-const motion = matchMedia('(prefers-reduced-motion: no-preference)');
 const tryLink = document.querySelector('.try-link');
 const editLink = document.getElementById('open-look');
 const preview = section.querySelector('canvas');
 const ctx = preview.getContext('2d', {alpha: false});
-const play = section.querySelector('.transport button');
 const seek = section.querySelector('input[type=range]');
 const clip = {
   start: 0, end: 4, rate: 1, angle: 0, fit: 'Fill', x: 0, y: 0, zoom: 100,
@@ -26,34 +24,12 @@ const title = {value: 'Golden hour', end: 4, color: '#ffffff', size: 9, y: 75, f
 const model = {clips: [clip], titles: [title]};
 const choice = {effect: 'Light leak', transition: 'Diagonal', motion: 'Lift'};
 const presets = document.getElementById('presets');
-let request, started, finished = true;
+let reel;
 
 function paint(time) {
   frame(ctx, picture, null, model, time);
   seek.value = time;
   seek.setAttribute('aria-valuetext', time.toFixed(1) + ' of 4 seconds');
-}
-function pause() {
-  cancelAnimationFrame(request);
-  request = null;
-  play.dataset.state = 'play';
-  play.setAttribute('aria-label', finished ? 'Replay preview' : 'Play preview');
-}
-function tick(now) {
-  const elapsed = Math.max(0, (now - started) / 1000);
-  paint(Math.min(elapsed, 3.99));
-  if (elapsed >= 4) {
-    finished = true;
-    pause();
-  } else request = requestAnimationFrame(tick);
-}
-function start(at) {
-  cancelAnimationFrame(request);
-  started = performance.now() - at * 1000;
-  finished = false;
-  play.dataset.state = 'pause';
-  play.setAttribute('aria-label', 'Pause preview');
-  request = requestAnimationFrame(tick);
 }
 function apply(key) {
   styleSample(clip, title, choice);
@@ -63,15 +39,9 @@ function apply(key) {
   editLink.hash = 'sample?' + new URLSearchParams(choice);
   preview.setAttribute('aria-label', 'Golden hour portrait. Effect ' + choice.effect +
     ', transition ' + choice.transition + ', text entrance ' + choice.motion + '.');
-  // Show the finished frame by default. A deliberate press can play the
-  // animation even when the operating system requests reduced motion.
-  if (key && motion.matches) {
-    start(key === 'effect' ? 1.25 : key === 'motion' ? title.start : 0);
-  } else {
-    finished = true;
-    pause();
-    paint(1.6);
-  }
+  // A resting preview must show the picture and title, never a black entrance.
+  const at = key === 'effect' ? 1.25 : key === 'motion' ? title.start : 0;
+  reel.jump(key && previewMotion.allowed() ? at : 1.6);
 }
 
 const names = {effect: 'Effect', transition: 'Transition', motion: 'Text entrance'};
@@ -94,24 +64,10 @@ for (const [key, options] of Object.entries(looks)) {
   }
   presets.append(group);
 }
-play.addEventListener('click', () => {
-  if (request != null) pause();
-  else start(finished ? 0 : seek.valueAsNumber);
-});
-seek.addEventListener('input', () => {
-  finished = false;
-  pause();
-  paint(seek.valueAsNumber);
-});
 section.querySelector('.reset').addEventListener('click', () => {
   for (const [key, list] of Object.entries(looks)) choice[key] = list[0];
   apply();
 });
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
-motion.addEventListener('change', () => { if (picture.naturalWidth && !motion.matches) apply(); });
-if ('IntersectionObserver' in window) {
-  new IntersectionObserver(([entry]) => { if (!entry.isIntersecting) pause(); }).observe(preview);
-}
 if (ctx) {
   // Reserve the real stage and stop interaction only until the first paint.
   section.setAttribute('aria-busy', 'true');
@@ -124,7 +80,11 @@ if (ctx) {
   }
   picture.addEventListener('error', () => ready(true), {once: true});
   picture.addEventListener('load', () => {
-    try { apply(); }
+    try {
+      reel = previewMotion.loop(preview, 4, paint, 1.6);
+      reel.scrub(seek);
+      apply();
+    }
     catch { ready(true); return; }
     ready(false);
     tryLink.setAttribute('href', '#looks');

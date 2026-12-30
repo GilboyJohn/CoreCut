@@ -73,8 +73,8 @@ time. Opening the web editor doesn't count as a download. If GitHub is
 unavailable, the page shows the last successful check for up to 24 hours.
 
 <p align="center">
-  <a href="assets/website-downloads.png"><img src="assets/website-downloads.png" width="800" alt="Web editor, Windows and Android download cards with each release date below the version and download totals above." /></a><br />
-  <sub>Check the release date on each card. The timestamp below the cards shows when the download totals were checked.</sub>
+  <a href="assets/website-downloads.png"><img src="assets/website-downloads.png" width="800" alt="Web editor, Windows and Android download cards with publication dates, links and installation instructions." /></a><br />
+  <sub>Each card keeps its release date, links and installation steps available with JavaScript turned off.</sub>
 </p>
 
 ## Web editor
@@ -621,21 +621,32 @@ Save an edit on the sender while the other computer follows. Check the new revis
 
 ### Preview the website
 
-The [download site](website) is plain HTML, CSS and JavaScript. From the
-repository root, use Python 3.11 or later to check the links and start a
-local preview.
+The [download site](website) is plain HTML, CSS and JavaScript. To try the
+homepage animations locally, use Python 3.11 or later from the repository
+root. Choose a fresh preview directory. The second command mounts a copy of
+the web editor at `/touch/` so the Golden hour sample can use its renderer.
 
 ```sh
-python -I -B scripts/check_website.py
-python -I -B -m http.server 8080 --bind 127.0.0.1 --directory website
+python -I -B scripts/build_website.py ../corecut-site-preview
+python -I -B -c "from shutil import copytree; copytree('mobile/www', '../corecut-site-preview/touch')"
+python -I -B -m http.server 8080 --bind 127.0.0.1 --directory ../corecut-site-preview
 ```
 
-Open [the preview](http://127.0.0.1:8080/). Choose **Try the timeline**, then **Next clip**.
-The clock moves to 00:05 and a yellow taxi crosses the screen. Drag the playhead
-or use the arrow keys to scrub. Change Exposure, Contrast or Saturation and
-choose Reset to return to neutral. The silent 24-second preview uses six
-[CoreCut sample stills](mobile/README.md). **Open editor** starts a real edit
-on the hosted site.
+Open [the preview](http://127.0.0.1:8080/) and choose **Try the timeline**.
+City Sessions loops silently through six [sample stills](mobile/README.md)
+in 24 seconds. The taxi appears at 00:05. Drag the playhead or use the arrow
+keys to inspect a cut. Change Exposure, Contrast or Saturation and choose
+Reset to return to neutral. **Open editor** starts a real edit.
+
+Scroll to the feature cards to watch words light up, a waveform clear and
+the color divider travel across the wave. Watch the phone timeline reach
+the two-second cut. Choose a preset in **Style a clip** to see it on the
+four-second Golden hour loop. In **What will you make?**, each tutorial
+image moves while the link stays in place.
+
+The previews run only while visible. Select **Reduce motion** below City
+Sessions for still previews. The page also respects the system's reduced
+motion setting and data saver when the browser reports it.
 
 Choose **Copy demo link** to send someone the same shot and adjustments.
 For example, [open the rainy street at 00:20](https://corecut.org/#look=200,4,18,14,23).
@@ -648,9 +659,14 @@ Only the sample time and four color values go into the link.
 </p>
 
 <p align="center">
-  <a href="assets/website-phone.png"><img src="assets/website-phone.png" width="280" alt="On a phone the sample fills the player above the playback buttons and three adjustment sliders." /></a>
+  <a href="assets/website-phone.png"><img src="assets/website-phone.png" width="280" alt="The phone layout shows the City Sessions timeline with clip navigation and color sliders." /></a>
   <a href="assets/website-404.png"><img src="assets/website-404.png" width="280" alt="CoreCut recovery page with shortcuts to the editor, release files and page index." /></a><br />
   <sub>Use Previous clip and Next clip on a phone. The separate 404 page offers three ways back from a missing link.</sub>
+</p>
+
+<p align="center">
+  <a href="assets/website-motion.png"><img src="assets/website-motion.png" width="800" alt="The editing cards show a timeline cut, highlighted words, a voice waveform, a color comparison and a vertical crop guide." /></a><br />
+  <sub>Scroll to the five feature cards to watch each edit. Select a card to open its guide.</sub>
 </p>
 
 In the local preview, follow **Gilbert John Maskarino** below the download buttons
@@ -682,8 +698,8 @@ and [Instrument Serif](website/assets/LICENSE-InstrumentSerif.txt).
 The offline check compares the download targets with the release tags in
 this README. [Check the public files separately](CONTRIBUTING.md#update-the-download-page)
 when changing a release. Stop the server with **Ctrl+C**.
-The interactive style preview, hosted editor and CoreCut Mobile source link require
-the separate `/touch/` and `/touch-source-0.1.17.zip` deployment on [corecut.org](https://corecut.org/).
+The interactive style preview uses the separately hosted [web editor](https://corecut.org/touch/).
+The footer links to its [Mobile 0.1.17 source archive](https://corecut.org/touch-source-0.1.17.zip).
 
 ### Browse the guides and test a video tool
 
