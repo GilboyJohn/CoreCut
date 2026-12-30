@@ -211,7 +211,7 @@ fn render_migration_views() {
     }])));
     editor.set_tracks(ModelRc::new(VecModel::from(vec![TrackData {
         id: "1".into(),
-        height: 72.,
+        height: crate::studio::LANE_MAIN,
         visible: true,
         shows_eye: true,
         ..Default::default()

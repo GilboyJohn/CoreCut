@@ -32,7 +32,7 @@
 
 <p align="center">
   <a href="assets/corecut-tour.gif"><img src="assets/corecut-tour.gif" width="640" alt="CoreCut tour showing desktop audio and video tracks, color controls, and a mobile edit from template to MP4 export." /></a><br />
-  <sub>CoreCut in 30 seconds. Import a local draft and adjust its color on Windows, then see how to split clips and export an MP4 on mobile.</sub>
+  <sub>Earlier Windows and mobile builds in 30 seconds. Import a draft, adjust its color, split a clip and export an MP4. The source screenshots below show the updated timeline.</sub>
 </p>
 
 <p align="center">
@@ -231,8 +231,6 @@ See the [update guide](studio/UPDATES.md) and
 
 While media, transcripts or previews load, CoreCut reserves space for them. The highlight stops after three passes. Turn off Windows animation effects to keep it still. Progress and Cancel stay available during long operations.
 
-The Home and Shortcuts screenshots show the new mark. The editor, onboarding, Library, preview quality and export screenshots show the development build from before the icon changed.
-
 These changes are available when you [build and package the editor](#build-on-windows). The Windows 0.2.20 downloads above predate them.
 
 **Practice a split or zoom.** On Home, choose **Keyboard shortcuts**, or open **Settings → General → Shortcuts**. Select **Split at playhead** or **Zoom in**, then choose **Play**. The demonstration stays still until you start it and leaves your project unchanged. With the selector focused, use the left and right arrow keys to switch examples.
@@ -320,18 +318,27 @@ Choose **Library → Add project folder** to index a CoreCut project or a folder
 
 New desktop projects and timeline tabs begin with one lane. Place a video and a sound at the same time to put the sound below the picture. Overlapping clips create lanes as needed.
 
-[See the player and track controls](docs/player.md) for stereo peaks, centered scrolling and right-click actions.
+[See the player and track controls](docs/player.md) for stereo peaks, right-click actions and [how a layered timeline opens](docs/player.md#move-around-a-layered-cut).
+
+In the **Windows source build**, type a title on two lines and zoom in. The [timeline shows the words](docs/player.md#read-titles-on-the-timeline) on one line, even when an imported clip has no name. The preview and export keep the line breaks.
+
+<p align="center">
+  <a href="docs/assets/timeline-text.png"><img src="docs/assets/timeline-text.png" width="800" alt="The Harbor timeline shows At the harbor on the upper title track and Sunday walk on the second track." /></a><br />
+  <sub>Scroll past the start of a title. Its words stay beside the track controls while there is room to read them.</sub>
+</p>
+
+[Watch the title stay in view while you zoom and scroll](docs/assets/timeline-zoom.gif) · 7 seconds, 2.1 MiB
 
 ### Edit from the timeline toolbar
 
 Select a video and move the playhead inside it. The left group puts Split, Delete left, Delete right and Delete beside Freeze, Reverse, Mirror, Rotate and Crop. Use the arrow beside the pointer to change tools, add a track or find Merge. On narrow panes, **More** holds commands that no longer fit.
 
 <p align="center">
-  <a href="assets/timeline-tools.png"><img src="assets/timeline-tools.png" width="1000" alt="CoreCut timeline with two caption tracks, two video tracks and one audio track. Direct editing controls sit on the left and recording, snapping and zoom on the right." /></a><br />
-  <sub>Select a picture clip to edit it. Use the slider at the right to zoom the timeline.</sub>
+  <a href="assets/timeline-tools.png"><img src="assets/timeline-tools.png" width="1000" alt="Two compact captions above a selected video overlay, a taller teal picture track and a blue audio waveform in the CoreCut desktop timeline." /></a><br />
+  <sub>The brighter row marks the main picture in dark mode. Select an overlay to edit it or use the slider on the right to zoom.</sub>
 </p>
 
-Use the padlock to protect a track from edits, the eye to hide picture and the speaker to mute sound. Select the track type icon for **Row height** and track management. Drag the lower edge to resize a row for this session or double-click it to reset. Auto uses 34 logical pixels for text, 60 for audio, 96 for the main picture track and 72 for additional picture or mixed tracks. Changing the height leaves export dimensions unchanged.
+Use the padlock to protect a track from edits, the eye to hide picture and the speaker to mute sound. Select the track type icon for **Row height** and track management. Drag the lower edge to resize a row for this session or double-click it to reset. In this source build, **Auto** uses 26 logical pixels for text, 54 for overlays, 60 for audio and 90 for the main picture track. Changing the height leaves export dimensions unchanged.
 
 Choose **Full**, **Half** or **Quarter** in the player to adjust preview resolution. Narrow panes show **100%**, **50%** and **25%** in the header. Use **Tab** to focus the menu, **Space** to open it, the arrow keys to move, and **Enter** to select. Press **Esc** to cancel. This setting leaves export dimensions unchanged.
 

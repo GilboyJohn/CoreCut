@@ -53,16 +53,22 @@ fn lane_controls_and_height_follow_the_entire_lane() {
         assert_eq!(track_mark(mixed), ClipKind::Video);
     }
     let pitch = |kind| track_pitch(track_mark([kind]), TrackSize::Auto, None, false);
-    assert_eq!(pitch(Text), 34.);
+    assert_eq!(pitch(Text), 26.);
     assert_eq!(pitch(Audio), 60.);
-    assert_eq!(pitch(Video), 72.);
+    assert_eq!(pitch(Video), 54.);
+    assert_eq!(pitch(Image), 54.);
+    assert_eq!(pitch(Layer), 54.);
+    assert_eq!(
+        track_pitch(ClipKind::Text, TrackSize::Auto, None, true),
+        26.
+    );
     assert_eq!(
         track_pitch(ClipKind::Video, TrackSize::Auto, None, true),
-        96.
+        90.
     );
     assert_eq!(
         track_pitch(ClipKind::Image, TrackSize::Auto, None, true),
-        96.
+        90.
     );
     assert_eq!(
         track_pitch(ClipKind::Audio, TrackSize::Auto, None, true),

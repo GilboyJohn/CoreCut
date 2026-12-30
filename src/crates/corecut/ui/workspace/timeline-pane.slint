@@ -11,7 +11,7 @@ import { ContextMenu, MenuItemData, MenuMetrics, MenuRow } from "../primitives/c
 import { HairlineSplitter } from "splitter.slint";
 import { ThinHScrollbar, ThinScrollbar } from "../primitives/scrollbar.slint";
 import {
-    ClipData, DropData, TimelineTabData, TimelineTool, TrackData, TrackSize,
+    ClipData, ClipKind, DropData, TimelineTabData, TimelineTool, TrackData, TrackSize,
 } from "../timeline/model.slint";
 import { TimelineTabs } from "../timeline/tabs.slint";
 import { TimelineTray } from "../timeline/tray.slint";
@@ -175,7 +175,7 @@ export component TimelinePane inherits Rectangle {
     callback pane-removed();
 
     // Five aligned controls at desktop scale. The divider still supports narrow panes.
-    in-out property <length> header-width: 144px;
+    in-out property <length> header-width: 124px;
     in property <length> min-header: 78px;
 
     /// Where the column was when the divider went down. A drag is one pointer,
@@ -192,11 +192,11 @@ export component TimelinePane inherits Rectangle {
     /// pane that grows again finds its column where it left it.
     property <length> headers-w: Math.max(0px,
         Math.min(root.header-width, root.width / 2));
-    in property <length> ruler-height: 32px;
+    in property <length> ruler-height: 28px;
     // A single tab fits in the ruler corner. Give multiple timelines and
     // narrow headers a separate strip, independent of clip selection.
-    property <bool> corner-tab: root.tabs.length == 1 && root.headers-w >= 140px
-        && root.ruler-height >= 32px;
+    property <bool> corner-tab: root.tabs.length == 1 && root.headers-w >= 124px
+        && root.ruler-height >= 28px;
     /// The meters' column: the ruler, two bars and their gaps, a few
     /// pixels of air, and nothing when they are put away.
     property <length> meters-w: root.meters-shown ? 60px : 0px;
@@ -209,20 +209,27 @@ export component TimelinePane inherits Rectangle {
         ? root.tracks[root.tracks.length - 1].top
             + root.tracks[root.tracks.length - 1].height
         : 0px;
-    // The vertical scroll offset is relative to the picture row, not the last
-    // audio lane. Keep the row stable across zoom, pane resize and lane edits.
-    // Both ends remain reachable, including tall tracks on a short screen.
+    // Center the picture when possible. A tall stack must fill the viewport
+    // before scrolling. A short stack may move only within its spare space,
+    // so centering cannot hide a row that would otherwise fit.
     property <length> viewport-h: Math.max(0px, lanes.height - root.ruler-height - 8px);
     property <int> primary: Math.max(0, Math.min(root.tracks.length - 1, Editor.main-row));
-    property <length> home-y: root.tracks.length == 0 ? 0px
+    // Share the actual picture index between the gutter and the clips. An
+    // audio-only project has a scroll anchor but no highlighted picture row.
+    property <int> picture-row: root.tracks.length > 0
+        && (root.tracks[root.primary].kind == ClipKind.video
+            || root.tracks[root.primary].kind == ClipKind.image) ? root.primary : -1;
+    property <length> center-y: root.tracks.length == 0 ? 0px
         : root.tracks[root.primary].top + (root.tracks[root.primary].height - root.viewport-h) / 2;
+    property <length> extent-y: root.stack-h - root.viewport-h;
+    property <length> overflow: Math.max(0px, root.extent-y);
+    property <length> home-y: Math.clamp(root.center-y, Math.min(0px, root.extent-y), root.overflow);
     property <length> first-y: Math.min(0px, root.home-y);
-    property <length> last-y: Math.max(root.home-y, root.stack-h - root.viewport-h);
-    property <length> overflow: root.last-y - root.first-y;
-    property <length> at: Math.min(root.last-y, Math.max(root.first-y, root.home-y + root.track-scroll));
+    property <length> last-y: root.first-y + root.overflow;
+    property <length> at: Math.clamp(root.home-y + root.track-scroll, root.first-y, root.last-y);
     changed current-tab => { root.track-scroll = 0px; }
     function scroll-to(pos: length) {
-        root.track-scroll = Math.min(root.last-y, Math.max(root.first-y, pos)) - root.home-y;
+        root.track-scroll = Math.clamp(pos, root.first-y, root.last-y) - root.home-y;
     }
 
     // The preview axis button's menu. Hosted here and not in the tray,
@@ -446,6 +453,7 @@ export component TimelinePane inherits Rectangle {
 
                 tracks: root.tracks;
                 ruler-height: root.ruler-height;
+                picture-row: root.picture-row;
                 track-scroll: root.at;
                 first-y: root.first-y;
                 overflow: root.overflow;
@@ -490,6 +498,7 @@ export component TimelinePane inherits Rectangle {
                 frame-rate: root.frame-rate;
                 scroll-left: root.scroll-left;
                 seconds-per-pixel: root.seconds-per-pixel;
+                picture-row: root.picture-row;
                 track-scroll: root.at;
                 ruler-height: root.ruler-height;
                 pan-mode: root.pan-mode;
@@ -579,7 +588,8 @@ export component TimelinePane inherits Rectangle {
         x: 0;
         y: root.corner-tab ? tools.height : 0px;
         width: root.corner-tab ? root.headers-w - 2px : parent.width;
-        background: Theme.panel;
+        height: root.corner-tab ? root.ruler-height : 32px;
+        background: Theme.dark && root.corner-tab ? Theme.lane : Theme.panel;
         tabs: root.tabs;
         current: root.current-tab;
 

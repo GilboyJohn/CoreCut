@@ -15,7 +15,7 @@ component Divider inherits Rectangle {
     width: 1px;
     Rectangle {
         y: (parent.height - self.height) / 2;
-        height: 19px;
+        height: 16px;
         background: Theme.line-strong;
     }
 }
@@ -24,15 +24,16 @@ component TrayButton inherits IconButton {
     accessible-role: button;
     accessible-label: root.label;
     accessible-action-default => { if (root.enabled) { root.clicked(); } }
-    width: 32px;
-    icon-size: 20px;
-    idle: Theme.fg;
+    width: 28px;
+    min-height: 24px;
+    icon-size: 17px;
+    idle: Theme.dark ? #ffffffcc : Theme.fg;
 }
 
 component TimelineZoom inherits Rectangle {
     in property <float> seconds-per-pixel;
     callback zoom(factor: float);
-    width: 114px;
+    width: 104px;
     property <float> current: Math.max(0.0005, Math.min(1.5, root.seconds-per-pixel));
     property <float> position: Math.log(1.5 / root.current, 3000);
     accessible-role: slider;
@@ -60,8 +61,8 @@ component TimelineZoom inherits Rectangle {
     Rectangle {
         x: (root.width - self.width) * root.position;
         y: (parent.height - self.height) / 2;
-        width: 10px;
-        height: 14px;
+        width: 8px;
+        height: 12px;
         border-radius: 3px;
         background: drag.has-hover || keys.has-focus ? Theme.accent : Theme.fg;
     }
@@ -164,12 +165,12 @@ export component TimelineTray inherits Rectangle {
     property <[int]> remaining: [21, 19, 17, 15, 13, 9, 7, 2, 0];
     out property <int> overflow-count: root.remaining[root.level];
 
-    height: 38px;
-    background: Theme.dark ? #141416 : Theme.panel;
+    height: 33px;
+    background: Theme.dark ? Theme.lane : Theme.panel;
     Rectangle {
         y: parent.height - 1px;
         height: 1px;
-        background: Theme.line;
+        background: Theme.dark ? #181819 : Theme.line;
     }
 
     public function press(id: string) {
@@ -207,9 +208,9 @@ export component TimelineTray inherits Rectangle {
     HorizontalLayout {
         padding-left: 5px;
         padding-right: 5px;
-        padding-top: 4px;
+        padding-top: 3px;
         padding-bottom: 4px;
-        spacing: root.room >= 1120px ? 9px : root.room >= 1000px ? 5px : 2px;
+        spacing: root.room >= 1000px ? 8px : root.room >= 862px ? 5px : 2px;
 
         HorizontalLayout {
             spacing: 0px;

@@ -17,6 +17,9 @@
 
 ## Windows source changes
 
+- See the words of an imported or edited title on the timeline, even when the clip name is empty or its start is offscreen. Multiline titles keep their line breaks in the player and export.
+- Open a layered edit with the tracks in view. The main picture stays near the center when space allows. More compact title and overlay rows leave room for sound, and the main picture gets a brighter background in the dark theme.
+
 - The Windows source adds temporary placeholders during project, media and transcript loading. The animation stops after three passes and respects system motion preferences.
 - The Windows source adds the rounded CoreCut icon, locally installed interface font support, shortcut demonstrations and a second default split shortcut. Packaged builds include the English Tiny model. Short captions at the end of a phrase retain their last word when timings are rounded.
 
