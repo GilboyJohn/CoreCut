@@ -2,6 +2,7 @@
 // Reviewable, on-device captions from the *edited* soundtrack. Never switch
 // to network recognition or install a language pack on the user's behalf.
 import {bundledEnglish,recognize} from './local-speech.js'
+import {canWhisper,whisper} from './whisper.js'
 import {mix} from './encode.js'
 import {scale} from './movie.js'
 
@@ -90,17 +91,28 @@ function listen(engine,lang,ctx,audio,span,signal){
   })
 }
 
-export async function transcribe(model,assets,duration,lang,signal,progress){
+export async function transcribe(model,assets,duration,lang,signal,progress,mode='auto'){
   if(duration>300)throw Error('Use up to five minutes for on-device captions.')
-  const ctx=new AudioContext()
+  const useWhisper=mode==='whisper'||(mode==='auto'&&canWhisper())
+  if(useWhisper&&!canWhisper())throw Error('Whisper is unavailable. Choose another local engine.')
+  const bundled=!useWhisper&&mode!=='device'&&bundledEnglish(lang)
+  if(mode==='vosk'&&!bundled)throw Error('Fast English is unavailable on this device.')
+  const ctx=useWhisper||bundled?null:new AudioContext()
   try{
-    await ctx.resume()
-    const bundled=bundledEnglish(lang)
-    const engine=bundled?true:await localEngine(lang)
+    if(ctx)await ctx.resume()
+    const engine=ctx?await localEngine(lang):true
     if(!engine)throw Error('On-device transcription needs a supported browser and an installed language. You can still import subtitles.')
     const audio=await mix(model,assets,Math.ceil(duration*scale),signal)
     if(!audio)throw Error('Add sound or unmute a clip first.')
     const spans=phrases(audio),titles=[]
+    if(useWhisper){
+      const segments=await whisper(audio,spans,lang,signal,progress)
+      for(const {start,end,value} of segments){
+        if(start<duration)titles.push({start,end:Math.min(duration,end),value,y:83,color:'#ffffff',size:6,font:'sans-serif'})
+      }
+      if(!titles.length)throw Error('No speech detected. Check clip volume and spoken language.')
+      return titles
+    }
     const lines=bundled?await recognize(audio,spans,signal,progress):null
     for(const [index,span] of spans.entries()){
       if(!lines)progress(index+1,spans.length)
@@ -109,5 +121,5 @@ export async function transcribe(model,assets,duration,lang,signal,progress){
     }
     if(!titles.length)throw Error('No speech detected. Check clip volume and spoken language.')
     return titles
-  }finally{await ctx.close()}
+  }finally{await ctx?.close()}
 }

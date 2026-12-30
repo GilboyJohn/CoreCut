@@ -35,7 +35,7 @@ export function initProfile({android,source,linkTo,quality,updates,library}){
   const name=()=>cleanName(read('name'))
   const preview=()=>qualities.includes(quality())?quality():'Auto'
   const version=page.querySelector('.me-version span').textContent
-  const docs='https://github.com/GilboyJohn/CoreCut/blob/touch-v0.1.17/mobile/'
+  const docs='https://github.com/GilboyJohn/CoreCut/blob/touch-v0.1.18/mobile/'
   const release='https://github.com/GilboyJohn/CoreCut/releases?q=touch-v'
   const done=()=>primary('Done',close)
   const storageError='Unable to save. Check device storage and try again.'
@@ -177,8 +177,8 @@ export function initProfile({android,source,linkTo,quality,updates,library}){
       note('CoreCut is based on Concat by Jareer Abdullah and contributors.'),
       note('CoreCut Mobile is free software under AGPL-3.0-or-later. Sample photograph by Sou Jest on Unsplash.'),
       note('The editor uses CapCut Sans Text if installed. The bundled Inter font is from the Inter Project Authors under the SIL Open Font License 1.1.'),
-      note('Offline English recognition uses Vosk and vosk-browser under Apache 2.0.'),
-      ...[['Speech license','speech-license.txt'],['Font license','inter-license.txt'],['Title font licenses','title-fonts.txt']].map(([name,file])=>btn(name,async()=>{
+      note('Whisper and whisper.cpp use the MIT license. Vosk and vosk-browser use Apache 2.0.'),
+      ...[['Whisper license','whisper-license.txt'],['Vosk license','speech-license.txt'],['Font license','inter-license.txt'],['Title font licenses','title-fonts.txt']].map(([name,file])=>btn(name,async()=>{
         const text=el('pre','Loading…','tl-license')
         text.tabIndex=0
         text.setAttribute('role','region')

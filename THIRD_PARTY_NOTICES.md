@@ -67,7 +67,14 @@ relevant libraries and build configurations for the engine.
 
 FFmpeg source code: https://ffmpeg.org/download.html
 
-## Offline English captions for browsers and Android
+## Offline captions for browsers and Android
+
+The multilingual option uses OpenAI Whisper Base in the Q5_1 format.
+The [model and runtime notices](mobile/www/whisper-license.txt) identify
+the model revision, checksum and licenses for Whisper, whisper.cpp, ggml
+and Emscripten. The [rebuild script](mobile/prepare-whisper.py) compiles
+the browser worker from the same pinned whisper.cpp sources as the
+desktop app.
 
 CoreCut Mobile includes [Vosk](https://github.com/alphacep/vosk-api),
 the [small US English model 0.15](https://alphacephei.com/vosk/models)

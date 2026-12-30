@@ -239,12 +239,29 @@ async function check(){
     assert.equal(await clips.count(),2)
     await tool('Transcript')
     assert.match(await page.locator('.wb-word').first().innerText(),/Daybreak/)
-    for(const width of [960,1280,1920,768,390,1366]){
+    for(const width of [960,1280,1500,1501,1648,1920,768,390,1366]){
       await page.setViewportSize({width,height:width===960?560:820})
       await page.waitForFunction(wide=>document.querySelector('#editor').classList.contains('wb-mode')===wide,width>=960)
       assert.equal(await clips.count(),2)
       assert.equal(await page.locator('.wb-shell').isVisible(),width>=960)
       if(width>=960){
+        // Moving the mobile controls leaves anchors and whitespace. If
+        // their wrapper makes a second row, every icon sits too high.
+        const geometry=await page.locator('#editor .transport').evaluate(bar=>{
+          const rect=bar.getBoundingClientRect()
+          const center=rect.y+rect.height/2
+          const clock=bar.querySelector('.wb-clock').getBoundingClientRect()
+          const commands=bar.querySelector('.wb-commands')
+          const controls=[...bar.querySelectorAll('button,input')].map(el=>el.getBoundingClientRect()).filter(r=>r.width)
+          return {
+            dx:Math.abs(clock.x+clock.width/2-rect.x-rect.width/2),
+            dy:Math.max(...controls.map(r=>Math.abs(r.y+r.height/2-center))),
+            overflow:commands.scrollWidth-commands.clientWidth,
+            smallest:Math.min(...controls.map(r=>Math.min(r.width,r.height)))
+          }
+        })
+        assert.ok(geometry.dx<=1&&geometry.dy<=1,'Centered timeline controls at '+width)
+        assert.ok(geometry.overflow<=1&&geometry.smallest>=24,'Commands fit at '+width)
         const more=button('More timeline tools','.wb-commands')
         assert.equal(await more.isVisible(),width<=1500)
         if(width===960){
@@ -252,6 +269,8 @@ async function check(){
           assert.ok(await button('Freeze frame','#sheet').isVisible())
           await page.keyboard.press('Escape')
         }
+      }else{
+        for(const id of ['ratio','undo','redo'])assert.ok(await page.locator('.transport #'+id).isVisible())
       }
     }
     await page.locator('#seek').fill('0')

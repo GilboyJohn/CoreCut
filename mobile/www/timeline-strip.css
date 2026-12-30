@@ -14,7 +14,10 @@
 .wide #editor.wb-mode .transport>.wb-clock{font-weight:500;gap:7px;white-space:nowrap}
 .wide #editor.wb-mode .wb-clock span:first-of-type{font-weight:730}
 .wide #editor.wb-mode .transport>.wb-commands{gap:2px;max-width:100%;overflow-x:auto;scrollbar-width:none}
-.wide #editor.wb-mode .wb-commands .wb-icon,.wide #editor.wb-mode .wb-right .wb-icon{flex:none;min-width:32px}
+/* When the last commands come out of More, fit the row to its half of
+   the toolbar without clipping the last icon or nudging the timecode. */
+.wide #editor.wb-mode .wb-commands .wb-icon{flex:0 1 32px;--wb-icon-min:24px}
+.wide #editor.wb-mode .wb-right .wb-icon{flex:none;min-width:32px}
 .wide #editor.wb-mode .wb-right button[aria-pressed=true]{background:var(--wb-select);color:var(--wb-key)}
 .wide #editor.wb-mode .wb-right .timeline-zoom :is(#minus,#zoom) svg{border:1.6px solid currentColor;border-radius:50%;width:17px;height:17px;padding:1px}
 .wide #editor.wb-mode .wb-right{gap:2px}
@@ -78,6 +81,7 @@
 @media(max-width:1119px){
   .wide #editor.wb-mode .wb-commands button:nth-child(n+6):not(.tl-more){display:none}
   .wide #editor.wb-mode .wb-right .timeline-zoom input{width:42px}
+  .wide #editor.wb-mode .wb-right{--wb-icon-min:24px}
   .wide #editor.wb-mode .wb-right button,.wide #editor.wb-mode .wb-right .wb-icon{min-width:24px}
 }
 @media(max-height:690px){.wide #editor.wb-mode .tracks{--film:41px;--ruler:29px}}
@@ -102,9 +106,6 @@
 .wide #editor.wb-mode .wb-clock #level{width:26px}
 .wide #editor.wb-mode .wb-clock span+span{margin-inline:1px}
 .wide #editor.wb-mode .wb-clock:has(#level:not([hidden])){gap:5px}
-@media(min-width:1501px) and (max-width:1699px){
-  .wide #editor.wb-mode .wb-commands .wb-icon{min-width:29px}
-}
 
 .wide #editor.wb-mode #scale span{transform:translateX(6px);top:12px}
 .wide #editor.wb-mode #scale span::before{left:-6px;top:-10px;height:16px}

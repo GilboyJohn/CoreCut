@@ -9,7 +9,7 @@ const file=name=>new URL('../www/'+name,import.meta.url)
 const script=readFileSync(file('sw.js'),'utf8')
 const sample=Buffer.from('previous verified binary')
 const sha=bytes=>'sha256-'+createHash('sha256').update(bytes).digest('base64')
-const packs=['speech-en.bin','speech.wasm','title-fonts.bin']
+const packs=['speech-en.bin','speech.wasm','title-fonts.bin','whisper-runtime.wasm']
 const previous='corecut-touch:/touch/:previous'
 const origin='https://editor.invalid/touch/'
 const version=script.match(/const revision='(.*?)'/)[1]
@@ -70,6 +70,7 @@ test('offline update only reuses byte-verified binary packs in the editor scope'
   const first=installation({prior:false}),upgrade=installation()
   await Promise.all([first.promise,upgrade.promise])
   assert.deepEqual(first.opened,[current])
+  assert.ok(!first.downloads.includes('whisper-base.bin'),'the multilingual model must stay on demand')
   assert.deepEqual(upgrade.opened,[previous,current])
   assert.deepEqual(upgrade.copied.sort(),[...packs].sort())
   assert.deepEqual(upgrade.downloads,first.downloads.filter(n=>!packs.includes(n)))
@@ -80,7 +81,7 @@ test('offline update only reuses byte-verified binary packs in the editor scope'
 test('corruption, eviction or unavailable verification falls back to normal download',async()=>{
   const damaged=installation({corrupt:'speech-en.bin',evicted:'speech.wasm'})
   await damaged.promise
-  assert.deepEqual(damaged.copied,['title-fonts.bin'])
+  assert.deepEqual(damaged.copied.sort(),['title-fonts.bin','whisper-runtime.wasm'])
   assert.ok(damaged.downloads.includes('speech-en.bin')&&damaged.downloads.includes('speech.wasm'))
   const fallback=installation({subtle:false})
   await fallback.promise
