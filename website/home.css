@@ -234,6 +234,7 @@ mark{padding:.04em .23em;border-radius:.2em;background:#ffda61;color:var(--ink);
 #download-status{white-space:normal}
 .platforms h3{font-size:2rem;overflow-wrap:anywhere}
 .platforms p{font-size:1rem}
+.platforms time{display:block;margin-top:.25rem;font-size:.9375rem;font-variant-numeric:tabular-nums}
 .info{padding-top:1.18rem;border-top:1px solid var(--line);margin-top:.85rem;color:var(--muted);font-size:1.02rem}
 #windows .info{border-color:var(--darkline)}
 .platforms article .btn{margin-top:auto;min-height:50px;font-size:1rem;padding-inline:.8em;overflow-wrap:anywhere;text-align:center}

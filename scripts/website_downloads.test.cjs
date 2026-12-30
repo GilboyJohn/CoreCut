@@ -31,6 +31,8 @@ async function page(feed, storage = new Map(), start = Date.UTC(2026, 11, 28), m
     ([,release,href]) => ({dataset:{release},href}));
   const labels = Array.from(markup.matchAll(/data-version="(\w+)">([^<]+)/g),
     ([,version,textContent]) => ({dataset:{version},textContent}));
+  const dates = Array.from(markup.matchAll(/<time data-published="(\w+)" datetime="([^"]+)">([^<]+)/g),
+    ([,published,dateTime,textContent]) => ({dataset:{published},dateTime,textContent,hidden:false}));
   const ids = Object.fromEntries(Array.from(markup.matchAll(/<span id="([\w-]+)">([^<]+)/g),
     ([,id,textContent]) => [id,{textContent}]));
   const events = {};
@@ -43,18 +45,19 @@ async function page(feed, storage = new Map(), start = Date.UTC(2026, 11, 28), m
     if (markup.includes('id="'+id+'"')) ids[id] = {hidden:true,textContent:''};
   }
   const state = {rows, numbers:()=>Object.fromEntries(numbers.map(n=>[n.dataset.count,n.textContent])),feed, now:start, requests:[], links, labels, ids,
-    href: key => links.find(link => link.dataset.release === key).href};
+    dates, href: key => links.find(link => link.dataset.release === key).href};
   const addEventListener = (type, fn) => { events[type] = fn; };
   const document = {hidden:false, addEventListener,
     querySelector: key => labels.find(label => key.includes('"'+label.dataset.version+'"')),
     querySelectorAll: key => ({
-      '[data-release]':links, '[data-version]':labels, '[data-count]':numbers, '[data-downloads]':rows
+      '[data-release]':links, '[data-version]':labels, '[data-count]':numbers, '[data-downloads]':rows,
+      '[data-published]':dates
     })[key] || [],
     getElementById: id => ids[id]
   };
   const context = {
     document, window:{addEventListener}, AbortController, AbortSignal,
-    Date: {now:()=>state.now,parse:Date.parse},
+    Date: class extends Date { static now() { return state.now; } },
     localStorage:{getItem:key=>storage.get(key) ?? null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
     setInterval:(fn,ms)=>{state.check=fn;state.interval=ms},clearTimeout,setTimeout,
     fetch:async (url, options)=>{
@@ -75,6 +78,44 @@ async function page(feed, storage = new Map(), start = Date.UTC(2026, 11, 28), m
   await settle();
   return state;
 }
+
+test('each card pairs its version with the complete release’s UTC publication day, even offline', async () => {
+  const cache = new Map();
+  const s = await page(403, cache);
+  const visible = view => view.dates.map(d => d.hidden ? null : [d.dateTime, d.textContent]);
+  const original = [
+    ['2026-12-30', 'Updated Dec 30, 2026'],
+    ['2026-12-29', 'Updated Dec 29, 2026'],
+    ['2026-12-30', 'Updated Dec 30, 2026']
+  ];
+  assert.deepEqual(visible(s), original);
+  const windows = {...release('1.0.0'), published_at:'2027-01-01T00:02:00Z'};
+  const mobile = {...release('1.1.0',true), published_at:'2027-01-02T23:59:59Z'};
+  const incomplete = release('2.0.0',true);
+  incomplete.assets.pop();
+  await s.refresh([windows, {...release('2.0.0'),prerelease:true}, incomplete]);
+  const winDate = ['2027-01-01', 'Updated Jan 1, 2027'];
+  assert.deepEqual(visible(s), [original[0], winDate, original[2]]);
+  await s.refresh([mobile, release('1.0.0',true), {...release('2.0.0'),published_at:'invalid'}]);
+  const mobileDate = ['2027-01-02', 'Updated Jan 2, 2027'];
+  assert.deepEqual(visible(s), [mobileDate, winDate, mobileDate]);
+  const offline = await page(403, cache, s.now);
+  assert.deepEqual(visible(offline), visible(s));
+  await offline.refresh(403,86400000);
+  assert.deepEqual(visible(offline), original);
+});
+
+test('an undated cached version never borrows the pinned date and can recover without a version change', async () => {
+  const at = Date.UTC(2027,0,2);
+  const cache = new Map([['corecut.downloads.v1.windows',JSON.stringify({version:'1.0.0',at})]]);
+  const s = await page(403, cache, at);
+  const date = s.dates.find(d => d.dataset.published === 'windows');
+  assert.ok(s.href('setup').includes('/v1.0.0/'));
+  assert.equal(date.hidden,true);
+  await s.refresh([release('1.0.0')]);
+  assert.equal(date.hidden,false);
+  assert.equal(date.textContent,'Updated Dec 28, 2026');
+});
 
 test('published stable Windows and CoreCut Mobile releases advance independently and update every control', async () => {
   const page1 = await page([release('1.9.9'), release('1.11.0'), release('1.10.0'), release('2.1.0', true)]);
