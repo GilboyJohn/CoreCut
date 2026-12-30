@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A pointer-friendly view of the existing local editor, with a single project,
 // history, storage and renderer across both layouts.
+import {pictureSource,sheetCover} from './loading.js'
 import {$,btn,el,icon,toast,open,close,primary,note,group,sheet} from './controls.js'
 import {looks as grades,templates} from './catalog.js'
 import {editions} from './editions.js'
@@ -50,6 +51,7 @@ function art(i){
   const n=i%18
   const cols=n<6?6:4,rows=n<6?2:3
   image.style.aspectRatio=rows+' / '+cols
+  sheetCover(frame,n<6?'stories.jpg':'scenes.webp')
   image.style.backgroundImage=n<6?'url(stories.jpg)':'url(scenes.webp)'
   image.style.backgroundSize=cols*100+'% '+rows*100+'%'
   image.style.backgroundPosition=(n<6?n:(n-6)%4)*100/(cols-1)+'% '+(n<6?100:Math.floor((n-6)/4)*50)+'%'
@@ -65,7 +67,7 @@ function card(name,pic,fn,sub){
 function picture(url){
   const img=el('img',null,'wb-art')
   img.alt=''
-  img.src=url
+  if(url)pictureSource(img,url)
   return img
 }
 function search(name,render){

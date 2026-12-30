@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import {scaffold} from './loading.js'
 import {$,btn,close,el,icon,open,primary,range,sheet} from './controls.js'
 import {mediaKeys} from './layouts.js'
 import {clock} from './timeline.js'
@@ -157,6 +158,9 @@ export function soundtrackBrowser({model,assets,choose,apply}){
     clear()
     waiting=true
     render()
+    const row=el('div')
+    status.after(row)
+    const finish=scaffold(row,'row',1)
     status.textContent=source==='video'?'Extracting audio…':'Checking audio…'
     try{
       const file=localSound(input,source)
@@ -171,6 +175,7 @@ export function soundtrackBrowser({model,assets,choose,apply}){
     }catch(error){
       status.textContent=error.message
     }finally{
+      finish();row.remove()
       waiting=false
       if(visible()){
         render()

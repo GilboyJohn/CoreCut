@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import {pictureSource} from './loading.js'
 import {$,el,btn,icon,open,close,note,group} from './controls.js'
 import {shortcuts} from './timeline-commands.js'
 import {paneVideos} from './layouts.js'
@@ -32,7 +33,7 @@ export function showGuide(wide){
     img.width=520
     let playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
     function render(){
-      img.src='help-'+id+(playing?'.gif':'.png')
+      pictureSource(img,'help-'+id+(playing?'.gif':'.png'))
       control.replaceChildren(icon(playing?'pause':'play'),playing?'Stop animation':'Play animation')
     }
     function toggle(){playing=!playing;render()}

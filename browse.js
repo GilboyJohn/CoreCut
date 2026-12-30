@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import {pictureSource} from './loading.js'
 import {$,toast,icon,el,btn,open,close,note,primary,input,error} from './controls.js'
 import {templates,looks} from './catalog.js'
 import {storyboards} from './storyboards.js'
@@ -18,7 +19,7 @@ function scene(i){
 }
 function showScene(pic,i){
   const {file,cols,rows,x,y}=scene(i)
-  if(pic.getAttribute('src')!==file)pic.src=file
+  if(pic.getAttribute('src')!==file)pictureSource(pic,file,pic.parentElement)
   pic.parentElement.className='still still-'+i
   const cx=(x+.5)*100/cols+'%',cy=(y+.5)*100/rows+'%'
   pic.style.transformOrigin=cx+' '+cy
@@ -616,7 +617,7 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
     else if(cards.length){
       for(const card of cards.slice(0,4)){
         const b=btn('',()=>openDraft(card.id)),p=el('img')
-        p.alt='';p.src=card.cover
+        p.alt='';if(card.cover)pictureSource(p,card.cover)
         const label=el('span',card.name,'recent-label')
         label.prepend(icon('edit'));b.append(p,label);recent.append(b)
       }

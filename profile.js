@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import {scaffold} from './loading.js'
 import {$,btn,choices,close,el,input,note,open,primary,toast} from './controls.js'
 import {templates,looks} from './catalog.js'
 import {editions} from './editions.js'
@@ -182,12 +183,15 @@ export function initProfile({android,source,linkTo,quality,updates,library}){
         text.tabIndex=0
         text.setAttribute('role','region')
         text.setAttribute('aria-label',name)
-        open(name,text,btn('Back',()=>$('softwareNotice').click()))
+        const copy=el('div',null,'sk-copy')
+        const finish=scaffold(copy,'line',6)
+        open(name,text,copy,btn('Back',()=>$('softwareNotice').click()))
         try{
           const reply=await fetch(file)
           if(!reply.ok)throw Error()
           text.textContent=await reply.text()
         }catch{text.textContent='Open the license in the editor package.'}
+        finally{finish();copy.remove()}
       })),
       android?note(source):linkTo('Source and license',source),done())
   }

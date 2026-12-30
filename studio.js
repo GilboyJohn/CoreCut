@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import {scaffold,opening,pictureSource,announce} from './loading.js'
 import {$,icon,el,sheet,fields,open,close,btn,group,toast,error,primary,note,input,range,choices} from './controls.js'
 import {workbench} from './workbench.js'
 import {extractAudio,reverseClip} from './clip-processing.js'
@@ -72,8 +73,15 @@ async function home(){
   closeReview();exitPortrait();closeCue();media.clear();model=null;photoMode.sync();past.length=future.length=0;unsaved=conflict=false
   document.querySelector('meta[name="theme-color"]').content='#ffffff'
   $('editor').hidden=true;$('home').hidden=false
+  const finish=[
+    announce('Loading projects…'),
+    scaffold($('recents'),'block',5),
+    scaffold(document.querySelector('.wb-projects'),'card',4),
+    scaffold($('drafts'),'row',4)
+  ]
   let cards
   try{cards=(await media.read('cards')).sort(byTime)}catch(e){recordFailure('STORAGE',e);cards=null}
+  finally{for(const done of finish)done()}
   library.render(cards)
   const current=cards?.filter(c=>!c.trashed)
   browse.render(current)
@@ -88,6 +96,8 @@ async function run(fn,code='RUNTIME'){
   // An intervening edit (including undo) could dispose the pending files.
   const editor=model?$('editor'):null
   if(editor)editor.inert=true
+  const loaded=code==='IMPORT'?opening('Preparing media…'):
+    code==='STORAGE'?opening(model?'Updating library…':'Opening project…'):null
   busy=true
   for(const action of actions)action.disabled=true
   try{await fn()}catch(e){
@@ -96,6 +106,7 @@ async function run(fn,code='RUNTIME'){
       open('Library changed',note('A project changed in another window. Nothing was applied. Review the refreshed list before trying again.'),primary('Review Library',close))
     }else{recordFailure(code,e);if(!model)media.clear();error(e)}
   }finally{
+    loaded?.()
     busy=false
     if(editor)editor.inert=false
     for(const action of actions)action.disabled=false
@@ -311,7 +322,7 @@ $('demo').onclick=()=>run(async()=>{
   const r=await fetch('sample.jpg')
   if(!r.ok)throw Error('Sample unavailable. Choose your own photo instead.')
   await add([new File([await r.blob()],'sample.jpg',{type:'image/jpeg'})],'9:16',null,true)
-})
+},'IMPORT')
 const browse=createBrowser({
   library,openDraft:id=>run(()=>openDraft(id),'STORAGE'),start,run,add,choose,
   tools:{review:reviewTemplate,remix,trim,adjust,transform,motion,filter,transitions,captions,speed,labels,overlay,sound,stickers,enhance,retouch:portraitEntry,keyColor,effects,exportSettings:outputSettings,crop,
@@ -919,7 +930,7 @@ function renderSlots(){
     item.setAttribute('aria-label','Clip '+(i+1))
     item.setAttribute('aria-pressed',i===index)
     const img=el('img')
-    img.src=media.assets.get(c.key).thumb;img.alt=''
+    pictureSource(img,media.assets.get(c.key).thumb);img.alt=''
     item.prepend(img)
     return item
   }))
@@ -974,7 +985,7 @@ function changePane(){
       if(shorter)toast('The split screen now ends with the shorter video. Undo to restore it.')
     }))
     const img=el('img')
-    img.src=media.assets.get(key).thumb;img.width=54;img.height=36;img.alt=''
+    pictureSource(img,media.assets.get(key).thumb);img.width=54;img.height=36;img.alt=''
     button.prepend(img)
     return button
   })
@@ -1418,7 +1429,9 @@ function autoCaptions(options={}){
     const request=new AbortController()
     const abort=()=>request.abort()
     const stillOpen=()=>!request.signal.aborted&&progress.isConnected&&sheet.open
-    open('Generating captions',meter,progress,btn('Cancel',()=>{abort();close()}))
+    const lines=el('div',null,'sk-copy')
+    const done=scaffold(lines,'line',3)
+    open('Generating captions',meter,progress,lines,btn('Cancel',()=>{abort();close()}))
     sheet.addEventListener('close',abort,{once:true})
     try{
       const cues=await transcribe(captionMix(snapshot(),draft.source),media.assets,duration(),field.value.trim(),request.signal,
@@ -1440,7 +1453,7 @@ function autoCaptions(options={}){
         recordFailure('CAPTIONS',e)
         open('Auto captions',note(e.message),btn('Back to captions',captions))
       }
-    }finally{sheet.removeEventListener('close',abort)}
+    }finally{done();sheet.removeEventListener('close',abort)}
   })
   let requestId=0
   const check=async()=>{
@@ -2148,5 +2161,8 @@ run(async()=>{
     draft=JSON.parse(sessionStorage.getItem(resumeKey))
     sessionStorage.removeItem(resumeKey)
   }catch{}
-  if(draft?.id)await openDraft(draft.id,draft.position)
+  if(draft?.id){
+    const done=opening('Restoring project…')
+    try{await openDraft(draft.id,draft.position)}finally{done()}
+  }
 },'STARTUP').finally(started)

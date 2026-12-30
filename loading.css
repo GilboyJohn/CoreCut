@@ -1,0 +1,126 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* Use the real grids, aspect ratios and gutters. Pending content never
+   participates in focus, playback, painting the movie, or hit testing. */
+:root {
+  --sk-base:#333940;
+  --sk-light:#58616b;
+}
+#home,.wide:not(.wb-dark) :is(.wb-home,.wb-shell),#profileSettings {
+  --sk-base:#e0e8ed;
+  --sk-light:#f6fafc;
+}
+.wide.wb-dark .wb-home {
+  --sk-base:#292e34;
+  --sk-light:#454e57;
+}
+#loadingStatus {
+  position:absolute;
+  width:1px;
+  height:1px;
+  overflow:hidden;
+  clip-path:inset(50%);
+  white-space:nowrap;
+}
+.sk-item {
+  min-width:0;
+  pointer-events:none;
+  list-style:none;
+  overflow:hidden;
+  border-radius:10px;
+}
+.sk-item i,.sk-block,.sk-line {
+  display:block;
+  border-radius:inherit;
+  background-color:var(--sk-base);
+}
+.sk-item i+i,.sk-line {height:9px;border-radius:4px}
+.sk-item i:nth-child(2) {width:76%}
+.sk-item i:nth-child(3) {width:49%}
+.sk-item:nth-child(2n) i:nth-child(2) {width:61%}
+.sk-item:nth-child(3n) i:nth-child(3) {width:40%}
+#recents .sk-block {aspect-ratio:1;border-radius:var(--r)}
+#recents .sk-block:last-child {aspect-ratio:auto}
+@media (min-width:640px) {
+  #recents .sk-block:not(:last-child) {aspect-ratio:1.35}
+}
+.sk-card {display:grid;gap:10px;padding-bottom:14px}
+.sk-card i:first-child {aspect-ratio:16/9;border-radius:9px}
+.sk-card i+i {margin-inline:9px}
+.sk-row,#library li.sk-row,.sound-results li.sk-row {
+  display:grid;
+  grid-template-columns:48px 1fr;
+  grid-template-rows:1fr 1fr;
+  gap:8px 12px;
+  align-items:start;
+  margin-block:10px;
+}
+.sk-row i:first-child {grid-row:span 2;aspect-ratio:1}
+.sk-row i:nth-child(2) {align-self:end}
+#library li.sk-row {grid-template-columns:76px 1fr;margin-block:16px}
+.wide .wb-kit-items[data-wait] {display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.wb-kit-items .sk-block {aspect-ratio:1}
+.sk-copy {display:grid;gap:14px;padding-block:6px}
+.sk-line:nth-child(3n) {width:83%}
+.sk-line:last-child {width:58%}
+.sk-opening {
+  position:fixed;
+  z-index:14;
+  inset:0;
+  display:grid;
+  align-content:center;
+  justify-items:center;
+  gap:14px;
+  padding:16px;
+  background:var(--wb-base,#13171d);
+  color:var(--wb-type,#e9f1f4);
+  font-size:.91rem;
+  font-weight:500;
+  text-align:center;
+}
+.wide:not(.wb-dark) .sk-opening {--sk-base:#e0e8ed;--sk-light:#f6fafc}
+.sk-opening>div {
+  display:grid;
+  grid-template-columns:3fr 2fr 4fr;
+  gap:5px;
+  width:min(78vw,520px,86vh);
+}
+.sk-opening .sk-block {height:clamp(16px,3vh,34px);border-radius:5px}
+.sk-opening .sk-block:first-child {
+  grid-column:1/-1;
+  height:auto;
+  aspect-ratio:16/9;
+  margin-bottom:12px;
+  border-radius:10px;
+}
+/* A modal keeps its own controls, text and cancellation path. */
+dialog .sk-opening {position:static;padding:12px 0;background:none;color:inherit}
+dialog .sk-opening>div {width:min(156px,100%)}
+dialog .sk-opening .sk-block:not(:first-child) {height:12px}
+:is(img,canvas,.wb-art,.pick-art,.audio-cover,.hero-art)[data-wait] {
+  background-color:var(--sk-base);
+}
+.still[data-wait] {background:var(--sk-base)}
+.sk-thumbnail {width:100%;height:100%}
+.hero-art[data-wait] {--sk-base:#405566;--sk-light:#597386}
+.hero-art[data-wait] .scene {visibility:hidden}
+@keyframes sk-light {
+  from {background-position:150% 50%}
+  to {background-position:-50% 50%}
+}
+/* No perpetual shimmer. Cached reads finish before the first pass, slow
+   reads settle on a stationary shape, and reduced motion skips it entirely. */
+@media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+  .sk-item i,.sk-block,.sk-line,:is(img,canvas,.wb-art,.still,.pick-art,.hero-art)[data-wait] {
+    background-image:linear-gradient(105deg,transparent 35%,var(--sk-light) 50%,transparent 65%);
+    background-size:210% 100%;
+    background-position:150% 50%;
+    background-repeat:no-repeat;
+    animation:sk-light 1.48s ease-in-out .16s 3;
+  }
+}
+@media (forced-colors:active) {
+  .sk-item i,.sk-block,.sk-line,:is(img,canvas,.wb-art,.still,.hero-art)[data-wait] {
+    forced-color-adjust:none;
+    background:GrayText;
+  }
+}

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // This private, device-local store is separate from drafts. A clip added
 // from this library gets a normal project key and survives library removal.
+import {pictureSource,scaffold} from './loading.js'
 import {btn,primary,close,open,el,note,input,toast,icon} from './controls.js'
 import {hex,typefaces} from './brand-kits.js'
 import {corrections} from './retouch.js'
@@ -128,7 +129,7 @@ function tile(row,style,manage){
   glyph.setAttribute('aria-hidden','true')
   if(typeof thumb==='string'&&/^data:image\/(jpeg|png);base64,/.test(thumb)){
     const img=el('img')
-    img.alt='';img.src=thumb;glyph.append(img)
+    img.alt='';pictureSource(img,thumb);glyph.append(img)
     if(kind==='video')glyph.append(icon('play'))
   }else if(kind==='color'&&style)glyph.style.backgroundColor=style.color
   else if(kind==='title'&&style){
@@ -240,6 +241,7 @@ export function brandLibrary(api,{color,font,refresh,applyColor,loadFiles}){
     if(!ops.length)ops.push(note(target?'This preset is unavailable.':'Open a project to use this item.'))
     open('Brand asset',asset,...ops,btn('Remove from library',remove,'trash','danger'))
   }
+  const ready=scaffold(gallery,'block',3)
   library().then(rows=>{
     if(!root.isConnected||!current())return
     const used=rows.reduce((n,r)=>n+size(r),0)
@@ -256,6 +258,6 @@ export function brandLibrary(api,{color,font,refresh,applyColor,loadFiles}){
   }).catch(()=>{
     add.disabled=true;actions.hidden=true
     status.textContent='Library unavailable. Allow local storage and close other CoreCut tabs, then try again.'
-  })
+  }).finally(ready)
   return root
 }

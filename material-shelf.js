@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import {waiting} from './loading.js'
 import {btn,el,note,open,close,primary} from './controls.js'
 import {atlas,backdrop,materials} from './material-bank.js'
 import {readKits} from './brand-kits.js'
@@ -103,6 +104,7 @@ export function elementShelf(content,api,{wrap,collections,card,chooseMaterial,r
     const slide={clips:[{x:0,y:0,toX:0,toY:0,zoom:100,toZoom:100,angle:0,fit:'Fill',
       rate:1,light:100,sat:100,gray:0,sepia:0,contrast:100,blur:0,transition:'Cut',start:0,end:4,...preset(item)}],titles:[]}
     function load(){
+      const ready=waiting(pic)
       return artwork(item,true).then(src=>{
         if(!pic.isConnected)return
         const draw=t=>cutout?ctx.drawImage(src,0,0,pic.width,pic.height):frame(ctx,src,null,slide,t)
@@ -128,7 +130,7 @@ export function elementShelf(content,api,{wrap,collections,card,chooseMaterial,r
         }
         tile.onmouseenter=tile.onfocus=start
         tile.onmouseleave=tile.onblur=stop
-      }).catch(()=>{tile.disabled=true;tile.querySelector('b').textContent='Unavailable'})
+      }).catch(()=>{tile.disabled=true;tile.querySelector('b').textContent='Unavailable'}).finally(ready)
     }
     if(observer){pending.set(pic,load);observer.observe(pic)}else load()
     return tile
