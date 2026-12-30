@@ -26,10 +26,6 @@ component Tab inherits Rectangle {
     in property <bool> current;
     /// last tab standing: nothing to close down to
     in property <bool> closable;
-    // A single timeline can share the ruler corner. Keep its label, rename
-    // field and hit target inside the width left by the two fixed controls.
-    in property <length> corner-width;
-    property <bool> compact: root.corner-width > 0px;
 
     callback selected();
     callback renamed(name: string);
@@ -39,13 +35,10 @@ component Tab inherits Rectangle {
     /// The label's natural width, capped. Read from `preferred-width` and not
     /// from the label's actual width: the label is sized *from* this, and
     /// asking it how wide it ended up is a loop.
-    property <length> text-w: Math.min(label.preferred-width, root.compact
-        ? Math.max(0px, root.corner-width - root.furniture) : 130px);
-    /// room for the padding, plus the close button when there is one
-    property <length> furniture: root.compact ? 10px : root.closable ? 38px : 22px;
+    property <length> text-w: Math.min(label.preferred-width, 130px);
 
-    width: renaming ? (root.compact ? root.corner-width : 112px)
-        : root.text-w + root.furniture;
+    // Reserve the same padding and close slot even when the last tab cannot close.
+    width: renaming ? 112px : root.text-w + 38px;
     height: 30px;
     border-radius: Theme.r-sm;
     // Bottom corners squared: the tab meets the strip's edge, it does not
@@ -79,7 +72,7 @@ component Tab inherits Rectangle {
         }
 
         label := Text {
-            x: root.compact ? 5px : 10px;
+            x: 10px;
             y: (parent.height - self.height) / 2;
             width: root.text-w;
             text: root.name;
@@ -244,11 +237,10 @@ export component TimelineTabs inherits Rectangle {
     // last one; as wide as the room leaves when they do not. The room is the
     // strip less the add button's column and the corner slot, which are
     // pinned outside the viewport so they can always be reached.
-    property <bool> corner: root.tabs.length == 1 && root.height < 32px;
     property <length> available: Math.max(0px, root.width - viewport.x - 2px
         - adder.width - trailing.preferred-width);
     viewport := Rectangle {
-        x: root.corner ? 2px : 8px;
+        x: 8px;
         y: 0;
         width: Math.min(strip.preferred-width, root.available);
         height: root.height;
@@ -317,7 +309,6 @@ export component TimelineTabs inherits Rectangle {
 
                             held := Tab {
                                 height: Math.min(30px, root.height - 2px);
-                                corner-width: root.corner ? Math.min(140px, root.available) : 0px;
                                 name: tab.name;
                                 current: index == root.current;
                                 closable: root.tabs.length > 1;
@@ -433,7 +424,7 @@ export component TimelineTabs inherits Rectangle {
     // reads that width back to know where to stop.
     trailing := HorizontalLayout {
         alignment: end;
-        padding-right: root.corner ? 2px : 8px;
+        padding-right: 8px;
 
         VerticalLayout {
             alignment: center;

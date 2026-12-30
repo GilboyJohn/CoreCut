@@ -26,16 +26,18 @@ In the normal player, the full readout fits at 320 logical pixels and above. Wid
   <sub>The first clip starts before the visible time range. Its title stays beside the track controls.</sub>
 </p>
 
-[Watch the title stay in view as the timeline zooms and scrolls](assets/timeline-zoom.gif) · 7 seconds, 2.1 MiB
+[Watch the title stay in view as the timeline zooms and scrolls](assets/timeline-zoom.gif) · 7 seconds, 2.4 MiB
 
 ## Move around a layered cut
+
+In the Windows source build, look above the editing tools for the timeline name, even with only one tab open. Choose **+** beside the tab to add a timeline. Closing the second tab leaves the first in the same row.
 
 Zoom in until the project extends beyond the timeline. During playback the playhead travels to the middle, then the tracks move underneath it. A project that fits stays in place. Scroll vertically over the track headers or the clips to reach other rows.
 
 In the Windows source build, the main picture starts as close to the vertical center as the other tracks allow. If the tracks fit, you can see every row. For an edit with a few titles and many audio tracks, the top title starts just below the ruler so more sound tracks fit on screen.
 
 <p align="center">
-  <a href="assets/timeline-opening.png"><img src="assets/timeline-opening.png" width="1000" alt="The Harbor timeline opens with two title tracks below the ruler, video underneath and six complete audio rows in view." /></a><br />
+  <a href="assets/timeline-opening.png"><img src="assets/timeline-opening.png" width="1000" alt="Timeline 01 appears above the toolbar. The ruler, two title tracks, video and six complete audio rows are visible below it." /></a><br />
   <sub>Open a project with several audio tracks. The track buttons line up with their clips from the first frame.</sub>
 </p>
 

@@ -193,10 +193,6 @@ export component TimelinePane inherits Rectangle {
     property <length> headers-w: Math.max(0px,
         Math.min(root.header-width, root.width / 2));
     in property <length> ruler-height: 28px;
-    // A single tab fits in the ruler corner. Give multiple timelines and
-    // narrow headers a separate strip, independent of clip selection.
-    property <bool> corner-tab: root.tabs.length == 1 && root.headers-w >= 124px
-        && root.ruler-height >= 28px;
     /// The meters' column: the ruler, two bars and their gaps, a few
     /// pixels of air, and nothing when they are put away.
     property <length> meters-w: root.meters-shown ? 60px : 0px;
@@ -362,8 +358,10 @@ export component TimelinePane inherits Rectangle {
     }
 
     Pane {
-        tools := Rectangle {
-            height: tray.height + (root.corner-tab ? 0px : 32px);
+        // Reserve the tab row from the first frame so adding a timeline
+        // or resizing the track headers never moves the toolbar or ruler.
+        Rectangle {
+            height: tab-strip.height + tray.height;
 
             tray := TimelineTray {
                 x: 0;
@@ -584,12 +582,11 @@ export component TimelinePane inherits Rectangle {
         }
     }
 
-    TimelineTabs {
+    tab-strip := TimelineTabs {
         x: 0;
-        y: root.corner-tab ? tools.height : 0px;
-        width: root.corner-tab ? root.headers-w - 2px : parent.width;
-        height: root.corner-tab ? root.ruler-height : 32px;
-        background: Theme.dark && root.corner-tab ? Theme.lane : Theme.panel;
+        y: 0;
+        width: parent.width;
+        background: Theme.panel;
         tabs: root.tabs;
         current: root.current-tab;
 
