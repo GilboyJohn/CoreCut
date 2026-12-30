@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import {pictureSource} from './loading.js'
 import {btn,close,el,icon,input,note,open,primary} from './controls.js'
 import {clock} from './timeline.js'
 
@@ -173,7 +174,7 @@ export function createLibrary(root,handlers){
   function row(card){
     const li=el('li'),article=el('article'),label=el('span',null,'lib-label'),pic=el('img')
     pic.alt='';pic.loading='lazy';pic.decoding='async'
-    if(card.cover)pic.src=card.cover
+    if(card.cover)pictureSource(pic,card.cover)
     const name=el('strong',card.name)
     name.dir='auto'
     const details=el('small')

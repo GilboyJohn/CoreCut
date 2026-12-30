@@ -1,8 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 240 240" role="img" aria-labelledby="title">
 <title id="title">CoreCut</title>
-<g id="symbol">
-  <path fill="#f5f8fb" d="M220 40H88L40 88V168L88 216H116L156 176H104L84 156V100L104 80H180Z"/>
-  <path fill="#f5f8fb" d="M116 96L171.43 128L116 160Z"/>
-  <path fill="#27e0e8" d="M220 136L140 216H196L220 192Z"/>
-</g>
+<g transform="translate(40 40) scale(1)"><path fill="#f5f8fb" d="M136.569 23.431A80 80 0 1 0 136.569 136.569A18 18 0 0 0 111.113 111.113A44 44 0 1 1 111.113 48.887A18 18 0 0 0 136.569 23.431Z"/><path fill="#27e0e8" d="M137.5 64.123L157.5 75.67A5 5 0 0 1 157.5 84.33L137.5 95.877A5 5 0 0 1 130 91.547V68.453A5 5 0 0 1 137.5 64.123Z"/></g>
 </svg>

@@ -8,6 +8,28 @@ const editor=readFileSync(new URL('../android/Editor.java',import.meta.url),'utf
 const pattern=editor.match(/ASSET_NAME\s*=\s*Pattern\.compile\("([^"\\]+)"\)/)[1]
 const allowed=new RegExp('^(?:'+pattern+')$')
 
+test('the launcher uses the same icon name for fallback, adaptive and themed Android icons',()=>{
+  const xml=path=>readFileSync(new URL('../android/'+path,import.meta.url),'utf8')
+  assert.match(xml('AndroidManifest.xml'),/android:icon="@drawable\/icon"/)
+  assert.match(xml('res/values/corecut_colors.xml'),/<color name="corecut_icon_ink">#[\da-f]{6}<\/color>/i)
+  for(const api of [26,33]){
+    const icon=xml('res/drawable-anydpi-v'+api+'/icon.xml')
+    assert.match(icon,/<adaptive-icon\b/)
+    assert.match(icon,/<background android:drawable="@color\/corecut_icon_ink"/)
+    assert.match(icon,/<foreground android:drawable="@drawable\/corecut_fg"/)
+    if(api===33)assert.match(icon,/<monochrome android:drawable="@drawable\/corecut_mono"/)
+    else assert.doesNotMatch(icon,/<monochrome\b/)
+  }
+  const foreground=xml('res/drawable/corecut_fg.xml')
+  const themed=xml('res/drawable/corecut_mono.xml')
+  const paths=vector=>Array.from(vector.matchAll(/android:pathData="([^"]+)"/g),m=>m[1])
+  assert.equal(paths(foreground).length,2)
+  assert.deepEqual(paths(themed),paths(foreground))
+  const fallback=readFileSync(new URL('../www/small.png',import.meta.url))
+  assert.equal(fallback.readUInt32BE(16),192)
+  assert.equal(fallback.readUInt32BE(20),192)
+})
+
 test('Android WebView serves every bundled file including the saved layouts module',()=>{
   assert.match(editor,/ASSET_NAME\.matcher\(name\)\.matches\(\)/)
   const files=readdirSync(new URL('../www/',import.meta.url),{withFileTypes:true})
@@ -19,7 +41,7 @@ test('Android WebView serves every bundled file including the saved layouts modu
 test('Android assets reject paths, noncanonical names and unsupported file types',()=>{
   for(const name of ['../index.html','js/studio.js','js\\studio.js','%2fstudio.js','x%2dy.js',
     'a--b.js','-clip.js','clip-.js','.js','Clip.js','clip1.js','clip.js?x','clip.js#x',
-    'private.txt','other.woff2','../inter.woff2','inter.woff2?token','inter-license.js.txt','clip_js.js','clip.js.js','clip.svg','clip.json','clipXjs','clip.js\n'])
+    'private.txt','engine.wasm','voice.bin','fake.gif','help-unknown.gif','other.woff2','../inter.woff2','inter.woff2?token','inter-license.js.txt','clip_js.js','clip.js.js','clip.svg','clip.json','clipXjs','clip.js\n'])
     assert.equal(allowed.test(name),false,name)
 })
 
@@ -41,7 +63,7 @@ test('the privacy notice and source link match the Android preview',()=>{
   assert.ok(file('PRIVACY.md').includes('CoreCut Mobile '+version+' preview'))
   const studio=file('www/studio.js')
   assert.ok(studio.includes('/tree/touch-v'+version+'/mobile'))
-  assert.ok(studio.includes('source:android?androidSource:source'))
+  assert.ok(studio.includes('initProfile({android,source,linkTo'))
   const webRef=studio.match(/const source='https:\/\/github\.com\/GilboyJohn\/CoreCut\/tree\/([^/]+)\/mobile'/)[1]
   assert.ok(file('www/profile.js').includes('/blob/'+webRef+'/mobile/'))
 })

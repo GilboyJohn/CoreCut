@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/icons/corecut_logo_256.png" alt="CoreCut mark" width="98" />
+  <img src="website/assets/corecut_logo_256.png" alt="CoreCut mark" width="98" />
 </p>
 
 <h1 align="center">CoreCut</h1>
@@ -85,14 +85,32 @@ The hosted editor and [GitHub Pages](https://gilboyjohn.github.io/CoreCut/) use 
 
 <p align="center">
   <a href="mobile/assets/web-sample.png"><img width="1000" src="mobile/assets/web-sample.png" alt="After midnight over a city skyline, split clips, soundtrack and text layers in the dark editor." /></a><br />
-  <sub>Add a title to the second shot and play across the cut. This source preview keeps every layer editable.</sub>
+  <sub>Add a title to the second shot and play across the cut. Select the title or either clip to keep editing.</sub>
 </p>
 
-### Make a title card from the source preview
+### See what’s loading
 
-[Start the local editor](mobile/README.md#run-locally) on a large screen with a mouse. In **Create new**, choose **16:9**. Choose **City countdown** in **Elements** and **Pocket Sun** in **Audio**. Split at two seconds, give the second shot an **Aurora** entrance, then add a heading. The [four-second example](mobile/README.md#make-a-four-second-title-card) includes the exact export settings.
+Open **Audio** in the web editor for the first time. If the sound library takes a moment, rows mark where the covers and titles will appear. You can switch tools while it loads. Recent projects, thumbnails and the Brand kit use the same treatment. Progress meters and cancellation controls remain available.
 
-Browse 124 visual elements, 60 text designs, 99 effect choices, 88 transitions and 80 filters. Try [a storyboard](mobile/README.md#try-a-storyboard) from the 1,124 layouts or append it to your current project. Keep up to 12 local brand kits and save selected media and presets for use in another draft. Search timed captions, review changes to repeated words and save the edited transcript. These panels use the wide browser layout. Windows 0.2.20 and the Mobile 0.1.15 downloads have separate release schedules. The editor uses CapCut Sans Text if available locally, with [Inter](mobile/www/inter-license.txt) bundled for offline use. Project titles retain their own fonts.
+<p align="center">
+  <a href="mobile/assets/loading-sounds.png"><img src="mobile/assets/loading-sounds.png" width="800" alt="CoreCut shows four loading rows in Audio beside the sample preview and timeline." /></a><br />
+  <sub>Audio reserves space for the pending catalog while the current edit stays visible. <a href="mobile/assets/loading-sounds.gif">Watch the rows fill in.</a></sub>
+</p>
+
+The website also reserves space for article images, the sample player, download counts and media tool results. Download links work while counts load. The shimmer stops after three passes. With reduced motion enabled the shapes stay still. See the [mobile example and local checks](mobile/README.md#loading-saved-projects).
+
+### Make a title card in the browser
+
+Open [CoreCut](https://corecut.org/touch/) on a large screen with a mouse or [run it locally](mobile/README.md#run-locally). In **Create new**, choose **16:9**. Choose **City countdown** in **Elements** and **Pocket Sun** in **Audio**. Split at two seconds, give the second shot an **Aurora** entrance, then add a heading. The [four-second example](mobile/README.md#make-a-four-second-title-card) includes the exact export settings.
+
+Browse 124 visual elements, 60 text designs, 99 effect choices, 88 transitions and 80 filters. Try [a storyboard](mobile/README.md#try-a-storyboard) from the 1,124 layouts or append it to your current project. Keep up to 12 local brand kits and save selected media and presets for use in another draft. Search timed captions, review changes to repeated words and save the edited transcript. These panels use the wide browser layout. Windows 0.2.20 and the Mobile 0.1.16 downloads have separate release schedules. The editor uses CapCut Sans Text if available locally, with [Inter](mobile/www/inter-license.txt) bundled for offline use. Project titles retain their own fonts.
+
+[Timeline controls](mobile/README.md#timeline-controls) work with a mouse or keyboard. Press **Ctrl+B** to cut, **F** for a freeze frame or **?** for illustrated shortcuts. For speech, choose [built-in English](mobile/README.md#caption-the-edited-audio) and review the words and timing before you export. The model and runtime add about 43 MiB to the offline download.
+
+<p align="center">
+  <a href="mobile/assets/timeline-controls.png"><img src="mobile/assets/timeline-controls.png" width="800" alt="Night train diary in the editor with a selected picture, resize handles, clip controls and the timeline." /></a><br />
+  <sub>Resize the picture, then select a different shot to adjust its speed or sound.</sub>
+</p>
 
 See [the wide web editor guide](mobile/README.md#wide-web-editor) for project setup, shortcuts, caption editing and browser limits.
 
@@ -100,7 +118,7 @@ See [the wide web editor guide](mobile/README.md#wide-web-editor) for project se
 
 ## CoreCut Mobile preview
 
-**CoreCut Mobile 0.1.15.** Under **Me → Settings → Error log**, [review a report](mobile/README.md#review-an-error-report) before opening a public GitHub issue. Your media, project names and raw error messages stay out of the draft.
+**CoreCut Mobile 0.1.16.** Under **Me → Settings → Error log**, [review a report](mobile/README.md#review-an-error-report) before opening a public GitHub issue. Your media, project names and raw error messages stay out of the draft.
 
 Tap a clip to open its [editing tools](mobile/README.md#edit-one-clip). Pinch the timeline or use the fixed zoom buttons beside the ruler. Drag a cyan handle to change where a video starts or ends. Split at the playhead, trim, change speed or duplicate without leaving the timeline. Tap **Back** to return to project tools. For a distinct foreground, try **Remove background → Subject** and tap the object to keep. Check the edges during movement.
 
@@ -118,7 +136,7 @@ Tap a clip to open its [editing tools](mobile/README.md#edit-one-clip). Pinch th
 <p align="center">
   <a href="assets/touch-home.png"><img src="assets/touch-home.png" width="285" alt="CoreCut Mobile showing an animated winter scene, New video, Edit photo and four sample templates." /></a>
   <a href="assets/touch-editor.png"><img src="assets/touch-editor.png" width="285" alt="Sunset drive in the portrait editor with a centered playhead and a purple Vignette track." /></a><br />
-  <sub>On <a href="mobile/README.md#swipe-through-editing-ideas">Mobile 0.1.15</a>, swipe through four scenes on Edit. Scroll down to pin the video and photo shortcuts above the tool grid.</sub>
+  <sub>On <a href="mobile/README.md#swipe-through-editing-ideas">Mobile 0.1.16</a>, swipe through four scenes on Edit. Scroll down to pin the video and photo shortcuts above the tool grid.</sub>
 </p>
 
 In the [Mobile preview](mobile/README.md#pick-shots-and-try-autocut), search **Templates** for **Two step** to compare 20 cuts. Choose **Try template** to edit the sample or **Use template** to replace the shots. For a still, choose **Edit photo**, adjust the picture and save a PNG. **Me → Settings** remembers your preferred video format on this device.
@@ -151,7 +169,7 @@ Open **Library** to search, favorite, rename or restore projects from Trash. Fin
 
 CoreCut Mobile can render silent photo projects one frame at a time on devices with a compatible WebM encoder. The four-second sample produced 120 frames at 30 fps in an Android 15 emulator. Projects with video or audio still record in real time. Android WebView can close under memory pressure, so keep original media and check the duration and smoothness of each export.
 
-The [CoreCut Mobile 0.1.15 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.15) saves drafts locally in its own format. If you’re on 0.1.1 or earlier, open the hosted editor online, let it download the update, close all its tabs and reopen it once. Future web updates offer **Update now** or **Later** when work is saved. Recheck in **Settings**. Reloading clears undo history.
+The [CoreCut Mobile 0.1.16 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.16) saves drafts locally in its own format. If you’re on 0.1.1 or earlier, open the hosted editor online, let it download the update, close all its tabs and reopen it once. Future web updates offer **Update now** or **Later** when work is saved. Recheck in **Settings**. Reloading clears undo history.
 
 <p align="center">
   <a href="mobile/assets/update.png"><img src="mobile/assets/update.png" width="285" alt="The update dialog over the Golden hour sample offers Later and Update now." /></a>
@@ -227,7 +245,7 @@ See the [update guide](studio/UPDATES.md) and
 
 ### Start from a template
 
-Windows 0.2.20 includes 536 editable templates. CoreCut Mobile 0.1.15 adds 64 sequences and 500 mobile cuts for a total of 1,100. Hover on a desktop card for a sample. On mobile, search for **Field notes** and use **Preview** to see the shot order before selecting media. The previews use bundled examples. Your own footage stays local.
+Windows 0.2.20 includes 536 editable templates. CoreCut Mobile 0.1.16 has 1,124 layouts, including 500 variations on 25 storyboards. Hover on a desktop card for a sample. On mobile, search for **Field notes** and use **Preview** to see the shot order before selecting media. The previews use bundled examples. Your own footage stays local.
 
 <p align="center">
   <a href="assets/desktop-templates.png"><img src="assets/desktop-templates.png" width="800" alt="The desktop Templates view shows Move in color highlighted and the complete list count of 560." /></a><br />
@@ -590,7 +608,7 @@ The offline check compares the download targets with the release tags in
 this README. [Check the public files separately](CONTRIBUTING.md#update-the-download-page)
 when changing a release. Stop the server with **Ctrl+C**.
 The interactive style preview, hosted editor and CoreCut Mobile source link require
-the separate `/touch/` and `/touch-source-0.1.15.zip` deployment on [corecut.org](https://corecut.org/).
+the separate `/touch/` and `/touch-source-0.1.16.zip` deployment on [corecut.org](https://corecut.org/).
 
 ### Browse the guides and test a video tool
 

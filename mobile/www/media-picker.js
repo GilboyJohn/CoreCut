@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import {pictureSource} from './loading.js'
 import {$,el,btn,icon} from './controls.js'
 import {clock} from './timeline.js'
 
@@ -143,9 +144,14 @@ function thumbnail(item,signal){
   })
 }
 function picture(item){
+  if(!item.settled){
+    const fill=el('span',null,'sk-block sk-thumbnail')
+    fill.setAttribute('aria-hidden','true')
+    return fill
+  }
   if(!item.src)return icon(item.video?'movie':'photo')
   const img=el('img')
-  img.alt='';img.draggable=false;img.src=item.src
+  img.alt='';img.draggable=false;pictureSource(img,item.src)
   return img
 }
 function action(label,draw,fn,cls){
@@ -228,11 +234,12 @@ export function reviewMedia({files,template,autoCut,run,apply}){
       items.push(item);added.push(item);grid.append(cell)
       jobs=jobs.then(async()=>{
         if(controller.signal.aborted)return
-        await thumbnail(item,controller.signal)
-        if(controller.signal.aborted||!item.src)return
+        try{await thumbnail(item,controller.signal)}catch{/* Keep the file icon and name. */}
+        if(controller.signal.aborted)return
+        item.settled=true
         art.replaceChildren(picture(item))
         if(item.duration)label.textContent=clock(item.duration)
-        else label.hidden=true
+        else if(item.src)label.hidden=true
         state.order.forEach((entry,i)=>{
           if(entry===item)tray.children[i].querySelector('.pick-art').replaceChildren(picture(item))
         })

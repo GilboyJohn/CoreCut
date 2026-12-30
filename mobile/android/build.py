@@ -56,12 +56,26 @@ for path in (MOBILE / "www").iterdir():
 run(sys.executable, "-I", "-B", MOBILE / "version.py", "--check")
 with tempfile.TemporaryDirectory(prefix="touch-") as work:
     tmp = Path(work)
-    res = tmp / "res" / "drawable"
-    res.mkdir(parents=True)
-    shutil.copyfile(MOBILE / "www" / "small.png", res / "icon.png")
+    # Keep the PNG fallback in sync with the web manifest. Only the Android
+    # launcher uses the adaptive resources and API 33 themed layer.
+    res = tmp / "res"
+    launcher = (
+        "drawable/corecut_fg.xml",
+        "drawable/corecut_mono.xml",
+        "drawable-anydpi-v26/icon.xml",
+        "drawable-anydpi-v33/icon.xml",
+        "values/corecut_colors.xml",
+    )
+    for name in launcher:
+        original = HERE / "res" / name
+        if original.is_symlink() or not original.is_file():
+            raise SystemExit(f"Invalid launcher resource: {name}")
+        (res / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(original, res / name)
+    shutil.copyfile(MOBILE / "www" / "small.png", res / "drawable" / "icon.png")
     apk = tmp / "unsigned.apk"
     aapt = tools / ("aapt2" + exe)
-    run(aapt, "compile", "--dir", res.parent, "-o", tmp / "res.zip")
+    run(aapt, "compile", "--dir", res, "-o", tmp / "res.zip")
     run(aapt, "link", "-I", android, "--manifest", HERE / "AndroidManifest.xml",
         "-A", MOBILE / "www", "-o", apk, tmp / "res.zip")
     classes = tmp / "classes"
@@ -82,6 +96,10 @@ with tempfile.TemporaryDirectory(prefix="touch-") as work:
         java("apksigner", "verify", "--verbose", signed)
         aligned = signed
     with zipfile.ZipFile(aligned) as check:
+        drawables = {"res/" + name for name in launcher if name.startswith("drawable")}
+        drawables.add("res/drawable/icon.png")
+        if not drawables.issubset(check.namelist()):
+            raise SystemExit("Missing Android launcher resource.")
         if expected != {n for n in check.namelist() if n.startswith("assets/")}:
             raise SystemExit("Invalid asset list.")
         for name in expected:

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A pointer-friendly view of the existing local editor, with a single project,
 // history, storage and renderer across both layouts.
+import {pictureSource,sheetCover} from './loading.js'
 import {$,btn,el,icon,toast,open,close,primary,note,group,sheet} from './controls.js'
 import {looks as grades,templates} from './catalog.js'
 import {editions} from './editions.js'
@@ -10,6 +11,7 @@ import {chooseLayoutFile} from './browse.js'
 import {savedLayouts,forgetLayout} from './saved-layouts.js'
 import {editorEffects as effects,editorTransitions as transitions} from './motion-palette.js'
 import {clamp,clock,length,ease,total} from './timeline.js'
+import {mountStrip} from './timeline-strip.js'
 import {textShelf,captionShelf,transcriptShelf} from './words-shelf.js'
 import {visualShelf,visualGrade,visualFilters} from './visual-shelf.js'
 import {audioShelf} from './sound-rail.js'
@@ -49,6 +51,7 @@ function art(i){
   const n=i%18
   const cols=n<6?6:4,rows=n<6?2:3
   image.style.aspectRatio=rows+' / '+cols
+  sheetCover(frame,n<6?'stories.jpg':'scenes.webp')
   image.style.backgroundImage=n<6?'url(stories.jpg)':'url(scenes.webp)'
   image.style.backgroundSize=cols*100+'% '+rows*100+'%'
   image.style.backgroundPosition=(n<6?n:(n-6)%4)*100/(cols-1)+'% '+(n<6?100:Math.floor((n-6)/4)*50)+'%'
@@ -64,7 +67,7 @@ function card(name,pic,fn,sub){
 function picture(url){
   const img=el('img',null,'wb-art')
   img.alt=''
-  img.src=url
+  if(url)pictureSource(img,url)
   return img
 }
 function search(name,render){
@@ -668,12 +671,7 @@ export function workbench(api){
   const move=action('Pan canvas','motion',()=>panMode(move.getAttribute('aria-pressed')!=='true'))
   const pointer=action('Select','back',()=>panMode(false))
   pointer.querySelector('path').setAttribute('d','M5 3 20 13 12 14 8 21Z')
-  const keys=action('Keyboard shortcuts','info',()=>{
-    halt()
-    open('Keyboard shortcuts',note('Space · Play or pause'),note('Left / Right · Step 1/30 second'),note('Shift + Left / Right · Step one second'),
-      note('S · Split at the playhead'),note('Delete · Remove selected clip'),note('Ctrl / Cmd + Z · Undo'),note('Ctrl / Cmd + Shift + Z · Redo'),
-      note('Use the hand to pan a zoomed preview. Double-click the preview to fit it again.'))
-  })
+  const keys=action('Keyboard shortcuts','info',()=>api.execute('help'))
   const topUndo=box('wb-history')
   const groupTop=box('wb-only wb-preferences',pointer,move,zoom,topUndo,keys,themeButton())
   top.insertBefore(status,$('resolution'))
@@ -705,6 +703,7 @@ export function workbench(api){
   const zoomBox=editor.querySelector('.timeline-zoom')
   const audioMeter=$('level')
   transport.append(playback,toolsRight)
+  const stripTools=mountStrip({api,run:api.execute,action,editor,cut,keys,strip:toolStrip,right:toolsRight,selection,move,pointer,active})
   const slots=[[$('ratio'),ratioSlot],[$('undo'),topUndo],[$('redo'),topUndo],[$('play'),playback],
     [audioMeter,playback],[zoomBox,toolsRight],[$('expand'),toolsRight]].map(([node,slot])=>{
       const anchor=document.createComment('Compact control')
@@ -730,8 +729,8 @@ export function workbench(api){
   let panX=0,panY=0,drag
   function viewport(){
     const canvas=$('screen')
-    const xMax=stage.clientWidth*Math.max(0,scale-1)/2
-    const yMax=stage.clientHeight*Math.max(0,scale-1)/2
+    const xMax=canvas.clientWidth*Math.max(0,scale-1)/2
+    const yMax=canvas.clientHeight*Math.max(0,scale-1)/2
     panX=clamp(panX,-xMax,xMax);panY=clamp(panY,-yMax,yMax)
     if(active())frame()
     canvas.style.transform=active()?'translate('+panX+'px,'+panY+'px) scale('+scale+')':''
@@ -768,17 +767,10 @@ export function workbench(api){
   canvas.addEventListener('lostpointercapture',()=>{drag=null})
   new ResizeObserver(viewport).observe(stage)
   document.addEventListener('keydown',e=>{
-    if(gesture){if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();dropGesture(false)}return}
-    if(!active()||e.defaultPrevented||api.busy()||e.altKey||e.metaKey||e.ctrlKey||document.querySelector('dialog[open]')||
-       e.target.closest('input,textarea,select,[contenteditable],#trimEdges,#clipTools,#cueTools,.wb-visual'))return
-    const step=e.shiftKey?1:1/30
-    if(e.code==='Space'&&!e.target.closest('button'))return
-    if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
-      halt();seek(api.time()+(e.key==='ArrowRight'?step:-step))
-    }else if(e.key.toLowerCase()==='s'&&!e.repeat)cut.click()
-    else if(e.key==='Delete'&&!$('clipTools').hidden&&!e.repeat)remove.click()
-    else return
-    e.preventDefault()
+    if(gesture){
+      if(e.key==='Escape'){e.preventDefault();dropGesture(false)}
+      e.stopImmediatePropagation()
+    }
   },true)
   const reel=$('scroll')
   // Preview transforms are transient. Only a completed drag enters undo history.
@@ -802,21 +794,33 @@ export function workbench(api){
     const height=target.videoHeight||target.naturalHeight||target.height
     const sw=width*(1-((c.cropLeft||0)+(c.cropRight||0))/100)
     const sh=height*(1-((c.cropTop||0)+(c.cropBottom||0))/100)
-    const screen=Math.min(stage.clientWidth/w,stage.clientHeight/h)*scale
+    const screen=Math.min(canvas.clientWidth/w,canvas.clientHeight/h)*scale
     const turn=c.angle%180,dx=w/(turn?sh:sw),dy=h/(turn?sw:sh)
     const p=ease(c,clamp((api.time()-offset(index()))/length(c),0,1))
     const z=(c.zoom+(c.toZoom-c.zoom)*p)/100
     const k=(c.fit==='Fill'?Math.max(dx,dy):Math.min(dx,dy))*z*screen
     const x=stage.clientWidth/2+panX+w*screen*(c.x+(c.toX-c.x)*p)/100
-    const y=stage.clientHeight/2+panY+h*screen*(c.y+(c.toY-c.y)*p)/100
+    const y=canvas.offsetTop+canvas.clientHeight/2+panY+h*screen*(c.y+(c.toY-c.y)*p)/100
     return {x,y,w:w*screen,h:h*screen,width:k*(turn?sh:sw),height:k*(turn?sw:sh)}
   }
   function frame(c=clip()){
+    if(active()&&stripTools.guidesVisible()){
+      const k=Math.min(canvas.clientWidth/canvas.width,canvas.clientHeight/canvas.height)*scale
+      const w=k*canvas.width,h=k*canvas.height
+      stripTools.frame((stage.clientWidth-w)/2+panX,canvas.offsetTop+(canvas.clientHeight-h)/2+panY,w,h)
+    }
     bounds.hidden=!active()||media.running()||$('clipTools').hidden||stage.classList.contains('wb-pan')||!!c.straighten
     if(bounds.hidden)return
     const r=geometry(c)
-    bounds.style.width=r.width+'px';bounds.style.height=r.height+'px'
-    bounds.style.left=r.x+'px';bounds.style.top=r.y+'px'
+    // Keep handles clear of the toolbar when Fill or zoom extends the source
+    // past the canvas. Drag math still uses the full source geometry.
+    const left=Math.max(canvas.offsetLeft,r.x-r.width/2)
+    const right=Math.min(canvas.offsetLeft+canvas.clientWidth,r.x+r.width/2)
+    const top=Math.max(canvas.offsetTop,r.y-r.height/2)
+    const bottom=Math.min(canvas.offsetTop+canvas.clientHeight,r.y+r.height/2)
+    if(right<=left||bottom<=top){bounds.hidden=true;return}
+    bounds.style.width=(right-left)+'px';bounds.style.height=(bottom-top)+'px'
+    bounds.style.left=(left+right)/2+'px';bounds.style.top=(top+bottom)/2+'px'
   }
   bounds.onpointerdown=e=>{
     if(!active()||api.busy()||e.button||!e.isPrimary||gesture)return
@@ -880,6 +884,7 @@ export function workbench(api){
     right.disabled=lastClip===model().clips.length-1
     duplicate.disabled=model().clips.length>=32
     remove.disabled=model().clips.length<=1
+    stripTools.selection()
     if(panel==='Media')markCurrent()
     // During playback keep the mute action accurate at each cut. Rebuild
     // heavier galleries when playback stops, not on every passing clip.
@@ -903,7 +908,8 @@ export function workbench(api){
     pane.style.left=100*portion+'%'
     if(follow){
       const x=$('strip').offsetLeft+portion*$('strip').offsetWidth
-      if(x<reel.scrollLeft+36||x>reel.scrollLeft+reel.clientWidth-46)
+      if(editor.classList.contains('tl-center'))reel.scrollLeft=x-reel.clientWidth/2
+      else if(x<reel.scrollLeft+36||x>reel.scrollLeft+reel.clientWidth-46)
         reel.scrollLeft=Math.max(0,x-reel.clientWidth*.28)
     }
     return true
@@ -942,6 +948,6 @@ export function workbench(api){
   }
   wide.addEventListener('change',layout)
   layout()
-  return {active,tick,redraw,refresh:syncClip,exportName,home(items){lastModel=null;recent(items);applyTheme()},
+  return {stripTools,active,tick,redraw,refresh:syncClip,exportName,home(items){lastModel=null;recent(items);applyTheme()},
     saving(label){status.textContent=label}}
 }

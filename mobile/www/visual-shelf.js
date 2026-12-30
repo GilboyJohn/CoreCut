@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import {waiting} from './loading.js'
 import {el,btn,icon,note} from './controls.js'
 import {frame,length} from './timeline.js'
 import {visualFilters,visualGrade,currentGrade,sections,matches} from './visual-recipes.js'
@@ -47,8 +48,16 @@ function sample(panel,name,scene,observer){
     pictures.src='scenes.webp'
   }
   function show(){
-    if(pictures.naturalWidth)draw()
-    else pictures.addEventListener('load',()=>{if(canvas.isConnected)draw()},{once:true})
+    if(pictures.complete)return draw()
+    const ready=waiting(canvas)
+    function finish(){
+      pictures.removeEventListener('load',finish)
+      pictures.removeEventListener('error',finish)
+      ready()
+      if(canvas.isConnected)draw()
+    }
+    pictures.addEventListener('load',finish)
+    pictures.addEventListener('error',finish)
   }
   if(observer){
     observer.work.set(canvas,show)

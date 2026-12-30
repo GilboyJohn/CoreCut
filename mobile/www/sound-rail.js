@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The narrow dialog and wide shelf render the same original CC0 scores.
 // Keep the expensive synthesizer off the cold editor startup path.
+import {sheetCover,scaffold} from './loading.js'
 import {btn,el,icon,note,open,close,primary,toast} from './controls.js'
 import {deliver} from './save.js'
 import {atlas} from './material-bank.js'
@@ -9,6 +10,7 @@ const categoryArt=[26,2,18,17,22,29,13,7,24,20,6,25,1,12,21,23,3,11,4,9,0,16,10,
 function artwork(i){
   const {file,col,row,cols,rows}=atlas(categoryArt[i%categoryArt.length])
   const cover=el('span',null,'audio-cover')
+  sheetCover(cover,file)
   cover.style.backgroundImage='url('+file+')'
   cover.style.backgroundSize=cols*100+'% '+rows*100+'%'
   cover.style.backgroundPosition=col*100/(cols-1)+'% '+row*100/(rows-1)+'%'
@@ -72,7 +74,9 @@ export function audioShelf(content,api,{action,box,search,wrap,read,remember,sta
   if(!canListen)main.append(note('This browser lacks Web Audio. Choose a sound to save its WAV file.'))
   main.append(head,categories,rowHead,rows,paging)
   main.hidden=true
-  content.append(tabs,status,main,localToggle,note('Built-in tracks are CC0. Add one soundtrack at a time.'))
+  const queue=box('sk-audio')
+  const finish=scaffold(queue,'row',4)
+  content.append(tabs,status,queue,main,localToggle,note('Built-in tracks are CC0. Add one soundtrack at a time.'))
   import('./sound-bank.js').then(module=>{
     if(disposed)return
     bank=module
@@ -84,7 +88,7 @@ export function audioShelf(content,api,{action,box,search,wrap,read,remember,sta
     main.hidden=false
     ready=true;render()
     content.scrollTop=state.scroll||0
-  }).catch(()=>{if(!disposed)status.textContent='Sounds unavailable. Use a local file or reopen the editor.'})
+  }).catch(()=>{if(!disposed)status.textContent='Sounds unavailable. Use a local file or reopen the editor.'}).finally(()=>{finish();queue.remove()})
 
   function stop(){
     if(!playing)return

@@ -4,3 +4,7 @@ www/*.js text eol=lf
 www/*.webmanifest text eol=lf
 www/*.txt text eol=lf
 www/*.woff2 binary
+www/*.wasm binary
+www/*.bin binary
+www/*.png binary
+www/*.gif binary

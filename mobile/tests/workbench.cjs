@@ -7,7 +7,7 @@ const {chromium,webkit}=require('playwright-core')
 const root=path.join(__dirname,'../www')
 const files=new Set(fs.readdirSync(root))
 const http=require('node:http')
-const mime={'.woff2':'font/woff2','.txt':'text/plain','.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json',
+const mime={'.woff2':'font/woff2','.txt':'text/plain','.gif':'image/gif','.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json',
   '.webmanifest':'application/manifest+json','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.wasm':'application/wasm'}
 function serve(req,res){
   const name=req.url.split('?')[0].slice(1)||'index.html'
@@ -34,8 +34,8 @@ async function check(){
     page.setDefaultNavigationTimeout(40000)
     page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
     page.on('filechooser',()=>pickers++)
-    await new Promise((resolve,reject)=>server.once('error',reject).listen(0,'127.0.0.1',resolve))
-    const origin='http://127.0.0.1:'+server.address().port+'/'
+    await new Promise((resolve,reject)=>server.once('error',reject).listen(0,process.env.TOUCH_IPV6==='1'?'::1':'127.0.0.1',resolve))
+    const origin=(server.address().family==='IPv6'?'http://[::1]:':'http://127.0.0.1:')+server.address().port+'/'
     const button=(name,s='body')=>page.locator(s).getByRole('button',{name,exact:true})
     const click=(name,s)=>button(name,s).click()
     const tool=name=>click(name,'[aria-label="Project tools"]')
@@ -74,6 +74,39 @@ async function check(){
     await page.locator('#seek').fill('0.5')
     assert.equal(await page.locator('.wb-clock span').first().textContent(),'00:00:15')
     console.log('Checked ratio, rotate, mirror, history, timecode and timeline scale')
+    await page.keyboard.press('Control+b')
+    await page.waitForFunction(()=>document.querySelectorAll('#clips button').length===2)
+    await page.keyboard.press('Control+z')
+    await page.waitForFunction(()=>document.querySelectorAll('#clips button').length===1)
+    await page.keyboard.press('n')
+    assert.equal(await button('Snap to edits').getAttribute('aria-pressed'),'true')
+    await page.keyboard.press('n')
+    await click('Keep playhead centered')
+    assert.equal(await button('Keep playhead centered').getAttribute('aria-pressed'),'true')
+    await page.locator('#seek').fill('1.5')
+    const centered=()=>page.evaluate(()=>{
+      const reel=document.querySelector('#scroll').getBoundingClientRect()
+      const needle=document.querySelector('.wb-needle').getBoundingClientRect()
+      return Math.abs(needle.left-reel.left-reel.width/2)<2
+    })
+    assert.ok(await centered())
+    await scale.fill('1.5')
+    assert.ok(await centered())
+    await scale.fill('1')
+    await click('Keep playhead centered')
+    await page.locator('#seek').fill('0.5')
+    await click('Keyboard shortcuts')
+    for(const topic of ['Trim','Split','Zoom','Captions']){
+      await click(topic,'.tl-guide-tabs')
+      const picture=page.locator('.tl-guide img')
+      assert.ok((await picture.getAttribute('src')).endsWith('.png'))
+      await click('Play animation','.tl-guide')
+      await picture.evaluate(image=>image.decode())
+      assert.ok((await picture.getAttribute('src')).endsWith('.gif'))
+      await click('Stop animation','.tl-guide')
+    }
+    await click('Done','#sheet')
+    console.log('Checked split, undo, snapping, playhead follow and four reduced-motion guides')
     for(const name of ['Media','Templates','Elements','Audio','Text','Captions','Transcript','Effects','Transitions','Filters','Brand kit']){
       await tool(name)
       assert.equal(await page.locator('.wb-shelf h2').textContent(),name)
@@ -144,6 +177,16 @@ async function check(){
     await click('Pan canvas')
     assert.equal(await page.getByLabel('Canvas zoom').inputValue(),'150%')
     await click('Select','#editor')
+    // The source can extend beyond the stage in Fill mode or when zoomed in.
+    for(const viewport of [{width:960,height:560},{width:1366,height:820}]){
+      await page.setViewportSize(viewport)
+      await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+      const reachable=await bounds.locator('span').evaluateAll(handles=>handles.filter(handle=>{
+        const r=handle.getBoundingClientRect()
+        return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===handle
+      }).length)
+      assert.equal(reachable,4,'Four reachable canvas handles at '+viewport.width)
+    }
     await click('Hide side panel')
     assert.equal(await page.locator('.wb-content').isVisible(),false)
     await click('Show side panel')
@@ -201,6 +244,15 @@ async function check(){
       await page.waitForFunction(wide=>document.querySelector('#editor').classList.contains('wb-mode')===wide,width>=960)
       assert.equal(await clips.count(),2)
       assert.equal(await page.locator('.wb-shell').isVisible(),width>=960)
+      if(width>=960){
+        const more=button('More timeline tools','.wb-commands')
+        assert.equal(await more.isVisible(),width<=1500)
+        if(width===960){
+          await more.click()
+          assert.ok(await button('Freeze frame','#sheet').isVisible())
+          await page.keyboard.press('Escape')
+        }
+      }
     }
     await page.locator('#seek').fill('0')
     await click('Play')

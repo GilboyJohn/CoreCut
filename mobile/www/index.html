@@ -26,9 +26,11 @@
 <link rel="stylesheet" href="photo-mode.css">
 <link rel="stylesheet" href="workflow.css">
 <link rel="stylesheet" href="workbench.css">
+<link rel="stylesheet" href="timeline-strip.css">
 <link rel="stylesheet" href="words-shelf.css">
 <link rel="stylesheet" href="visual-shelf.css">
 <link rel="stylesheet" href="library-shelf.css">
+<link rel="stylesheet" href="loading.css">
 <script type="module" src="diagnostics.js"></script>
 <script type="module" src="studio.js"></script>
 </head>
@@ -162,7 +164,7 @@
         <button class="me-row" id="settingsPrivacy">Privacy and storage</button>
         <button class="me-row" id="softwareNotice">Credits and licenses</button>
         <div id="profileUpdate"></div>
-        <p class="me-version">Version<span>0.1.15</span></p>
+        <p class="me-version">Version<span>0.1.16</span></p>
       </section>
       <footer>
         <button id="resetPreferences">Reset preferences</button>
@@ -257,6 +259,7 @@
     <button type="button" id="updateNow" class="primary">Update now</button>
   </footer>
 </dialog>
+<span id="loadingStatus" role="status" aria-atomic="true"></span>
 <p id="notice" role="status" hidden></p>
 <input id="files" type="file" hidden>
 </body>

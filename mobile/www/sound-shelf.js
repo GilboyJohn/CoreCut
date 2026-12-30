@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import {scaffold} from './loading.js'
 import {btn,el,icon,primary} from './controls.js'
 
 const pageSize=16
@@ -91,6 +92,7 @@ export function soundShelf({search,replace,commit,context,visible,review}){
     if(loading)return
     loading=true
     message.textContent='Loading sounds…'
+    const finish=scaffold(list,'row',4)
     try{
       bank=await import('./sound-bank.js')
       if(!visible())return
@@ -98,7 +100,7 @@ export function soundShelf({search,replace,commit,context,visible,review}){
       select('')
     }catch{
       message.textContent='Built-in sounds are unavailable. Try Originals to use a local file.'
-    }finally{loading=false}
+    }finally{finish();loading=false}
   }
   function file(item){
     if(cached?.item!==item){

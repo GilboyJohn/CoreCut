@@ -63,6 +63,15 @@ relevant libraries and build configurations for the engine.
 
 FFmpeg source code: https://ffmpeg.org/download.html
 
+## Offline English captions for browsers and Android
+
+CoreCut Mobile includes [Vosk](https://github.com/alphacep/vosk-api),
+the [small US English model 0.15](https://alphacephei.com/vosk/models)
+and a WebAssembly runtime based on Vosk Browser 0.0.8 and Kaldi.
+The model stays separate from the adapted worker and runtime.
+See [the credits and Apache License 2.0](mobile/www/speech-license.txt)
+and the [rebuild script](mobile/prepare-speech.py).
+
 ## whisper.cpp
 
 Transcription compiles whisper.cpp (https://github.com/ggml-org/whisper.cpp,

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Reviewable, on-device captions from the *edited* soundtrack. Never switch
 // to network recognition or install a language pack on the user's behalf.
+import {bundledEnglish,recognize} from './local-speech.js'
 import {mix} from './encode.js'
 import {scale} from './movie.js'
 
@@ -94,14 +95,16 @@ export async function transcribe(model,assets,duration,lang,signal,progress){
   const ctx=new AudioContext()
   try{
     await ctx.resume()
-    const engine=await localEngine(lang)
+    const bundled=bundledEnglish(lang)
+    const engine=bundled?true:await localEngine(lang)
     if(!engine)throw Error('On-device transcription needs a supported browser and an installed language. You can still import subtitles.')
     const audio=await mix(model,assets,Math.ceil(duration*scale),signal)
     if(!audio)throw Error('Add sound or unmute a clip first.')
     const spans=phrases(audio),titles=[]
+    const lines=bundled?await recognize(audio,spans,signal,progress):null
     for(const [index,span] of spans.entries()){
-      progress(index+1,spans.length)
-      const value=await listen(engine,lang,ctx,audio,span,signal)
+      if(!lines)progress(index+1,spans.length)
+      const value=lines?lines[index]:await listen(engine,lang,ctx,audio,span,signal)
       if(value)titles.push({...span,end:Math.min(span.end,duration),value,y:83,color:'#ffffff',size:6,font:'sans-serif'})
     }
     if(!titles.length)throw Error('No speech detected. Check clip volume and spoken language.')

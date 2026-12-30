@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import {pictureSource} from './loading.js'
 import {el,btn} from './controls.js'
 import {looks} from './catalog.js'
 
@@ -34,7 +35,7 @@ export function looksShelf({model,thumbnail,preview,finish}){
         for(const item of choices.children)item.setAttribute('aria-pressed',item===b)
       })
       const img=el('img')
-      img.alt='';img.src=thumbnail
+      img.alt='';pictureSource(img,thumbnail)
       img.style.filter='brightness('+light+'%) contrast('+contrast+'%) saturate('+sat+'%) grayscale('+gray+'%) sepia('+sepia+'%)'
       b.prepend(img)
       b.setAttribute('aria-pressed',name===chosen&&move===chosenMove)

@@ -62,6 +62,10 @@ function run(label, execute, live = false) {
     }
     busy = true;
     if (!live) {
+      status.textContent = 'Preparing result…';
+      result.hidden = false;
+      result.setAttribute('aria-busy', 'true');
+      result.setAttribute('data-preparing', '');
       action.disabled = true;
       for (const el of controls) el.disabled = true;
     }
@@ -70,6 +74,9 @@ function run(label, execute, live = false) {
     finally {
       busy = false;
       if (!live) {
+        result.removeAttribute('aria-busy');
+        result.removeAttribute('data-preparing');
+        result.hidden = !result.childElementCount;
         action.disabled = false;
         for (const el of controls) el.disabled = false;
       }
@@ -211,6 +218,7 @@ function setupMedia() {
     original.pause();
     original.removeAttribute('src');
     original.hidden = true;
+    original.removeAttribute('aria-busy');
     if (sourceURL) URL.revokeObjectURL(sourceURL);
     const selected = file.files[0];
     if (!selected) return;
@@ -221,6 +229,8 @@ function setupMedia() {
     }
     sourceURL = URL.createObjectURL(selected);
     original.preload = 'auto';
+    original.setAttribute('aria-busy', 'true');
+    original.onloadeddata = original.onerror = () => original.removeAttribute('aria-busy');
     original.src = sourceURL;
     original.hidden = false;
     original.onloadedmetadata = () => {
