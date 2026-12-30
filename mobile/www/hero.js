@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import {sheetCover} from './loading.js'
 import {$,icon} from './controls.js'
 
 // Edit is a document scroll surface. Keep the full, untransformed header in
@@ -45,6 +46,7 @@ function collapse(reel){
 export function initHero({templates,motion,montage,thumb}){
   const reel=$('heroReel'), sample=$('demo'), action=$('heroAction'), next=$('heroNext'), pause=$('heroPause')
   const art=reel.querySelector('.hero-art')
+  sheetCover(art,'winter.webp')
   const panels=[...art.children]
   const ideas=[null,['Photo and video','Browse templates',templates],
     ['Pan and zoom','Add motion',motion],['Your best moments','Make a montage',montage]]

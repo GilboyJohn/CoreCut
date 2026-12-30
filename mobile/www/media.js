@@ -109,8 +109,20 @@ const videoTime=(a,time)=>Math.min(a.length-.001,time)
 export function paint(model,time,seek=false){
   const pos=at(model.clips,time),id=++paintId
   const draw=()=>frame(ctx,picture(pos.c),assets.get(model.overlay?.key)?.el,model,time)
-  if(seek)seekPreview(paneVideos(pos.c,assets),pos.time,()=>!playing&&paintId===id,draw)
-  else draw()
+  if(!seek){draw();return}
+  const videos=paneVideos(pos.c,assets)
+  const current=()=>!playing&&paintId===id&&assets.has(pos.c.key)
+  seekPreview(videos,pos.time,current,()=>{
+    if(!current())return
+    draw()
+    // On hardware decoders seeked can fire one compositor frame before
+    // drawImage sees the new picture. Only refresh a settled, paused seek.
+    if(videos.length)requestAnimationFrame(()=>{
+      if(current())requestAnimationFrame(()=>{
+        if(current()&&videos.every(v=>!v.el.seeking&&v.el.readyState>=2))draw()
+      })
+    })
+  })
 }
 function initSound(){
   if(!audio){

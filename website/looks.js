@@ -113,9 +113,20 @@ if ('IntersectionObserver' in window) {
   new IntersectionObserver(([entry]) => { if (!entry.isIntersecting) pause(); }).observe(preview);
 }
 if (ctx) {
+  // Reserve the real stage and stop interaction only until the first paint.
+  section.setAttribute('aria-busy', 'true');
+  section.setAttribute('inert', '');
+  section.hidden = false;
+  function ready(failed) {
+    section.hidden = failed;
+    section.removeAttribute('aria-busy');
+    section.removeAttribute('inert');
+  }
+  picture.addEventListener('error', () => ready(true), {once: true});
   picture.addEventListener('load', () => {
-    apply();
-    section.hidden = false;
+    try { apply(); }
+    catch { ready(true); return; }
+    ready(false);
     tryLink.setAttribute('href', '#looks');
     if (location.hash === '#looks') section.scrollIntoView();
   }, {once: true});

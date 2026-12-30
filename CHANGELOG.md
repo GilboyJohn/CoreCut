@@ -1,5 +1,15 @@
 # CoreCut changes
 
+## [CoreCut Mobile 0.1.16 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.16)
+
+- Loading a library keeps existing results visible. Slow first loads reserve space for project cards, sound rows and media previews. Reduced motion keeps the placeholders still.
+- Look for the rounded C and cyan play symbol on the site, in the editor and on the launcher. Existing drafts use the same storage and Android identity.
+- Trim or split at the playhead, snap to cuts and captions, and keep the playhead centered while scrubbing. The wide editor keeps corner handles in view when a shot extends past the canvas.
+- Mirror a shot, insert a freeze frame, reverse a short video with sound or extract its audio. Check device and duration limits in the [timeline guide](mobile/README.md#timeline-controls).
+- Open **Shortcuts** for four offline demonstrations. Reduced motion starts on a still image.
+- Generate English captions on compatible devices with the included offline model. Review the words and timing before export. The speech engine adds about 43 MiB.
+- The Android app and offline ZIP include the new layouts and original materials from the web release below.
+
 ## Web editor · Collections 1
 
 - Append any of 24 additional storyboards, preview the shots or supply your own media. Share selected files and styles between local projects.

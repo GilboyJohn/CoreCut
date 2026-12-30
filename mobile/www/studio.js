@@ -1,11 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import {scaffold,opening,pictureSource,announce} from './loading.js'
 import {$,icon,el,sheet,fields,open,close,btn,group,toast,error,primary,note,input,range,choices} from './controls.js'
 import {workbench} from './workbench.js'
+import {extractAudio,reverseClip} from './clip-processing.js'
+import {command,boundaries,nearestCut,trimTo,insertStill} from './timeline-commands.js'
+import {showGuide} from './timeline-strip.js'
 import {readCues,cutCue} from './web-cues.js'
 import {soundtrackBrowser} from './soundtrack-browser.js'
 import {regions} from './portrait.js'
 import {looksShelf} from './looks-shelf.js'
 import {captionStyles,styled,splitCue,cleanHesitations,captionMix} from './caption-timing.js'
+import {bundledEnglish} from './local-speech.js'
 import {localEngine,transcribe} from './auto-captions.js'
 import {corrections} from './retouch.js'
 import {videoConfig,canEncodeAVC} from './encode.js'
@@ -68,8 +73,15 @@ async function home(){
   closeReview();exitPortrait();closeCue();media.clear();model=null;photoMode.sync();past.length=future.length=0;unsaved=conflict=false
   document.querySelector('meta[name="theme-color"]').content='#ffffff'
   $('editor').hidden=true;$('home').hidden=false
+  const finish=[
+    announce('Loading projects…'),
+    scaffold($('recents'),'block',5),
+    scaffold(document.querySelector('.wb-projects'),'card',4),
+    scaffold($('drafts'),'row',4)
+  ]
   let cards
   try{cards=(await media.read('cards')).sort(byTime)}catch(e){recordFailure('STORAGE',e);cards=null}
+  finally{for(const done of finish)done()}
   library.render(cards)
   const current=cards?.filter(c=>!c.trashed)
   browse.render(current)
@@ -84,6 +96,8 @@ async function run(fn,code='RUNTIME'){
   // An intervening edit (including undo) could dispose the pending files.
   const editor=model?$('editor'):null
   if(editor)editor.inert=true
+  const loaded=code==='IMPORT'?opening('Preparing media…'):
+    code==='STORAGE'?opening(model?'Updating library…':'Opening project…'):null
   busy=true
   for(const action of actions)action.disabled=true
   try{await fn()}catch(e){
@@ -92,6 +106,7 @@ async function run(fn,code='RUNTIME'){
       open('Library changed',note('A project changed in another window. Nothing was applied. Review the refreshed list before trying again.'),primary('Review Library',close))
     }else{recordFailure(code,e);if(!model)media.clear();error(e)}
   }finally{
+    loaded?.()
     busy=false
     if(editor)editor.inert=false
     for(const action of actions)action.disabled=false
@@ -307,7 +322,7 @@ $('demo').onclick=()=>run(async()=>{
   const r=await fetch('sample.jpg')
   if(!r.ok)throw Error('Sample unavailable. Choose your own photo instead.')
   await add([new File([await r.blob()],'sample.jpg',{type:'image/jpeg'})],'9:16',null,true)
-})
+},'IMPORT')
 const browse=createBrowser({
   library,openDraft:id=>run(()=>openDraft(id),'STORAGE'),start,run,add,choose,
   tools:{review:reviewTemplate,remix,trim,adjust,transform,motion,filter,transitions,captions,speed,labels,overlay,sound,stickers,enhance,retouch:portraitEntry,keyColor,effects,exportSettings:outputSettings,crop,
@@ -316,15 +331,14 @@ const browse=createBrowser({
 const photoMode=createPhotoMode({state:()=>model,position:()=>sec,change,
   tools:{adjust,transform,filter,retouch,keyColor,crop,enhance,labels,stickers,overlay,effects}})
 const android=location.hostname==='appassets.androidplatform.net'
-const source='https://github.com/GilboyJohn/CoreCut/tree/web-collections-1/mobile'
+const source='https://github.com/GilboyJohn/CoreCut/tree/touch-v0.1.16/mobile'
 function linkTo(text,url){
   const link=el('a',text,'link')
   link.href=url;link.rel='noreferrer'
   if(!android)link.target='_blank'
   return link
 }
-const androidSource='https://github.com/GilboyJohn/CoreCut/tree/touch-v0.1.15/mobile'
-const {showLog}=initProfile({android,source:android?androidSource:source,linkTo,library,quality:()=>media.quality(),updates:()=>checkUpdates})
+const {showLog}=initProfile({android,source,linkTo,library,quality:()=>media.quality(),updates:()=>checkUpdates})
 function enter(m,revision=null){
   document.querySelector('meta[name="theme-color"]').content='#141414'
   savedRevision=revision;conflict=false
@@ -382,7 +396,7 @@ $('leave').onclick=leave
 window.addEventListener('beforeunload',e=>{if(unsaved||record){e.preventDefault();e.returnValue=''}})
 // On compact screens the strip scrolls under a fixed playhead. Wide
 // screens move the playhead over the strip, even when it fits in view.
-let span=0,rulerDuration,rulerInterval
+let span=0,rulerDuration,rulerInterval,rulerReach
 const zoomLimit=()=>Math.max(.25,Math.min(8,120000/Math.max(210,duration()*50)))
 function ruler(){
   zoom=clamp(zoom,.25,zoomLimit())
@@ -394,10 +408,17 @@ function ruler(){
   // Tick positions are percentages. A continuous pinch usually changes
   // just the scale, not the labels or their count.
   const interval=Math.max(1,Math.ceil(90*d/px),Math.ceil(d/300)),ticks=[]
-  if(d===rulerDuration&&interval===rulerInterval)return
-  rulerDuration=d;rulerInterval=interval
-  for(let t=0;t<=d;t+=interval/2){
-    const major=t%interval===0
+  // Continue the ruler beyond the last clip without lengthening the
+  // actual media, the seek inputs or the scroll range on compact screens.
+  const wide=desk?.active()&&!$('editor').classList.contains('tl-center')
+  const reach=wide?Math.max(d,($('scroll').clientWidth-166)*d/px):d
+  if(d===rulerDuration&&interval===rulerInterval&&reach===rulerReach)return
+  rulerDuration=d;rulerInterval=interval;rulerReach=reach
+  $('strip').style.setProperty('--tl-reach',100*reach/d+'%')
+  const divisions=wide?5:2
+  for(let i=0;i*interval<=reach*divisions;i++){
+    const t=i*interval/divisions
+    const major=i%divisions===0
     const label=major?el('span',clock(t)):el('i')
     label.style.left=(100*t/d)+'%'
     ticks.push(label)
@@ -407,6 +428,7 @@ function ruler(){
 function alignTimeline(){
   if(!model||$('editor').hidden||$('editor').classList.contains('expanded'))return
   const view=$('scroll')
+  ruler()
   if(desk?.tick(sec,duration(),true)){
     span=$('strip').offsetWidth
     return
@@ -481,7 +503,10 @@ function render(){
     b.setAttribute('aria-pressed',i===index&&!$('clipTools').hidden)
     b.style.width=length(c)/duration()*100+'%'
     b.style.backgroundImage='url("'+media.assets.get(c.key).thumb+'")'
-    b.append(el('span',Number(length(c).toFixed(2))+'s'));$('clips').append(b)
+    const tileLabel=el('span',Number(length(c).toFixed(2))+'s')
+    tileLabel.dataset.name=media.assets.get(c.key).file.name
+    b.title=tileLabel.dataset.name+' · '+tileLabel.textContent
+    b.append(tileLabel);$('clips').append(b)
     const active=c.effect&&c.effect!=='None'
     const action=btn('',()=>{halt();if(index!==i)seek(offset(i));effects()})
     action.style.width=b.style.width
@@ -534,7 +559,8 @@ function seek(value,scroll=true){
 }
 const reel=$('scroll')
 reel.addEventListener('scroll',()=>{
-  if(desk?.active()||!model||record||!span||pinch||trimming||media.running()||sheet.open||$('editor').classList.contains('expanded'))return
+  if(!model||record||!span||pinch||trimming||media.running()||sheet.open||$('editor').classList.contains('expanded'))return
+  if(desk?.active()&&!$('editor').classList.contains('tl-center'))return
   // Browsers round scrollLeft to device pixels. Never feed a playback
   // scroll or a sub-pixel rounding error back into the video decoder.
   if(Math.abs(reel.scrollLeft-span*sec/duration())>1)seek(duration()*reel.scrollLeft/span,false)
@@ -601,7 +627,10 @@ reel.addEventListener('pointermove',e=>{
   }
   if(grip.scrub&&model&&desk?.active()&&span){
     scrubbed=true
-    seek(duration()*(e.clientX-$('strip').getBoundingClientRect().left)/span,false)
+    const centered=$('editor').classList.contains('tl-center')
+    const x=centered?grip.left+delta:e.clientX-$('strip').getBoundingClientRect().left
+    const t=duration()*x/span
+    seek(snapCuts&&!e.shiftKey?nearestCut(model,t,span):t,centered)
   }else reel.scrollLeft=grip.left+delta
 })
 function releaseGrip(e){
@@ -723,7 +752,12 @@ $('undo').onclick=()=>restore(past,future)
 $('redo').onclick=()=>restore(future,past)
 $('minus').onclick=()=>{setZoom(zoom/2);announceZoom()}
 $('zoom').onclick=()=>{setZoom(zoom*2);announceZoom()}
-$('seek').oninput=e=>{halt();seek(Number(e.target.value))}
+let snapCuts=false
+$('seek').oninput=e=>{
+  halt()
+  const t=Number(e.target.value)
+  seek(snapCuts&&e.isTrusted?nearestCut(model,t,span):t)
+}
 $('append').onclick=()=>{halt();start()}
 $('photoTime').onclick=()=>{halt();trim()}
 $('mute').onclick=()=>change(()=>{
@@ -753,10 +787,127 @@ $('play').onclick=()=>{
   $('play').replaceChildren(icon('pause'));$('play').setAttribute('aria-label','Pause')
   media.play(stylePreview||model,sec,{tick,end:halt,error:e=>{recordFailure('PLAYBACK',e);halt();error(e)}})
 }
+function freezeFrame(){
+  const position=at(model.clips,sec),current=position.c
+  if(paneVideos(current,media.assets).some(v=>v.el?.seeking||v.seeking))return toast('Wait for the frame to finish seeking.')
+  const canvas=el('canvas'),size=dimensions(model.ratio,1080)
+  ;[canvas.width,canvas.height]=size
+  // Keep titles and overlays live. Only the rendered picture is frozen.
+  drawFrame(canvas.getContext('2d'),media.picture(current,...size),null,{...model,titles:[],overlay:null},sec)
+  return run(async()=>{
+    const png=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'))
+    if(!png)throw Error('This frame cannot be captured.')
+    const frozen=await media.load(new File([png],'Freeze frame.png',{type:'image/png'}))
+    let result
+    try{
+      result=insertStill(model.clips,position.i,position.elapsed,{...makeClip(frozen),end:2})
+    }catch(e){media.dispose(frozen.key);throw e}
+    change(()=>{model.clips=result.clips},result.index)
+    toast('Two-second still inserted. Check timed text and soundtrack alignment.')
+  },'IMPORT')
+}
+function processClip(reverse){
+  if(paneVideos(clip(),media.assets).length===0)return toast('Select a video first.')
+  const heading=reverse?'Reverse clip':'Extract audio'
+  const details=reverse?'Creates a reversed video up to 30 seconds, at 1080p and 30 fps. Picture adjustments are baked in. Titles, overlays and separate audio stay in place.':
+    'Move this clip’s trimmed sound to the audio lane at its original start time. This mutes the clip. The audio lane can hold the first minute.'+(model.sound?' This replaces your current soundtrack.':'')
+  open(heading,note(details),primary(reverse?'Reverse video':model.sound?'Replace soundtrack':'Move to audio lane',()=>{
+    const controller=new AbortController(),signal=controller.signal
+    const bar=el('progress')
+    bar.setAttribute('aria-label',heading)
+    const cancel=()=>controller.abort()
+    open(heading,bar,btn('Cancel',()=>{cancel();close()}))
+    sheet.addEventListener('close',cancel,{once:true})
+    const original=clip(),i=index
+    run(async()=>{
+      try{
+        const file=reverse?await reverseClip(original,model,media,signal,t=>{bar.value=t/length(original)}):
+          await extractAudio(i,model,media,signal)
+        if(signal.aborted)return
+        const asset=await media.load(file)
+        if(signal.aborted||original!==clip()){media.dispose(asset.key);return}
+        if(reverse){
+          const replacement={...makeClip(asset),volume:original.volume,transition:original.transition}
+          if(original.savedVolume!==undefined)replacement.savedVolume=original.savedVolume
+          if(original.entrance!==undefined)replacement.entrance=original.entrance
+          change(()=>{model.clips[i]=replacement},i)
+        }else change(()=>{
+          model.sound={key:asset.key,volume:original.volume||original.savedVolume||100,loop:false}
+          original.savedVolume=model.sound.volume;original.volume=0
+        })
+      }catch(err){
+        if(!signal.aborted)open(heading,note(err.message||'The clip could not be processed.'),btn('Close',close))
+      }finally{
+        sheet.removeEventListener('close',cancel)
+        if(clip()===original)seek(sec)
+      }
+    },'IMPORT')
+  }),btn('Cancel',close))
+}
+function execute(action){
+  if(!model||busy||record||trimming||pinch)return
+  if(action==='play')return $('play').click()
+  halt()
+  const wide=desk?.active()
+  if(action==='help')return showGuide(wide)
+  if(action==='split')return cut()
+  if(action==='duplicate')return duplicate()
+  if(action==='delete')return deleteClip()
+  if(action==='freeze')return freezeFrame()
+  if(action==='reverse'||action==='extract')return processClip(action==='reverse')
+  if(action==='caption')return autoCaptions()
+  if(action==='title')return title()
+  if(action==='crop')return crop()
+  if(action==='rotate')return change(()=>clip().angle=(clip().angle+90)%360)
+  if(action==='mirror')return change(()=>clip().flip=!clip().flip)
+  if(action==='pan'||action==='pointer')return desk?.stripTools.mode(action==='pan')
+  if(action==='snap'){
+    snapCuts=!snapCuts
+    snapButton.setAttribute('aria-pressed',String(snapCuts))
+    desk?.stripTools.sync(snapCuts)
+    toast(snapCuts?'Snap to edits on':'Snap to edits off')
+    return
+  }
+  if(action==='left'||action==='right'){
+    const keep=trimTo(clip(),sec-offset(index),action)
+    change(()=>{model.clips[index]=keep;sec=offset(index)+(action==='right'?length(keep)-.0001:0)})
+    return
+  }
+  if(action==='fit'){
+    const width=$('scroll').clientWidth-(wide?180:36)
+    setZoom(width/Math.max(210,duration()*50));announceZoom();return
+  }
+  if(action==='home'||action==='end')return seek(action==='home'?0:duration())
+  if(action==='previous'||action==='next'){
+    const ends=boundaries(model.clips)
+    return seek(action==='previous'?(ends.reverse().find(t=>t<sec-.001)??0):(ends.find(t=>t>sec+.001)??duration()))
+  }
+  if(['nextSecond','prevSecond','nextFrame','prevFrame'].includes(action)){
+    return seek(sec+(action.startsWith('next')?1:-1)*(action.endsWith('Second')?1:1/30))
+  }
+  if(action==='mute'&&$('mute').hidden)return
+  if(['undo','redo','append','export','full','mute','zoom','minus'].includes(action))$(action==='full'?'expand':action).click()
+}
+function perform(action){
+  try{execute(action)}catch(e){toast(e.message||'Cannot apply that edit here.')}
+}
 window.addEventListener('keydown',e=>{
-  if(!model||busy||sheet.open||$('update').open||e.target.matches('input,textarea,select'))return
-  if(!photoMode.active()&&e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();$('play').click()}
-  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}
+  if(!model||busy||record||e.defaultPrevented||e.isComposing||document.querySelector('dialog[open]')||
+     e.target.closest('input:not([type=range]),textarea,select,[contenteditable]'))return
+  if(e.target.matches('input[type=range]')&&/^(Arrow|Page|Home|End)/.test(e.key))return
+  const key=command(e)
+  if(key){
+    if(['undo','redo'].includes(key)){e.preventDefault();perform(key);return}
+    if(photoMode.active()||reviewPanel||styleShelf||!portraitTools.hidden||trimming||pinch)return
+    if(key==='play'&&e.target.closest('button,a'))return
+    if(key==='delete'&&$('clipTools').hidden)return
+    if((key==='pointer'||key==='pan')&&!desk?.active())return
+    if($('editor').classList.contains('expanded')&&!['play','full','prevFrame','nextFrame','prevSecond','nextSecond'].includes(key))return
+    if(e.target.closest('#trimEdges,#cueTools,#clipTools,.wb-visual')&&/^(Arrow|Home|End)/.test(e.key))return
+    e.preventDefault()
+    perform(key)
+    return
+  }
   if(e.key==='Escape'){
     if($('editor').classList.contains('expanded'))$('expand').click()
     else if(reviewPanel)closeReview()
@@ -779,7 +930,7 @@ function renderSlots(){
     item.setAttribute('aria-label','Clip '+(i+1))
     item.setAttribute('aria-pressed',i===index)
     const img=el('img')
-    img.src=media.assets.get(c.key).thumb;img.alt=''
+    pictureSource(img,media.assets.get(c.key).thumb);img.alt=''
     item.prepend(img)
     return item
   }))
@@ -834,7 +985,7 @@ function changePane(){
       if(shorter)toast('The split screen now ends with the shorter video. Undo to restore it.')
     }))
     const img=el('img')
-    img.src=media.assets.get(key).thumb;img.width=54;img.height=36;img.alt=''
+    pictureSource(img,media.assets.get(key).thumb);img.width=54;img.height=36;img.alt=''
     button.prepend(img)
     return button
   })
@@ -846,6 +997,9 @@ function edit(){
   open('Edit clip',...(clip().tiles?[primary('Replace a pane',changePane)]:[]),group(btn('Trim',trim,'edit'),btn('Split',cut),btn('Speed',speed,'speed'),
     btn('Duplicate',duplicate),
     btn('Move left',()=>move(-1)),btn('Move right',()=>move(1))),
+    group(btn('Freeze frame',()=>perform('freeze'),'frame'),btn('Reverse',()=>perform('reverse'),'motion'),
+      btn('Extract audio',()=>perform('extract'),'audio'),btn('Rotate',()=>perform('rotate'),'transform'),
+      btn('Trim left',()=>perform('left'),'trim'),btn('Trim right',()=>perform('right'),'trim')),
     btn('Delete clip',deleteClip,null,'danger'))
 }
 function duplicate(){
@@ -1275,7 +1429,9 @@ function autoCaptions(options={}){
     const request=new AbortController()
     const abort=()=>request.abort()
     const stillOpen=()=>!request.signal.aborted&&progress.isConnected&&sheet.open
-    open('Generating captions',meter,progress,btn('Cancel',()=>{abort();close()}))
+    const lines=el('div',null,'sk-copy')
+    const done=scaffold(lines,'line',3)
+    open('Generating captions',meter,progress,lines,btn('Cancel',()=>{abort();close()}))
     sheet.addEventListener('close',abort,{once:true})
     try{
       const cues=await transcribe(captionMix(snapshot(),draft.source),media.assets,duration(),field.value.trim(),request.signal,
@@ -1297,23 +1453,24 @@ function autoCaptions(options={}){
         recordFailure('CAPTIONS',e)
         open('Auto captions',note(e.message),btn('Back to captions',captions))
       }
-    }finally{sheet.removeEventListener('close',abort)}
+    }finally{done();sheet.removeEventListener('close',abort)}
   })
   let requestId=0
   const check=async()=>{
     const lang=field.value.trim(),id=++requestId
     begin.disabled=true
     status.textContent='Checking this language…'
-    const supported=typeof AudioContext!=='undefined'&&await localEngine(lang)
+    const builtIn=bundledEnglish(lang)
+    const supported=typeof AudioContext!=='undefined'&&(builtIn||await localEngine(lang))
     if(id!==requestId||field.value.trim()!==lang)return
-    status.textContent=supported?'Ready on device. No audio is uploaded.':
+    status.textContent=supported?(builtIn?'English · built-in Vosk model. Your audio stays on this device.':'Ready on device. No audio is uploaded.'):
       'No local recognition for this language. Import SRT or write captions instead.'
     begin.disabled=!supported
   }
   field.onchange=check
   field.oninput=()=>{begin.disabled=true;status.textContent='Finish entering the language code to check it.'}
   open('Auto captions',el('strong','Generate from'),choices(draft,'source',model.sound?['Mix','Video','Audio']:['Mix','Video']),
-    label,status,el('strong','Templates'),styleRibbon(draft),advanced,begin,btn('Back to captions',captions))
+    label,status,btn('Use built-in English',()=>{field.value='en-US';check()}),el('strong','Templates'),styleRibbon(draft),advanced,begin,btn('Back to captions',captions))
   check()
 }
 const importSrt=()=>choose(desk?.active()?'.srt,.ass,.ssa,.lrc,.vtt,text/plain,text/vtt,application/x-subrip':'.srt,text/plain,application/x-subrip',false,async([file])=>{
@@ -1412,9 +1569,12 @@ const editTools=[
   ['Overlay',overlay,'overlay'],['Captions',captions,'title'],['Filters',filter,'photo'],
   ['Adjust',adjust,'adjust'],['AutoCut looks',remix,'mix'],['Split',cut,'edit'],['Speed',speed,'speed'],['Transform',transform,'transform'],
   ['Keyframe',motion,'frame'],['Transitions',transitions,'transition'],['Stickers',stickers,'sticker'],
-  ['Auto enhance',enhance,'wand'],['Retouch',retouch,'adjust'],['Crop',crop,'transform'],['Remove background',keyColor,'photo'],['Back up project',()=>backUp(snapshot()),'up']
+  ['Auto enhance',enhance,'wand'],['Retouch',retouch,'adjust'],['Crop',crop,'transform'],['Remove background',keyColor,'photo'],['Back up project',()=>backUp(snapshot()),'up'],
+  ['Shortcuts',()=>perform('help'),'info'],['Snap',()=>perform('snap'),'adjust'],['Fit timeline',()=>perform('fit'),'frame']
 ]
 for(const [label,fn,ico] of editTools)$('tools').append(btn(label,()=>{halt();fn()},ico))
+const snapButton=$('tools').children[editTools.findIndex(([label])=>label==='Snap')]
+snapButton.setAttribute('aria-pressed','false')
 
 // Playback follows the playhead. Only a deliberate clip activation opens
 // this row, so scrolling or playing across a cut never starts editing it.
@@ -1428,6 +1588,9 @@ const clipActions=[
   ['Transitions',transitions,'transition'],['Keyframe',motion,'frame'],
   ['Move left',()=>move(-1),'left',()=>index===0],
   ['Move right',()=>move(1),'right',()=>index===model.clips.length-1],
+  ['Reverse',()=>perform('reverse'),'motion',()=>!paneVideos(clip(),media.assets).length],
+  ['Extract audio',()=>perform('extract'),'audio',()=>!paneVideos(clip(),media.assets).length],
+  ['Freeze',()=>perform('freeze'),'frame'],['Trim left',()=>perform('left'),'trim'],['Trim right',()=>perform('right'),'trim'],
   ['Auto enhance',enhance,'wand'],['Retouch',retouch,'adjust'],['Crop',crop,'transform'],['Remove background',keyColor,'photo']
 ]
 const clipButtons=clipActions.map(([label,fn,ico,unavailable,cls])=>{
@@ -1944,7 +2107,7 @@ function gifControls(settings,limit,summary){
 $('export').onclick=outputSettings
 $('resolution').onclick=outputSettings
 if(!android)desk=workbench({
-  stamp,attachSound,insertStoryboard,
+  stamp,attachSound,insertStoryboard,execute:perform,
   model:()=>model,clip,index:()=>index,media,run,halt,change,seek,offset,start,add,choose,title,create,defaultRatio,hideRecents,
   load:id=>run(()=>openDraft(id),'STORAGE'),time:()=>sec,busy:()=>busy||record,align:alignTimeline,
   selectClip:()=>showClipTools(true),
@@ -1979,6 +2142,7 @@ if(!android)desk=workbench({
     captionStyles:()=>captionStylesPanel(-1),adjust,enhance,retouch,cut,remove:deleteClip,duplicate,move,
     trim,crop,speed,transform,motion,edit,transitions}
 })
+desk?.stripTools.sync(snapCuts)
 const resumeKey='corecut-touch-resume:'+new URL('./',location.href).pathname
 const checkUpdates=!android&&'serviceWorker' in navigator&&watchUpdates({
   canReload:async()=>{
@@ -1997,5 +2161,8 @@ run(async()=>{
     draft=JSON.parse(sessionStorage.getItem(resumeKey))
     sessionStorage.removeItem(resumeKey)
   }catch{}
-  if(draft?.id)await openDraft(draft.id,draft.position)
+  if(draft?.id){
+    const done=opening('Restoring project…')
+    try{await openDraft(draft.id,draft.position)}finally{done()}
+  }
 },'STARTUP').finally(started)

@@ -301,7 +301,7 @@ function transcription(api,wrap){
   }
   const [sourceRow,source]=selector('Generate from',api.model()?.sound?['Mix','Video','Audio']:['Mix','Video'],'Mix')
   const transcribe=wrap(()=>api.tools.auto({language:lang.value,source:source.value}))
-  pane.append(langRow,sourceRow,note('Check for an installed language or enter another code on the next screen.'),
+  pane.append(langRow,sourceRow,note('US English is included on supported devices. Other languages need an installed speech engine.'),
     primary('Transcribe',transcribe))
   return pane
 }

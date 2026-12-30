@@ -25,6 +25,8 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" as="font" type="font/ttf" href="assets/HankenGrotesk-Bold.ttf" crossorigin>
   <link rel="stylesheet" href="home.css">
+  <link rel="stylesheet" href="loading.css">
+  <script src="loading.js" defer></script>
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"CoreCut","url":"https://corecut.org/","maintainer":{"@id":"https://corecut.org/credits/#gilbert-john-maskarino"}},{"@type":"SoftwareApplication","name":"CoreCut","description":"An open-source desktop video editor with local editing, captions and audio mixing.","applicationCategory":"MultimediaApplication","operatingSystem":"Windows x64","url":"https://corecut.org/","downloadUrl":"https://corecut.org/#windows","image":"https://corecut.org/assets/editor.jpg","license":"https://github.com/GilboyJohn/CoreCut/blob/main/LICENSE","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"maintainer":{"@id":"https://corecut.org/credits/#gilbert-john-maskarino"}},{"@type":"Person","@id":"https://corecut.org/credits/#gilbert-john-maskarino","name":"Gilbert John Maskarino","url":"https://corecut.org/credits/","alternateName":"GilboyJohn","jobTitle":"CoreCut maintainer","sameAs":["https://github.com/GilboyJohn"]}]}</script>
   <script src="tour.js" defer></script>
   <script type="module" src="looks.js"></script>
@@ -36,7 +38,7 @@
 <a href="#main" class="skip">Skip to content</a>
 <div class="sky">
 <header class="wrap">
-  <a class="brand" href="#top" aria-label="CoreCut home"><svg class="mark" aria-hidden="true" viewBox="36 36 188 188" width="34" height="34"><path fill="currentColor" d="M220 40H88L40 88V168L88 216H116L156 176H104L84 156V100L104 80H180Z M116 96L171.43 128L116 160Z"/><path fill="#20dce5" d="M220 136L140 216H196L220 192Z"/></svg>CoreCut</a>
+  <a class="brand" href="#top" aria-label="CoreCut home"><svg xmlns="http://www.w3.org/2000/svg" class="mark" aria-hidden="true" viewBox="-3 -3 166 166" width="34" height="34"><path fill="currentColor" d="M136.569 23.431A80 80 0 1 0 136.569 136.569A18 18 0 0 0 111.113 111.113A44 44 0 1 1 111.113 48.887A18 18 0 0 0 136.569 23.431Z"/><path fill="#27e0e8" d="M137.5 64.123L157.5 75.67A5 5 0 0 1 157.5 84.33L137.5 95.877A5 5 0 0 1 130 91.547V68.453A5 5 0 0 1 137.5 64.123Z"/></svg>CoreCut</a>
   <nav aria-label="Primary" id="nav">
     <a href="#features">Features</a>
     <a href="#touch">How it works</a>
@@ -235,11 +237,11 @@
           </div>
         </div>
         <h3>Web editor</h3>
-        <p>Mobile <span data-version="touch">0.1.15</span> · macOS, Linux and iOS</p>
+        <p>Mobile <span data-version="touch">0.1.16</span> · macOS, Linux and iOS</p>
         <div class="info get">Edit on this site, or serve the web ZIP locally. Return to the same site, browser and profile to find your drafts.</div>
-        <div class="info help">On macOS, open the editor in Safari and choose Add to Dock. On Linux, choose Install in a compatible Chromium browser. <a data-release="serverGuide" href="https://github.com/GilboyJohn/CoreCut/blob/touch-v0.1.15/mobile/README.md#run-locally">Serve the ZIP locally</a>.</div>
+        <div class="info help">On macOS, open the editor in Safari and choose Add to Dock. On Linux, choose Install in a compatible Chromium browser. <a data-release="serverGuide" href="https://github.com/GilboyJohn/CoreCut/blob/touch-v0.1.16/mobile/README.md#run-locally">Serve the ZIP locally</a>.</div>
         <a class="btn ink" href="touch/">Open web editor <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-diag"/></svg></a>
-        <div class="extras"><a id="macos" aria-label="Download macOS web ZIP" data-release="web" href="https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.15/CoreCut-Mobile-0.1.15-Web.zip">macOS web ZIP</a><a id="linux" aria-label="Download Linux web ZIP" data-release="web" href="https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.15/CoreCut-Mobile-0.1.15-Web.zip">Linux web ZIP</a></div>
+        <div class="extras"><a id="macos" aria-label="Download macOS web ZIP" data-release="web" href="https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.16/CoreCut-Mobile-0.1.16-Web.zip">macOS web ZIP</a><a id="linux" aria-label="Download Linux web ZIP" data-release="web" href="https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.16/CoreCut-Mobile-0.1.16-Web.zip">Linux web ZIP</a></div>
       </article>
       <article id="windows">
         <div class="platform-signal">
@@ -264,14 +266,14 @@
           </div>
         </div>
         <h3>Android</h3>
-        <p id="android-requirements">Mobile <span data-version="touch">0.1.15</span> · Android 10 and up</p>
+        <p id="android-requirements">Mobile <span data-version="touch">0.1.16</span> · Android 10 and up</p>
         <div class="info get">This APK <span id="android-build">is a signed preview</span>. Keep Android System WebView up to date for playback and export.</div>
         <div class="info help">Back up your drafts first. Install the APK over the existing app to update it. For a browser-only option, use the web editor.</div>
-        <a class="btn ink" aria-describedby="android-requirements" data-release="apk" href="https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.15/CoreCut-Mobile-0.1.15-Android.apk"><svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-download"/></svg> Download APK</a>
-        <div class="extras"><a data-release="touchNotes" href="https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.15">Release notes</a><a data-release="touchChecksums" href="https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.15/SHA256SUMS.txt">Checksums</a></div>
+        <a class="btn ink" aria-describedby="android-requirements" data-release="apk" href="https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.16/CoreCut-Mobile-0.1.16-Android.apk"><svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-download"/></svg> Download APK</a>
+        <div class="extras"><a data-release="touchNotes" href="https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.16">Release notes</a><a data-release="touchChecksums" href="https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.16/SHA256SUMS.txt">Checksums</a></div>
       </article>
     </div>
-    <p id="download-stats" hidden>File downloads across <a href="https://github.com/GilboyJohn/CoreCut/releases">GitHub releases</a>. The web ZIP is shared by macOS and Linux. <span id="download-status"></span></p>
+    <p id="download-stats" hidden>File downloads across <a href="https://github.com/GilboyJohn/CoreCut/releases">GitHub releases</a>. The web ZIP is shared by macOS and Linux. <span id="download-status" role="status"></span></p>
   </section>
   <section class="wrap ideas" id="learn" aria-labelledby="inspo">
     <div class="heading"><h2 id="inspo">What will you make?</h2><a href="guides/" class="textlink">More tutorials <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-arrow"/></svg></a></div>
@@ -304,7 +306,7 @@
       </details>
       <details>
         <summary>How can I try the Mobile editor? <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-plus"/></svg></summary>
-        <p>Choose <strong>Try a sample</strong> in the <a href="touch/">web editor</a>. Select a clip to split it or apply a look. <a data-release="touchGuide" href="https://github.com/GilboyJohn/CoreCut/blob/touch-v0.1.15/mobile/README.md">Read the Mobile guide</a>.</p>
+        <p>Choose <strong>Try a sample</strong> in the <a href="touch/">web editor</a>. Select a clip to split it or apply a look. <a data-release="touchGuide" href="https://github.com/GilboyJohn/CoreCut/blob/touch-v0.1.16/mobile/README.md">Read the Mobile guide</a>.</p>
           <div class="phones">
             <a href="assets/touch-home.gif"><img src="assets/touch-home.png" data-gif="assets/touch-home.gif" id="touch-home" width="390" height="844" loading="lazy" alt="Open the sample in CoreCut Mobile, split the clip and return to the saved project."></a>
             <a href="assets/touch-editor.gif"><img src="assets/touch-editor.png" data-gif="assets/touch-editor.gif" id="touch-editor" width="390" height="844" loading="lazy" alt="Apply Twilight to a clip and give the Golden hour title a Lift entrance."></a>
@@ -331,8 +333,8 @@
 <footer>
   <div class="wrap">
     <div class="directory">
-      <div><a class="brand" href="#top" aria-label="CoreCut home"><svg class="mark" aria-hidden="true" viewBox="36 36 188 188" width="34" height="34"><path fill="currentColor" d="M220 40H88L40 88V168L88 216H116L156 176H104L84 156V100L104 80H180Z M116 96L171.43 128L116 160Z"/><path fill="#20dce5" d="M220 136L140 216H196L220 192Z"/></svg>CoreCut</a><p>Free, open-source video editing.</p><a href="https://github.com/GilboyJohn/CoreCut/releases" class="textlink">Follow releases <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-diag"/></svg></a></div>
-      <div><h3>CoreCut</h3><a href="#features">Features</a><a href="#downloads">Downloads</a><a href="touch/">Web editor</a><a data-release="windowsNotes" href="https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.20">Windows updates</a><a href="touch-source-0.1.15.zip">Mobile source and license</a><a href="https://github.com/GilboyJohn/CoreCut/blob/main/NOTICE.md">Credits and notices</a></div>
+      <div><a class="brand" href="#top" aria-label="CoreCut home"><svg xmlns="http://www.w3.org/2000/svg" class="mark" aria-hidden="true" viewBox="-3 -3 166 166" width="34" height="34"><path fill="currentColor" d="M136.569 23.431A80 80 0 1 0 136.569 136.569A18 18 0 0 0 111.113 111.113A44 44 0 1 1 111.113 48.887A18 18 0 0 0 136.569 23.431Z"/><path fill="#27e0e8" d="M137.5 64.123L157.5 75.67A5 5 0 0 1 157.5 84.33L137.5 95.877A5 5 0 0 1 130 91.547V68.453A5 5 0 0 1 137.5 64.123Z"/></svg>CoreCut</a><p>Free, open-source video editing.</p><a href="https://github.com/GilboyJohn/CoreCut/releases" class="textlink">Follow releases <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-diag"/></svg></a></div>
+      <div><h3>CoreCut</h3><a href="#features">Features</a><a href="#downloads">Downloads</a><a href="touch/">Web editor</a><a data-release="windowsNotes" href="https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.20">Windows updates</a><a href="touch-source-0.1.16.zip">Mobile source and license</a><a href="https://github.com/GilboyJohn/CoreCut/blob/main/NOTICE.md">Credits and notices</a></div>
       <div><h3>Learn</h3><a href="guides/">Guides</a><a href="tools/">Video tools</a><a href="blog/">Blog</a><a href="#help">FAQ</a><a href="https://www.youtube.com/@CoreCutOrg">YouTube</a><a href="https://www.facebook.com/profile.php?id=61598230499934">Facebook</a></div>
       <div id="voices"><h3>Community</h3><a href="https://github.com/GilboyJohn/CoreCut">GitHub</a><a href="docs/">Developer docs</a><a href="https://github.com/GilboyJohn/CoreCut/blob/main/CONTRIBUTING.md">Contribute</a><a href="https://github.com/GilboyJohn/CoreCut/issues">Report an issue</a><a href="https://github.com/GilboyJohn/CoreCut/discussions">Discussions</a><a href="https://github.com/GilboyJohn/CoreCut/blob/main/SECURITY.md">Security</a></div>
     </div>

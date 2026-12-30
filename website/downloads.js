@@ -181,7 +181,10 @@
     const age = Date.now() - savedCounts?.at;
     const usable = age >= 0 && age < maxAge;
     totals.hidden = false;
-    for (const row of document.querySelectorAll('[data-downloads]')) row.hidden = !usable;
+    for (const row of document.querySelectorAll('[data-downloads]')) {
+      row.removeAttribute('aria-busy');
+      row.hidden = !usable;
+    }
     if (!usable) {
       status.textContent = 'Download counts unavailable. The download links still work.';
       return;
@@ -238,6 +241,14 @@
     try {
       for (const channel of channels) restore(channel);
       restoreCounts();
+      if (status && totals && !savedCounts) {
+        totals.hidden = false;
+        status.textContent = 'Checking download counts…';
+        for (const row of document.querySelectorAll('[data-downloads]')) {
+          row.setAttribute('aria-busy', 'true');
+          row.hidden = false;
+        }
+      }
       const now = Date.now();
       retryAt = now + interval;
       if ((!status || (savedCounts && now - savedCounts.at < interval)) &&

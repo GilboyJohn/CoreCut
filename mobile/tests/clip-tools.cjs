@@ -73,6 +73,8 @@ async function check(){
     assert.equal(await focused(),'Trim')
     await page.keyboard.press('ArrowRight')
     assert.equal(await focused(),'Split')
+    for(const label of ['Reverse','Extract audio','Freeze','Trim left','Trim right'])
+      assert.equal(await page.locator('#clipTools').getByRole('button',{name:label,exact:true}).count(),1)
     await page.keyboard.press('End')
     assert.equal(await focused(),'Remove background')
     await page.keyboard.press('Home')

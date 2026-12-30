@@ -391,6 +391,10 @@ def render(p, pages):
         signature = link(REPO + "/blob/main/NOTICE.md", "Source and attribution")
     og_type = "profile" if kind == "ProfilePage" else "article" if "headline" in info else "website"
     ancestors = "".join(link(back + href, label) + '<span aria-hidden="true"> / </span>' for label, href in crumbs[:-1])
+    loading = "" if p.path == "credits" else (
+        f'\n  <link rel="stylesheet" href="{back}loading.css">'
+        f'\n  <script src="{back}loading.js" defer></script>'
+    )
     script = '<script type="module" src="' + back + 'tools.js"></script>' if kind == "WebApplication" else ""
     return f"""<!doctype html>
 <html lang="en">
@@ -416,7 +420,7 @@ def render(p, pages):
   <meta name="twitter:card" content="{'summary' if kind == 'ProfilePage' else 'summary_large_image'}">
   <link rel="icon" href="{back}assets/corecut_logo_256.png">
   <link rel="stylesheet" href="{back}style.css">
-  <link rel="stylesheet" href="{back}resources.css">{blog_css}
+  <link rel="stylesheet" href="{back}resources.css">{blog_css}{loading}
   {schema(info)}
   {trail}
 {script}
