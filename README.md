@@ -347,14 +347,16 @@ In the **Windows source build**, type a title on two lines and zoom in. The [tim
   <sub>Scroll past the start of a title. Its words stay beside the track controls while there is room to read them.</sub>
 </p>
 
-[Watch the title stay in view while you zoom and scroll](docs/assets/timeline-zoom.gif) · 7 seconds, 2.1 MiB
+[Watch the title stay in view while you zoom and scroll](docs/assets/timeline-zoom.gif) · 7 seconds, 2.4 MiB
 
 ### Edit from the timeline toolbar
+
+In the Windows source build, the first timeline opens in a tab above the toolbar. Double-click its name to rename it or choose **+** beside it to add another timeline. The toolbar and ruler stay in place as you switch tabs.
 
 Select a video and move the playhead inside it. The left group puts Split, Delete left, Delete right and Delete beside Freeze, Reverse, Mirror, Rotate and Crop. Use the arrow beside the pointer to change tools, add a track or find Merge. On narrow panes, **More** holds commands that no longer fit.
 
 <p align="center">
-  <a href="assets/timeline-tools.png"><img src="assets/timeline-tools.png" width="1000" alt="Two compact captions above a selected video overlay, a taller teal picture track and a blue audio waveform in the CoreCut desktop timeline." /></a><br />
+  <a href="assets/timeline-tools.png"><img src="assets/timeline-tools.png" width="1000" alt="Timeline 01 and the add button above the toolbar, with two captions, a selected video overlay, the main picture and a blue audio waveform." /></a><br />
   <sub>The brighter row marks the main picture in dark mode. Select an overlay to edit it or use the slider on the right to zoom.</sub>
 </p>
 

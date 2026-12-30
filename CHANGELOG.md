@@ -27,6 +27,8 @@
 
 ## Windows source changes
 
+- The first timeline now has its own tab above the toolbar. Choose **+** to add another timeline or double-click a tab to rename it. The toolbar and ruler stay in place when the number of tabs changes.
+
 - See the words of an imported or edited title on the timeline, even when the clip name is empty or its start is offscreen. Multiline titles keep their line breaks in the player and export.
 - Open a layered edit with the tracks in view. The main picture stays near the center when space allows. More compact title and overlay rows leave room for sound, and the main picture gets a brighter background in the dark theme.
 
