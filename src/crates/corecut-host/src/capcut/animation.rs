@@ -22,7 +22,7 @@ fn sample(a: &Curve, at: Tick) -> f64 {
     left.value + (right.value - left.value) * t
 }
 
-fn combine(a: &Curve, b: &Curve, op: impl Fn(f64, f64) -> f64) -> Curve {
+pub(super) fn combine(a: &Curve, b: &Curve, op: impl Fn(f64, f64) -> f64) -> Curve {
     let mut result = Animated::fixed(op(a.value, b.value));
     let mut times: Vec<_> = a.keys.iter().chain(&b.keys).map(|k| k.at).collect();
     times.sort_unstable();
@@ -34,10 +34,10 @@ fn combine(a: &Curve, b: &Curve, op: impl Fn(f64, f64) -> f64) -> Curve {
     result
 }
 
-fn product(a: &Curve, b: &Curve) -> Curve {
+pub(super) fn product(a: &Curve, b: &Curve) -> Curve {
     combine(a, b, |x, y| x * y)
 }
-fn sum(a: &Curve, b: &Curve) -> Curve {
+pub(super) fn sum(a: &Curve, b: &Curve) -> Curve {
     combine(a, b, |x, y| x + y)
 }
 
@@ -142,9 +142,122 @@ pub(super) fn keys(
     }
 }
 
+// A subtitle in a faded compound can store the final transparent sample
+// in clip.alpha. Its own fill is opaque and its exit is a separate motion.
+// Multiplying that cached zero by the parent's curve hides the entire line.
+// Require both fades and an explicitly visible, opaque caption. Ordinary
+// zero-opacity clips, hidden layers and authored opacity keys must survive.
+fn cached_subtitle_exit(layer: &Layer<'_>, clip: &Clip<'_>) -> bool {
+    let text = clip.material.raw;
+    if clip.layers.len() < 2
+        || !std::ptr::eq(layer, clip.leaf())
+        || !matches!(clip.material.group, "texts" | "captions")
+        || !matches!(text["type"].as_str(), Some("subtitle" | "caption"))
+        || layer.segment["visible"] != true
+        || text["text_alpha"].as_f64() != Some(1.)
+        || text["global_alpha"].as_f64() != Some(1.)
+    {
+        return false;
+    }
+    let exit = layer
+        .refs
+        .iter()
+        .filter(|m| m.group == "material_animations")
+        .flat_map(|m| m.raw["animations"].as_array().into_iter().flatten())
+        .any(|a| {
+            a["type"] == "out"
+                && a["name"] == "Fade Out"
+                && micros(a.get("duration")).is_some_and(|d| d > 0)
+        });
+    exit && clip.layers[..clip.layers.len() - 1].iter().any(|parent| {
+        parent.segment["common_keyframes"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|c| c["property_type"] == "KFTypeAlpha")
+            .filter_map(|c| c["keyframe_list"].as_array())
+            .any(|keys| {
+                keys.last()
+                    .is_some_and(|k| k["values"][0].as_f64() == Some(0.))
+                    && keys
+                        .iter()
+                        .any(|k| k["values"][0].as_f64().is_some_and(|v| v > 0.))
+            })
+    })
+}
+
+fn motion_curve(
+    layer: &Layer<'_>,
+    clip: &Clip<'_>,
+    animation: &Value,
+    duration: i64,
+    points: &[(i64, f64)],
+) -> Curve {
+    let start = micros(animation.get("start")).unwrap_or(0).max(0);
+    let mut result = Curve::fixed(points.last().map_or(0., |p| p.1));
+    for &(percent, value) in points {
+        let Some(at) = corecut_doc::rescale(duration, percent, 100)
+            .and_then(|delta| start.checked_add(delta))
+            .and_then(|t| layer.at(t))
+            .map(|t| t.min(layer.end) - clip.start)
+        else {
+            continue;
+        };
+        let key = Key::linear(Tick::new(at), value);
+        if let Some(last) = result.keys.last_mut().filter(|k| k.at == key.at) {
+            *last = key;
+        } else {
+            result.keys.push(key);
+        }
+    }
+    fit(&mut result, clip.end - clip.start);
+    result
+}
+
+fn line_width(title: &Title, aspect: f64) -> f64 {
+    let letters = title
+        .content
+        .lines()
+        .map(|s| s.chars().count())
+        .max()
+        .unwrap_or(0);
+    (letters as f64 * title.font_size * 0.72 / aspect).min(1.)
+}
+
+// Native titles deliberately ignore nonuniform stretch. Reveal a growing
+// portion of the original lettering instead, opening to the entire canvas
+// so a longer line typed after import cannot remain clipped.
+pub(super) fn text_reveal(
+    title: &Title,
+    clip: &Clip<'_>,
+    animation: &Value,
+    duration: i64,
+    aspect: f64,
+) -> Curve {
+    let wide = aspect.max(1.);
+    let width = line_width(title, aspect) * wide;
+    motion_curve(
+        clip.leaf(),
+        clip,
+        animation,
+        duration,
+        &[
+            (0, 0.),
+            (9, width * 0.15),
+            (20, width * 0.33),
+            (35, width * 0.67),
+            (50, width * 0.93),
+            (60, width * 1.08),
+            (75, wide * 1.1),
+            (100, wide * 1.1),
+        ],
+    )
+}
+
 fn geometry(
     layer: &Layer<'_>,
     clip: &Clip<'_>,
+    title: Option<(&Title, f64)>,
     volume: &mut Curve,
     note: &mut impl FnMut(&str),
 ) -> Picture {
@@ -182,6 +295,11 @@ fn geometry(
     p.offset_y.value = -number(raw, &["transform", "y"]).unwrap_or_default() / 2.;
     p.rotation.value = raw["rotation"].as_f64().unwrap_or_default();
     p.opacity.value = raw["alpha"].as_f64().unwrap_or(1.).clamp(0., 1.);
+    if raw["alpha"].as_f64() == Some(0.) && !has("KFTypeAlpha") && cached_subtitle_exit(layer, clip)
+    {
+        p.opacity.value = 1.;
+        note("nested subtitle opacity restored before its exit and compound fades");
+    }
     for c in curves {
         let prop = c["property_type"].as_str().unwrap_or_default();
         let (target, factor) = match prop {
@@ -217,9 +335,7 @@ fn geometry(
             note,
         );
     }
-    // A horizontal bounce is not a constant-speed slide. Preserve the
-    // underlying position animation, including inside a trimmed compound.
-    // These are editable offsets in frame units, not package resources.
+    // Preserve underlying animation, including inside a trimmed compound.
     if let Some(a) = layer
         .refs
         .iter()
@@ -233,33 +349,47 @@ fn geometry(
         } else {
             -1.0
         };
-        let start = micros(a.get("start")).unwrap_or(0).max(0);
-        let mut offset = Curve::fixed(0.);
-        for (percent, x) in [
-            (0, 1.),
-            (22, 0.33),
-            (45, -0.055),
-            (62, 0.025),
-            (81, -0.009),
-            (100, 0.),
-        ] {
-            let Some(at) = corecut_doc::rescale(duration, percent, 100)
-                .and_then(|delta| start.checked_add(delta))
-                .and_then(|t| layer.at(t))
-                .map(|t| t.min(layer.end) - clip.start)
-            else {
-                continue;
-            };
-            let key = Key::linear(Tick::new(at), x * direction);
-            if let Some(last) = offset.keys.last_mut().filter(|k| k.at == key.at) {
-                *last = key;
-            } else {
-                offset.keys.push(key);
-            }
-        }
-        fit(&mut offset, clip.end - clip.start);
+        let curve = |points: &[(i64, f64)]| motion_curve(layer, clip, a, duration, points);
+        let offset = if let Some((title, aspect)) = title {
+            // Text builds out from the line centre, leading with one side.
+            // Approximate the glyph stagger with editable whole-line keys.
+            // Bound the drift by the line width instead of the full frame.
+            let lead = line_width(title, aspect) * direction;
+            let reveal = curve(&[(0, 0.), (9, 1.), (100, 1.)]);
+            let pop = curve(&[
+                (0, 0.7),
+                (9, 0.85),
+                (20, 1.04),
+                (36, 1.),
+                (55, 1.03),
+                (75, 1.),
+                (100, 1.),
+            ]);
+            p.opacity = product(&p.opacity, &reveal);
+            p.scale = product(&p.scale, &pop);
+            note("text bounce approximated with editable whole-line motion");
+            curve(&[
+                (0, 0.),
+                (9, -0.08 * lead),
+                (20, -0.15 * lead),
+                (32, -0.12 * lead),
+                (50, -0.025 * lead),
+                (62, 0.008 * lead),
+                (75, 0.),
+                (100, 0.),
+            ])
+        } else {
+            note("bounce entrance converted to editable local position keys");
+            curve(&[
+                (0, direction),
+                (22, 0.33 * direction),
+                (45, -0.055 * direction),
+                (62, 0.025 * direction),
+                (81, -0.009 * direction),
+                (100, 0.),
+            ])
+        };
         p.offset_x = sum(&p.offset_x, &offset);
-        note("bounce entrance converted to editable local position keys");
     }
     if s["visible"] == false {
         p.opacity = Animated::fixed(0.);
@@ -299,18 +429,19 @@ fn inherit(p: &mut Picture, parent: Picture, aspect: f64) {
 }
 
 pub(super) fn apply(item: &mut Item, clip: &Clip<'_>, frame: &Frame, note: &mut impl FnMut(&str)) {
+    let aspect = frame.width.get() as f64 / frame.height.get() as f64;
     for (depth, layer) in clip.layers.iter().rev().enumerate() {
         let s = layer.segment;
         let mut volume = Animated::fixed(s["volume"].as_f64().unwrap_or(1.).max(0.));
-        let picture = geometry(layer, clip, &mut volume, note);
+        let title = match &item.content {
+            Content::Title(title) if depth == 0 => Some((title, aspect)),
+            _ => None,
+        };
+        let picture = geometry(layer, clip, title, &mut volume, note);
         if depth == 0 {
             item.picture = picture;
         } else if clip.material.group != "audios" {
-            inherit(
-                &mut item.picture,
-                picture,
-                frame.width.get() as f64 / frame.height.get() as f64,
-            );
+            inherit(&mut item.picture, picture, aspect);
         }
         item.sound.muted |= s["is_muted"].as_bool().unwrap_or(false);
         for fade in layer.refs.iter().filter(|m| m.group == "audio_fades") {
@@ -353,5 +484,151 @@ pub(super) fn apply(item: &mut Item, clip: &Clip<'_>, frame: &Frame, note: &mut 
             }
         }
         item.sound.volume = product(&item.sound.volume, &volume);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use corecut_doc::TICKS_PER_SECOND as SECOND;
+    use serde_json::json;
+
+    #[test]
+    fn text_bounce_builds_around_the_authored_position_and_settles() {
+        let edit = json!({
+            "materials":{
+                "texts":[{"id":"title","text":"Example","text_size":72}],
+                "material_animations":[{"id":"entrance","animations":[
+                    {"name":"Bounce Left","type":"in","duration":500_000}
+                ]}]
+            },
+            "tracks":[{"type":"text","segments":[{
+                "material_id":"title","extra_material_refs":["entrance"],
+                "target_timerange":{"start":0,"duration":2_000_000},
+                "clip":{"alpha":0.8,"transform":{"x":0.25}}
+            }]}]
+        });
+        let result = import_draft(&Draft {
+            name: "Text motion".into(),
+            folder: ".".into(),
+            timelines: vec![DraftTimeline {
+                name: "Main".into(),
+                edit,
+            }],
+        })
+        .unwrap();
+        let item = result.document.items.iter().next().unwrap().1;
+        let p = &item.picture;
+        let early = Tick::new(SECOND / 10);
+        let settled = Tick::new(SECOND / 2);
+        assert_eq!(sample(&p.opacity, Tick::ZERO), 0.);
+        assert_eq!(sample(&p.opacity, early), 0.8);
+        assert!((0.0..0.125).contains(&sample(&p.offset_x, early)));
+        assert_eq!(sample(&p.scale, early), 1.04);
+        assert_eq!(sample(&p.scale, settled), 1.);
+        assert!(p.stretch_x.keys.is_empty());
+        let [Entry::Known(mask)] = &item.masks[..] else {
+            panic!("expected one editable reveal");
+        };
+        let corecut_doc::model::MaskSource::Shape { width, .. } = &mask.source else {
+            panic!("expected a shape mask");
+        };
+        assert!((0.0..0.3).contains(&sample(width, early)));
+        assert!(sample(width, settled) > 16. / 9.);
+        assert_eq!(sample(&p.offset_x, settled), 0.125);
+    }
+
+    #[test]
+    fn nested_captions_keep_their_visible_interval_and_both_exit_fades() {
+        let caption = |start: i64| {
+            json!({
+                "material_id":"line", "visible":true, "clip":{"alpha":0.},
+                "target_timerange":{"start":start,"duration":1_000_000},
+                "extra_material_refs":["exit"]
+            })
+        };
+        let mut opening = caption(0);
+        opening["extra_material_refs"] = json!(["exit", "entrance", "matte"]);
+        let mut hidden = caption(1_000_000);
+        hidden["visible"] = json!(false);
+        let mut keyed = caption(2_000_000);
+        keyed["common_keyframes"] = json!([{"property_type":"KFTypeAlpha",
+            "keyframe_list":[{"time_offset":0,"values":[0.4]}]}]);
+        let mut transparent = caption(3_000_000);
+        transparent["extra_material_refs"] = json!([]);
+        let nested = json!({"tracks":[{"type":"text","segments":[
+            opening, hidden, keyed, transparent, caption(4_000_000)
+        ]}]});
+        let edit = json!({
+            "materials":{
+                "texts":[{"id":"line","type":"subtitle","text":"Example",
+                    "global_alpha":1.,"text_alpha":1.}],
+                "common_mask":[{"id":"matte","resource_type":"circle",
+                    "config":{"width":0.5,"height":0.5}}],
+                "material_animations":[
+                    {"id":"exit","animations":[{"name":"Fade Out","type":"out","duration":100_000}]},
+                    {"id":"entrance","animations":[{"name":"Bounce Left","type":"in","duration":200_000}]}
+                ],
+                "drafts":[{"id":"compound","draft":nested}]
+            },
+            "tracks":[{"type":"video","segments":[{
+                "material_id":"compound","clip":{"alpha":0.},
+                "target_timerange":{"start":0,"duration":5_000_000},
+                "common_keyframes":[{"property_type":"KFTypeAlpha","keyframe_list":[
+                    {"time_offset":4_500_000,"values":[1.]},
+                    {"time_offset":5_000_000,"values":[0.]}
+                ]}]
+            }]}]
+        });
+        let mut hidden_parent = edit.clone();
+        hidden_parent["tracks"][0]["segments"][0]["visible"] = json!(false);
+        let result = import_draft(&Draft {
+            name: "Nested captions".into(),
+            folder: ".".into(),
+            timelines: vec![
+                DraftTimeline {
+                    name: "Main".into(),
+                    edit,
+                },
+                DraftTimeline {
+                    name: "Hidden".into(),
+                    edit: hidden_parent,
+                },
+            ],
+        })
+        .unwrap();
+        let doc = result.document;
+        let (mut lines, hidden): (Vec<_>, Vec<_>) = doc
+            .items
+            .iter()
+            .map(|(_, item)| item)
+            .partition(|item| doc.lanes.get(item.lane).unwrap().sequence == doc.view.tabs[0]);
+        assert_eq!(hidden.len(), 5);
+        for line in hidden {
+            assert_eq!(sample(&line.picture.opacity, Tick::new(SECOND / 4)), 0.);
+        }
+        lines.sort_by_key(|item| item.start);
+        assert_eq!(lines.len(), 5, "{:?}", result.notes);
+        let [Entry::Known(mask)] = &lines[0].masks[..] else {
+            panic!("the reveal must not be added to the authored matte")
+        };
+        assert!(matches!(
+            mask.source,
+            corecut_doc::model::MaskSource::Shape {
+                shape: corecut_doc::model::MaskShape::Circle,
+                ..
+            }
+        ));
+        assert_eq!(sample(&lines[0].picture.opacity, Tick::ZERO), 0.);
+        for (line, opacity) in lines.iter().zip([1., 0., 0.4, 0., 1.]) {
+            assert_eq!(
+                sample(&line.picture.opacity, Tick::new(SECOND / 4)),
+                opacity
+            );
+        }
+        let last = &lines[4].picture;
+        assert_eq!(sample(&last.opacity, Tick::new(SECOND * 3 / 4)), 0.5);
+        assert_eq!(sample(&last.opacity, Tick::new(SECOND)), 0.);
+        assert_eq!(last.motion.exit.as_ref().unwrap().len.get(), SECOND / 10);
     }
 }

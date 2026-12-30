@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! Recover missing cache files from the selected draft's own material folders.
+//! Recover missing or non-video cache entries from the selected draft's own material folders.
 //! Never search the general media library or pick between conflicting files.
 use super::local;
 use sha2::{Digest, Sha256};
@@ -31,9 +31,6 @@ impl Resolver {
 
     pub(super) fn resolve(&mut self, original: String, note: &mut impl FnMut(&str)) -> String {
         let path = Path::new(&original);
-        if !matches!(path.try_exists(), Ok(false)) {
-            return original;
-        }
         let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
             return original;
         };
@@ -42,8 +39,28 @@ impl Resolver {
         if !cache_name(name) {
             return original;
         }
+        // A stock cache entry can exist without being an MP4. Check only
+        // the first box, never interpret an opaque cache payload. Retain a
+        // normal source, a read error or any unrelated user file as-is.
+        let cache_stub = match path.try_exists() {
+            Ok(false) => false,
+            Ok(true)
+                if path
+                    .parent()
+                    .is_some_and(|dir| dir.ends_with("Cache/onlineMaterial"))
+                    && name.ends_with(".mp4")
+                    && matches!(first_box(path), Some(kind) if !matches!(&kind,
+                    b"ftyp" | b"moov" | b"mdat" | b"free" | b"skip" | b"wide" | b"styp" | b"moof")) =>
+            {
+                true
+            }
+            _ => return original,
+        };
         if let Some(result) = self.answers.get(name) {
-            return result.clone().unwrap_or(original);
+            return result
+                .clone()
+                .filter(|file| !cache_stub || first_box(Path::new(file)) == Some(*b"ftyp"))
+                .unwrap_or(original);
         }
         let files = self.files.get_or_insert_with(|| {
             index(&self.root).unwrap_or_else(|| {
@@ -55,7 +72,18 @@ impl Resolver {
             return original;
         };
         let result = choose(&self.root, candidates, &mut self.remaining);
-        if result.is_some() {
+        if cache_stub {
+            if let Some(ref file) = result
+                && first_box(Path::new(file)) == Some(*b"ftyp")
+            {
+                note(
+                    "used a matching MP4 in the draft archive instead of a non-video cache entry; verify the recovered clips",
+                );
+            } else {
+                note("no unambiguous MP4 in the draft archive; check the cache clip manually");
+                return original;
+            }
+        } else if result.is_some() {
             note("relinked missing cache media from the draft archive; verify the recovered clips");
         } else {
             note("ambiguous or unreadable draft archive; relink missing files manually");
@@ -63,6 +91,17 @@ impl Resolver {
         self.answers.insert(name.to_owned(), result.clone());
         result.unwrap_or(original)
     }
+}
+
+// The caller has checked the original's path with direct_path and the
+// archive through index and choose. A box signature is not a decode test.
+fn first_box(path: &Path) -> Option<[u8; 4]> {
+    if !local(path)?.is_file() {
+        return None;
+    }
+    let mut header = [0; 8];
+    fs::File::open(path).ok()?.read_exact(&mut header).ok()?;
+    Some(header[4..].try_into().unwrap())
 }
 
 fn cache_name(name: &str) -> bool {
@@ -182,6 +221,39 @@ mod tests {
         fs::write(&source, b"existing").unwrap();
         assert_eq!(resolver.resolve(name.clone(), &mut |_| panic!()), name);
         assert_eq!(fs::read(source).unwrap(), b"existing");
+    }
+    #[test]
+    fn only_recover_non_video_stock_entries_from_consistent_mp4_copies() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache = dir.path().join("Cache/onlineMaterial");
+        fs::create_dir_all(&cache).unwrap();
+        let source = cache.join(KEY);
+        let name = source.to_string_lossy().into_owned();
+        fs::write(&source, b"not a movie").unwrap();
+        let mp4 = b"\0\0\0\x10ftypisom\0\0\0\0";
+        let first = archive(dir.path(), "A", mp4);
+        let other = archive(dir.path(), "B", mp4);
+        let mut resolver = Resolver::new(dir.path());
+        let mut notes = Vec::new();
+        assert_eq!(
+            resolver.resolve(name.clone(), &mut |s| notes.push(s.to_owned())),
+            first.to_string_lossy()
+        );
+        assert_eq!(notes.len(), 1);
+        assert_eq!(fs::read(&source).unwrap(), b"not a movie");
+        fs::write(&source, mp4).unwrap();
+        assert_eq!(resolver.resolve(name.clone(), &mut |_| panic!()), name);
+        fs::write(&source, b"not a movie").unwrap();
+        fs::write(&other, b"another file").unwrap();
+        assert_eq!(
+            Resolver::new(dir.path()).resolve(name.clone(), &mut |_| {}),
+            name
+        );
+        fs::write(&first, b"another file").unwrap();
+        assert_eq!(
+            Resolver::new(dir.path()).resolve(name.clone(), &mut |_| {}),
+            name
+        );
     }
     #[test]
     fn reject_different_content_including_same_size_and_stop_at_budget() {

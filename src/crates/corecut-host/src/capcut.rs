@@ -32,6 +32,7 @@ pub(crate) mod presets;
 mod regression;
 pub mod shortcuts;
 mod source_grade;
+mod titles;
 mod treatments;
 
 /// The files a CapCut draft keeps its edit in, newest name first.
@@ -116,49 +117,6 @@ fn file_path(path: &str, folder: &str) -> Option<String> {
     )
 }
 
-fn text(material: &Value) -> Title {
-    let content = material["content"].as_str().unwrap_or("");
-    let inner = serde_json::from_str::<Value>(content).unwrap_or(Value::Null);
-    let style = &inner["styles"][0];
-    let mut title = Title {
-        content: inner["text"]
-            .as_str()
-            .or_else(|| material["text"].as_str())
-            .unwrap_or(content)
-            .to_owned(),
-        ..Title::default()
-    };
-    if let Some(bold) = style["bold"]
-        .as_bool()
-        .or_else(|| material["bold"].as_bool())
-    {
-        title.font_weight = if bold { 700.0 } else { 400.0 };
-    }
-    title.italic = style["italic"]
-        .as_bool()
-        .or_else(|| material["italic"].as_bool())
-        .unwrap_or(false);
-    title.underline = style["underline"].as_bool().unwrap_or(false);
-    if let Some(family) = material["font_name"].as_str().filter(|s| !s.is_empty()) {
-        title.font_family = family.to_owned();
-    }
-    if let Some(rgb) = style
-        .pointer("/fill/content/solid/color")
-        .and_then(Value::as_array)
-        && let [r, g, b, ..] = rgb.as_slice()
-        && let (Some(r), Some(g), Some(b)) = (r.as_f64(), g.as_f64(), b.as_f64())
-    {
-        let byte = |v: f64| (v.clamp(0., 1.) * 255.).round() as u8;
-        title.color = Color {
-            r: byte(r),
-            g: byte(g),
-            b: byte(b),
-            a: 255,
-        };
-    }
-    title
-}
-
 /// Match only installed, local packages by name and media kind. Never read
 /// shader code, remote URLs, account libraries or arbitrary package paths.
 fn match_package(material: &Value, kind: Kind) -> Option<&'static str> {
@@ -168,7 +126,8 @@ fn match_package(material: &Value, kind: Kind) -> Option<&'static str> {
         .find(|s| !s.trim().is_empty())?;
     let normalized = name.trim().to_lowercase().replace(['_', '-'], " ");
     let alias = match (kind, normalized.as_str()) {
-        (Kind::Transition, "balloon party" | "balloon wipe") => "rising balloons",
+        (Kind::Transition, "balloon party") => "party rise",
+        (Kind::Transition, "balloon wipe") => "rising balloons",
         (Kind::Transition, "crossfade" | "cross fade" | "mix") => "dissolve",
         (Kind::Transition, "fade to black" | "black fade") => "fade black",
         (Kind::Transition, "fade to white" | "white fade") => "fade white",
@@ -437,6 +396,7 @@ fn import_with_probe(
                     _ => None,
                 };
                 let mut draft_doc = document.begin("Import", corecut_doc::Origin(0));
+                let mut title_lift = 0.;
                 let content = if let Some((id, kind, hlg)) = media {
                     if hlg
                         && draft_doc
@@ -483,7 +443,9 @@ fn import_with_probe(
                     Content::Media(cut)
                 } else if matches!(group, "texts" | "captions") {
                     note("text styling and font layout may differ");
-                    Content::Title(treatments::title(material, &frame))
+                    let (title, lift) = titles::parse(material, &frame);
+                    title_lift = lift;
+                    Content::Title(title)
                 } else if let Some(kind) = clip.material.kind() {
                     if kind == Kind::Transition {
                         let Some(package) = match_package(material, kind) else {
@@ -518,6 +480,9 @@ fn import_with_probe(
                     }
                 }
                 animation::apply(&mut item, &clip, &frame, &mut note);
+                if title_lift > 0. {
+                    titles::align_baseline(&mut item.picture, title_lift, &frame);
+                }
                 let next = treatments::apply(&mut draft_doc, &mut item, &clip, &frame, &mut note)?;
                 if matches!(item.content, Content::Layer | Content::SoundLayer)
                     && item.effects.is_empty()

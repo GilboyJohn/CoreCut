@@ -4,27 +4,13 @@ use super::expand::{Clip, Layer, Material};
 use super::*;
 use corecut_doc::model::{Blend, Crop, Mask, MaskId, MaskShape, MaskSource, Move};
 
-fn color(input: &Value) -> Option<u32> {
+pub(super) fn color(input: &Value) -> Option<u32> {
     let raw = input.as_str()?;
     let raw = raw.strip_prefix('#').unwrap_or(raw);
     if !matches!(raw.len(), 6 | 8) || !raw.bytes().all(|b| b.is_ascii_hexdigit()) {
         return None;
     }
     u32::from_str_radix(raw.get(..6)?, 16).ok()
-}
-
-pub(super) fn title(material: &Value, frame: &Frame) -> Title {
-    let mut title = text(material);
-    if let Some(size) = material["text_size"].as_f64().filter(|v| *v > 0.) {
-        title.font_size = size / frame.height.get() as f64;
-    }
-    if let Some(width) = material["border_width"].as_f64() {
-        title.stroke_width = width.max(0.) * title.font_size;
-    }
-    if let Some(rgb) = color(&material["border_color"]) {
-        title.stroke_color = Color::rgb((rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8);
-    }
-    title
 }
 
 fn crop(raw: &Value) -> Option<Crop> {
@@ -50,6 +36,7 @@ fn crop(raw: &Value) -> Option<Crop> {
 fn mask(
     id: MaskId,
     raw: &Value,
+    effect_mask: bool,
     layer: &Layer<'_>,
     clip: &Clip<'_>,
     frame: &Frame,
@@ -76,8 +63,12 @@ fn mask(
         height: Animated::fixed(c["height"].as_f64()?.max(0.) / aspect.min(1.)),
         roundness: Animated::fixed(c["roundCorner"].as_f64().unwrap_or_default().clamp(0., 1.)),
     };
-    mask.x.value = c["centerX"].as_f64().unwrap_or_default();
-    mask.y.value = -c["centerY"].as_f64().unwrap_or_default();
+    // Effect centres are in half-frame units: -1 and +1 are the edges.
+    // CoreCut uses full-frame fractions. Keep shape extents and ordinary
+    // clip-local masks in their original units, also during animation.
+    let unit = if effect_mask { 0.5 } else { 1. };
+    mask.x.value = c["centerX"].as_f64().unwrap_or_default() * unit;
+    mask.y.value = -c["centerY"].as_f64().unwrap_or_default() * unit;
     mask.rotation.value = c["rotation"].as_f64().unwrap_or_default();
     mask.opacity.value = c["opacity"].as_f64().unwrap_or(1.).clamp(0., 1.);
     mask.invert = c["invert"].as_bool().unwrap_or(false);
@@ -128,7 +119,8 @@ fn mask(
             layer,
             clip,
             |v| match property {
-                "PositionY" => -v,
+                "PositionX" => v * unit,
+                "PositionY" => -v * unit,
                 "Width" => v.max(0.) * aspect.max(1.),
                 "Height" => v.max(0.) / aspect.min(1.),
                 "Feather" | "Opacity" | "RoundCorner" => v.clamp(0., 1.),
@@ -136,6 +128,20 @@ fn mask(
             },
             note,
         );
+    }
+    // The soft edge of a circular effect follows its diameter. A full
+    // frame feather of the same numeric amount can exceed a small mask's
+    // entire diameter and leave even its centre only partly treated.
+    if effect_mask
+        && let MaskSource::Shape {
+            shape: MaskShape::Circle,
+            width,
+            height,
+            ..
+        } = &mask.source
+    {
+        let diameter = animation::combine(width, height, f64::min);
+        mask.feather = animation::combine(&mask.feather, &diameter, |v, d| v * (3.5 * d).min(1.));
     }
     Some(mask)
 }
@@ -151,14 +157,16 @@ pub(super) fn apply(
 ) -> Result<Option<Pending>, String> {
     item.picture.crop = crop(clip.material.raw);
     let mut pending = None;
+    let mut reveal = None;
     let mut adjusted = None;
     let mut grades = source_grade::for_clip(doc, item, clip, frame, note)?;
     let mut keys = Vec::new();
     for (depth, l) in clip.layers.iter().rev().enumerate() {
         let main = (depth == 0).then_some(clip.material);
         for Material { group, raw } in l.refs.iter().copied().chain(main) {
-            if group == "common_mask" || group == "masks" || raw["enable_mask"] == true {
-                let configs = if group == "common_mask" || group == "masks" {
+            let clip_mask = matches!(group, "common_mask" | "masks");
+            if clip_mask || raw["enable_mask"] == true {
+                let configs = if clip_mask {
                     std::slice::from_ref(raw)
                 } else {
                     raw["effect_mask"].as_array().map_or(&[][..], Vec::as_slice)
@@ -168,7 +176,7 @@ pub(super) fn apply(
                 }
                 for c in configs {
                     let id = doc.mint::<MaskId>().map_err(|e| e.to_string())?;
-                    if let Some(mask) = mask(id, c, l, clip, frame, note) {
+                    if let Some(mask) = mask(id, c, !clip_mask, l, clip, frame, note) {
                         item.masks.push(Entry::Known(mask));
                         note("editable mask geometry and feathering may differ");
                         if matches!(item.content, Content::Layer) {
@@ -188,7 +196,23 @@ pub(super) fn apply(
                         continue;
                     };
                     if animation::is_bounce(a) {
-                        continue; // Converted to position keys by animation::geometry.
+                        if depth == 0
+                            && reveal.is_none()
+                            && let Content::Title(title) = &item.content
+                        {
+                            let aspect =
+                                f64::from(frame.width.get()) / f64::from(frame.height.get());
+                            let width = animation::text_reveal(title, clip, a, len.get(), aspect);
+                            if width.keys.iter().any(|key| key.value < aspect.max(1.)) {
+                                reveal = Some(MaskSource::Shape {
+                                    shape: MaskShape::Rectangle,
+                                    width,
+                                    height: Animated::fixed(1.1 / aspect.min(1.)),
+                                    roundness: Animated::fixed(0.),
+                                });
+                            }
+                        }
+                        continue; // Position, scale and opacity are handled by geometry.
                     }
                     let name = match a["name"].as_str() {
                         Some("Slide Left") => "slide-left",
@@ -293,7 +317,9 @@ pub(super) fn apply(
                 if l.end != clip.end || clip.material.group == "audios" {
                     continue;
                 }
-                if package == "corecut.rising-balloons" && raw["name"] != "Rising Balloons" {
+                if package == "corecut.party-rise" && raw["name"] != "Party Rise" {
+                    note("Balloon Party uses the original CoreCut Party Rise animation");
+                } else if package == "corecut.rising-balloons" && raw["name"] != "Rising Balloons" {
                     note("balloon transitions use CoreCut’s original Rising Balloons animation");
                 }
                 if let Some(len) = micros(raw.get("duration")).and_then(TickLen::new) {
@@ -319,6 +345,16 @@ pub(super) fn apply(
                 }
             }
         }
+    }
+    // Adding a reveal to an authored mask stack could expose hidden areas.
+    // In that case retain only the bounce's position, scale and opacity.
+    if item.masks.is_empty()
+        && let Some(source) = reveal
+    {
+        let mut mask = Mask::circle(doc.mint::<MaskId>().map_err(|e| e.to_string())?);
+        mask.name = "Text reveal".into();
+        mask.source = source;
+        item.masks.push(Entry::Known(mask));
     }
     // A picked screen color refers to ungraded pixels, irrespective of
     // the order of material IDs in the draft.

@@ -264,7 +264,7 @@ Windows 0.2.21 includes Whisper Tiny English for offline captions. Additional sp
 - **Bring your shortcuts.** Preview compatible local CapCut bindings in **Settings → General → Shortcuts** before applying them.
 
 - **Reopen a shared edit.** Follow now checks for missing linked media and requests a fresh copy. To include an external change that preserves a file's date and size, allow time for the background check or restart sharing.
-- **Review an imported draft.** Check motion inside compound clips, masks and local transition replacements before sharing. Rising Balloons is an original approximation.
+- **Review an imported draft.** In the Windows source build, use **Import from CapCut** on a saved local draft. Open each timeline and check the first, middle and last frames of a title. You can edit the lettering, outline, motion and fades. [Check masks and transitions](docs/migration.md#check-the-result) against an export from the original editor before sharing.
 - **Try the timeline.** Right-click a clip or track, check the stereo meters beside the player clock and scroll around the main picture row. Hover over a storyboard to preview it.
 
 - **Resize during playback.** CoreCut groups timeline redraws while you drag a window edge and applies the final size when you stop. It defers missing effect previews during playback. Large projects and high-resolution clips can still drop frames.
@@ -381,6 +381,15 @@ CoreCut.exe --smoke-import .\examples\migration\Harbor "$env:TEMP\CoreCutProject
 ~~~
 
 The command creates a new project folder with the four-second Harbor edit and an import report. An existing project of the same name stays in place.
+
+### Review imported titles and effects
+
+In the Windows source build after 0.2.21, scrub through a title inside a compound clip. Check its font, outline and first visible frame. A title with a bounce entrance uses editable whole-line motion. When both the foreground and background use the same transition at a cut, they change together. Compare a short export with the original, especially where a blur follows a moving subject.
+
+<p align="center">
+  <a href="assets/migration-party-rise.png"><img src="assets/migration-party-rise.png" width="800" alt="A blue title with a white outline above three groups of colorful balloons in the CoreCut renderer." /></a><br />
+  <sub>Party Rise halfway through a cut. The separate title stays visible while the pictures change. This example uses the Windows source build.</sub>
+</p>
 
 ### Check color after importing phone footage
 

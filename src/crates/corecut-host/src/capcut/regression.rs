@@ -439,7 +439,7 @@ fn independent_frames_and_editable_bounces_survive_a_balloon_cut() {
     );
     for (_, item) in doc.items.iter().filter(|(_, item)| item.start.get() > 0) {
         let transition = item.cut_in.as_ref().unwrap();
-        assert_eq!(transition.effect.package, "corecut.rising-balloons");
+        assert_eq!(transition.effect.package, "corecut.party-rise");
         assert_eq!(transition.len.get(), SECOND * 6 / 5);
         let motion = &item.picture.offset_x.keys;
         assert_eq!(motion.len(), 6);
@@ -589,7 +589,36 @@ fn split_volume_keys_and_animated_mask_keep_editable_values() {
     assert!(mask.invert);
     assert_eq!(mask.y.keys.len(), 3);
     assert_eq!(mask.y.keys[0].at, Tick::new(-1));
-    assert_eq!(mask.y.keys[2].value, -0.3);
+    assert_eq!(mask.y.keys[2].value, -0.15);
+}
+
+#[test]
+fn effect_mask_centres_use_half_frames_without_rescaling_clip_masks() {
+    let mut still = segment("image", 0, 1_000_000);
+    still["extra_material_refs"] = json!(["matte"]);
+    let config = json!({"centerX":-0.3,"centerY":0.2,"width":0.2,"height":0.2,"feather":0.25});
+    let source = json!({"materials":{
+        "videos":[{"id":"image","type":"photo","path":"test.png"}],
+        "common_mask":[{"id":"matte","resource_type":"rectangle","config":config}],
+        "video_effects":[{"id":"fx","name":"Blur","enable_mask":true,"effect_mask":[
+            {"id":"iris","resource_type":"circle","config":config}
+        ]}]},
+        "tracks":[{"type":"video","segments":[still]},
+                  {"type":"effect","segments":[segment("fx",0,1_000_000)]}]});
+    let doc = imported(vec![source]).document;
+    assert_eq!(doc.items.len(), 2);
+    for (_, item) in doc.items.iter() {
+        let [Entry::Known(mask)] = &item.masks[..] else {
+            panic!("expected one editable mask")
+        };
+        let (expected, feather) = match item.content {
+            Content::Layer => ((-0.15, -0.1), 0.175),
+            Content::Media(_) => ((-0.3, -0.2), 0.25),
+            _ => panic!("unexpected layer"),
+        };
+        assert_eq!((mask.x.value, mask.y.value), expected);
+        assert!((mask.feather.value - feather).abs() < 1e-9);
+    }
 }
 
 #[test]
@@ -618,10 +647,11 @@ fn moving_adjustment_mask_after_save_only_blurs_covered_pixels() {
     writer.write_image_data(&pixels).unwrap();
     writer.finish().unwrap();
     let mut effect = segment("blur", 0, 2_000_000);
+    // +/- half way from the centre to each edge is x=32 and 96 at 128px.
     effect["common_keyframes"] = json!([{"property_type":"KFTypeCommonMaskPositionX",
         "material_id":"iris","keyframe_list":[
-            {"time_offset":0,"values":[-0.25]},
-            {"time_offset":1_000_000,"values":[0.25]}]}]);
+            {"time_offset":0,"values":[-0.5]},
+            {"time_offset":1_000_000,"values":[0.5]}]}]);
     let source = json!({"canvas_config":{"width":size,"height":size},"materials":{
         "videos":[{"id":"image","type":"photo","width":size,"height":size,"path":path}],
         "video_effects":[{"id":"blur","name":"Blur","enable_mask":true,"effect_mask":[

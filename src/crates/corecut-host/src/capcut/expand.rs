@@ -61,6 +61,7 @@ impl Budget {
                     "text",
                     "path",
                     "font_name",
+                    "font_title",
                     "name",
                     "effect_name",
                     "resource_name",
@@ -436,11 +437,11 @@ mod tests {
         };
         assert!(tracks(&empty, Rate::FPS_30, &mut budget, &mut |_| {}).is_ok());
         assert!(tracks(&empty, Rate::FPS_30, &mut budget, &mut |_| {}).is_err());
-        let title = json!({"materials":{"texts":[{"id":"title","text":"Words"}]},"tracks":[{"segments":[
+        let title = json!({"materials":{"texts":[{"id":"title","text":"A","font_title":"Regular"}]},"tracks":[{"segments":[
             {"material_id":"title","target_timerange":{"start":0,"duration":1_000_000}}
         ]}]});
         let mut budget = Budget {
-            bytes: 64 * 1024 * 1024 - 6,
+            bytes: 64 * 1024 * 1024 - 8,
             ..Default::default()
         };
         assert!(tracks(&title, Rate::FPS_30, &mut budget, &mut |_| {}).is_ok());
