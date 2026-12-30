@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Jareer Abdullah and Concat contributors
 
+import { LoadingRow, Skeleton } from "../primitives/skeleton.slint";
 import { I18n } from "../i18n.slint";
 import { CardState, FetchMark, Focus, Theme, Fmt, Glyph, Icon, Payload, Tip } from "../primitives/primitives.slint";
 import { Pane, PaneScroll } from "pane.slint";
@@ -133,6 +134,12 @@ component ImportButton inherits Rectangle {
     background: touch.pressed ? Theme.field-active : touch.has-hover ? Theme.field-hover
         : root.tile ? Theme.raised : Theme.field;
     opacity: root.busy ? 0.55 : 1.0;
+    if root.busy: Skeleton {
+        x: 4px;
+        y: parent.height - 4px;
+        height: 3px;
+        width: Math.max(0px, parent.width - 8px);
+    }
     Icon {
         x: root.tile || root.compact ? (root.width - self.width) / 2 : words.x - 19px;
         y: (root.height - self.height) / 2 - (root.tile && !root.compact ? 10px : 0px);
@@ -215,7 +222,8 @@ component EmptyBin inherits Rectangle {
                 font-weight: Theme.weight-title;
             }
         }
-        Text {
+        if root.busy: LoadingRow {}
+        if !root.busy: Text {
             text: root.hint;
             wrap: word-wrap;
             horizontal-alignment: center;
@@ -1999,7 +2007,13 @@ export component MediaPane inherits Rectangle {
                         text: Sounds.effect-query;
                         edited(text) => { Sounds.effect-query-changed(text); }
                     }
-                    if Sounds.effects.length == 0: Empty {
+                    if Sounds.effects-loading && Sounds.effects.length == 0: VerticalLayout {
+                        spacing: 8px;
+                        LoadingRow {}
+                        LoadingRow {}
+                        LoadingRow {}
+                    }
+                    if !Sounds.effects-loading && Sounds.effects.length == 0: Empty {
                         glyph: Glyph.music;
                         text: I18n.t("phoneCatalogue.nothingMatches");
                     }
@@ -2243,7 +2257,8 @@ export component MediaPane inherits Rectangle {
                         }
                     }
 
-                    if root.tab == 8 && root.audio-category == 0 && Sounds.mine.length == 0: Empty {
+                    if root.tab == 8 && root.audio-category == 0 && Sounds.importing: LoadingRow {}
+                    if root.tab == 8 && root.audio-category == 0 && !Sounds.importing && Sounds.mine.length == 0: Empty {
                         glyph: Glyph.music;
                         text: I18n.t("sounds.noSoundsYet");
                     }

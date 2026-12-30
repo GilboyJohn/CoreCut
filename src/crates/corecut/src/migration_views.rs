@@ -67,7 +67,14 @@ fn render_migration_views() {
     assert!(dest.is_dir() && dest.read_dir().unwrap().next().is_none());
     let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
     slint::platform::set_platform(Box::new(Headless(window.clone()))).unwrap();
+    let interface = crate::fonts::register();
     let app = App::new().unwrap();
+    app.global::<Theme>().set_font(interface.into());
+    assert_eq!(
+        app.global::<Theme>().get_font_technical().as_str(),
+        interface
+    );
+    eprintln!("Desktop interface family: {interface}");
     let words = app.global::<I18n>();
     words.on_lookup(|_, k| i18n::t(&k).into());
     words.on_lookup1(|_, k, a| i18n::tf(&k, &[&a]).into());
@@ -152,6 +159,7 @@ fn render_migration_views() {
         pref_cache_age: 1,
         pref_save_delay: 1,
         pref_quality: 1,
+        shortcuts: crate::panes::settings::shortcut_rows(&Default::default()),
         ..Default::default()
     };
     for (tab, view) in [

@@ -6,6 +6,7 @@
 // at once - every pause, every filler - folds away above it.
 
 import { ListView } from "std-widgets.slint";
+import { LoadingRow } from "../primitives/skeleton.slint";
 import { I18n } from "../i18n.slint";
 import { Theme } from "../theme/theme.slint";
 import { Glyph, Icon } from "../icons.slint";
@@ -675,6 +676,21 @@ export component TranscriptPage inherits Rectangle {
                 glyph: Glyph.text-mark;
                 label: root.has-text ? I18n.t("transcript.transcribeRest") : I18n.t("transcript.transcribe");
                 clicked => { Transcript.listen(); }
+            }
+        }
+
+        // Keep the progress meter, cancellation and any existing transcript
+        // visible. Only reserve rows while waiting for the first words.
+        if root.busy && !root.has-text: Rectangle {
+            min-height: 0px;
+            vertical-stretch: 1;
+            clip: true;
+            for n in 3: LoadingRow {
+                x: 10px;
+                y: n * 42px;
+                width: Math.max(0px, parent.width - 20px);
+                visible: self.y + self.height <= parent.height;
+                thumbnail: false;
             }
         }
 

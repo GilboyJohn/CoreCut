@@ -108,7 +108,7 @@ pub const ACTIONS: &[Action] = &[
     },
     Action {
         id: "split",
-        defaults: &["ctrl+b"],
+        defaults: &["ctrl+b", "ctrl+shift+k"],
     },
     Action {
         id: "delete",
@@ -288,6 +288,22 @@ pub fn label(prefs: &Preferences, id: &str) -> String {
     bound(prefs, id).map(display).unwrap_or_default()
 }
 
+/// The Shortcuts page has room for both ways to split. Other surfaces
+/// keep their compact one-chord label. Respect individually claimed keys.
+pub fn shortcuts_label(prefs: &Preferences, id: &str) -> String {
+    if let Some(split) = action(id).filter(|a| a.id == "split" && !prefs.keybinds.contains_key(id))
+    {
+        return split
+            .defaults
+            .iter()
+            .filter(|key| answers(prefs, split, key))
+            .map(|key| display(key))
+            .collect::<Vec<_>>()
+            .join(" / ");
+    }
+    label(prefs, id)
+}
+
 /// Whether `chord` is what `action` currently answers to.
 fn answers(prefs: &Preferences, action: &Action, chord: &str) -> bool {
     match prefs.keybinds.get(action.id) {
@@ -332,7 +348,7 @@ pub fn resolve(prefs: &Preferences, chord: &str) -> Option<&'static str> {
 }
 
 /// Binds `chord` to `id`, taking it from whoever held it: a chord is
-/// one action's, so the loser is left with none — its row reads "—" and
+/// one action's. Taking its primary key leaves its row at "—" and
 /// its Reset puts it back. Binding an action to one of its own defaults
 /// clears the override rather than recording it, so the row reads as
 /// shipped until something moves it. Returns the action that lost the
@@ -342,6 +358,11 @@ pub fn bind(prefs: &mut Preferences, id: &str, chord: &str) -> Option<&'static s
     let mut lost = None;
     for other in ACTIONS {
         if other.id != id && answers(prefs, other, chord) {
+            // Assigning a spare alias should not also unbind the primary
+            // chord. The new override already takes priority in answers().
+            if bound(prefs, other.id) != Some(chord) {
+                continue;
+            }
             prefs.keybinds.insert(other.id.to_owned(), String::new());
             lost = Some(other.id);
         }
@@ -564,6 +585,35 @@ mod tests {
     /// remapping of ⌘ and Control.
     fn press(text: &str, shift: bool, control: bool) -> Option<String> {
         chord(text, shift, false, control, false)
+    }
+
+    #[test]
+    fn second_split_chord_respects_custom_bindings() {
+        let mut prefs = Preferences::default();
+        assert_eq!(press("K", true, true).as_deref(), Some("ctrl+shift+k"));
+        assert_eq!(resolve(&prefs, "ctrl+shift+k"), Some("split"));
+        assert_eq!(
+            shortcuts_label(&prefs, "split"),
+            format!("{} / {}", display("ctrl+b"), display("ctrl+shift+k"))
+        );
+        prefs.keybinds.insert("split".into(), "ctrl+alt+k".into());
+        assert_eq!(shortcuts_label(&prefs, "split"), display("ctrl+alt+k"));
+        assert_eq!(resolve(&prefs, "ctrl+shift+k"), None);
+        assert_eq!(resolve(&prefs, "ctrl+alt+k"), Some("split"));
+    }
+
+    #[test]
+    fn an_existing_binding_keeps_the_alternate_split_chord() {
+        let mut prefs = Preferences::default();
+        prefs.keybinds.insert("save".into(), "ctrl+shift+k".into());
+        assert_eq!(resolve(&prefs, "ctrl+shift+k"), Some("save"));
+        assert_eq!(resolve(&prefs, "ctrl+b"), Some("split"));
+        assert_eq!(shortcuts_label(&prefs, "split"), display("ctrl+b"));
+        reset(&mut prefs, "save");
+        assert_eq!(resolve(&prefs, "ctrl+shift+k"), Some("split"));
+        assert_eq!(bind(&mut prefs, "save", "ctrl+shift+k"), None);
+        assert_eq!(resolve(&prefs, "ctrl+b"), Some("split"));
+        assert_eq!(resolve(&prefs, "ctrl+shift+k"), Some("save"));
     }
 
     #[test]

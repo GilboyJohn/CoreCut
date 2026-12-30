@@ -23,6 +23,27 @@ use slint::winit_030::{CustomApplicationHandler, EventResult};
 
 use crate::gpu::Gpu;
 
+/// Query the Windows animation preference without changing the system setting.
+/// A failed query keeps the loading indicator still.
+#[cfg(windows)]
+pub fn loading_motion() -> bool {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        SPI_GETCLIENTAREAANIMATION, SystemParametersInfoW,
+    };
+    let mut enabled: i32 = 0;
+    // SAFETY: GETCLIENTAREAANIMATION writes a BOOL into the caller's buffer.
+    // The i32 is live for this synchronous call and no pointer escapes it.
+    let ok = unsafe {
+        SystemParametersInfoW(
+            SPI_GETCLIENTAREAANIMATION,
+            0,
+            std::ptr::addr_of_mut!(enabled).cast(),
+            0,
+        )
+    };
+    ok != 0 && enabled != 0
+}
+
 /// The interface scale the person chose, as a percent of the display's
 /// own; 0 follows the display. See [`apply_ui_scale`].
 static UI_SCALE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);

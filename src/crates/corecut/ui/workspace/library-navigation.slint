@@ -70,7 +70,7 @@ component Tool inherits NavigationButton {
         height: 16px;
         text: root.label;
         color: root.ink;
-        font-size: Theme.fs-xs;
+        font-size: Theme.fs;
         font-weight: Theme.weight-title;
         horizontal-alignment: center;
         vertical-alignment: center;
@@ -174,14 +174,14 @@ export component LibraryBar inherits Rectangle {
 
     // Slot edges at natural density. "Text" needs roughly half the space of
     // "Transitions". The leading group grows into spare width on wide docks.
-    property <[float]> edges: [0, 39, 76, 106, 151, 192, 251, 299, 336, 396, 454, 510];
+    property <[float]> edges: [0, 46, 92, 126, 183, 234, 308, 371, 416, 493, 565, 636];
     property <length> room: Math.max(0px, root.width - 28px);
-    property <int> shown: root.width >= 510px ? 11
-        : root.room >= 454px ? 10 : root.room >= 375px ? 9
-        : root.room >= 336px ? 8 : root.room >= 299px ? 7
-        : root.room >= 251px ? 6 : root.room >= 192px ? 5
-        : root.room >= 151px ? 4 : root.room >= 106px ? 3
-        : root.room >= 76px ? 2 : 1;
+    property <int> shown: root.width >= root.edges[11] * 1px ? 11
+        : root.room >= root.edges[10] * 1px ? 10 : root.room >= root.edges[9] * 1px ? 9
+        : root.room >= root.edges[8] * 1px ? 8 : root.room >= root.edges[7] * 1px ? 7
+        : root.room >= root.edges[6] * 1px ? 6 : root.room >= root.edges[5] * 1px ? 5
+        : root.room >= root.edges[4] * 1px ? 4 : root.room >= root.edges[3] * 1px ? 3
+        : root.room >= root.edges[2] * 1px ? 2 : 1;
     property <length> unit: Math.min(1.35px,
         (root.shown == root.pages.length ? root.width : root.room) / root.edges[root.shown]);
     property <int> hidden: root.pages.length - root.shown;

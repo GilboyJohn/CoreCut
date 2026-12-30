@@ -37,6 +37,28 @@ class WindowsSetupTests(unittest.TestCase):
                 sounds.append({'file': sample.name, 'sha256': setup.sha256(sample)})
             (bank / 'library.json').write_text(json.dumps({'sounds': sounds}), encoding='utf8')
             self.assertEqual(len(setup.manifest(path)), 1903)
+            # A legacy tree remains readable, but must not create a new installer.
+            with self.assertRaisesRegex(ValueError, 'offline caption'):
+                setup.manifest(path, require_captions=True)
+            model, notice = [path / name for name in setup.CAPTION_FILES]
+            model.parent.mkdir()
+            reviewed = {}
+            for target in (model, notice):
+                target.write_bytes(b'synthetic fixture')
+                reviewed[target.relative_to(path).as_posix()] = setup.sha256(target)
+            with patch.object(setup, 'CAPTION_FILES', reviewed):
+                self.assertEqual(len(setup.manifest(path, require_captions=True)), 1905)
+                for target in (model, notice):
+                    with self.subTest(target=target.name):
+                        target.write_bytes(b'wrong contents')
+                        with self.assertRaisesRegex(ValueError, 'offline caption'):
+                            setup.manifest(path)
+                        target.unlink()
+                        with self.assertRaisesRegex(ValueError, 'offline caption'):
+                            setup.manifest(path)
+                        target.write_bytes(b'synthetic fixture')
+            model.unlink()
+            notice.unlink()
             card = path / 'portable/cards/card.jpg'
             card.parent.mkdir()
             card.write_bytes(b'factory')

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Jareer Abdullah
 
+import { Skeleton } from "skeleton.slint";
 import { I18n } from "../i18n.slint";
 import { Theme } from "../theme/theme.slint";
 import { Glyph, Icon } from "../icons.slint";
@@ -24,6 +25,12 @@ export component FetchMark inherits Rectangle {
     property <bool> small: root.width < 100px;
     property <length> inset: root.small ? 2px : 4px;
 
+    if root.state == CardState.coming && root.width > 56px: Skeleton {
+        x: root.inset;
+        y: parent.height - root.inset - 4px;
+        width: parent.width - root.inset * 3 - (root.small ? 16px : 20px);
+        height: 4px;
+    }
     if root.state != CardState.here: Rectangle {
         width: root.small ? 16px : 20px;
         height: self.width;
@@ -41,7 +48,7 @@ export component FetchMark inherits Rectangle {
         }
         if root.state == CardState.coming: Path {
             // Three quarters of a ring, turning once a second.
-            property <angle> at: Math.mod(animation-tick() / 1ms, 1000) * 0.36deg;
+            property <angle> at: Theme.loading-motion ? Math.mod(animation-tick() / 1ms, 1000) * 0.36deg : 0deg;
             property <float> r: 5;
 
             x: (parent.width - self.width) / 2;

@@ -25,6 +25,15 @@ MANUAL_VERSION = '0.2.20'
 MANUAL_NOTICE = f'CoreCut {MANUAL_VERSION} unsigned setup for manual installation'
 # Leave room for the longest path in the package, including effect folders.
 MAX_DIR = 160
+
+# The sole bundled speech model is also pinned in corecut-speech/src/transcribe.rs.
+CAPTION_FILES = {
+    'portable/whisper-models/ggml-tiny.en.bin':
+        '921e4cf8686fdd993dcd081a5da5b6c365bfde1162e72b08d75ac75289920b1f',
+    'licenses/Whisper-MIT.txt':
+        'b5d65a59060e68c4ff940e1eddfa6f94b2d68fdf58ed7f4dd57721c997e35e9d',
+}
+
 ROOT_FILES = {
     'CoreCut.exe', 'LICENSE', 'NOTICE.md', 'THIRD_PARTY_NOTICES.md',
     'FFmpeg-LICENSE.txt', 'README.txt',
@@ -63,7 +72,8 @@ def reviewed_cards() -> dict[str, str]:
     return cards
 
 
-def manifest(folder: Path, *, installed: bool = False) -> dict[str, str]:
+def manifest(folder: Path, *, installed: bool = False,
+             require_captions: bool = False) -> dict[str, str]:
     """Accept only the launch files, generated library and redistribution notices."""
     files = {}
 
@@ -94,6 +104,11 @@ def manifest(folder: Path, *, installed: bool = False) -> dict[str, str]:
     if any(b'\x00' in (folder / f).read_bytes() for f in notices):
         raise ValueError('Expected plain-text redistribution notices')
     expected.update(notices)
+    # Older inventories lack this pair. A newly built setup must have both.
+    if require_captions or CAPTION_FILES.keys() & files.keys():
+        if any(files.get(name) != digest for name, digest in CAPTION_FILES.items()):
+            raise ValueError('Invalid offline caption model or notice')
+        expected.update(CAPTION_FILES)
     for kind in ('t', 'v'):
         pattern = rf'portable/effects/studio\.{kind}-[a-z0-9-]+/effect\.toml'
         manifests = [f for f in files if re.fullmatch(pattern, f)]
@@ -255,7 +270,7 @@ def build(payload: Path, nsis: Path, output: Path, *, publisher: str | None = No
     name = f'CoreCut-{version}-Windows-x64-Setup.exe'
     if output.name != name:
         raise ValueError(f'Expected output filename {name}')
-    expected = manifest(payload)
+    expected = manifest(payload, require_captions=True)
     defines = []
     if manual_sha256 is not None:
         if development or publisher is not None or signtool is not None:

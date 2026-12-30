@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { Skeleton } from "../primitives/skeleton.slint";
 import { I18n } from "../i18n.slint";
 import { Theme } from "../theme/theme.slint";
 import { Glyph } from "../icons.slint";
@@ -280,6 +281,7 @@ export component SharingDialog inherits FocusScope {
                             font-weight: Theme.weight-title;
                         }
                     }
+                    if Sharing.active && Sharing.progress < 0 && !Sharing.failed: Skeleton { height: 6px; }
                     if Sharing.progress >= 0: Progress {
                         value: Sharing.progress;
                         live: Sharing.active && Sharing.visible;

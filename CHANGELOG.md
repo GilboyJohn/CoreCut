@@ -17,6 +17,9 @@
 
 ## Windows source changes
 
+- The Windows source adds temporary placeholders during project, media and transcript loading. The animation stops after three passes and respects system motion preferences.
+- The Windows source adds the rounded CoreCut icon, locally installed interface font support, shortcut demonstrations and a second default split shortcut. Packaged builds include the English Tiny model. Short captions at the end of a phrase retain their last word when timings are rounded.
+
 - The next Windows build adds 20 effects, 20 transitions, more templates and the new sounds. About now lists the maintainer separately from the original copyright. The public Windows installer is unchanged.
 
 ## Website

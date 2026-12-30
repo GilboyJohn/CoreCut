@@ -10,16 +10,9 @@
 //! once, at start, before any window exists, rather than embedded a second
 //! time.
 //!
-//! None of them has a Chinese, Korean, Arabic, Hebrew, Devanagari, Bengali
-//! or Thai glyph, and Hanken Grotesk, the interface's face, has no
-//! Cyrillic, so a word in those scripts is whatever the machine's own
-//! fonts make of it. A desk has them; a phone from some makers does not,
-//! or keeps them where the collection does not look, and a minimal Linux
-//! install may have none: the interface in Chinese came up as rows of
-//! boxes (#277). So a face for each rides along as the fallback for its
-//! scripts, after whatever the machine has - Noto, cut to what the
-//! interface needs - and Inter, which the title painter carries anyway,
-//! stands behind the machine's own for Cyrillic and Greek.
+//! Use CapCut Sans Text if the operating system already provides it.
+//! The bundled Inter family keeps the interface usable offline. Noto
+//! covers the scripts absent from those faces on minimal installations.
 //!
 //! The Noto faces live in corecut-text, which falls back on them for titles
 //! too; their sources, the way they were cut and their licences are on
@@ -91,21 +84,30 @@ const FALLBACKS: [Fallback; 6] = [
     },
 ];
 
-/// The scripts Inter stands behind the machine's fonts for: Hanken
-/// Grotesk has Latin and nothing else.
-const INTER_SCRIPTS: [&str; 2] = ["Cyrl", "Grek"];
+const LOCAL_INTERFACE: &str = "CapCut Sans Text";
+const BUNDLED_INTERFACE: &str = "Inter";
+const INTER_SCRIPTS: [&str; 3] = ["Latn", "Cyrl", "Grek"];
+
+fn interface_family(collection: &mut fontique::Collection) -> &'static str {
+    if collection.family_id(LOCAL_INTERFACE).is_some() {
+        LOCAL_INTERFACE
+    } else {
+        BUNDLED_INTERFACE
+    }
+}
 
 /// Registers every base font with the window's text renderer, and each
 /// bundled face as the fallback for its scripts.
-pub fn register() {
+pub fn register() -> &'static str {
     let mut collection = slint::fontique_012::shared_collection();
     register_base(&mut collection);
     let registered = register_fallbacks(&mut collection);
     log::debug!("fonts: {} fallback families registered", registered.len());
+    interface_family(&mut collection)
 }
 
 /// Registers the base fonts with `collection`, and puts Inter on the
-/// Cyrillic and Greek fallback lists, behind whatever the machine has.
+/// Latin, Cyrillic and Greek fallback lists, behind the system faces.
 /// What was added: each family with its faces, once per file.
 fn register_base(
     collection: &mut fontique::Collection,
@@ -118,7 +120,7 @@ fn register_base(
     let inter = registered
         .iter()
         .map(|(family, _)| *family)
-        .find(|family| collection.family_name(*family) == Some("Inter"));
+        .find(|family| collection.family_name(*family) == Some(BUNDLED_INTERFACE));
     if let Some(inter) = inter {
         for script in INTER_SCRIPTS {
             if let Ok(script) = script.parse::<Script>() {
@@ -232,12 +234,30 @@ mod tests {
         }
     }
 
-    /// Inter stands behind the machine's fonts for Cyrillic and Greek,
-    /// which the interface's own face does not draw.
     #[test]
-    fn inter_is_the_fallback_for_cyrillic() {
+    fn installed_interface_takes_precedence_without_changing_title_defaults() {
+        let mut collection = collection();
+        // Simulate a local family lookup without a system font dependency.
+        let face = corecut_text::BASE_FONTS[0];
+        collection.register_fonts(
+            fontique::Blob::new(Arc::new(face)),
+            Some(fontique::FontInfoOverride {
+                family_name: Some(LOCAL_INTERFACE),
+                ..Default::default()
+            }),
+        );
+        register_base(&mut collection);
+        assert_eq!(interface_family(&mut collection), "CapCut Sans Text");
+        assert_eq!(corecut_text::BUNDLED_FAMILY, "Hanken Grotesk");
+    }
+
+    /// Inter remains available when the platform lacks a complete UI family.
+    #[test]
+    fn offline_interface_uses_the_registered_inter_faces() {
         let mut collection = collection();
         register_base(&mut collection);
+        assert_eq!(interface_family(&mut collection), "Inter");
+        assert!(collection.family_id(BUNDLED_INTERFACE).is_some());
         for script in INTER_SCRIPTS {
             let script: Script = script.parse().expect("a script");
             let listed: Vec<FamilyId> = collection.fallback_families(script).collect();
@@ -247,25 +267,24 @@ mod tests {
     }
 
     /// Every character every shipped locale uses has a glyph in the
-    /// interface's face, Hanken Grotesk, or in a face this module puts on
+    /// bundled interface face or in a face this module puts on
     /// a fallback list, so no word of the interface is a box on a machine
     /// with no font of its own for its script. Read off the faces' own
     /// character maps.
     #[test]
     fn every_locale_has_a_glyph_for_every_character() {
-        const INTERFACE: &[u8] =
-            include_bytes!("../../corecut-text/fonts/HankenGrotesk-Regular.ttf");
+        const INTERFACE: &[u8] = include_bytes!("../../corecut-text/fonts/Inter-Regular.ttf");
         let mut collection = collection();
         let mut faces: Vec<(&[u8], fontique::FontInfo)> = Vec::new();
         let interface = collection.register_fonts(fontique::Blob::new(Arc::new(INTERFACE)), None);
+        assert_eq!(
+            collection.family_name(interface[0].0),
+            Some(BUNDLED_INTERFACE)
+        );
         faces.push((INTERFACE, interface[0].1[0].clone()));
         for (fallback, (_, infos)) in FALLBACKS.iter().zip(register_fallbacks(&mut collection)) {
             faces.push((fallback.face, infos[0].clone()));
         }
-        let inter = corecut_text::BASE_FONTS[0];
-        let registered = collection.register_fonts(fontique::Blob::new(Arc::new(inter)), None);
-        assert_eq!(collection.family_name(registered[0].0), Some("Inter"));
-        faces.push((inter, registered[0].1[0].clone()));
         let charmaps: Vec<_> = faces
             .iter()
             .map(|(bytes, info)| {

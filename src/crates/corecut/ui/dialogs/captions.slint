@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Jareer Abdullah and Concat contributors
 
+import { LoadingRow } from "../primitives/skeleton.slint";
 import { ResizeBox } from "../primitives/resize-box.slint";
 import { I18n } from "../i18n.slint";
 import { Theme } from "../theme/theme.slint";
@@ -680,6 +681,7 @@ export component CaptionsForm inherits VerticalLayout {
 
             if root.data.running: VerticalLayout {
                 spacing: 8px;
+                if root.data.progress <= 0: LoadingRow { thumbnail: false; }
 
                 row := HorizontalLayout {
                     spacing: 8px;

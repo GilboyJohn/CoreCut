@@ -11,6 +11,8 @@ slint::slint! {
     #[edition = "1.19"]
     export component OutputWindow inherits Window {
         in property <string> player-title;
+        in property <string> ui-font;
+        default-font-family: root.ui-font;
         in property <string> empty-hint;
         in property <color> matte;
         in property <color> ink;
@@ -283,6 +285,7 @@ fn toggle(app: &App) -> Result<(), slint::PlatformError> {
     let player = OutputWindow::new()?;
     let theme = app.global::<Theme>();
     player.set_player_title(format!("CoreCut — {}", crate::i18n::t("previewPane.player")).into());
+    player.set_ui_font(theme.get_font());
     player.set_empty_hint(crate::i18n::t("previewPane.nothingUnderThePlayhead").into());
     player.set_matte(theme.get_well());
     player.set_ink(theme.get_fg_muted());

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Jareer Abdullah
 
+import { Editor } from "../editor.slint";
+import { Skeleton } from "../primitives/skeleton.slint";
 import { I18n } from "../i18n.slint";
 import { Theme } from "../theme/theme.slint";
 import { Glyph, Icon } from "../icons.slint";
@@ -126,6 +128,10 @@ component PreviewSection inherits VerticalLayout {
             height: 100%;
             source: root.frame;
             image-fit: contain;
+        }
+        if !root.data.empty && Editor.has-picture && root.frame.width == 0: Skeleton {
+            width: parent.width;
+            height: parent.height;
         }
         if root.data.empty: Text {
             text: I18n.t("export.nothingTimelineExport");
@@ -300,8 +306,8 @@ component OutputSection inherits VerticalLayout {
     Text {
         text: I18n.t("common.video");
         color: Theme.fg;
-        font-size: Theme.fs-lg;
-        font-weight: Theme.weight-title;
+        font-size: Theme.fs-xl;
+        font-weight: Theme.weight-heading;
     }
 
     StudioRow {

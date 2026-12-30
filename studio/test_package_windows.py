@@ -34,10 +34,28 @@ class PackagingTests(unittest.TestCase):
                     patch.object(setup, 'reviewed_cards', return_value=previews):
                 assemble(libs / 'app.exe', libs, base, dest, cards=cards)
             self.assertEqual((dest / 'portable/cards/card.jpg').read_bytes(), b'factory')
+            for name, checksum in setup.CAPTION_FILES.items():
+                self.assertEqual(setup.sha256(dest / name), checksum)
             instructions = (dest / 'README.txt').read_text(encoding='utf-8')
             self.assertIn(f'CoreCut {setup.workspace_version()} | Windows x64', instructions)
             self.assertIn('Unknown publisher', instructions)
             self.assertIn('require a trusted signature', instructions)
+
+    def test_offline_captions(self):
+        from package_windows import caption_files
+        pair = caption_files(setup.ROOT / 'studio' / 'captions')
+        self.assertEqual({name: setup.sha256(path) for path, name in pair}, setup.CAPTION_FILES)
+        with TemporaryDirectory() as folder:
+            for path, _ in pair:
+                (Path(folder) / path.name).write_bytes(b'incorrect data')
+            with self.assertRaises(ValueError):
+                caption_files(Path(folder))
+
+    def test_caption_model_matches_the_offline_engine(self):
+        engine = setup.ROOT / 'src/crates/corecut-speech/src/transcribe.rs'
+        tiny = engine.read_text(encoding='utf-8').split('id: "tiny.en",', 1)[1].split('}', 1)[0]
+        name = 'portable/whisper-models/ggml-tiny.en.bin'
+        self.assertIn(f'sha256: "{setup.CAPTION_FILES[name]}"', tiny)
 
     def test_embedded_shaders_use_the_release_line_endings(self):
         # A change to the shader bytes changes its preview filename at runtime.
