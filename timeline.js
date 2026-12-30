@@ -209,7 +209,7 @@ export function frame(ctx,source,stamp,model,sec,transparent=false){
     if(c.effect==='Orbit'){
       orbit(ctx,c,c.start+elapsed*c.rate)
     }else if(extraEffects.includes(c.effect)){
-      paintEffect(ctx,c.effect,c.start+elapsed*c.rate)
+      paintEffect(ctx,c.effect,c.start+elapsed*c.rate,c)
     }else if(c.effect==='Scanlines'){
       const pitch=Math.max(3,Math.round(Math.min(w,h)/145))
       ctx.fillStyle='rgba(6,15,33,.48)'

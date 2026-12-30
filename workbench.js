@@ -4,10 +4,19 @@
 import {$,btn,el,icon,toast,open,close,primary,note,group,sheet} from './controls.js'
 import {looks as grades,templates} from './catalog.js'
 import {editions} from './editions.js'
+import {storyboards} from './storyboards.js'
+import {lengthOf} from './presets.js'
+import {chooseLayoutFile} from './browse.js'
+import {savedLayouts,forgetLayout} from './saved-layouts.js'
 import {editorEffects as effects,editorTransitions as transitions} from './motion-palette.js'
-import {clamp,clock,length,ease,total,frame as drawFrame} from './timeline.js'
-import {captionStyles} from './caption-timing.js'
+import {clamp,clock,length,ease,total} from './timeline.js'
+import {textShelf,captionShelf,transcriptShelf} from './words-shelf.js'
+import {visualShelf,visualGrade,visualFilters} from './visual-shelf.js'
+import {audioShelf} from './sound-rail.js'
+import {brandShelf} from './brand-rail.js'
+import {elementShelf} from './material-shelf.js'
 
+const fullShelf=[...storyboards,...templates,...editions]
 const sections=[
   ['Media','up'],['Templates','templates'],['Elements','sticker'],['Audio','audio'],
   ['Text','text'],['Captions','title'],['Transcript','edit'],['Effects','fx'],
@@ -44,31 +53,6 @@ function art(i){
   image.style.backgroundSize=cols*100+'% '+rows*100+'%'
   image.style.backgroundPosition=(n<6?n:(n-6)%4)*100/(cols-1)+'% '+(n<6?100:Math.floor((n-6)/4)*50)+'%'
   return frame
-}
-// Compare each treatment on the same bundled sample without opening user
-// media. A single paused frame per card avoids running dozens of animations.
-let sample
-const thumbnails=new Map()
-function treatment(name,fx){
-  const key=(fx?'effect:':'entrance:')+name
-  if(thumbnails.has(key))return thumbnails.get(key)
-  const tile=el('canvas',null,'wb-art')
-  tile.width=210;tile.height=144
-  tile.setAttribute('aria-hidden','true')
-  thumbnails.set(key,tile)
-  if(!sample){
-    sample=new Image()
-    sample.src='sample.jpg'
-  }
-  const paint=()=>{
-    const c={start:0,end:4,rate:1,x:0,y:0,toX:0,toY:0,zoom:100,toZoom:100,fit:'Fill',
-      angle:0,light:100,contrast:100,sat:100,sepia:0,gray:0,blur:0,
-      transition:fx?'Cut':name,entrance:1,effect:fx?name:'None',strength:90}
-    drawFrame(tile.getContext('2d'),sample,null,{clips:[c],titles:[]},fx?.74:.54)
-  }
-  if(sample.naturalWidth)paint()
-  else sample.addEventListener('load',paint,{once:true})
-  return tile
 }
 function card(name,pic,fn,sub){
   const b=btn('',fn,null,'wb-card')
@@ -120,17 +104,6 @@ function srtTime(n){
   const pad=(v,l=2)=>String(v).padStart(l,'0')
   return pad(Math.floor(n/3600000))+':'+pad(Math.floor(n/60000)%60)+':'+pad(Math.floor(n/1000)%60)+','+pad(n%1000,3)
 }
-function saveTranscript(lines){
-  // In SubRip an empty line ends a cue. Keep all nonempty lines in that cue.
-  const text=lines.map(({cue,start,stop},i)=>
-    [String(i+1),srtTime(start)+' --> '+srtTime(stop),cue.value.trim().replace(/\r\n?/g,'\n')
-      .replace(/\n(?:[ \t]*\n)+/g,'\n')].join('\n')).join('\n\n')
-  const a=el('a')
-  a.href=URL.createObjectURL(new Blob([text+'\n'],{type:'text/plain;charset=utf-8'}))
-  a.download='captions.srt'
-  a.click()
-  setTimeout(()=>URL.revokeObjectURL(a.href),30000)
-}
 
 export function workbench(api){
   const {model,clip,index,media,run,halt,change,seek,offset,tools}=api
@@ -138,8 +111,13 @@ export function workbench(api){
   const wide=matchMedia('(min-width: 960px) and (min-height: 560px) and (any-pointer: fine)')
   const dark=matchMedia('(prefers-color-scheme: dark)')
   let theme=read('theme','Light'),panel='Media',cards=[],ratio,scale=1
-  let color=read('color','#16d9e5')
-  if(!/^#[0-9a-f]{6}$/i.test(color))color='#16d9e5'
+  const audioState={kind:'music',q:'',category:'',order:'Recommended',limit:12,saved:false}
+  let library
+  function resetLibrary(){
+    library?.stop()
+    library?.dispose?.()
+    library=null
+  }
   if(!themes.includes(theme))theme='Light'
   const active=()=>root.classList.contains('wide')&&!!model()&&!editor.matches('.photo-mode,.remixing,.reviewing,.expanded')&&$('portraitTools').hidden
   const shell=el('div',null,'wb-shell wb-only')
@@ -150,7 +128,7 @@ export function workbench(api){
   const shelfHead=el('h2'),content=box('wb-content')
   const collapse=action('Hide side panel','back',()=>togglePanel(shell.classList.contains('folded')))
   function togglePanel(show){
-    if(!show)restoreLook()
+    if(!show){restoreLook();library?.stop()}
     shell.classList.toggle('folded',!show)
     editor.classList.toggle('wb-folded',!show)
     blank.classList.toggle('wb-folded',!show)
@@ -286,7 +264,7 @@ export function workbench(api){
   function chooseFor(name){
     return fn=>()=>api.choose('video/*,image/*',true,files=>loadFiles(files,()=>{
       select(name)
-      fn()
+      return fn()
     }))
   }
   for(const event of ['dragover','dragleave','drop'])window.addEventListener(event,e=>{
@@ -347,30 +325,21 @@ export function workbench(api){
       media.paint({...m,clips},api.time())
     }
     const clear=()=>{if(hovering===tile)restoreLook()}
-    tile.onmouseenter=paint
+    // Relayout can fire mouseenter on a stationary cursor when search
+    // results change. Wait for an intentional gesture before previewing.
+    tile.onpointermove=e=>{if(e.pointerType!=='touch'&&hovering!==tile)paint()}
     tile.onfocus=paint
     tile.onmouseleave=tile.onblur=clear
     return tile
   }
   function styleValues(t,c){
     return {...grade(t.look),sat:t.sat??grades[t.look][2],toZoom:t.zoom,transition:t.transition,
-      curve:'Smooth',toX:t.pan??c.x,curveStart:0,curveEnd:1}
-  }
-  function category(type,name){
-    if(type==='Effects')return ['None','Vignette','Letterbox','Soft matte'].includes(name)?'Frame':
-      ['Light leak','Twilight','Warm wash','Cool wash'].includes(name)?'Light':'Motion'
-    if(type==='Transitions')return ['Cut','Fade','Flash','Iris'].includes(name)?'Basic':
-      ['Doors','Blinds','Wipe','Diagonal'].includes(name)?'Wipe':'Camera'
-    if(['Mono','Carbon','Silver','Ink','Newsprint'].includes(name))return 'Black and white'
-    if(['Original','Cinema','Velvet','Dusk','Mist'].includes(name))return 'Cinema'
-    if(['Archive','Linen','Paper','Sand','Amber'].includes(name))return 'Retro'
-    if(['Citrus','Rose','Sunset','Vivid','Lush'].includes(name))return 'Warm'
-    return 'Cool'
+      curve:'Smooth',toX:t.pan??c.x,curveStart:0,curveEnd:1,...(t.effect?{effect:t.effect,strength:66}:{})}
   }
   function collections(label,items,key,make,terms=x=>x){
     // Only local catalogue keys belong in preferences. Never store filenames or project data here.
     const storage='favorites.'+label.toLowerCase()
-    const keyOf=item=>typeof item==='string'?item:item.category+'/'+item.name
+    const keyOf=item=>typeof item==='string'?item:item.key??(item.category||item.group)+'/'+item.name
     const favorites=new Set()
     const allowed=new Set(items.map(keyOf))
     try{
@@ -420,7 +389,7 @@ export function workbench(api){
         reveal.setAttribute('aria-label',(focus?'Return to all categories from ':'View all ')+name)
         const heading=box('wb-section',title,reveal)
         const track=box(focus?'wb-grid wb-catalog':'wb-row')
-        const limit=focus?60:8
+        const limit=focus?60:label==='Elements'?32:8
         let count=0
         const more=btn('Show more',()=>append(60),null,'wb-more')
         function append(n){
@@ -454,6 +423,59 @@ export function workbench(api){
     content.append(rows)
     render()
   }
+  function templateShelf(c){
+    const source=model()
+    const local=savedLayouts()
+    const reopen=()=>{if(model()===source&&panel==='Templates')select('Templates')}
+    content.append(btn('Import CapCut layout',()=>{
+      halt()
+      chooseLayoutFile(api.choose,reopen)
+    },'up','wb-command'),note(fullShelf.length.toLocaleString('en-US')+' layouts'+(local.length?' · '+local.length+' saved':'')+' · Try a sample or choose your files.'))
+    const chooseLayout=t=>{
+      restoreLook();halt()
+      const strip=el('ol',null,'wb-sequence')
+      strip.setAttribute('aria-label',t.grid?'Panes':'Shot durations')
+      for(const [i,a] of t.art.entries()){
+        const shot=el('li',null,'wb-shot')
+        const duration=Number((t.durations?.[i]??t.seconds).toFixed(2))+'s'
+        shot.append(art(a),el('span',t.grid?'Pane '+(i+1):duration))
+        strip.append(shot)
+      }
+      const describe=[t.art.length+(t.grid?' panes':t.art.length===1?' clip':' clips'),t.ratio,Number(lengthOf(t).toFixed(2))+'s',t.look,t.effect,t.transition].filter(Boolean)
+      const make=async files=>{
+        for(const button of controls)button.disabled=true
+        try{
+          await api.insertStoryboard(t,files,source)
+          if(!source){
+            close()
+            if(blank.open)back()
+            $('play').focus({preventScroll:true})
+          }
+        }finally{for(const button of controls)button.disabled=false}
+      }
+      const sample=primary(source?'Append sample sequence':'Create sample project',()=>run(()=>make(null),'IMPORT'))
+      const own=btn('Choose '+t.art.length+(t.art.length===1?' file':' files'),()=>api.choose('video/*,image/*',true,make),'up')
+      const controls=[sample,own]
+      if(t.key)controls.push(btn('Remove layout',()=>open('Remove saved layout?',el('p',t.name),
+        note('Projects made with this layout keep their clips and titles.'),
+        primary('Remove',()=>{
+          try{forgetLayout(t.key);close();reopen()}
+          catch{toast('This browser could not remove the layout.')}
+        }),btn('Cancel',close)),null,'danger'))
+      if(c&&!t.grid&&!t.key)controls.push(btn('Apply style to current clip',()=>set(styleValues(t,c)),'filter'))
+      open(t.name,strip,note(describe.join(' · ')),note(source?
+        'Append in this project’s ratio. Choose media in shot order. Undo removes the whole sequence.':
+        'Start a new draft using your files in selection order or try the sample pictures.'),...controls)
+    }
+    collections('templates',[...local,...fullShelf],t=>t.category,t=>{
+      const tile=card(t.name,art(t.art[0]),()=>chooseLayout(t),t.category)
+      const label=el('span',t.grid?t.art.length+' panes':t.art.length===1?'1 clip':t.art.length+' clips','wb-slot-count')
+      label.setAttribute('aria-hidden','true')
+      tile.setAttribute('aria-label',t.name+', '+label.textContent)
+      tile.append(label)
+      return c&&!t.grid&&!t.key?previewLook(tile,styleValues(t,c)):tile
+    },t=>[t.name,t.look,t.ratio,t.title,t.closing,t.effect,t.transition,t.art.length+(t.grid?' panes':t.art.length===1?' clip':' clips')].join(' '))
+  }
   function quickStart(){
     const shortcuts=box('wb-quick')
     shortcuts.append(el('h3','What do you want to create?'))
@@ -464,60 +486,24 @@ export function workbench(api){
     return shortcuts
   }
   function captionCards(wrap){
-    const transcript=panel==='Transcript'
-    const list=box('wb-actions')
-    const tile=(title,desc,id,fn)=>{
-      const b=btn('',wrap(fn),id)
-      b.setAttribute('aria-label',title)
-      b.append(el('b',title),el('small',desc))
-      list.append(b)
-    }
-    if(transcript){
-      const intro=box('wb-transcribe',icon('edit'),el('b','Transcript-based editing'),
-        note('Select a line to seek, correct its text or cut its footage.'))
-      list.append(intro)
-    }
-    tile('Auto captions','Choose the spoken language and audio source.','title',tools.auto)
-    tile('Write a caption','Enter timed text manually.','edit',tools.write)
-    tile('Import SRT','SRT, ASS, SSA, LRC or WebVTT · plain text and timing','up',tools.srt)
-    tile('Caption styles','Choose a default for new captions.','tone',tools.captionStyles)
-    content.append(list)
+    captionShelf(content,api,wrap,panel==='Transcript')
   }
   function browseEmpty(name){
-    const ready=chooseFor(name)
-    content.append(note('Choose a style, then select your footage to apply it.'))
+    if(name!=='Templates')content.append(note('Choose a style, then select your footage to apply it.'))
     if(name==='Templates'){
       content.prepend(btn('Browse templates',()=>{back();go('templates')()},'templates','wb-command'))
-      const all=[...templates.filter(t=>!t.grid),...editions]
-      collections(name,all,t=>t.category,t=>card(t.name,art(t.art[0]),ready(()=>set(styleValues(t,clip()))),t.category),t=>t.name+' '+t.look)
+      templateShelf(null)
     }else if(name==='Text'){
-      const grid=box('wb-grid wb-typography')
-      for(const [label,preset] of Object.entries(captionStyles)){
-        const sample=el('span','ART','wb-poster')
-        sample.style.color=preset.color;sample.style.fontFamily=preset.font
-        grid.append(card(label,sample,ready(()=>api.title(-1,'',null,preset))))
-      }
-      content.append(btn('Add heading',ready(()=>api.title(-1,'',null,{size:11,y:36})),'text','wb-command'),grid)
-    }else if(name==='Elements'){
-      content.replaceChildren(el('h3','Photos'))
-      addPhotos()
-    }else{
-      const items=name==='Filters'?Object.keys(grades):name==='Effects'?effects:transitions
-      collections(name,items,item=>category(name,item),item=>{
-        const pic=art(items.indexOf(item))
-        let values
-        if(name==='Filters'){
-          const [light,contrast,sat,gray,sepia]=grades[item]
-          pic.style.filter='brightness('+light+'%) contrast('+contrast+'%) saturate('+sat+'%) grayscale('+gray+'%) sepia('+sepia+'%)'
-          values=grade(item)
-        }else values=name==='Effects'?{effect:item,strength:50}:{transition:item,entrance:.48}
-        return card(item,pic,ready(()=>set(values)))
-      })
-    }
+      textActions(null)
+
+    }else if(name==='Filters')filterActions(null)
+    else styleActions(null)
   }
   function refresh(){
     restoreLook()
     if(!root.classList.contains('wide'))return
+    resetLibrary()
+    content.onCueTime=null
     shelfHead.textContent=panel
     shell.dataset.panel=panel
     const previous=content.scrollTop
@@ -526,7 +512,30 @@ export function workbench(api){
     const hint=text=>content.append(note(text))
     const head=text=>content.append(el('h3',text))
     const m=model()
-    if(!m&&['Templates','Filters','Effects','Transitions','Elements','Text'].includes(panel)){
+    if(['Elements','Audio','Brand kit'].includes(panel)){
+      const wrap=m?invoke:chooseFor(panel)
+      if(panel==='Elements'){
+        const chooseMaterial=(file,preset)=>{
+          if(model()!==m)return
+          if(!m){
+            if(!blank.open)return
+            back()
+            return api.create([file],ratio,()=>select('Elements'),preset)
+          }
+          return api.add([file],null,null,false,null,preset)
+        }
+        library=elementShelf(content,api,{wrap,collections,card,chooseMaterial,read})
+      }else if(panel==='Audio'){
+        library=audioShelf(content,api,{wrap,action,search,box,read,remember,state:audioState})
+      }else{
+        brandShelf(content,api,{wrap,read,remember,refresh,box,card,action,picture,previewLook,grade,set,
+          loadFiles:files=>loadFiles(files,()=>select('Brand kit'))})
+        markCurrent()
+      }
+      content.scrollTop=previous
+      return
+    }
+    if(!m&&['Templates','Filters','Effects','Transitions','Text'].includes(panel)){
       browseEmpty(panel)
       return
     }
@@ -573,18 +582,7 @@ export function workbench(api){
       buttons(['Rename','edit',byId('rename')],['Back up project','up',tools.backup])
     }else if(panel==='Templates'){
       buttons(['AutoCut looks','mix',tools.remix])
-      const all=[...templates.filter(t=>!t.grid),...editions]
-      collections('templates',all,t=>t.category,t=>{
-        const values=styleValues(t,c)
-        return previewLook(card(t.name,art(t.art[0]),()=>set(styleValues(t,clip())),t.category),values)
-      },t=>t.category+' '+t.name+' '+t.look)
-    }else if(panel==='Elements'){
-      buttons(['Image overlay','overlay',tools.overlay],['Stickers','sticker',tools.stickers],['Remove background','frame',tools.cutout])
-      head('Sample photos')
-      hint('Add an image to the end of the timeline.')
-      addPhotos()
-    }else if(panel==='Audio'){
-      audioActions(c,m,buttons,hint,head)
+      templateShelf(c)
     }else if(panel==='Text'){
       textActions(m,buttons,head)
     }else if(panel==='Captions'||panel==='Transcript'){
@@ -593,177 +591,33 @@ export function workbench(api){
       styleActions(c,buttons,hint)
     }else if(panel==='Filters'){
       filterActions(c,buttons)
-    }else brandActions(buttons,hint,head)
+    }
     content.scrollTop=previous
     markCurrent()
   }
-  function addPhotos(){
-      const grid=box('wb-grid')
-      for(const [i,name] of ['Dancer','Palms','Trail','Pool','City','Sunset'].entries()){
-        grid.append(card(name,art(i),()=>run(async()=>{
-          const image=el('img')
-          image.src='stories.jpg'
-          await image.decode()
-          const canvas=el('canvas')
-          canvas.width=Math.floor(image.naturalWidth/6)
-          canvas.height=Math.floor(image.naturalHeight/2)
-          canvas.getContext('2d').drawImage(image,canvas.width*i,canvas.height,canvas.width,canvas.height,0,0,canvas.width,canvas.height)
-          const file=await new Promise(done=>canvas.toBlob(done,'image/jpeg',.94))
-          if(!file)throw Error('Could not read the sample.')
-          await loadFiles([new File([file],name+'.jpg',{type:'image/jpeg'})])
-        },'IMPORT')))
-      }
-      content.append(grid)
+  function textActions(m){
+    textShelf(content,api,m?invoke:chooseFor('Text'),collections,card)
   }
-  function audioActions(c,m,buttons,hint,head){
-      buttons(['Browse sounds','audio',tools.sounds],['Volume & soundtrack','volume',tools.audio],
-        [c.volume?'Mute clip':'Unmute clip','volume',byId('mute')])
-      hint('Preview built-in music and sound effects, or drop a local audio file into the editor.')
-      if(m.sound)head(media.assets.get(m.sound.key).file.name)
+  function cueActions(cues){
+    if(!cues.length){
+      captionCards(invoke)
+      return
+    }
+    transcriptShelf(content,api,cues,panel==='Transcript',srtTime,{action,search,invoke})
   }
-  function textActions(m,buttons,head){
-      buttons(['Add heading','text',()=>api.title(-1,'',null,{size:11,y:36})],['Add body text','text',()=>api.title(-1,'',null,{size:5,y:64})])
-      head('Text styles')
-      const grid=box('wb-grid wb-typography')
-      for(const [name,style] of Object.entries(captionStyles)){
-        const text=el('span','ART','wb-poster')
-        text.style.color=style.color;text.style.fontFamily=style.font
-        grid.append(card(name,text,()=>api.title(-1,'',null,style)))
-      }
-      content.append(grid)
-      head('Animated text')
-      const animations=box('wb-grid wb-typography')
-      for(const motion of ['Pop','Reveal','Lift']){
-        const sample=el('span',motion,'wb-poster')
-        sample.dataset.motion=motion
-        animations.append(card(motion,sample,()=>api.title(-1,'',null,{size:10,y:46,motion})))
-      }
-      content.append(animations)
-      if(m.titles.length)head('Layers')
-      for(const [i,a] of m.titles.entries())buttons([a.value,'text',()=>api.title(i)])
+  function styleActions(c){
+    visualShelf(content,panel,api,{
+      ready:c?invoke:chooseFor(panel),card,action,read,remember,previewLook,restoreLook,set
+    })
   }
-  function cueActions(cues,buttons,hint,head){
-      if(panel==='Captions'||!cues.length)captionCards(invoke)
-      else buttons(['Import SRT','import',tools.srt],['Caption styles','tone',tools.captionStyles])
-      if(cues.length){
-        buttons(['Download SRT','up',()=>saveTranscript(cues)])
-        head('Transcript')
-        if(panel==='Transcript')content.append(search('transcript',q=>{
-          for(const row of content.querySelectorAll('.wb-cue'))row.hidden=!row.textContent.toLowerCase().includes(q)
-        }))
-        for(const {cue:a,index:i} of cues){
-          const row=btn(a.value,invoke(()=>seek(a.start)),null,'wb-word')
-          row.prepend(el('small',clock(a.start)))
-          const line=box('wb-cue',row,action('Edit caption at '+clock(a.start),'edit',invoke(()=>api.title(i))))
-          if(panel==='Transcript')line.append(action('Cut footage at '+clock(a.start),'trim',invoke(()=>api.cutCaption(i))))
-          content.append(line)
-        }
-      }else hint('Generate, import or write captions to build an editable transcript.')
+  function filterActions(c){
+    styleActions(c)
   }
-  function styleActions(c,buttons,hint){
-      const fx=panel==='Effects'
-      buttons([fx?'Effect intensity':'Entrance duration','adjust',fx?tools.effects:tools.transitions])
-      if(!fx)hint('Drop between clips for an entrance on the next clip. Drop onto a clip to apply it directly.')
-      collections(panel,fx?effects:transitions,name=>category(panel,name),name=>{
-        const values=fx?{effect:name,strength:c.strength??50}:{transition:name,entrance:c.entrance??.48}
-        const pic=treatment(name,fx)
-        const b=card(name,pic,()=>set(fx?{effect:name,strength:clip().strength??50}:
-          {transition:name,entrance:clip().entrance??.48}))
-        b.draggable=true
-        b.addEventListener('dragstart',event=>event.dataTransfer.setData('application/x-corecut-style',JSON.stringify([panel,name])))
-        b.setAttribute('aria-pressed',String((fx?c.effect||'None':c.transition)===name))
-        return fx?previewLook(b,values):b
-      })
-      if(!fx)return
-      const video=box('wb-video-effects',...content.children)
-      const portraits=box('wb-portraits')
-      for(const [label,id,fn] of [['Retouch','person',tools.retouch],['Remove background','frame',tools.cutout],['Auto enhance','wand',tools.enhance]])
-        portraits.append(btn(label,invoke(fn),id,'wb-command'))
-      const choices=box('wb-pair')
-      function showPortraits(show){
-        restoreLook()
-        video.hidden=show
-        portraits.hidden=!show
-        normal.setAttribute('aria-pressed',String(!show))
-        portrait.setAttribute('aria-pressed',String(show))
-      }
-      const normal=btn('Video effects',()=>showPortraits(false))
-      const portrait=btn('Portrait tools',()=>showPortraits(true))
-      choices.append(normal,portrait)
-      showPortraits(false)
-      content.append(choices,video,portraits)
-  }
-  function filterActions(c,buttons){
-      buttons(['Adjust','adjust',tools.adjust],['Auto enhance','wand',tools.enhance],['Retouch','person',tools.retouch])
-      collections('filters',Object.keys(grades),name=>category(panel,name),name=>{
-        const pic=picture(media.assets.get(c.key).thumb)
-        const [light,contrast,sat,gray,sepia]=grades[name]
-        pic.style.filter='brightness('+light+'%) contrast('+contrast+'%) saturate('+sat+'%) grayscale('+gray+'%) sepia('+sepia+'%)'
-        const b=card(name,pic,()=>set(grade(name)))
-        b.setAttribute('aria-pressed',String(Object.entries(grade(name)).every(([k,v])=>c[k]===v)))
-        return previewLook(b,grade(name))
-      })
-  }
-  function brandActions(buttons,hint,head){
-      const m=model()
-      // Reuse only the media in this project. Local preferences never grant access to a shared space.
-      for(const [name,kind] of [['Videos','video'],['Images','img']]){
-        const grid=box('wb-grid wb-brand'),seen=new Set()
-        for(const [i,source] of m.clips.entries()){
-          const asset=media.assets.get(source.key)
-          if(!asset||seen.has(source.key)||(asset.kind==='img')!==(kind==='img'))continue
-          seen.add(source.key)
-          const item=card(asset.file.name,picture(asset.thumb),invoke(()=>{seek(offset(i));api.selectClip()}),clock(length(source)))
-          item.dataset.media=source.key
-          item.querySelector('img').draggable=false
-          item.draggable=true
-          item.ondragstart=e=>e.dataTransfer.setData('application/x-corecut-source',String(i))
-          grid.append(item)
-        }
-        if(grid.childElementCount){head(name);content.append(grid)}
-      }
-      head('Text presets')
-      const picker=el('input')
-      picker.type='color';picker.value=color;picker.setAttribute('aria-label','Brand color')
-      const hex=el('b',color)
-      // Some engines expose a plain text field for color. Keep edits valid in either mode.
-      picker.maxLength=7
-      const valid=()=>/^#[0-9a-f]{6}$/i.test(picker.value)
-      picker.oninput=()=>{
-        if(!valid())return
-        color=picker.value;hex.textContent=color
-      }
-      picker.onchange=()=>{
-        if(!valid()){picker.value=color;return}
-        remember('color',picker.value)
-      }
-      if(picker.type!=='color')hex.hidden=true
-      content.append(box('wb-color',picker,hex))
-      buttons(['Add branded title','text',()=>api.title(-1,'',null,{color,size:10})],['Logo overlay','overlay',tools.overlay])
-      const presets=box('wb-grid wb-typography')
-      for(const [name,style] of [['Heading',{size:11,y:36}],['Body',{size:6,y:68}]]){
-        const text=el('span',name,'wb-poster')
-        text.style.color=color
-        text.style.fontSize=name==='Heading'?'19px':'14px'
-        presets.append(card(name,text,()=>api.title(-1,'',null,{...style,color})))
-      }
-      content.append(presets)
-      picker.addEventListener('input',()=>{if(valid())for(const p of presets.querySelectorAll('span'))p.style.color=picker.value})
-      head('Adjustment presets')
-      const grid=box('wb-grid wb-brand')
-      for(const name of ['Cinema','Mono']){
-        const values=grade(name)
-        const image=picture(media.assets.get(clip().key).thumb)
-        image.style.filter='brightness('+values.light+'%) saturate('+values.sat+'%) contrast('+values.contrast+'%) grayscale('+values.gray+'%) sepia('+values.sepia+'%)'
-        grid.append(previewLook(card(name,image,()=>set(values)),values))
-      }
-      content.append(grid)
-      head('Stickers')
-      buttons(['Add sticker','sticker',tools.stickers])
-      head('Music')
-      buttons(['Browse sounds','audio',tools.sounds],['Volume & soundtrack','volume',tools.audio])
-      hint('Drag project media to reuse it. Color stays in this browser. A logo uses the project’s image overlay.')
-  }
+  for(const event of ['dragover','drop'])$('scroll').addEventListener(event,e=>{
+    if(!active()||api.busy()||panel!=='Elements'||!e.dataTransfer?.types.includes('application/x-corecut-element'))return
+    e.preventDefault()
+    if(event==='drop')library?.drop?.(e.dataTransfer.getData('application/x-corecut-element'))
+  })
   function structuredCopy(item){return JSON.parse(JSON.stringify(item))}
   function markCurrent(){
     if(model())for(const node of content.querySelectorAll('[data-media]')){
@@ -780,6 +634,7 @@ export function workbench(api){
     try{data=JSON.parse(e.dataTransfer.getData('application/x-corecut-style'))}catch{return}
     if(!Array.isArray(data))return
     const [type,name]=data
+    if(type==='Filters'&&visualFilters.includes(name))change(()=>Object.assign(model().clips[i],visualGrade(name)),i)
     if(type==='Effects'&&effects.includes(name))change(()=>{model().clips[i].effect=name;model().clips[i].strength??=50},i)
     if(type==='Transitions'&&transitions.includes(name)){
       const bounds=target.getBoundingClientRect()
@@ -915,7 +770,7 @@ export function workbench(api){
   document.addEventListener('keydown',e=>{
     if(gesture){if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();dropGesture(false)}return}
     if(!active()||e.defaultPrevented||api.busy()||e.altKey||e.metaKey||e.ctrlKey||document.querySelector('dialog[open]')||
-       e.target.closest('input,textarea,select,[contenteditable],#trimEdges,#clipTools,#cueTools'))return
+       e.target.closest('input,textarea,select,[contenteditable],#trimEdges,#clipTools,#cueTools,.wb-visual'))return
     const step=e.shiftKey?1:1/30
     if(e.code==='Space'&&!e.target.closest('button'))return
     if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
@@ -1032,6 +887,8 @@ export function workbench(api){
   }
   function tick(t,seconds,follow){
     if(!active())return false
+    if(media.running())library?.stop()
+    if(panel==='Transcript'||panel==='Captions')content.onCueTime?.(t,follow)
     if(lastClip!==index())syncClip()
     if(!media.running())frame()
     const label=timeCode(t),finish=timeCode(seconds)
@@ -1063,6 +920,7 @@ export function workbench(api){
   function syncMode(){
     const show=active()
     if(editor.classList.contains('wb-mode')===show)return
+    if(!show)resetLibrary()
     editor.classList.toggle('wb-mode',show)
     placeControls(show)
     viewport()

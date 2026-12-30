@@ -38,7 +38,8 @@ import {createLibrary} from './library.js'
 import {initProfile,defaultRatio,addEnding,hideRecents} from './profile.js'
 import {recordFailure,started} from './diagnostics.js'
 import {createPhotoMode} from './photo-mode.js'
-import {createBrowser} from './browse.js'
+import {createBrowser,stills} from './browse.js'
+import {applyTemplate} from './presets.js'
 import {reviewMedia} from './media-picker.js'
 
 let desk
@@ -149,14 +150,16 @@ function choose(accept,multiple,fn,directory=false){
 }
 const makeClip=a=>({key:a.key,start:0,end:a.length,rate:1,volume:100,angle:0,flip:false,fit:'Fill',
   x:0,y:0,zoom:100,toX:0,toY:0,toZoom:100,light:100,contrast:100,sat:100,gray:0,sepia:0,blur:0,transition:'Cut'})
-async function add(files,ratio,tool,demo=false,style=null){
+async function add(files,ratio,tool,demo=false,style=null,pictureStyle=null){
   const more=[]
   try{
     if(files.length+(model?.clips.length||0)>32)throw Error('Use up to 32 clips per project.')
     for(const file of files){
       const asset=await media.load(file)
       if(asset.kind==='audio'){media.dispose(asset.key);throw Error('Add a picture or video first.')}
-      more.push(makeClip(asset))
+      const c=makeClip(asset)
+      if(pictureStyle)Object.assign(c,pictureStyle)
+      more.push(c)
     }
   }catch(e){for(const c of more)media.dispose(c.key);throw e}
   if(model){const i=model.clips.length;change(()=>model.clips.push(...more),i);return}
@@ -174,16 +177,47 @@ async function add(files,ratio,tool,demo=false,style=null){
   }
   if(style)style(m)
   enter(m);persist()
-  if(tool)tool()
+  if(tool)await tool()
 }
-function create(files,ratio=defaultRatio(),tool){
-  const apply=ordered=>add(ordered,ratio,tool,false,addEnding)
+function create(files,ratio=defaultRatio(),tool,pictureStyle){
+  const apply=ordered=>add(ordered,ratio,tool,false,addEnding,pictureStyle)
   if(files.length>1)return reviewMedia({files,run,apply})
   return apply(files)
 }
 const start=(ratio,tool,accept='video/*,image/*',newVideo=false)=>
   choose(accept,true,files=>newVideo?create(files,ratio,tool):add(files,ratio,tool))
 $('new').onclick=()=>start(defaultRatio(),null,'video/*,image/*',true)
+// Stage new media separately. A cancelled picker, an invalid source or a
+// project switch leaves the previous clips, titles and undo history intact.
+async function insertStoryboard(t,picked,expected){
+  const valid=()=>model===expected&&!record
+  if(!valid())throw Error('Reopen this template in the current project.')
+  if(picked&&picked.length!==t.art.length)throw Error('Choose exactly '+t.art.length+(t.art.length===1?' file':' files')+' for this layout.')
+  const added=t.grid?1:t.art.length
+  if((model?.clips.length??0)+added>32)throw Error('This sequence would exceed 32 clips.')
+  const files=picked??await stills(t)
+  if(!valid())throw Error('Reopen this template in the current project.')
+  if(!model)return add(files,t.ratio,null,false,m=>applyTemplate(t,m,files))
+  const loaded=[],out={clips:[],titles:[]}
+  try{
+    for(const file of files){
+      const asset=await media.load(file)
+      loaded.push(asset.key)
+      if(!valid()||asset.kind==='audio')throw Error('Use pictures or videos in the same draft.')
+      out.clips.push(makeClip(asset))
+    }
+    if(model.clips.length+added>32)throw Error('This sequence would exceed 32 clips.')
+    applyTemplate(t,out,files)
+    if(out.titles.length+model.titles.length>4000)throw Error('Too many titles in this project.')
+  }catch(e){for(const key of loaded)media.dispose(key);throw e}
+  const start=duration(),first=model.clips.length
+  for(const a of out.titles){a.start+=start;a.end+=start}
+  change(()=>{
+    model.clips.push(...out.clips)
+    model.titles.push(...out.titles)
+  },first)
+}
+
 function showImport(){
   const folders=!android&&'webkitdirectory' in $('files')
   const hint=note(folders?'Choose one local project folder. CoreCut finds the draft and matches its photos and videos on this device.':
@@ -282,14 +316,15 @@ const browse=createBrowser({
 const photoMode=createPhotoMode({state:()=>model,position:()=>sec,change,
   tools:{adjust,transform,filter,retouch,keyColor,crop,enhance,labels,stickers,overlay,effects}})
 const android=location.hostname==='appassets.androidplatform.net'
-const source='https://github.com/GilboyJohn/CoreCut/tree/touch-v0.1.15/mobile'
+const source='https://github.com/GilboyJohn/CoreCut/tree/web-collections-1/mobile'
 function linkTo(text,url){
   const link=el('a',text,'link')
   link.href=url;link.rel='noreferrer'
   if(!android)link.target='_blank'
   return link
 }
-const {showLog}=initProfile({android,source,linkTo,library,quality:()=>media.quality(),updates:()=>checkUpdates})
+const androidSource='https://github.com/GilboyJohn/CoreCut/tree/touch-v0.1.15/mobile'
+const {showLog}=initProfile({android,source:android?androidSource:source,linkTo,library,quality:()=>media.quality(),updates:()=>checkUpdates})
 function enter(m,revision=null){
   document.querySelector('meta[name="theme-color"]').content='#141414'
   savedRevision=revision;conflict=false
@@ -1226,9 +1261,9 @@ function addCues(cues,style){
   if(model.titles.length+cues.length>4000)return toast('This project can contain up to 4,000 text items.')
   change(()=>{model.titles.push(...cues.map(c=>styled(c,style)));sec=cues[0].start})
 }
-function autoCaptions(){
-  const [label,field]=input('Spoken language',navigator.language||'en-US')
-  const status=note(''),draft={style:captionPreset,source:'Mix'}
+function autoCaptions(options={}){
+  const [label,field]=input('Spoken language',options.language||navigator.language||'en-US')
+  const status=note(''),draft={style:captionPreset,source:options.source||'Mix'}
   status.setAttribute('role','status')
   const advanced=el('details'),clean=el('input'),remove=el('label','Suggest removing “um” and “uh”','caption-all')
   clean.type='checkbox';remove.prepend(clean)
@@ -1297,30 +1332,38 @@ function captions(){
 function stickers(){
   open('Stickers',group(...['🔥','🌈','👀','💬','⭐','❤️','🌸','🤍','✅','✨','☀️','💫'].map(v=>btn(v,()=>title(-1,v)))))
 }
+async function stamp(file){
+  const target=model,a=await media.load(file)
+  if(!target||target!==model||a.kind!=='img'){media.dispose(a.key);throw Error('Choose an image.')}
+  change(()=>model.overlay={key:a.key,x:70,y:25,width:35,opacity:100,start:0,end:duration()})
+  overlay()
+}
 function overlay(){
-  const importImage=()=>choose('image/*',false,async([file])=>{
-    const a=await media.load(file)
-    if(a.kind!=='img'){media.dispose(a.key);throw Error('Choose an image.')}
-    change(()=>model.overlay={key:a.key,x:70,y:25,width:35,opacity:100,start:0,end:duration()})
-    overlay()
-  })
+  const importImage=()=>choose('image/*',false,([file])=>stamp(file))
   if(!model.overlay)return importImage()
   const o={...model.overlay}
   open('Image overlay',range('Width',o,'width',5,140,1,'%'),range('Horizontal',o,'x',0,100,1,'%'),
     range('Vertical',o,'y',0,100,1,'%'),range('Opacity',o,'opacity',0,100,1,'%'),...timing(o),
-    primary('Apply',()=>{if(valid(o))change(()=>model.overlay=o)}),
+    primary('Apply',()=>{
+      if(!valid(o))return
+      // Opening an existing overlay must not consume an undo step.
+      if(Object.keys(o).every(k=>o[k]===model.overlay[k]))return close()
+      change(()=>model.overlay=o)
+    }),
     btn('Replace',importImage),btn('Remove overlay',()=>change(()=>model.overlay=null),null,'danger'))
 }
 function browseSounds(){
   halt()
   const target=model
-  soundtrackBrowser({model,assets:media.assets,choose,apply:async(file,volume,visible)=>{
-    const a=await media.load(file)
-    if(a.kind!=='audio'||target!==model||!visible()){
-      media.dispose(a.key);throw Error('Audio unavailable.')
-    }
-    change(()=>{model.sound={key:a.key,volume,loop:false}})
-  }})
+  soundtrackBrowser({model,assets:media.assets,choose,apply:(file,volume,visible)=>
+    attachSound(file,volume,()=>target===model&&visible())})
+}
+async function attachSound(file,volume,visible){
+  const a=await media.load(file)
+  if(a.kind!=='audio'||!visible()){
+    media.dispose(a.key);throw Error('Audio unavailable.')
+  }
+  change(()=>{model.sound={key:a.key,volume,loop:false}})
 }
 let styleShelf,stylePreview
 function remix(){
@@ -1901,6 +1944,7 @@ function gifControls(settings,limit,summary){
 $('export').onclick=outputSettings
 $('resolution').onclick=outputSettings
 if(!android)desk=workbench({
+  stamp,attachSound,insertStoryboard,
   model:()=>model,clip,index:()=>index,media,run,halt,change,seek,offset,start,add,choose,title,create,defaultRatio,hideRecents,
   load:id=>run(()=>openDraft(id),'STORAGE'),time:()=>sec,busy:()=>busy||record,align:alignTimeline,
   selectClip:()=>showClipTools(true),
