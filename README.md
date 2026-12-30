@@ -59,6 +59,8 @@ or portable ZIP, the signed Android preview, or the CoreCut Mobile web app. On m
 Linux you can install CoreCut Mobile from a browser or [serve the web ZIP locally](mobile/README.md#run-locally).
 Both platforms use the same web build.
 
+Each card shows **Updated** below the version, using the day GitHub published
+that release in UTC. Android and the web editor share a release date.
 The page checks GitHub for complete Windows and CoreCut Mobile downloads separately.
 It refreshes when opened and every five minutes while visible. A missing file
 keeps the previous installer, ZIP, checksums and release notes together. With
@@ -71,8 +73,8 @@ time. Opening the web editor doesn't count as a download. If GitHub is
 unavailable, the page shows the last successful check for up to 24 hours.
 
 <p align="center">
-  <a href="assets/website-downloads.png"><img src="assets/website-downloads.png" width="800" alt="The download cards show separate counts for Windows Setup and portable ZIPs, the shared web ZIP and Android APKs." /></a><br />
-  <sub>Check the file counts and their timestamp below the cards. The figures here show the moment of capture.</sub>
+  <a href="assets/website-downloads.png"><img src="assets/website-downloads.png" width="800" alt="Web editor, Windows and Android download cards with each release date below the version and download totals above." /></a><br />
+  <sub>Check the release date on each card. The timestamp below the cards shows when the download totals were checked.</sub>
 </p>
 
 ## Web editor

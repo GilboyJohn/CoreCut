@@ -67,8 +67,25 @@
   const android = document.getElementById('android-build');
   const originalSigning = signing.textContent, originalAndroid = android.textContent;
   const pinned = {}, current = {}, good = {};
+  const dates = Array.from(document.querySelectorAll('[data-published]'),
+    element => ({ element, fallback: element.dateTime }));
+  const dayFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' });
 
-  function apply(channel, version) {
+  function apply(channel) {
+    const { version, published } = good[channel] ?? { version: pinned[channel] };
+    // An older cache may have a version but no publication date. Keep its
+    // links and fill in the date when the same version is verified again.
+    const stamp = typeof published === 'string' ? Date.parse(published) : NaN;
+    const utcDay = Number.isFinite(stamp) ? new Date(stamp).toISOString().split('T')[0] : null;
+    for (const { element, fallback } of dates) {
+      if (element.dataset.published !== channel) continue;
+      const day = utcDay ?? (version === pinned[channel] ? fallback : null);
+      element.hidden = !day;
+      if (day && day !== element.dateTime) {
+        element.dateTime = day;
+        element.textContent = 'Updated ' + dayFormat.format(Date.parse(day));
+      }
+    }
     if (current[channel] === version) return;
     const { files, urls } = targets(channel, version);
     for (const link of document.querySelectorAll('[data-release]')) {
@@ -88,7 +105,7 @@
     current[channel] = version;
   }
 
-  // Cache just a validated version and timestamp per channel. Never cache
+  // Cache the version, publication time and check time together. Never cache
   // download URLs, executable data or release descriptions in local storage.
   function restore(channel) {
     const key = 'corecut.downloads.v1.' + channel;
@@ -107,7 +124,7 @@
     if (good[channel] && (good[channel].at > now || now - good[channel].at >= maxAge)) {
       delete good[channel];
     }
-    apply(channel, good[channel]?.version ?? pinned[channel]);
+    apply(channel);
   }
 
   function promote(channel, releases) {
@@ -117,16 +134,16 @@
       const tag = release?.tag_name;
       if (typeof tag !== 'string' || !tag.startsWith(prefix)) continue;
       const version = tag.slice(prefix.length);
-      if (!pattern.test(version) || newer(next || current[channel], version)) continue;
-      if (complete(release, channel, version)) next = version;
+      if (!pattern.test(version) || newer(next?.version ?? current[channel], version)) continue;
+      if (complete(release, channel, version)) next = { version, published: release.published_at };
     }
     // An older/incomplete first page must neither regress nor extend the cache.
     if (!next) return;
-    good[channel] = { version: next, at: Date.now() };
+    good[channel] = { ...next, at: Date.now() };
     try {
       localStorage.setItem('corecut.downloads.v1.' + channel, JSON.stringify(good[channel]));
     } catch { /* The current tab can still use the verified release. */ }
-    apply(channel, next);
+    apply(channel);
   }
 
   // Count public package downloads, not accounts, installs or visits.
