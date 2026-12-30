@@ -19,48 +19,160 @@
 
 [Open CoreCut](https://corecut.org/touch/), use [GitHub Pages](https://gilboyjohn.github.io/CoreCut/) or [run locally](#run-locally) with a mouse or trackpad. The hosted editor updates separately from the Android and offline ZIP downloads. The wider layout appears at 960 × 560 CSS pixels or larger. Smaller windows and the Android app keep the compact layout. Resize the browser during an edit to switch layouts without closing the draft.
 
+### Make a four-second title card
+
+The following screenshots show the **Collections 1 web editor**. [Start the local editor](#run-locally) to try these steps. The 0.1.15 APK and offline download have an earlier set of tools.
+
 <p align="center">
-  <a href="assets/web-dashboard.png"><img src="assets/web-dashboard.png" width="800" alt="CoreCut dashboard with Create new and Try a sample above eight starter tools and the recent projects area." /></a><br />
-  <sub>Choose a tool to start with your own footage, or use Try a sample to explore a four-second project.</sub>
+  <a href="assets/web-dashboard.png"><img src="assets/web-dashboard.png" width="800" alt="The wide dashboard shows Create new, Try a sample and a grid of starter projects." /></a><br />
+  <sub>Start a blank canvas with Create new. Try a sample opens a project with a picture already in place.</sub>
 </p>
+
+1. Choose **Create new → 16:9**. Open **Elements** and choose **City countdown**. A four-second city shot appears on the timeline.
+2. Open **Audio → Music**. Preview **Pocket Sun** and choose its **+** button. With Web Audio support, the soundtrack appears under the clip.
+3. In **Filters**, search for **Candy shop** and apply it. Move the playhead to **00:02** and choose **Split at playhead**. Select the second half and choose **Transitions → Aurora**.
+4. Move to **00:02.5**, choose **Text → Add heading**, type *After midnight* and select **Apply**. Play from the beginning to check the cut and title.
+
+<p align="center">
+  <a href="assets/web-sample.png"><img src="assets/web-sample.png" width="1000" alt="After midnight over a city skyline in the dark editor, with the split picture, soundtrack and title on the timeline." /></a><br />
+  <sub>Select an item in Text layers to revise a title. The two halves of the picture can be edited separately.</sub>
+</p>
+
+**Save the result.** Choose **Export** and name the file. In a browser with the MP4 encoder, choose **480p**, **30 fps**, **Export MP4** and then **Save to device**. The sample should play for four seconds with sound. You can also save the current frame as an image. The available formats depend on your browser.
+
+<p align="center">
+  <a href="assets/web-export.png"><img src="assets/web-export.png" width="800" alt="Export settings beside the city preview with a filename, 480p resolution and a video export action." /></a><br />
+  <sub>Check the output size, frame rate and filename before saving the video.</sub>
+</p>
+
+### Try a storyboard
+
+The source gallery has 1,124 layouts including variations. It combines 600 shared templates with 500 mobile edits and 24 new storyboards. On a wide screen, choose **Create new → Templates**. Search for **Night train diary** and select **Create sample project**. Four shots fill 7.8 seconds. In the same project open **The invitation → Append sample sequence** to reach 15.3 seconds. **Undo** removes the entire addition.
+
+<p align="center">
+  <a href="assets/web-storyboard.png"><img src="assets/web-storyboard.png" width="800" alt="Night train diary open in Templates with four shots and two editable titles underneath a lantern street." /></a><br />
+  <sub>Scrub between shots to review the framing, titles and entrances before replacing the sample pictures.</sub>
+</p>
+
+<p align="center">
+  <a href="assets/web-sequence.png"><img src="assets/web-sequence.png" width="800" alt="A storyboard dialog shows the order of the pictures, shot lengths and choices for adding media." /></a><br />
+  <sub>Choose your files in shot order or append the sample to the current project.</sub>
+</p>
+
+Choose **Import CapCut layout** in Templates to bring in a compatible, unencrypted local layout. Review its placeholder titles and supply your own pictures. CoreCut keeps supported timing and framing, strips the source words and file paths and omits unsupported fonts, masks and effects. Removing a saved layout leaves the projects made from it intact.
+
+<p align="center">
+  <a href="assets/storyboard-compact.png"><img src="assets/storyboard-compact.png" width="268" alt="A portrait gallery of storyboard templates on a phone." /></a>
+  <a href="assets/storyboard-phone-edit.png"><img src="assets/storyboard-phone-edit.png" width="268" alt="The compact timeline shows the four-shot edit with a rain effect and two titles." /></a><br />
+  <sub>On a phone, open the preview and choose Use template to edit the individual shots.</sub>
+</p>
+
+### Build a scene with your own footage
 
 1. Choose **Create new**, select an aspect ratio and drop a video or photo on the canvas. **Upload** opens the file picker. For multiple files, confirm the order before editing. A new video uses your format and closing title preferences. Choose **Original** to let CoreCut choose portrait or landscape from the first shot. **Media** shows the sources already used in this project. Drag a source onto a clip to insert another editable copy. If you choose a filter before adding several files, it applies to the first clip after you confirm their order.
 2. Select a clip on the timeline. Drag the picture or a corner handle to change its position or size. Use the toolbar above the picture to rotate it or flip it horizontally. **Pan canvas** and the zoom menu change only the view. Double-click the canvas to fit it again.
 3. Press **Space** to play or pause. Use **Left** and **Right** to step by 1/30 second, or hold **Shift** to step by a second. Press **S** at an interior point to split the clip. Drag across a clip to scrub, or drag an edge handle to trim video. Right-click a clip for editing options. Undo with **Ctrl+Z** or **Cmd+Z**. The slider beside the playback clock zooms the timeline. The clock shows minutes, seconds and frames at 30 fps.
 4. Pause playback. In **Filters**, hover over a look or focus it with **Tab** to preview it. Use **View all** to open a group or search by name. Drag an effect or transition to a clip, or click a tile to apply it to the current clip. **Templates** applies the look and motion to one clip. Start complete layouts from the dashboard. Select the heart on a tile to save it locally. The heart beside the search field shows favorites for that panel.
-5. Use **Captions → Import SRT** for SRT, ASS, SSA, LRC or WebVTT. CoreCut imports plain text and timing for up to 1,000 cues per file (1 MiB maximum, 240 characters per cue). In **Transcript**, search for a phrase, select it to seek, correct the caption and download the edited SRT. The exported SRT ends at the last frame. Shortening a project hides later cues and undoing the trim restores them. Correcting text leaves the footage intact.
-6. To remove the **footage** under a caption, select the scissors beside it in **Transcript** and confirm. The following clips and titles move earlier. Undo restores the cut. This option requires a project without a separate soundtrack to keep the sound in sync.
-7. Select **Export** to save the current frame or choose a filename, resolution, frame rate and format. The available settings depend on the browser and encoder. Wait for **Saved locally** before closing a draft. **Media → Back up project** creates a separate backup.
+
+**Elements** has 24 moving backgrounds, 30 stills, six static avatar illustrations, 36 stickers and shapes, and 28 backdrops. Choose a swatch in **Brand kit**, then search Elements for **Brand** to use that color on a shape or as a solid background. Moving backgrounds use editable pictures and effects. You can change or remove the motion after inserting a shot. An avatar uses the image overlay. Review the replacement prompt if you already have one.
 
 <p align="center">
-  <a href="assets/web-workspace.png"><img src="assets/web-workspace.png" width="800" alt="The Filters tool displays looks for the Golden hour sample beside a portrait canvas, with the playhead at zero on the timeline." /></a><br />
-  <sub>Open Filters and choose Dark in the theme menu to compare the treatments in the wide editor.</sub>
+  <a href="assets/web-elements.png"><img src="assets/web-elements.png" width="800" alt="The Elements panel shows motion shots, still pictures and portraits next to a breaking wave." /></a><br />
+  <sub>Choose a picture to start an edit or drag it onto the timeline. Save a favorite to find it again in the same browser.</sub>
 </p>
 
-Under **Me → Settings**, turn off **Show recent projects on Edit** to hide the recent list on both the dashboard and the New project screen. You can still open drafts from **Library**.
-
+In **Audio**, switch between **Music** and **Sound effects**. Search, open a category or sort the results. The play button stops the previous preview. Confirm before replacing a soundtrack, or use **Undo** to restore it. Browsers without Web Audio offer a WAV download in the wide panel. To bring in your own sound, expand **Add or extract local audio**.
 
 <p align="center">
-  <a href="assets/web-captions.png"><img src="assets/web-captions.png" width="800" alt="Caption tools for local recognition, manual entry, subtitle files and styling beside the Golden hour sample." /></a><br />
-  <sub>Import a subtitle file in Captions, then open Transcript to find a line and jump to its time.</sub>
+  <a href="assets/web-sounds.png"><img src="assets/web-sounds.png" width="800" alt="Sound effects with category covers, preview controls, favorites and add buttons beside a wave clip." /></a><br />
+  <sub>Select a category such as Risers to narrow the list before previewing a sound.</sub>
 </p>
 
-<p align="center">
-  <a href="assets/web-export.png"><img src="assets/web-export.png" width="800" alt="Export settings open over the editor with a current frame thumbnail, a filename, 720p, 30 fps and MP4 selected." /></a><br />
-  <sub>Save the frame under the playhead or export the project with the settings shown for your browser.</sub>
-</p>
+### Design titles and save a brand kit
+
+**Text** offers 36 layered templates, 18 single-layer designs and six lettering effects. Pick a template and edit its lines, or open **Text FX** to build a treatment yourself. Expand **Text layers** to find and edit an existing heading.
 
 <p align="center">
-  <a href="assets/web-effects.png"><img src="assets/web-effects.png" width="800" alt="Video effects with rows of square tiles, a favorites control, effect intensity and a Portrait tools button." /></a><br />
-  <sub>Switch between Video effects and Portrait tools for retouching, background removal and automatic enhancement.</sub>
+  <a href="assets/web-text.png"><img src="assets/web-text.png" width="800" alt="The dark Text panel beside a layered Tideline heading over a wave." /></a><br />
+  <sub>Choose a title design and change the words while keeping its layout.</sub>
 </p>
 
 <p align="center">
-  <a href="assets/web-brand.png"><img src="assets/web-brand.png" width="800" alt="Brand kit with media from the sample, a color selector, title styles and adjustment presets." /></a><br />
-  <sub>Reuse project media and apply your chosen color to a heading or body text in Brand kit.</sub>
+  <a href="assets/web-designer.png"><img src="assets/web-designer.png" width="800" alt="Text FX controls for the lettering on WAVE, previewed over a sunset sailboat." /></a><br />
+  <sub>Compare the lettering preview with the full scene before applying it.</sub>
 </p>
 
-The browser stores drafts for the current origin and profile. Open the same address to find them again. The timeline supports up to 32 sequential clips, a soundtrack and a single image overlay. The brand kit is local. There is no shared cloud workspace. Video formats and automatic captions depend on browser capabilities.
+Choose **Brand kit → New brand kit**. Give the kit a name, choose one of five swatches and select a title typeface. **Add branded title** uses those settings. You can keep up to 12 named kits in this browser. The media shown comes from the current draft. Deleting a kit leaves existing titles intact.
+
+<p align="center">
+  <a href="assets/web-brand.png"><img src="assets/web-brand.png" width="800" alt="Saltwater Studio selected in Brand kit with five swatches, a typeface selector and project media." /></a><br />
+  <sub>Select a swatch and a typeface before adding a title to the current project.</sub>
+</p>
+
+**Brand kit → Local library → Add brand files** saves chosen images, videos and audio for other drafts in this browser. Use **Save a preset** for the active color, a title style or clip adjustments. The library holds up to 48 items with a combined 64 MiB of original media across all kits. In a second draft choose a saved image and **Place as logo**. Removing the saved file leaves the placed copy in that project. Keep a separate backup of the originals.
+
+<p align="center">
+  <a href="assets/web-brand-library.png"><img src="assets/web-brand-library.png" width="800" alt="Saved files and presets in the local library with a small logo over a monochrome portrait." /></a><br />
+  <sub>Reuse the logo and saved adjustments across projects without selecting the original files again.</sub>
+</p>
+
+### Caption a scene and edit by transcript
+
+**Captions** can write one line at the playhead, spread pasted lines over a duration or import a file. Try [the four-second subtitles](examples/harbor.srt) using **Import SRT**. SRT, ASS, SSA, LRC and WebVTT import plain text and timing, up to 1,000 cues per file, 1 MiB and 240 characters per cue. Split, merge or retime lines as needed.
+
+<p align="center">
+  <a href="assets/web-captions.png"><img src="assets/web-captions.png" width="800" alt="Generate captions offers automatic recognition, writing, file import, lyrics, pasting and caption styles." /></a><br />
+  <sub>Choose the source of the words. You can type or import captions without speech recognition.</sub>
+</p>
+
+**Auto captions** uses up to five minutes of speech on supported devices. **Auto lyrics** tries the same recognizer on the vocal track. Check the result against the recording. For timed lyrics, an LRC file keeps the supplied timing. In **Transcript**, choose a language and a source before transcribing. The Audio source requires a soundtrack.
+
+<p align="center">
+  <a href="assets/web-transcribe.png"><img src="assets/web-transcribe.png" width="800" alt="The Transcript panel asks for a spoken language and a source before transcription." /></a><br />
+  <sub>Choose the video, soundtrack or mix. The editor checks for an installed language before recognition.</sub>
+</p>
+
+Search and select a line to seek. **Find and replace** and **Remove filler words** show proposed edits for review. A text correction leaves the picture intact. To remove footage, select the scissors beside a line and confirm. Later clips and titles move earlier. **Undo** restores the cut. This works at caption boundaries and requires a project without a separate soundtrack. Save plain text, SRT or VTT. Shortening a project hides later cues and undoing the trim restores them.
+
+<p align="center">
+  <a href="assets/web-transcript.png"><img src="assets/web-transcript.png" width="800" alt="Search results and timed lines in Transcript with the selected line visible on the sunset shot." /></a><br />
+  <sub>Select a line to check its timing. Review the cut before deleting any footage.</sub>
+</p>
+
+### Compare effects, transitions and filters
+
+The wide editor shows 99 effect choices, including eight body effects, 88 transitions and 80 filter choices. Counts include neutral settings. Use the slider where available to adjust the result. The body treatments approximate the subject and can miss fine edges. Transitions reveal the incoming image and do not blend two independent video streams.
+
+<p align="center">
+  <a href="assets/web-effects.png"><img src="assets/web-effects.png" width="800" alt="Video effects organized by category next to a portrait and the timeline." /></a><br />
+  <sub>Hover over a treatment or focus it with the keyboard before selecting it.</sub>
+</p>
+
+<p align="center">
+  <a href="assets/web-body.png"><img src="assets/web-body.png" width="800" alt="Body effects show a subject outline on the selected portrait." /></a><br />
+  <sub>Check the edges against a contrasting background and adjust the intensity.</sub>
+</p>
+
+<p align="center">
+  <a href="assets/web-transitions.png"><img src="assets/web-transitions.png" width="800" alt="A transition gallery with duration settings and a selected cut on the timeline." /></a><br />
+  <sub>Choose the incoming clip and change the length of its reveal.</sub>
+</p>
+
+<p align="center">
+  <a href="assets/web-workspace.png"><img src="assets/web-workspace.png" width="800" alt="Filter categories and a tinted portrait above the timeline." /></a><br />
+  <sub>Search for a look, then compare the result in the player before applying it to more clips.</sub>
+</p>
+
+### Continue on a smaller screen
+
+Resize the same browser window to switch between layouts. The compact view has its own controls. The browser stores drafts per site and profile. Reopen the same address and wait for **Saved locally** before closing. Use **Media → Back up project** to keep a separate copy. The timeline supports 32 sequential clips, one soundtrack and one image overlay. Under **Me → Settings**, turn off **Show recent projects on Edit** to hide recent items. Drafts remain in **Library**.
+
+<p align="center">
+  <a href="assets/web-compact.png"><img src="assets/web-compact.png" width="270" alt="The compact editor shows a wave, a stacked timeline and touch controls in a portrait window." /></a><br />
+  <sub>The current draft stays open when the wide editor switches to touch controls.</sub>
+</p>
+
+The interface uses CapCut Sans Text when available on this device and includes [Inter](www/inter-license.txt) for offline use. Project titles retain their selected typefaces.
 
 ## Swipe through editing ideas
 
@@ -145,7 +257,7 @@ Open **Edit → AutoCut**, choose your own media, then tap **Pick for me**. It t
 
 ### Choose or extract sound
 
-Open **Audio → Browse sounds → Library**. Filter by Music or SFX, choose a category or search by name, tempo or keyword. Try **Pocket Sun** for a ten-second beat or **Silk ribbon** for a short sweep. The 32 four-bar loops and 1,280 effects use [CC0](../studio/AUDIO-LICENSE.md). The editor creates the requested WAV on this device. No catalog account is needed.
+In the compact editor, open **Audio → Browse sounds → Library**. Filter by Music or SFX, choose a category or search by name, tempo or keyword. Try **Pocket Sun** for a ten-second beat or **Silk ribbon** for a short sweep. The 32 four-bar loops and 1,280 effects use [CC0](../studio/AUDIO-LICENSE.md). The editor creates the requested WAV on this device. No catalog account is needed.
 
 Tap the play icon to preview, then **Add** to play the sound once from the start. There is one soundtrack. **Replace** asks before changing it. Use **Undo** to get it back. If this browser cannot play WAVs through Web Audio, use a browser with audio decoding support. Previously saved media stays in the draft.
 
@@ -512,6 +624,10 @@ Use Node 24. Run the model tests from the repository root. For the browser tests
 ~~~sh
 node --test mobile/tests/*.test.mjs
 node mobile/tests/workbench.cjs
+node mobile/tests/editor-library.cjs
+node mobile/tests/web-catalog.cjs
+node mobile/tests/brand-library.cjs
+node mobile/tests/visual-shelf.cjs
 node mobile/tests/motion-palette.cjs
 node mobile/tests/sound-library.cjs
 
@@ -535,6 +651,8 @@ node mobile/tests/updates.cjs
 ~~~
 
 - [Sound library](tests/sound-library.cjs) checks search, preview, adding or replacing audio, recovery and saved drafts. [Motion palette](tests/motion-palette.cjs) compares effect frames and entrance endpoints at three aspect ratios. Both tests accept an optional screenshot directory.
+- [Storyboard editing](tests/web-catalog.cjs) checks sample timing, file selection, appending, saved layouts and Undo. [Local brand library](tests/brand-library.cjs) checks reuse, deletion, storage limits and reopening projects.
+- [Materials and brand kits](tests/editor-library.cjs) checks placement, audio replacement, draft recovery, local kits and responsive layouts. [Visual tools](tests/visual-shelf.cjs) checks previews, favorites, dragging, intensity and export.
 - [Wide editor](tests/workbench.cjs) loads the local files in an isolated browser profile. It checks all eleven tool panels, edits, captions, reopening a draft, layout switching and PNG export. Set `TOUCH_WEBKIT=1` for WebKit.
 
 - [Edit banner](tests/edit-hero.cjs) checks swipes, keyboard navigation, pause, reduced motion, the pinned toolbar and the sample. It starts its own IPv6 loopback server. Set `TOUCH_WEBKIT=1` to run it in WebKit.
@@ -571,4 +689,4 @@ For a signed build, provide `--key /private/path/keystore.p12` with a `touch` al
 
 Use [issues](https://github.com/GilboyJohn/CoreCut/issues/new/choose) for repeatable bugs and [private security reporting](../SECURITY.md) for vulnerabilities. Follow the [contributing guide](../CONTRIBUTING.md). The editor is [AGPL-3.0-or-later](../LICENSE).
 
-The [winter banner artwork](www/winter.webp), [first six stills](www/stories.jpg) and [twelve gallery scenes](www/scenes.webp) were generated for CoreCut. They use no people or assets from the design references. Golden hour and the Bay walk exercise use the desktop editor’s [photograph by Sou Jest](https://unsplash.com/photos/2v921tlqdXE) under the Unsplash License. See the [project credits](../NOTICE.md) and [component notices](../THIRD_PARTY_NOTICES.md).
+The [winter banner artwork](www/winter.webp), [first six stills](www/stories.jpg), [twelve gallery scenes](www/scenes.webp), [twelve additional pictures](www/places.webp) and [six illustrated avatars](www/avatars.webp) were generated for CoreCut. They use no people or assets from the design references. Golden hour and the Bay walk exercise use the desktop editor’s [photograph by Sou Jest](https://unsplash.com/photos/2v921tlqdXE) under the Unsplash License. See the [project credits](../NOTICE.md) and [component notices](../THIRD_PARTY_NOTICES.md).

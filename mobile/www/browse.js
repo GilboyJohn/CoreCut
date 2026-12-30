@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import {$,toast,icon,el,btn,open,close,note,primary,input,error} from './controls.js'
 import {templates,looks} from './catalog.js'
+import {storyboards} from './storyboards.js'
 import {editions} from './editions.js'
 import {applyTemplate,lengthOf,readLayout} from './presets.js'
 import {saveLayout,savedLayouts,forgetLayout} from './saved-layouts.js'
@@ -82,7 +83,7 @@ function browseOrder(){
   const families=new Map()
   const featured=[templates[0],editions[1],editions[2],editions[0],editions[3],templates[1]]
   const order=[...featured]
-  for(const item of [...templates,...editions]){
+  for(const item of [...storyboards,...templates,...editions]){
     if(featured.includes(item))continue
     const key=item.name.split(' · ')[0]
     if(!families.has(key))families.set(key,[])
@@ -96,7 +97,31 @@ function browseOrder(){
   }
   return order
 }
-async function stills(t){
+export function chooseLayoutFile(choose,done){
+  return choose('.json,application/json,text/plain',false,async files=>{
+    const file=files[0]
+    let layout
+    try{
+      if(file.size>12*1024**2)throw Error('Choose a preset under 12 MB.')
+      layout=readLayout(await file.text())
+    }catch(e){
+      open('Could not read layout',note(e.message),primary('Choose another layout',()=>{
+        close();chooseLayoutFile(choose,done)
+      }),btn('Cancel',close))
+      return
+    }
+    const [label,name]=input('Template name','My layout')
+    open('Save a CapCut layout',note(nClips(layout)+' · '+layout.ratio+' · '+durationLabel(layout)+' · '+layout.labels.length+' text slots'),
+      note('Only timing, framing format and text positions stay on this device. Replace the words and media yourself. Stickers, masks, audio, fonts, animation and effects are omitted.'),
+      label,primary('Save layout',()=>{
+        try{saveLayout(layout,name.value);close();done()}
+        catch(e){error(e)}
+      }))
+    name.select()
+  })
+}
+
+export async function stills(t){
   const sheets=new Map()
   for(const i of t.art){
     const {file}=scene(i)
@@ -159,7 +184,14 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
     $('dock').hidden=page==='lab'&&fromEdit
     $('closeTools').parentElement.hidden=!$('dock').hidden
     if(page==='lab')renderRecent()
-    if(page==='templates'&&!gallery.hasChildNodes())filter()
+    if(page==='templates'){
+      // A wide editor can import or remove layouts while this tab is hidden.
+      // Keep filters and scroll position when the collection hasn't changed.
+      const fresh=savedLayouts()
+      if(!gallery.hasChildNodes()||fresh.length!==saved.length||fresh.some((t,i)=>t.key!==saved[i].key)){
+        saved=fresh;filter()
+      }
+    }
     for(const tab of tabs){
       const active=tab.dataset.page===page
       $(tab.dataset.page).hidden=!active
@@ -415,19 +447,7 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
   let active='For you'
   let saved=savedLayouts()
   const categories=[...new Set(['Saved','For you','Split screen','Favorites',...catalogue.map(t=>t.category)])]
-  $('layoutImport').onclick=()=>choose('.json,application/json,text/plain',false,async files=>{
-    const file=files[0]
-    if(file.size>12*1024**2)throw Error('Choose a preset under 12 MB.')
-    const layout=readLayout(await file.text())
-    const [label,name]=input('Template name','My layout')
-    open('Save a CapCut layout',note(nClips(layout)+' · '+layout.ratio+' · '+durationLabel(layout)+' · '+layout.labels.length+' text slots'),
-      note('Only timing, framing format and text positions stay on this device. Replace the words and media yourself. Stickers, masks, audio, fonts, animation and effects are omitted.'),
-      label,primary('Save layout',()=>{
-        try{saveLayout(layout,name.value);saved=savedLayouts();close();reset('Saved')}
-        catch(e){error(e)}
-      }))
-    name.select()
-  })
+  $('layoutImport').onclick=()=>chooseLayoutFile(choose,()=>reset('Saved'))
   const topics=categories.map(name=>btn(name,()=>{active=name;filter()}))
   const selectFilter=(label,values)=>{
     const select=el('select')
@@ -483,9 +503,10 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
       if(!t.grid)showScene(pics[0],t.art[frame])
       const change=t.cuts?.[frame-1]
       if(label){
-        const text=frame?change?.text:t.title
+        const text=frame?(change?.text??(frame===t.art.length-1?t.closing:null)):t.title
         label.hidden=!text
         if(text)label.textContent=text
+        if(t.closing)label.style.top=(frame?80:t.y)+'%'
       }
       const seconds=t.durations?.[frame]??t.seconds
       const ms=manual?Math.max(120,seconds*1000):t.grid||t.art.length===1?2000:Math.min(740,Math.max(380,seconds*310))
@@ -513,6 +534,7 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
       if(!t.grid)showScene(pics[0],t.art[0])
       if(label){
         label.textContent=t.title
+        if(t.closing)label.style.top=t.y+'%'
         label.hidden=false
         for(const a of label.getAnimations?.()||[])a.cancel()
       }
@@ -570,6 +592,7 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
     }
   }
   function reset(topic='For you'){
+    saved=savedLayouts()
     for(const id of ['amount','times','query'])$(id).value=''
     ratio.value=look.value=''
     active=topic

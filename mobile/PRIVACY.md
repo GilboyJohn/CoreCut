@@ -10,6 +10,8 @@ Nothing is automatically sent. **Review** shows the proposed issue. **Open GitHu
 
 ### Device storage and network access
 
+- **Editor preferences in the Collections 1 web editor.** The wide editor keeps favorites and up to 12 brand kits in local browser storage for this site and profile. Each kit stores its name, five colors, selected swatch and title typeface. Project media stays with its draft unless you explicitly add files to the separate local library. Choose **Brand kit → Edit kit → Delete kit** to remove a kit. Saved titles retain their styling. The editor uses a locally available interface font or a bundled fallback without an external font request.
+- **Brand library in the Collections 1 web editor.** The local library saves files you select, their names, thumbnails and saved color, adjustment and title settings in IndexedDB. All kits and drafts using this browser profile at the same editor address can access these entries. Use **Remove from library** on an item to clear it. Copies placed in projects remain with those projects. Clearing site data can erase this library and your drafts. Back up projects separately.
 - **Built-in audio.** The source preview generates requested sounds locally. Previewing a cue does not upload your files. Adding it saves the generated WAV with your draft.
 - **Local editing.** AutoCut samples the files you select. Face, Body and Hair use areas you place by hand. The tools do not identify people. Extracting audio copies the full source soundtrack, including sound outside a timeline trim. Preview it before you save or share a project.
 

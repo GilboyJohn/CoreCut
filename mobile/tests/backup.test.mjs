@@ -129,15 +129,18 @@ test('a photo reopens in the still editor and a movie cannot masquerade as one',
   assert.equal(restored.project.overlay.key,'logo')
 })
 
-import {editorEffects,editorTransitions,extraEffects,extraTransitions,movingEffects} from '../www/motion-palette.js'
+import {editorEffects,editorTransitions,extraEffects,movingEffects} from '../www/motion-palette.js'
 import {at,holdUntil} from '../www/timeline.js'
 test('every additional effect and entrance round trips and unknown names are rejected',async()=>{
-  assert.equal(new Set(editorEffects).size,22)
-  assert.equal(new Set(editorTransitions).size,24)
+  assert.equal(new Set(editorEffects).size,99)
+  assert.equal(new Set(editorTransitions).size,88)
   const {model,assets}=fixture()
-  model.clips=extraEffects.map((effect,i)=>({...model.clips[0],effect,transition:extraTransitions[i]}))
-  const restored=await unpack(await pack(model,assets,password),password)
-  assert.deepEqual(restored.project.clips,model.clips)
+  const original=model.clips[0]
+  for(let start=0;start<editorEffects.length;start+=32){
+    model.clips=editorEffects.slice(start,start+32).map((effect,i)=>({...original,effect,transition:editorTransitions[(start+i)%editorTransitions.length]}))
+    const restored=await unpack(await pack(model,assets,password),password)
+    assert.deepEqual(restored.project.clips,model.clips)
+  }
   for(const key of ['transition','effect']){
     const altered=structuredClone(model)
     altered.clips[0][key]='unknown preset'

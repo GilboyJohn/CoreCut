@@ -15,7 +15,7 @@
   color-scheme:dark;
 }
 .wide :is(.wb-blank,#editor.wb-mode,.wb-home,#dock) {
-  font:400 14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  font:400 14px/1.4 var(--ui-face);
   --action:var(--wb-action);--secondary:var(--wb-muted);--key:var(--wb-type);
   --lane:var(--wb-item);--tracks:var(--wb-base);--chrome:var(--wb-base);
   --r:7px;--tap:36px;--muted:var(--wb-muted);
@@ -111,7 +111,7 @@ span.wb-art>span {display:block;position:absolute;top:40%;transform:translateY(-
 }
 .wide .wb-shell.folded .wb-shelf {display:none}
 .wide :is(#editor.wb-mode,.wb-blank) .wb-shell>.wb-icon {
-  position:absolute;right:-11px;top:45%;width:20px;min-width:20px;min-height:48px;
+  position:absolute;right:-16px;top:45%;width:26px;min-width:26px;min-height:48px;
   background:var(--wb-base);border:1px solid var(--wb-line);border-radius:9px;z-index:4;padding:0
 }
 .wb-shell.folded>.wb-icon svg {transform:rotate(180deg)}
@@ -260,11 +260,11 @@ span.wb-art>span {display:block;position:absolute;top:40%;transform:translateY(-
 .wide {--wb-h:56px;--wb-rail:76px;--wb-side:clamp(248px,24.4vw,352px);--wb-work:#eef2f4}
 .wide.wb-dark {--wb-base:#111114;--wb-item:#232428;--wb-work:#1c1e20;--wb-line:#2c2d30}
 .wide :is(#editor.wb-mode,.wb-blank) .wb-rail {padding:12px 5px 8px;scrollbar-width:none}
-.wide :is(#editor.wb-mode,.wb-blank) .wb-rail button {font-size:12px;min-height:58px;margin-bottom:4px;border-radius:12px}
+.wide :is(#editor.wb-mode,.wb-blank) .wb-rail button {font-size:12px;line-height:16px;min-height:58px;margin-bottom:4px;border-radius:12px}
 .wide :is(#editor.wb-mode,.wb-blank) .wb-rail button[aria-pressed=true] {color:var(--wb-type);background:var(--wb-hover)}
 .wide :is(#editor.wb-mode,.wb-blank) .wb-shelf h2 {font-size:15px;padding:16px 13px 12px}
 .wide :is(#editor.wb-mode,.wb-blank) .wb-content {padding:0 12px 20px}
-.wide .wb-content h3 {margin:16px 0 10px}
+.wide .wb-content h3 {margin:16px 0 10px;font-size:14px;font-weight:800;line-height:20px}
 .wide .wb-quick h3 {margin:4px 0 10px}
 .wide .wb-shortcuts {background:var(--wb-item);display:flex;align-items:center;gap:2px;border-radius:10px;padding:8px 4px;margin-bottom:12px}
 .wide :is(#editor.wb-mode,.wb-blank) .wb-shortcuts button {flex-direction:column;flex:1;font-size:12px;min-width:0;gap:6px;min-height:62px}
@@ -313,6 +313,13 @@ span.wb-art>span {display:block;position:absolute;top:40%;transform:translateY(-
 .wide .wb-row .wb-art,.wide .wb-catalog .wb-art {aspect-ratio:1;border-radius:5px;object-fit:cover}
 .wide [data-panel="Templates"] .wb-row {grid-auto-columns:calc((100% - 18px)/3.35)}
 .wide [data-panel="Templates"] :is(.wb-row,.wb-catalog) .wb-art {aspect-ratio:3/4}
+.wide [data-panel="Templates"] .wb-choice .wb-card {position:relative}
+.wide .wb-slot-count {position:absolute;bottom:25px;left:4px;color:white;background:rgb(15 18 24 / .84);padding:3px 5px;border-radius:4px;font-size:10px}
+.wide .wb-sequence {display:grid;grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:6px;margin-block:8px;max-height:32vh;overflow:auto;padding:0;list-style:none}
+.wide .wb-shot {min-width:0;position:relative;max-width:140px}
+.wide .wb-shot .wb-art {aspect-ratio:4/5;border-radius:6px}
+.wide .wb-shot>span:last-child {position:absolute;bottom:3px;left:3px;color:white;background:#111c;border-radius:4px;padding:2px 5px;font-size:11px}
+.wide .wb-slot-count,.wide .wb-shot>span:last-child {font-variant-numeric:tabular-nums}
 .wide .wb-row .wb-art>span,.wide .wb-catalog .wb-art>span {width:100%;height:auto;left:50%;top:50%;transform:translate(-50%,-50%)}
 .wide .wb-typography,.wide .wb-catalog {grid-template-columns:repeat(3,minmax(0,1fr))}
 .wide .wb-typography .wb-poster {font-weight:900;font-style:italic;font-size:22px}

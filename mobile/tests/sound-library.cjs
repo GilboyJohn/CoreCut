@@ -37,7 +37,13 @@ async function check(){
     const use=sheet.locator('.sound-add').first(),lane=page.locator('#soundtrack')
     const open=async(wide=false)=>{
       await click('Audio',page.locator(wide?'#editor .wb-rail':'#tools'))
-      await click('Browse sounds')
+      if(wide){
+        const shelf=page.locator('.wb-content')
+        await shelf.locator('.audio-listen').first().waitFor()
+        const local=shelf.getByText('Add or extract local audio',{exact:true})
+        if(!await button('Browse sounds',shelf).isVisible())await local.click()
+        await click('Browse sounds',shelf)
+      }else await click('Browse sounds')
       await items.first().waitFor()
     }
     await page.addInitScript(()=>{

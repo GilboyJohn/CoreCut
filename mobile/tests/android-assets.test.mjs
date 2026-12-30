@@ -19,7 +19,7 @@ test('Android WebView serves every bundled file including the saved layouts modu
 test('Android assets reject paths, noncanonical names and unsupported file types',()=>{
   for(const name of ['../index.html','js/studio.js','js\\studio.js','%2fstudio.js','x%2dy.js',
     'a--b.js','-clip.js','clip-.js','.js','Clip.js','clip1.js','clip.js?x','clip.js#x',
-    'clip_js.js','clip.js.js','clip.svg','clip.json','clipXjs','clip.js\n'])
+    'private.txt','other.woff2','../inter.woff2','inter.woff2?token','inter-license.js.txt','clip_js.js','clip.js.js','clip.svg','clip.json','clipXjs','clip.js\n'])
     assert.equal(allowed.test(name),false,name)
 })
 
@@ -39,7 +39,11 @@ test('the privacy notice and source link match the Android preview',()=>{
   }
   assert.ok(docs.includes(release+'download/touch-v'+version+'/SHA256SUMS.txt)'))
   assert.ok(file('PRIVACY.md').includes('CoreCut Mobile '+version+' preview'))
-  assert.ok(file('www/studio.js').includes('/tree/touch-v'+version+'/mobile'))
+  const studio=file('www/studio.js')
+  assert.ok(studio.includes('/tree/touch-v'+version+'/mobile'))
+  assert.ok(studio.includes('source:android?androidSource:source'))
+  const webRef=studio.match(/const source='https:\/\/github\.com\/GilboyJohn\/CoreCut\/tree\/([^/]+)\/mobile'/)[1]
+  assert.ok(file('www/profile.js').includes('/blob/'+webRef+'/mobile/'))
 })
 
 test('offline installation verifies the actual bytes served from the Android and web source',()=>{

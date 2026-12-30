@@ -84,9 +84,15 @@ Pause playback and hover over a filter to preview it. Zoom the timeline beside t
 The hosted editor and [GitHub Pages](https://gilboyjohn.github.io/CoreCut/) use the same layout. Each site keeps its own drafts. The offline ZIP also adapts to wide screens. The Android app keeps the compact editor.
 
 <p align="center">
-  <a href="mobile/assets/web-workspace.png"><img width="1000" src="mobile/assets/web-workspace.png" alt="Dark CoreCut editor showing filter thumbnails beside a portrait preview and four seconds of video and title tracks below it." /></a><br />
-  <sub>Open Filters to compare treatments, then scrub the timeline to check the title over the picture.</sub>
+  <a href="mobile/assets/web-sample.png"><img width="1000" src="mobile/assets/web-sample.png" alt="After midnight over a city skyline, split clips, soundtrack and text layers in the dark editor." /></a><br />
+  <sub>Add a title to the second shot and play across the cut. This source preview keeps every layer editable.</sub>
 </p>
+
+### Make a title card from the source preview
+
+[Start the local editor](mobile/README.md#run-locally) on a large screen with a mouse. In **Create new**, choose **16:9**. Choose **City countdown** in **Elements** and **Pocket Sun** in **Audio**. Split at two seconds, give the second shot an **Aurora** entrance, then add a heading. The [four-second example](mobile/README.md#make-a-four-second-title-card) includes the exact export settings.
+
+Browse 124 visual elements, 60 text designs, 99 effect choices, 88 transitions and 80 filters. Try [a storyboard](mobile/README.md#try-a-storyboard) from the 1,124 layouts or append it to your current project. Keep up to 12 local brand kits and save selected media and presets for use in another draft. Search timed captions, review changes to repeated words and save the edited transcript. These panels use the wide browser layout. Windows 0.2.20 and the Mobile 0.1.15 downloads have separate release schedules. The editor uses CapCut Sans Text if available locally, with [Inter](mobile/www/inter-license.txt) bundled for offline use. Project titles retain their own fonts.
 
 See [the wide web editor guide](mobile/README.md#wide-web-editor) for project setup, shortcuts, caption editing and browser limits.
 
@@ -357,11 +363,11 @@ Choose **Export** to review the output name, folder, frame rate and encoding. Ch
 
 ### Try the new library from source
 
-[Run the web editor locally](mobile/README.md#run-locally). Open the sample and choose **Audio → Browse sounds → Library**. Search for **Pocket Sun**, press the play icon to hear the 96 BPM loop, then choose **Add**. Each of the 1,280 synthesized effects and 32 instrumental loops is available under [CC0](studio/AUDIO-LICENSE.md).
+[Run the web editor locally](mobile/README.md#run-locally). Open the sample and choose **Audio → Music** in the wide editor or **Audio → Browse sounds → Library** in the compact editor. Search for **Pocket Sun**, press the play icon to hear the 96 BPM loop and choose **+** or **Add**. Each of the 1,280 synthesized effects and 32 instrumental loops is available under [CC0](studio/AUDIO-LICENSE.md).
 
 <p align="center">
-  <a href="mobile/assets/sound-library-wide.png"><img src="mobile/assets/sound-library-wide.png" width="800" alt="CoreCut audio panel with the Music filter, preview buttons, and Pocket Sun on the timeline." /></a><br />
-  <sub>The sample has Pocket Sun on the timeline. Browse other cues by tempo or category before replacing it.</sub>
+  <a href="mobile/assets/sound-library-wide.png"><img src="mobile/assets/sound-library-wide.png" width="800" alt="Music categories, search and playable rows in the Audio panel next to a wave clip." /></a><br />
+  <sub>Select a category or save a favorite. Add Pocket Sun to the timeline and check the sound against the picture.</sub>
 </p>
 
 The [Studio generators](studio/README.md) now build 70 transitions, 70 video effects and 1,465 stereo sounds, including the 153 older clips under their original terms. You can also [export only the new WAVs](studio/README.md#rebuild). The [template gallery](mobile/README.md#try-a-weekly-recap) adds 64 editable sequences and 16 color looks on both platforms. These additions are in the source preview. The links to published installers and APKs above still describe their respective releases.

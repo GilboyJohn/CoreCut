@@ -134,6 +134,12 @@ predominantly MIT/Apache-2.0/BSD licensed. The Skia renderer crate,
 
 ## Fonts
 
+The web and compact editors use CapCut Sans Text only if installed on the
+device. CoreCut does not distribute that font. The offline fallback is
+[Inter Variable 4.1](https://github.com/rsms/inter/releases/tag/v4.1) from
+the Inter Project Authors, included as [inter.woff2](mobile/www/inter.woff2)
+under the [SIL Open Font License 1.1](mobile/www/inter-license.txt).
+
 The window and the title painter embed the interface's font into the binary
 (`src/crates/corecut/build.rs`, `EmbedResourcesKind::EmbedFiles`, and
 `include_bytes!` in `corecut-text`), so a distributed binary carries it and its

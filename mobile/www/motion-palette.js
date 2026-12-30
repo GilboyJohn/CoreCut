@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Time is source time, never wall time. A seek, split or export at the same
 // source frame must have exactly the same particle positions.
-export const movingEffects=['Snow drift','City bokeh','Gate dust','Lens sweep','Speed rays','Sun shutters']
-export const extraEffects=[...movingEffects,'Focus guides','Newsprint','Silver matte','Apricot sky','Night neon','Paper border']
+import {animated,fixed,entrances,drawTreatment,drawEntrance} from './visual-motion.js'
+import {storyEffects,storyMoving,storyEntrances,storyLayer,storyEntrance} from './story-motion.js'
+const originalMotion=['Snow drift','City bokeh','Gate dust','Lens sweep','Speed rays','Sun shutters']
+export const movingEffects=[...originalMotion,...animated,...storyMoving]
+export const extraEffects=[...originalMotion,'Focus guides','Newsprint','Silver matte','Apricot sky','Night neon','Paper border',
+  ...animated,...fixed,...storyEffects]
 export const extraTransitions=['Diamond','Cascade','Mosaic','Corners','Folding fan','Sawtooth',
-  'Bubble grid','Venetian','Corkscrew','Bounce','Card turn','Center split']
+  'Bubble grid','Venetian','Corkscrew','Bounce','Card turn','Center split',...entrances,...storyEntrances]
 export const editorEffects=['None','Vignette','Warm wash','Cool wash','Letterbox','Soft matte','Orbit',
   'Light leak','Twilight','Scanlines',...extraEffects]
 export const editorTransitions=['Cut','Fade','Flash','Slide','Wipe','Iris','Rise','Push in','Blinds',
@@ -16,7 +20,9 @@ const progress=n=>Math.max(0,Math.min(1,n))
 
 // The caller saves and restores canvas state and sets the effect strength.
 // Bound the number of paths independently of the source resolution.
-export function paintEffect(ctx,name,time){
+export function paintEffect(ctx,name,time,clip){
+  if(storyEffects.includes(name))return storyLayer(ctx,name,time,ctx.canvas.width,ctx.canvas.height)
+  if(animated.includes(name)||fixed.includes(name))return drawTreatment(ctx,name,time,clip)
   const {width:w,height:h}=ctx.canvas
   const s=Math.min(w,h),d=Math.hypot(w,h)
   if(name==='City bokeh'||name==='Snow drift'||name==='Gate dust'){
@@ -97,6 +103,8 @@ export function paintEffect(ctx,name,time){
 export function enter(ctx,name,t){
   if(t>=1)return
   if(t<=0){ctx.globalAlpha=0;return}
+  if(storyEntrances.includes(name))return storyEntrance(ctx,name,t,ctx.canvas.width,ctx.canvas.height)
+  if(entrances.includes(name))return drawEntrance(ctx,name,t)
   const {width:w,height:h}=ctx.canvas
   const cx=w/2,cy=h/2
   if(name==='Corkscrew'||name==='Bounce'||name==='Card turn'){

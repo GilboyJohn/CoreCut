@@ -61,7 +61,8 @@ export function readCues(name,body,limit){
       if(/^(NOTE|STYLE|REGION|WEBVTT)\b/.test(lines[0]))continue
       const i=lines[0].includes('-->')?0:1
       const timing=lines[i]?.match(/^([\d:.]+)[ \t]+-->[ \t]+([\d:.]+)/)
-      if(timing)add(stamp(timing[1]),stamp(timing[2]),lines.slice(i+1).join('\n').replace(/<[^<>\n]{1,250}>/g,''))
+      if(timing)add(stamp(timing[1]),stamp(timing[2]),lines.slice(i+1).join('\n')
+        .replace(/<[^<>\n]{1,250}>/g,'').replaceAll('&lt;','<').replaceAll('&gt;','>').replaceAll('&amp;','&'))
     }
   }else return timedTitles(text,limit)
   return out.sort((a,b)=>a.start-b.start)

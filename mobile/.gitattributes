@@ -2,3 +2,5 @@ www/*.html text eol=lf
 www/*.css text eol=lf
 www/*.js text eol=lf
 www/*.webmanifest text eol=lf
+www/*.txt text eol=lf
+www/*.woff2 binary

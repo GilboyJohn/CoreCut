@@ -2,6 +2,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {editions} from '../www/editions.js'
+import {storyboards} from '../www/storyboards.js'
+import {editorEffects as effects,editorTransitions as transitions} from '../www/motion-palette.js'
 import {templates,looks} from '../www/catalog.js'
 import {rows,mediaKeys,mosaic} from '../www/layouts.js'
 import {readLayout,applyTemplate,lengthOf} from '../www/presets.js'
@@ -149,6 +151,65 @@ test('500 mobile cuts differ in their actual edits, even without title, name and
   }
   assert.equal(names.size,1100)
 })
+
+test('24 original storyboards use real treatments, timed closing titles and different edits',()=>{
+  const all=[...templates,...editions,...storyboards]
+  assert.equal(new Set(all.map(t=>t.name)).size,1124)
+  assert.equal(new Set(storyboards.map(t=>t.transition)).size,24)
+  const edits=new Set()
+  assert.equal(storyboards.length,24)
+  for(const item of storyboards){
+    const {model}=apply(item)
+    assert.equal(model.titles.length,2)
+    assert.equal(item.art.length,item.durations.length)
+    assert.equal(model.clips.length,item.art.length)
+    assert.ok(item.art.every(i=>Number.isInteger(i)&&i>=0&&i<18))
+    assert.equal(model.clips[0].effect,item.effect)
+    assert.equal(model.clips.at(-1).effect,item.effect)
+    assert.equal(model.titles[0].value,item.title)
+    assert.equal(model.titles.at(-1).value,item.closing)
+    assert.equal(model.titles[0].end,item.durations[0])
+    assert.equal(model.clips.at(-1).end,item.durations.at(-1))
+    assert.ok(Math.abs(model.titles.at(-1).start-total(model.clips.slice(0,-1)))<1e-6)
+    assert.ok(effects.includes(item.effect))
+    assert.ok(transitions.includes(item.transition))
+    assert.equal(model.clips[1].transition,item.transition)
+    assert.equal(model.titles.at(-1).end,total(model.clips))
+    assert.ok(model.titles.at(-1).start>=model.titles[0].end-1e-8)
+    edits.add(JSON.stringify(model.clips))
+  }
+  assert.equal(edits.size,24)
+})
+test('imported text stays with its shot when earlier media is short',()=>{
+  const range=(start,duration)=>({target_timerange:{start:start*1e6,duration:duration*1e6}})
+  const layout=readLayout(JSON.stringify({
+    materials:{texts:[{id:'t',content:'Private words'}]},
+    tracks:[
+      {type:'video',segments:[range(0,3),range(3,3)]},
+      {type:'text',segments:[range(1.5,1),range(.5,3),range(3.25,1)].map(r=>({...r,material_id:'t'}))}
+    ]
+  }))
+  const files=[{type:'video/mp4'},{type:'image/png'}]
+  const project={titles:[],clips:[{end:1},{end:3}]}
+  applyTemplate(layout,project,files)
+  assert.deepEqual(project.titles.map(({start,end,value})=>[start,end,value]),[
+    [.5,1.5,'Your text'],[1.25,2.25,'Your text']
+  ])
+})
+test('storyboard titles follow shortened footage and survive a backup',async()=>{
+  const t=storyboards[0]
+  const {model,assets}=apply(t)
+  model.titles=[]
+  model.clips[0].end=.6
+  model.clips.at(-1).end=.4
+  applyTemplate(t,model,t.art.map(()=>({type:'video/mp4'})))
+  assert.equal(model.titles[0].end,.6)
+  assert.ok(Math.abs(model.titles[1].start-2.9)<1e-6)
+  assert.ok(Math.abs(model.titles[1].end-3.3)<1e-6)
+  const key=crypto.randomUUID()
+  assert.deepEqual((await unpack(await pack(model,assets,key),key)).project,model)
+})
+
 test('a quick cut respects shorter original footage and survives backup',async()=>{
   const t=editions.find(t=>t.name==='Two step · Fast forward')
   const {model,assets}=apply(t)

@@ -1,5 +1,12 @@
 # CoreCut changes
 
+## Web editor · Collections 1
+
+- Append any of 24 additional storyboards, preview the shots or supply your own media. Share selected files and styles between local projects.
+- Start a four-second scene in Elements, preview original sounds in Audio and add editable type or a local brand kit.
+- Use the wide browser panels to search and preview effects, transitions and filters. Split or merge captions, review transcript changes and export text, SRT or VTT.
+- Browser controls use a locally available interface typeface with an offline Inter fallback. Saved titles keep their own fonts.
+
 ## [CoreCut Mobile 0.1.15 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.15)
 
 - On a large screen with a mouse, browse recent projects, reorder imports, zoom the timeline and preview looks with a pointer or keyboard. Smaller screens and the Android app keep the compact layout.

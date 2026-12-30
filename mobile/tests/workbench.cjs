@@ -7,7 +7,7 @@ const {chromium,webkit}=require('playwright-core')
 const root=path.join(__dirname,'../www')
 const files=new Set(fs.readdirSync(root))
 const http=require('node:http')
-const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json',
+const mime={'.woff2':'font/woff2','.txt':'text/plain','.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json',
   '.webmanifest':'application/manifest+json','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.wasm':'application/wasm'}
 function serve(req,res){
   const name=req.url.split('?')[0].slice(1)||'index.html'
@@ -81,7 +81,7 @@ async function check(){
     }
     assert.equal(await page.locator('.wb-brand [data-media]').count(),1)
     await tool('Effects')
-    await click('Portrait tools','.wb-content')
+    await click('Body effects','.wb-content')
     assert.ok(await button('Retouch','.wb-content').isVisible())
     await click('Video effects','.wb-content')
     await click('Favorite Orbit','.wb-content')
