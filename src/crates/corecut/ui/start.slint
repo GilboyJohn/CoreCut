@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Jareer Abdullah
 
+import { LoadingRow, Skeleton } from "primitives/skeleton.slint";
 import { I18n } from "i18n.slint";
 import { TemplateCardData, ShotPreview } from "workspace/media-pane.slint";
 import { AvatarData } from "primitives/avatar.slint";
@@ -2191,7 +2192,9 @@ export component StartScreen inherits Rectangle {
                 }
                 Rectangle { height: 14px; }
 
-                if root.recents.length == 0 && root.show-removed: Text {
+                // Indexing a folder adds projects; leave existing cards in view.
+                if root.busy || root.migration-active: LoadingRow {}
+                if !root.busy && !root.migration-active && root.recents.length == 0 && root.show-removed: Text {
                     text: root.query == "" ? I18n.t("start.noneRemoved")
                         : I18n.t1("start.noMatches", root.query);
                     color: Theme.fg;
@@ -2199,7 +2202,7 @@ export component StartScreen inherits Rectangle {
                     wrap: word-wrap;
                     height: 64px;
                 }
-                if root.recents.length == 0 && !root.show-removed: EmptyProjects {
+                if !root.busy && !root.migration-active && root.recents.length == 0 && !root.show-removed: EmptyProjects {
                     searching: root.query != "";
                     query: root.query;
                 }
@@ -2656,7 +2659,10 @@ export component NewProjectDialog inherits Modal {
             }
         }
 
-        Rectangle { height: 22px; }
+        Rectangle {
+            height: 22px;
+            if root.data.busy: Skeleton { y: 8px; width: parent.width; height: 5px; }
+        }
 
         // The button and the line about what pressing it does to the disk:
         // side by side where there is room, the button across the width

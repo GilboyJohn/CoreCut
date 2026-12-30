@@ -1394,7 +1394,7 @@ impl Transcriber {
                     })
                 })
                 .collect();
-            let heard: Vec<Word> = token_words(&tokens)
+            let mut heard: Vec<Word> = token_words(&tokens)
                 .into_iter()
                 .map(|word| {
                     let from = reel.to_source(word.start).clamp(start, end.max(start));
@@ -1412,6 +1412,7 @@ impl Transcriber {
                 text.clone()
             };
             let mut line = keep_segment(start, end, unlooped)?;
+            fill_word_gaps(&mut heard, line.start, line.end);
             line.words = if line.text == text && timed_well(&heard, &line.text) {
                 heard
             } else {
@@ -1770,18 +1771,51 @@ fn run_words(run: &[&HeardToken]) -> Vec<Word> {
         .collect()
 }
 
-/// Whether `words` are the line's words, timed in order: each starting no
-/// earlier than the one before, and not all at one moment.
+/// A token clamped to the edge of the recording can have identical start
+/// and end times. If it follows a pause it can then form an invisible
+/// caption of its own. Share the available gap between such words, keeping
+/// each timed neighbour in place. When there is no gap, or no good timing
+/// at all, the existing whole-line estimate takes over.
+fn fill_word_gaps(words: &mut [Word], start: f64, end: f64) {
+    let mut at = 0;
+    while at < words.len() {
+        if words[at].end > words[at].start {
+            at += 1;
+            continue;
+        }
+        let first = at;
+        at += 1;
+        while at < words.len() && words[at].end <= words[at].start {
+            at += 1;
+        }
+        if first == 0 && at == words.len() {
+            return;
+        }
+        let left = if first == 0 {
+            start
+        } else {
+            words[first - 1].end
+        };
+        let right = words.get(at).map_or(end, |word| word.start);
+        if right <= left {
+            continue;
+        }
+        let width = (right - left) / (at - first) as f64;
+        for (i, word) in words[first..at].iter_mut().enumerate() {
+            word.start = left + width * i as f64;
+            word.end = left + width * (i + 1) as f64;
+        }
+        words[at - 1].end = right;
+    }
+}
+
+/// Every word must have a duration, including a word alone on its own line.
 fn timed_well(words: &[Word], line: &str) -> bool {
     let dense = |text: &str| -> String { text.split_whitespace().collect() };
     let said: String = words.iter().map(|word| dense(&word.text)).collect();
     let same = said == dense(line);
     let ordered = words.windows(2).all(|pair| pair[1].start >= pair[0].start);
-    let spread = match (words.first(), words.last()) {
-        (Some(first), Some(last)) => last.end > first.start,
-        _ => false,
-    };
-    same && ordered && spread
+    same && ordered && !words.is_empty() && words.iter().all(|word| word.end > word.start)
 }
 
 /// A line's words timed by guess: `start` to `end` shared out among them
@@ -2094,6 +2128,34 @@ mod tests {
         assert!(timed_well(&words, "Hello, café - ok."));
         assert!(!timed_well(&words, "Hello, café ok."), "other words");
         assert!(token_words(&[]).is_empty());
+    }
+
+    #[test]
+    fn a_collapsed_last_word_keeps_its_place_in_the_caption() {
+        let mut words = token_words(&[token(b" the", 510, 545), token(b" boats.", 600, 600)]);
+        assert!(!timed_well(&words, "the boats."));
+        let first = words[0].clone();
+        fill_word_gaps(&mut words, 5.1, 6.0);
+        assert_eq!(words[0], first);
+        assert_eq!((words[1].start, words[1].end), (5.45, 6.0));
+        assert!(timed_well(&words, "the boats."));
+        let lines = captions(&words, Layout::default());
+        assert!(lines.iter().all(|line| line.end > line.start));
+        assert_eq!(lines.last().unwrap().end, 6.0);
+    }
+
+    #[test]
+    fn untimed_words_use_only_the_gap_or_require_the_line_estimate() {
+        let mut words = spread(0.0, 4.0, "a b c d");
+        words[1].end = words[1].start;
+        words[2].start = words[2].end;
+        fill_word_gaps(&mut words, 0.0, 4.0);
+        assert_eq!((words[1].start, words[1].end), (1., 2.));
+        assert_eq!((words[2].start, words[2].end), (2., 3.));
+        words[2].end = 4.;
+        words[3].start = 4.;
+        fill_word_gaps(&mut words, 0.0, 4.0);
+        assert!(!timed_well(&words, "a b c d"));
     }
 
     /// A line whisper did not time has its time shared out by length.

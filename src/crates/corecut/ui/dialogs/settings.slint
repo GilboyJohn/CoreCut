@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Jareer Abdullah and Concat contributors
 
+import { Skeleton } from "../primitives/skeleton.slint";
 import { I18n } from "../i18n.slint";
 import { Theme } from "../theme/theme.slint";
 import { NumberField } from "../primitives/number-field.slint";
@@ -616,6 +617,71 @@ component FactRow inherits HorizontalLayout {
     }
 }
 
+// The demo uses its own clock and geometry. It never issues a command
+// to the open project. It moves only when the user requests a replay.
+component ShortcutDemo inherits VerticalLayout {
+    spacing: 5px;
+    private property <int> topic: 0;
+    private property <duration> started: 0ms;
+    private property <bool> playing: false;
+    private property <float> t: playing ? Math.clamp((animation-tick() - started) / 1700ms, 0, 1) : 1;
+    private property <float> part: Math.clamp((t - 0.48) / 0.34, 0, 1);
+    Timer {
+        interval: 1750ms;
+        running: root.playing;
+        triggered => { root.playing = false; }
+    }
+    HorizontalLayout {
+        spacing: 5px;
+        SegmentedControl {
+            options: [I18n.t("studio.splitAtPlayhead"), I18n.t("common.zoomIn")];
+            current: root.topic;
+            changed(i) => { root.playing = false; root.topic = i; }
+        }
+        Button {
+            label: I18n.t("previewPane.play");
+            ghost: true;
+            enabled: !root.playing;
+            clicked => { root.started = animation-tick(); root.playing = true; }
+        }
+    }
+    demo := Rectangle {
+        height: 65px;
+        clip: true;
+        border-radius: 6px;
+        background: Theme.well;
+        private property <length> size: self.width * (0.29 + (root.topic == 1 ? root.t * 0.19 : 0));
+        private property <length> gap: root.topic == 0 ? root.part * 3px : 0px;
+        for tick in 21: Rectangle {
+            x: parent.width / 2 + (tick - 10) * demo.size / 6;
+            width: 1px;
+            height: mod(tick, 5) == 0 ? 8px : 4px;
+            background: Theme.fg-muted;
+        }
+        for half in 2: Rectangle {
+            x: parent.width / 2 + (half == 0 ? -demo.size - demo.gap : demo.gap);
+            y: 16px;
+            width: demo.size;
+            height: 36px;
+            border-radius: demo.gap;
+            background: @linear-gradient(157deg, Theme.accent.with-alpha(0.52), Theme.accent.with-alpha(0.24));
+            for n in 5: Rectangle {
+                x: parent.width * (n + 0.5) / 5;
+                y: 5px;
+                width: 2px;
+                height: 26px;
+                background: Theme.well.with-alpha(0.55);
+            }
+        }
+        Rectangle {
+            x: parent.width / 2 - 1px - (root.topic == 0 ? demo.size * Math.max(0, 1 - root.t * 2) : 0px);
+            width: 2px;
+            background: Theme.fg-hot;
+            Rectangle { x: -4px; width: 10px; height: 9px; border-radius: 2px; background: Theme.fg-hot; }
+        }
+    }
+}
+
 /// One row of the Shortcuts page: the action's name, the keys it is on
 /// written the way this platform writes them, and — only for the ones
 /// that moved — a way back. The row listening for its next key says so
@@ -745,8 +811,8 @@ component PreferenceHeading inherits VerticalLayout {
     Text {
         text: root.title;
         color: Theme.fg;
-        font-weight: 600;
-        font-size: Theme.fs-input;
+        font-weight: Theme.weight-heading;
+        font-size: Theme.fs-xl;
         wrap: word-wrap;
     }
     if root.hint != "": PreferenceNote { text: root.hint; }
@@ -2199,6 +2265,7 @@ export component SettingsDialog inherits StudioDialog {
                                         wrap: word-wrap;
                                     }
 
+                                    if root.data.checking: Skeleton { height: 6px; }
                                     if root.data.has-update: Text {
                                         text: root.data.install-note;
                                         color: Theme.fg;
@@ -2394,6 +2461,8 @@ export component SettingsDialog inherits StudioDialog {
                                 first: true;
                                 title: I18n.t("settings.shortcuts");
                                 hint: I18n.t("shortcuts.hint");
+
+                                ShortcutDemo { }
 
                                 // Flat rows, one per action, the way the system report
                                 // draws its lines: a page of chords is scanned, not

@@ -4,6 +4,22 @@
 
 use super::*;
 
+/// A title can span multiple lines on the canvas. The timeline has one line.
+fn timeline_words(content: &str) -> SharedString {
+    let text = content.trim();
+    if !text.contains(['\r', '\n', '\t', '\u{2028}', '\u{2029}']) {
+        return text.into();
+    }
+    let mut label = SharedString::new();
+    for word in text.split_whitespace() {
+        if !label.is_empty() {
+            label.push_str(" ");
+        }
+        label.push_str(word);
+    }
+    label
+}
+
 impl Studio {
     // ── notices ──
 
@@ -510,9 +526,8 @@ impl Studio {
                         fade_out: doc_view::dur_secs(clip.sound.fade_out) as f32,
                         volume: clip.sound.volume.value as f32,
                         text_body: doc_view::title(clip)
-                            .map(|text| text.content.as_str())
-                            .unwrap_or_default()
-                            .into(),
+                            .map(|text| timeline_words(&text.content))
+                            .unwrap_or_default(),
                         wave: wave.0,
                         wave_from: wave.1,
                         wave_span: wave.2,
@@ -871,5 +886,100 @@ impl Studio {
         }
         sync(&models.visual_wheels, wheel_groups);
         sync(&models.visual_curves, curve_groups);
+    }
+}
+
+#[cfg(test)]
+mod timeline_label_tests {
+    use super::timeline_words;
+
+    #[test]
+    fn keep_title_words_on_one_line() {
+        let text = "\n  Meet me\r\n at\t the pier\u{2028}🌊\n";
+        assert_eq!(timeline_words(text).as_str(), "Meet me at the pier 🌊");
+        assert_eq!(timeline_words("  Café  夜  ").as_str(), "Café  夜");
+        assert!(timeline_words(" \r\n\t ").is_empty());
+    }
+
+    #[test]
+    fn unnamed_title_keeps_its_lines_through_edit_undo_and_reopen() {
+        use corecut_doc::Tick;
+        use corecut_doc::commands::{Command, ItemPatch};
+        use corecut_doc::model::{ItemId, Title};
+        use corecut_host::{Session, projects};
+
+        let id = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = std::env::temp_dir().join(format!("corecut-chip-{}-{id}", std::process::id()));
+        std::fs::create_dir(&root).expect("new scratch folder");
+        let info = projects::create(
+            &root.to_string_lossy(),
+            "Pier",
+            640,
+            360,
+            30,
+            1,
+            [0, 0, 0, 255],
+        )
+        .expect("create project");
+        let open = || Session::open_info(&projects::open(&info.path).unwrap()).unwrap();
+        let mut session = open();
+        let original = "Pier 4\r\nEvening";
+        let edited = "Pier 4\nCafé";
+        let title = |words: &str| Title {
+            content: words.into(),
+            ..Title::default()
+        };
+        let item: ItemId = session
+            .apply(&Command::AddTextClip {
+                start: Tick::ZERO,
+                len: None,
+                lane: None,
+                above: true,
+                offset_y: None,
+                title: Some(title(original)),
+            })
+            .unwrap()
+            .applied
+            .created
+            .unwrap()
+            .typed()
+            .unwrap();
+        // Simulate an imported title without a clip name.
+        let update = |patch| Command::UpdateClip { item, patch };
+        session
+            .apply(&update(ItemPatch {
+                name: Some(String::new()),
+                ..ItemPatch::default()
+            }))
+            .unwrap();
+        session.save(None).unwrap();
+        drop(session);
+        let check = |session: &Session, name: &str, words: &str, label: &str| {
+            let doc = session.document();
+            let clip = doc.items.get(item).expect("saved clip");
+            let text = crate::doc_view::title(clip).expect("a title");
+            assert_eq!(clip.name, name);
+            assert_eq!(text.content, words);
+            assert_eq!(timeline_words(&text.content).as_str(), label);
+        };
+        let mut session = open();
+        check(&session, "", original, "Pier 4 Evening");
+        session
+            .apply(&update(ItemPatch {
+                title: Some(title(edited)),
+                ..ItemPatch::default()
+            }))
+            .unwrap();
+        check(&session, "Pier 4", edited, "Pier 4 Café");
+        session.undo().expect("undo typing");
+        check(&session, "", original, "Pier 4 Evening");
+        session.redo().expect("redo typing");
+        session.save(None).unwrap();
+        drop(session);
+        check(&open(), "Pier 4", edited, "Pier 4 Café");
+        std::fs::remove_dir_all(root).expect("remove scratch project");
     }
 }

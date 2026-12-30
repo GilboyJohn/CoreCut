@@ -18,6 +18,12 @@ FFMPEG = ('avcodec-62.dll', 'avdevice-62.dll', 'avfilter-11.dll', 'avformat-62.d
 NOTICE = ('LICENSE', 'NOTICE.md', 'THIRD_PARTY_NOTICES.md')
 README = """CoreCut {version} | Windows x64
 
+English auto captions work offline using Whisper Tiny English. To switch
+models, open Settings > General > Transcriber and choose Tiny (English).
+Review the words and timing before sharing. The bundled model is from
+https://huggingface.co/ggerganov/whisper.cpp/blob/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-tiny.en.bin
+under the MIT license in licenses/Whisper-MIT.txt.
+
 Double-click CoreCut.exe. Keep the portable folder and all nine
 runtime DLLs beside the program. The folder must be writable.
 This {version} build targets processors with AVX2.
@@ -138,6 +144,19 @@ def card_files(folder: Path) -> list[tuple[Path, str]]:
     return files
 
 
+def caption_files(folder: Path) -> list[tuple[Path, str]]:
+    from windows.setup import CAPTION_FILES, check_entry, sha256
+    pairs = []
+    if not stat.S_ISDIR(check_entry(folder).st_mode):
+        raise ValueError('Choose a regular directory of caption resources')
+    for name, checksum in CAPTION_FILES.items():
+        path = folder / Path(name).name
+        if not stat.S_ISREG(check_entry(path).st_mode) or sha256(path) != checksum:
+            raise ValueError(f'Invalid offline caption resource: {path.name}')
+        pairs.append((path, name))
+    return pairs
+
+
 def assemble(engine: Path, onnx: Path, ffmpeg: Path, output: Path,
              licenses: Path | None = None, cards: Path | None = None):
     if not output.is_absolute() or output.exists() or output.is_symlink():
@@ -151,6 +170,9 @@ def assemble(engine: Path, onnx: Path, ffmpeg: Path, output: Path,
     files.append((ffmpeg / 'LICENSE.txt', 'FFmpeg-LICENSE.txt'))
     if licenses is not None:
         files += license_files(licenses)
+    files += caption_files(ROOT / 'studio' / 'captions')
+    if len({name.casefold() for _, name in files}) != len(files):
+        raise ValueError('Duplicate Windows package filename')
     if cards is not None:
         files += card_files(cards)
     for source, name in files:
@@ -165,6 +187,9 @@ def assemble(engine: Path, onnx: Path, ffmpeg: Path, output: Path,
         raise ValueError('Library did not pass the inventory check')
     for source, name in files:
         copy_checked(source, output / name)
+    from windows.setup import CAPTION_FILES, sha256
+    if any(sha256(output / name) != checksum for name, checksum in CAPTION_FILES.items()):
+        raise ValueError('Offline caption files changed while assembling the package')
     if cards is not None:
         card_files(output / 'portable/cards')
     with (output / 'README.txt').open('x', encoding='utf-8') as note:

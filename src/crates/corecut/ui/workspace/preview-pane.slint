@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Jareer Abdullah
 
+import { Skeleton } from "../primitives/skeleton.slint";
 import { Meters } from "../timeline/vu-meter.slint";
 import { Editor } from "../editor.slint";
 import { I18n } from "../i18n.slint";
@@ -1266,6 +1267,10 @@ export component PreviewPane inherits Rectangle {
                 // The engine's frame, when one has arrived. It is already
                 // the stage's shape, so `contain` only absorbs a rounding
                 // pixel either way.
+                if root.has-picture && root.frame.width == 0: Skeleton {
+                    width: parent.width;
+                    height: parent.height;
+                }
                 if root.has-picture && root.frame.width > 0: Image {
                     x: 0;
                     y: 0;

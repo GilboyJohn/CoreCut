@@ -52,6 +52,7 @@ struct EffectRow {
 #[derive(Default)]
 struct EffectShelf {
     requested: bool,
+    loading: bool,
     rows: Vec<EffectRow>,
     groups: ModelRc<SharedString>,
     results: ModelRc<SoundCardData>,
@@ -247,6 +248,7 @@ impl SoundsPane {
                     && let Some(dirs) = self.dirs.clone()
                 {
                     self.effects.requested = true;
+                    self.effects.loading = true;
                     crate::host::spawn_long(
                         move || sounds::effects(&dirs),
                         |studio, _, _, result| {
@@ -255,8 +257,12 @@ impl SoundsPane {
                     );
                 }
             }
-            SoundsMsg::EffectsLoaded(Ok(effects)) => self.effects.load(effects),
+            SoundsMsg::EffectsLoaded(Ok(effects)) => {
+                self.effects.loading = false;
+                self.effects.load(effects);
+            }
             SoundsMsg::EffectsLoaded(Err(error)) => {
+                self.effects.loading = false;
                 log::warn!("audio: could not read the sound effects pack: {error}");
                 studio.notify(&t("sounds.packError"), true);
             }
@@ -420,6 +426,7 @@ impl SoundsPane {
     }
 
     pub(crate) fn publish_effects(&self, page: &crate::ui::Sounds<'_>) {
+        page.set_effects_loading(self.effects.loading);
         page.set_effect_count(self.effects.rows.len() as i32);
         page.set_effect_groups(self.effects.groups.clone());
         page.set_effect_group(self.effects.group as i32);

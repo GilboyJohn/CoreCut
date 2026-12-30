@@ -15,3 +15,5 @@ website/** text=auto eol=lf
 # Embedded shaders contribute to the cache keys of bundled effect previews.
 src/crates/corecut-effects/packages/**/*.wgsl text eol=lf
 src/crates/corecut-effects/packages/**/*.toml text eol=lf
+studio/captions/*.bin binary
+studio/captions/*.txt text eol=lf

@@ -590,9 +590,10 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
         }
     };
 
-    // The base fonts, so the preset cards can be drawn in them.
-    fonts::register();
+    // Resolve the interface once, before the first frame.
+    let interface = fonts::register();
     let app = App::new()?;
+    app.global::<Theme>().set_font(interface.into());
     app.set_macos(platform::MACOS);
     // The launch screen's version line.
     app.set_app_version(env!("CARGO_PKG_VERSION").into());
@@ -620,6 +621,9 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     motion_tiles::install(&app);
     // Windows puts a dialog's OK before its Cancel; macOS and Linux after.
     app.global::<Theme>().set_ok_first(cfg!(windows));
+    #[cfg(windows)]
+    app.global::<Theme>()
+        .set_loading_motion(crate::platform::loading_motion());
     // The accent is remembered by name and the names live on the Theme
     // global, so the index is looked up there rather than kept in Rust too.
     // A remembered hex is a colour picked by hand, which is the slot past
@@ -3372,8 +3376,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
                             "",
                             theme.get_accent(),
                             theme.get_field(),
-                            theme.get_raised(),
-                            theme.get_fg(),
+                            &theme,
                         );
                         result =
                             slint::Image::load_from_svg_data(chip.as_bytes()).unwrap_or_default();
@@ -3396,8 +3399,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
                             "",
                             theme.get_accent(),
                             theme.get_field(),
-                            theme.get_raised(),
-                            theme.get_fg(),
+                            &theme,
                         )
                         .as_bytes(),
                     )
@@ -3416,8 +3418,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
                             "",
                             theme.get_accent(),
                             theme.get_field(),
-                            theme.get_raised(),
-                            theme.get_fg(),
+                            &theme,
                         )
                         .as_bytes(),
                     )
@@ -3465,8 +3466,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
                     &wave,
                     mark,
                     well,
-                    theme.get_raised(),
-                    theme.get_fg(),
+                    &theme,
                 );
                 let chip =
                     slint::Image::load_from_svg_data(document.as_bytes()).unwrap_or_default();

@@ -35,6 +35,20 @@ use crate::prefs;
 use crate::studio::Studio;
 use crate::ui::{ModelData, SettingsData, ShortcutData};
 
+pub(crate) fn shortcut_rows(prefs: &prefs::Preferences) -> ModelRc<ShortcutData> {
+    ModelRc::from(Rc::new(VecModel::from(
+        keymap::ACTIONS
+            .iter()
+            .map(|action| ShortcutData {
+                id: action.id.into(),
+                label: keymap::name(action.id).into(),
+                keys: keymap::shortcuts_label(prefs, action.id).into(),
+                custom: prefs.keybinds.contains_key(action.id),
+            })
+            .collect::<Vec<_>>(),
+    )))
+}
+
 /// Everything that can happen to the settings sheet.
 #[derive(Clone, Debug)]
 pub enum SettingsMsg {
@@ -1715,20 +1729,7 @@ impl SettingsPane {
             // The keymap's rows as the page draws them: the chord each
             // action is on now, and whether that moved from the one it
             // ships on — which is the row's cue to offer its reset.
-            shortcuts: ModelRc::from(Rc::new(VecModel::from(
-                keymap::ACTIONS
-                    .iter()
-                    .map(|action| ShortcutData {
-                        id: action.id.into(),
-                        label: keymap::name(action.id).into(),
-                        keys: keymap::bound(&studio.prefs, action.id)
-                            .map(keymap::display)
-                            .unwrap_or_default()
-                            .into(),
-                        custom: studio.prefs.keybinds.contains_key(action.id),
-                    })
-                    .collect::<Vec<_>>(),
-            ))),
+            shortcuts: shortcut_rows(&studio.prefs),
             capturing: self.capturing.clone().unwrap_or_default().into(),
             language: self.language as i32,
             log_level: LOG_LEVELS

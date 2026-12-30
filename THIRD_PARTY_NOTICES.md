@@ -80,9 +80,16 @@ In builds with Vulkan, its
 GPU module (`ggml-vulkan.dll`) is compiled against the Khronos Group's
 Vulkan headers (https://github.com/KhronosGroup/Vulkan-Headers, Apache-2.0
 or MIT) and uses the Vulkan loader the graphics driver installs; neither is
-bundled as a file. Whisper models
-originate at https://huggingface.co/ggerganov/whisper.cpp (MIT). The editor can download them on
-demand. See [Optional downloads](#optional-downloads).
+bundled as a file.
+
+Windows packages built from this source include [Whisper Tiny English](https://huggingface.co/ggerganov/whisper.cpp/blob/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-tiny.en.bin),
+the whisper.cpp conversion of OpenAI’s English speech model. The
+[original weights](https://github.com/openai/whisper#license) are copyright
+2022 OpenAI and distributed under the MIT license. See the
+[license text](studio/captions/Whisper-MIT.txt) in this repository or
+`licenses/Whisper-MIT.txt` in the package. The editor can download other
+[Whisper models](https://huggingface.co/ggerganov/whisper.cpp) on demand.
+See [Optional downloads](#optional-downloads).
 
 The following models are included in the speech crate.
 
@@ -143,17 +150,14 @@ predominantly MIT/Apache-2.0/BSD licensed. The Skia renderer crate,
 
 ## Fonts
 
-The web and compact editors use CapCut Sans Text only if installed on the
-device. CoreCut does not distribute that font. The offline fallback is
+CoreCut desktop uses CapCut Sans Text when it is already installed on the
+device. CoreCut does not distribute that font. The bundled interface fallback
+is Inter. Project titles keep their selected family, including the original
+Hanken Grotesk default. The bundled desktop fonts and their licences are in
+`src/crates/corecut-text/fonts/`. CoreCut Mobile and the wide editor ship
 [Inter Variable 4.1](https://github.com/rsms/inter/releases/tag/v4.1) from
-the Inter Project Authors, included as [inter.woff2](mobile/www/inter.woff2)
-under the [SIL Open Font License 1.1](mobile/www/inter-license.txt).
-
-The window and the title painter embed the interface's font into the binary
-(`src/crates/corecut/build.rs`, `EmbedResourcesKind::EmbedFiles`, and
-`include_bytes!` in `corecut-text`), so a distributed binary carries it and its
-licence travels with it. The files and the full licence text are in
-`src/crates/corecut-text/fonts/`.
+the Inter Project Authors as [inter.woff2](mobile/www/inter.woff2) under
+the [SIL Open Font License 1.1](mobile/www/inter-license.txt).
 
 - **Hanken Grotesk**: Copyright 2021 The Hanken Grotesk Project Authors
   (https://github.com/marcologous/hanken-grotesk), SIL Open Font License

@@ -143,10 +143,10 @@ pub const MIN_DURATION: f32 = 1.0 / 60.0;
 
 /// Auto row pitches in logical pixels. The same geometry drives drawing,
 /// hit testing, gap menus and drag targets.
-const LANE_TEXT: f32 = 34.;
+const LANE_TEXT: f32 = 26.;
 const LANE_AUDIO: f32 = 60.;
-const LANE_AUTO: f32 = 72.;
-const LANE_MAIN: f32 = 96.;
+const LANE_AUTO: f32 = 54.;
+pub(crate) const LANE_MAIN: f32 = 90.;
 const LANE_MAX: f32 = 240.;
 const LANE_LARGE: f32 = 108.0;
 const LANE_MEDIUM: f32 = 80.0;
@@ -159,9 +159,13 @@ fn drag_height(height: f32) -> Option<f32> {
 
 #[test]
 fn default_and_dragged_track_heights_are_in_logical_pixels() {
-    assert_eq!(LANE_AUTO * 1.25, 90.);
-    assert_eq!(LANE_MAIN * 1.25, 120.);
-    assert_eq!(drag_height(-25.), Some(34.));
+    // Keep fractional row pitches until the whole stack is positioned.
+    // Rounding each row first shifts lower clips away from their controls.
+    assert_eq!(LANE_TEXT * 1.25, 32.5);
+    assert_eq!(LANE_AUTO * 1.25, 67.5);
+    assert_eq!(LANE_MAIN * 1.25, 112.5);
+    assert_eq!((4. * LANE_AUTO + 4. * LANE_TEXT) * 1.25, 400.);
+    assert_eq!(drag_height(-25.), Some(26.));
     assert_eq!(drag_height(93.7), Some(94.));
     assert_eq!(drag_height(320.), Some(240.));
     assert_eq!(drag_height(f32::NAN), None);

@@ -1,0 +1,39 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { Theme } from "../theme/theme.slint";
+
+// A bounded sweep, created only while its owning operation is pending.
+// Don't attach an animation clock to every card in a large library.
+export component Skeleton inherits Rectangle {
+    border-radius: Theme.r-xs;
+    background: Theme.dark ? Theme.field-active : Theme.field-hover;
+    clip: true;
+
+    if Theme.loading-motion: Rectangle {
+        width: root.width * 0.72;
+        height: root.height;
+        property <float> phase: 0;
+        x: (root.width + self.width) * phase - self.width;
+        background: @linear-gradient(90deg,
+            Theme.fg.with-alpha(0) 0%, Theme.fg.with-alpha(0.13) 50%, Theme.fg.with-alpha(0) 100%);
+        animate phase { delay: 160ms; duration: 1480ms; iteration-count: 3; easing: ease-in-out; }
+        init => { self.phase = 1; }
+    }
+}
+
+export component LoadingRow inherits Rectangle {
+    height: 42px;
+    in property <bool> thumbnail: true;
+    if root.thumbnail: Skeleton {
+        x: 0;
+        width: 42px;
+        height: self.width;
+        border-radius: Theme.r;
+    }
+    Rectangle {
+        x: root.thumbnail ? 52px : 0px;
+        width: Math.max(0px, root.width - self.x);
+        height: 100%;
+        Skeleton { x: 0; y: 10px; width: parent.width * 0.78; height: 8px; }
+        Skeleton { x: 0; y: 25px; width: parent.width * 0.54; height: 6px; }
+    }
+}

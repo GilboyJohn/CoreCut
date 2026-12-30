@@ -32,17 +32,17 @@
 
 <p align="center">
   <a href="assets/corecut-tour.gif"><img src="assets/corecut-tour.gif" width="640" alt="CoreCut tour showing desktop audio and video tracks, color controls, and a mobile edit from template to MP4 export." /></a><br />
-  <sub>CoreCut in 30 seconds. Import a local draft and adjust its color on Windows, then see how to split clips and export an MP4 on mobile.</sub>
+  <sub>Earlier Windows and mobile builds in 30 seconds. Import a draft, adjust its color, split a clip and export an MP4. The source screenshots below show the updated timeline.</sub>
 </p>
 
 <p align="center">
-  <a href="assets/windows-home.png"><img src="assets/windows-home.png" width="1000" alt="CoreCut Home with the latest draft importer and the four-second Harbor project in the recent projects grid." /></a><br />
+  <a href="assets/windows-home.png"><img src="assets/windows-home.png" width="1000" alt="CoreCut Home with Create project, the local draft importer and a recent sample project." /></a><br />
   <sub>On Windows, choose Import latest draft to open a local CapCut edit or select a project to resume editing.</sub>
 </p>
 
 <p align="center">
-  <a href="website/assets/windows-editor.png"><img src="website/assets/windows-editor.png" width="800" alt="Golden hour playing in the Windows editor with the Filters and Adjust panels open. The timeline shows a picture track and two audio tracks below it." /></a><br />
-  <sub>Select a clip to preview filters. The Golden hour example places two audio tracks below the picture.</sub>
+  <a href="assets/windows-editor.png"><img src="assets/windows-editor.png" width="800" alt="The Windows editor opens the Harbor project with an empty timeline, an Import button in Media and the player above the editing tools." /></a><br />
+  <sub>In the Windows source build, choose Import and drag a clip onto the first track. The player shows the frame under the playhead.</sub>
 </p>
 
 ## Try a four-second edit
@@ -224,7 +224,9 @@ python -I -B studio/update_windows.py
 The command prints the installed version folder under `%LOCALAPPDATA%\CoreCutUpdates`.
 The 0.2.20 download installs `v0.2.20\CoreCut.exe` there. A repeat run checks
 the executable and runtime DLLs before reusing that folder.
-Optional speech and vision models download separately.
+Windows 0.2.20 downloads speech and vision models separately. The
+[Windows source build](#try-the-windows-source-build) now includes a small
+English caption model when you package it.
 
 ### Windows 0.2.20
 
@@ -243,13 +245,30 @@ launcher also refuses to start this unsigned build with `--launch`.
 See the [update guide](studio/UPDATES.md) and
 [Windows signing procedure](studio/windows/SIGNING.md).
 
+### Try the Windows source build
+
+While media, transcripts or previews load, CoreCut reserves space for them. The highlight stops after three passes. Turn off Windows animation effects to keep it still. Progress and Cancel stay available during long operations.
+
+These changes are available when you [build and package the editor](#build-on-windows). The Windows 0.2.20 downloads above predate them.
+
+**Practice a split or zoom.** On Home, choose **Keyboard shortcuts**, or open **Settings → General → Shortcuts**. Select **Split at playhead** or **Zoom in**, then choose **Play**. The demonstration stays still until you start it and leaves your project unchanged. With the selector focused, use the left and right arrow keys to switch examples.
+
+<p align="center">
+  <a href="assets/windows-shortcuts.png"><img src="assets/windows-shortcuts.png" width="800" alt="General settings opens the Shortcuts list with Split at playhead selected, a playhead between two illustrated clips and a Play button." /></a><br />
+  <sub>Play the split example to see one clip separate at the playhead. Scroll down to check or change the key assigned to Split.</sub>
+</p>
+
+**Split a clip.** Select a clip and move the playhead inside it. Press **Ctrl+B** or **Ctrl+Shift+K** to make two editable clips. Press **Ctrl+Z** to undo. An existing custom shortcut takes priority, and rebinding Split replaces both defaults. Point to an enabled toolbar button to highlight it. Selected tools keep a cyan highlight when the pointer moves away.
+
+**Generate English captions offline.** Place a clip with speech on the timeline. Under **Captions → Auto captions**, select the audio source and **Tiny (English)**, then choose **Generate captions**. Review the words and timing in the caption list. The bundled [Whisper Tiny English](studio/captions/Whisper-MIT.txt) model can miss words and names. For a different language, install a compatible model under **Settings → General → Transcriber**.
+
 ### Start from a template
 
 Windows 0.2.20 includes 536 editable templates. CoreCut Mobile 0.1.16 has 1,124 layouts, including 500 variations on 25 storyboards. Hover on a desktop card for a sample. On mobile, search for **Field notes** and use **Preview** to see the shot order before selecting media. The previews use bundled examples. Your own footage stays local.
 
 <p align="center">
-  <a href="assets/desktop-templates.png"><img src="assets/desktop-templates.png" width="800" alt="The desktop Templates view shows Move in color highlighted and the complete list count of 560." /></a><br />
-  <sub>Hover over Move in color to preview the shot order. Windows 0.2.20 shows 536 templates and 24 color looks.</sub>
+  <a href="assets/desktop-templates.png"><img src="assets/desktop-templates.png" width="800" alt="Windows Templates list with motion previews and 640 entries in the source build." /></a><br />
+  <sub>Browse 600 templates and 40 looks in this source build. Windows 0.2.20 has 536 templates and 24 looks.</sub>
 </p>
 
 Open **Templates** and choose a sequence, a **Look** or **Split screen · 4**. For the four-pane layout, pick one local photo or video for each slot. CoreCut creates a project with editable layers. Save a copy, then replace or trim one clip. The other panes keep their positions.
@@ -277,7 +296,7 @@ For 0.2.20, back up your projects and close the old editor. Run Setup, choose a 
 
 <p align="center">
   <a href="assets/windows-update.png"><img src="assets/windows-update.png" width="800" alt="Desktop update dialog with Later and Update now buttons over a fictional Harbor project." /></a><br />
-  <sub>The example alert shows a simulated future version. Automatic installation requires signed builds.</sub>
+  <sub>This historical example shows an update from 0.2.17 to 0.2.18. Automatic installation requires signed builds.</sub>
 </p>
 
 ## Moving a desktop edit from CapCut
@@ -317,24 +336,33 @@ Choose **Library → Add project folder** to index a CoreCut project or a folder
 
 New desktop projects and timeline tabs begin with one lane. Place a video and a sound at the same time to put the sound below the picture. Overlapping clips create lanes as needed.
 
-[See the player and track controls](docs/player.md) for stereo peaks, centered scrolling and right-click actions.
+[See the player and track controls](docs/player.md) for stereo peaks, right-click actions and [how a layered timeline opens](docs/player.md#move-around-a-layered-cut).
+
+In the **Windows source build**, type a title on two lines and zoom in. The [timeline shows the words](docs/player.md#read-titles-on-the-timeline) on one line, even when an imported clip has no name. The preview and export keep the line breaks.
+
+<p align="center">
+  <a href="docs/assets/timeline-text.png"><img src="docs/assets/timeline-text.png" width="800" alt="The Harbor timeline shows At the harbor on the upper title track and Sunday walk on the second track." /></a><br />
+  <sub>Scroll past the start of a title. Its words stay beside the track controls while there is room to read them.</sub>
+</p>
+
+[Watch the title stay in view while you zoom and scroll](docs/assets/timeline-zoom.gif) · 7 seconds, 2.1 MiB
 
 ### Edit from the timeline toolbar
 
 Select a video and move the playhead inside it. The left group puts Split, Delete left, Delete right and Delete beside Freeze, Reverse, Mirror, Rotate and Crop. Use the arrow beside the pointer to change tools, add a track or find Merge. On narrow panes, **More** holds commands that no longer fit.
 
 <p align="center">
-  <a href="assets/timeline-tools.png"><img src="assets/timeline-tools.png" width="1000" alt="CoreCut timeline with two caption tracks, two video tracks and one audio track. Direct editing controls sit on the left and recording, snapping and zoom on the right." /></a><br />
-  <sub>Select a picture clip to edit it. Use the slider at the right to zoom the timeline.</sub>
+  <a href="assets/timeline-tools.png"><img src="assets/timeline-tools.png" width="1000" alt="Two compact captions above a selected video overlay, a taller teal picture track and a blue audio waveform in the CoreCut desktop timeline." /></a><br />
+  <sub>The brighter row marks the main picture in dark mode. Select an overlay to edit it or use the slider on the right to zoom.</sub>
 </p>
 
-Use the padlock to protect a track from edits, the eye to hide picture and the speaker to mute sound. Select the track type icon for **Row height** and track management. Drag the lower edge to resize a row for this session or double-click it to reset. Auto uses 34 logical pixels for text, 60 for audio, 96 for the main picture track and 72 for additional picture or mixed tracks. Changing the height leaves export dimensions unchanged.
+Use the padlock to protect a track from edits, the eye to hide picture and the speaker to mute sound. Select the track type icon for **Row height** and track management. Drag the lower edge to resize a row for this session or double-click it to reset. In this source build, **Auto** uses 26 logical pixels for text, 54 for overlays, 60 for audio and 90 for the main picture track. Changing the height leaves export dimensions unchanged.
 
 Choose **Full**, **Half** or **Quarter** in the player to adjust preview resolution. Narrow panes show **100%**, **50%** and **25%** in the header. Use **Tab** to focus the menu, **Space** to open it, the arrow keys to move, and **Enter** to select. Press **Esc** to cancel. This setting leaves export dimensions unchanged.
 
 <p align="center">
-  <a href="assets/windows-quality.png"><img src="assets/windows-quality.png" width="800" alt="The compact player shows the Full, Half and Quarter menu with Half selected. Project details still show 1920 × 1080." /></a><br />
-  <sub>Set playback to Half for a lighter preview. The project stays at 1920 × 1080.</sub>
+  <a href="assets/windows-quality.png"><img src="assets/windows-quality.png" width="800" alt="The Windows player quality menu beside the project settings." /></a><br />
+  <sub>Set playback to Half for a lighter preview. The export resolution stays the same.</sub>
 </p>
 
 Use the diagonal arrow in the player header to open a separate window with the same frame as the main player. On Windows, CoreCut briefly retries placement on another display while the new window opens. If both windows appear on one screen, drag the player by its title bar. Moving it yourself stops automatic placement. Double-click the picture or press **F11** for full screen, press **Space** to play or pause, and press **Esc** to return to a window. If a disconnected monitor leaves the title bar out of reach, CoreCut checks the remaining displays every two seconds and moves the player back into view.
@@ -363,7 +391,7 @@ CoreCut reads editable draft JSON files up to 128 MiB each (256 MiB combined) an
 Choose **Export** to review the output name, folder, frame rate and encoding. Check the file size estimate and duration. While rendering, you can follow progress or cancel the job. If the encoder fails, copy its diagnostic, adjust the destination or settings, then retry.
 
 <p align="center">
-  <a href="assets/windows-export.png"><img src="assets/windows-export.png" width="800" alt="Export dialog for Harbor with a preview area and output controls." /></a><br />
+  <a href="assets/windows-export.png"><img src="assets/windows-export.png" width="800" alt="Windows Export with a sunset preview, filename, output folder and video settings." /></a><br />
   <sub>Review the proposed filename, resolution and frame rate before starting the export.</sub>
 </p>
 
@@ -424,6 +452,10 @@ direction. CoreCut does not merge edits.
 See the [sharing guide](src/crates/corecut-sync/README.md) for supported
 projects, privacy, storage limits and connection troubleshooting.
 
+## Interface fonts
+
+The desktop, mobile and web editor interfaces try CapCut Sans Text when it is already installed. The bundled offline fallback is [Inter](THIRD_PARTY_NOTICES.md), with additional fonts for language coverage. The public website keeps its own typography. Existing projects keep their selected title fonts.
+
 ## Build on Windows
 
 Install Git, Rust through rustup, Python 3.11 or newer, CMake, LLVM with
@@ -463,7 +495,9 @@ Pop-Location
 ```
 
 Assemble a writable directory outside the checkout. This step generates the
-studio library and copies the runtime DLLs. Each run needs a fresh output path.
+studio library and copies the runtime DLLs, the 77.7 MB Whisper Tiny English
+model and its MIT license. The packager checks both caption files against
+their expected SHA-256 values. Each run needs a fresh output path.
 
 ```powershell
 $out = Join-Path $env:LOCALAPPDATA ("CoreCut-" + [guid]::NewGuid())
@@ -510,7 +544,7 @@ must agree within one step of 16-bit audio.
 ### Reopen the original timeline
 
 <p align="center">
-  <a href="assets/windows-library.png"><img src="assets/windows-library.png" width="800" alt="The Library in list view shows Harbor, its project folder and the controls for searching and sorting." /></a><br />
+  <a href="assets/windows-library.png"><img src="assets/windows-library.png" width="800" alt="CoreCut Library lists a local project and its folder under the search and sorting controls." /></a><br />
   <sub>On Windows, open Library to find a saved project by name and check its folder before reopening it.</sub>
 </p>
 

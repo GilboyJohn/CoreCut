@@ -30,6 +30,9 @@ import { ContextMenu, MenuItemData } from "../primitives/context-menu.slint";
 // the wrong colour is worse than no ghost.
 global Paint {
     public pure function mark(kind: ClipKind) -> color {
+        // Tint only the timeline. Other panels still distinguish source kinds.
+        if Theme.dark && (kind == ClipKind.video || kind == ClipKind.image) { return #004d52; }
+        if Theme.dark && kind == ClipKind.text { return #9c4937; }
         return kind == ClipKind.audio ? Theme.kind-audio
             : kind == ClipKind.image ? Theme.kind-image
             : kind == ClipKind.text ? Theme.kind-text
@@ -42,6 +45,8 @@ global Paint {
             : Theme.kind-video;
     }
     public pure function well(kind: ClipKind) -> color {
+        if Theme.dark && (kind == ClipKind.video || kind == ClipKind.image
+            || kind == ClipKind.text) { return Paint.mark(kind); }
         return kind == ClipKind.audio ? Theme.kind-audio-well
             : kind == ClipKind.image ? Theme.kind-image-well
             : kind == ClipKind.text ? Theme.kind-text-well
@@ -187,8 +192,8 @@ component Clip inherits Rectangle {
     property <Glyph> badge: Paint.badge(root.item.kind);
 
     /// The coloured name strip; the rest of the clip is its body. A title
-    /// is all strip: its name is its words, and a body under it would show
-    /// the same words a second time in a taller clip. A filter layer is all
+    /// shows its words in the strip, even when imported without a name.
+    /// A second line would duplicate them on taller tracks. A filter layer is all
     /// strip too - one bar, the look's mark before its name - since it has
     /// no picture and no sound to show under a header. A shape is all strip
     /// for the title's reason: its name says what it is. A sound layer is
@@ -202,7 +207,13 @@ component Clip inherits Rectangle {
     /// An all-strip clip wears its kind's mark before its name, the way a
     /// look or a title is told from a sound on the lanes at a glance.
     property <bool> marked: root.all-strip;
-    property <length> text-x: root.marked ? 22px : 7px;
+    property <bool> picture: root.item.kind == ClipKind.video || root.item.kind == ClipKind.image;
+    // Keep the words readable when the start of a long title scrolls away.
+    property <bool> is-title: root.item.kind == ClipKind.text;
+    property <length> text-x: root.is-title ? Math.max(19px, 5px - root.x)
+        : root.marked ? 19px : root.picture ? 5px : 7px;
+    property <length> text-end: root.width - 3px
+        - (root.item.fx && root.width > 60px ? root.chip-w + 6px : 0px);
     /// The `fx` chip: a square sized to the strip it sits in, capped so a
     /// tall filter bar wears a rounded square and not a tall pill. A video
     /// header is too short for a square the word fits, so there it keeps
@@ -220,7 +231,7 @@ component Clip inherits Rectangle {
     /// upstream issue #283
     property <bool> banded: root.item.kind == ClipKind.video && root.item.has-audio;
     property <length> band-h: root.banded
-        ? Math.clamp(root.body-h * 0.34, 8px, 30px)
+        ? Math.min(root.body-h / 2, Math.clamp(root.body-h * 0.30, 8px, 30px))
         : 0px;
     /// What the frames get: the body less the band.
     property <length> frames-h: Math.max(0px, root.body-h - root.band-h);
@@ -350,6 +361,13 @@ component Clip inherits Rectangle {
             height: root.banded ? root.frames-h : parent.height;
             clip: true;
 
+            // Reduce the strip to its track tint at a distant zoom. Keep
+            // narrow clips visible, and reveal the picture on selection.
+            if Theme.dark && !root.item.selected && root.width < 14px: Rectangle {
+                z: 1;
+                background: root.well.with-alpha(Math.clamp((14px - root.width) / 6px, 0, 1));
+            }
+
             property <length> tile-w: Math.max(4px,
                 self.height * root.item.strip.frame-width / Math.max(1, root.item.strip.height));
 
@@ -395,8 +413,8 @@ component Clip inherits Rectangle {
             x: (parent.width - self.width) / 2;
             y: ((root.banded ? root.frames-h : parent.height) - self.height) / 2;
             glyph: root.badge;
-            size: Math.min(22px, (root.banded ? root.frames-h : parent.height) - 6px);
-            tint: root.mark.with-alpha(0.3);
+            size: Math.clamp(root.frames-h - 6px, 0px, 22px);
+            tint: Theme.dark ? Theme.clip-ink.with-alpha(0.3) : root.mark.with-alpha(0.3);
         }
 
         // The sound band under a video's frames: a hairline off the frames,
@@ -409,7 +427,7 @@ component Clip inherits Rectangle {
             y: root.frames-h;
             width: parent.width;
             height: root.band-h;
-            background: Theme.kind-video-well.with-alpha(0.55);
+            background: Theme.dark ? root.well : Theme.kind-video-well.with-alpha(0.55);
             clip: true;
 
             Rectangle {
@@ -510,21 +528,31 @@ component Clip inherits Rectangle {
         border-bottom-right-radius: root.all-strip ? Theme.r-sm : 0px;
         background: root.mark;
 
-        if root.marked && root.width > 20px: Icon {
-            x: 6px;
+        if Theme.dark && (root.picture || root.is-title) && root.width > 18px
+            && (root.is-title || root.item.name != ""): Rectangle {
+            x: 2px;
+            y: 2px;
+            width: Math.min(parent.width - 4px, clip-title.preferred-width + root.text-x + 2px);
+            height: Math.max(0px, parent.height - 4px);
+            border-radius: Theme.r-xs;
+            background: #ffffff1a;
+        }
+        if root.marked && root.width > 16px: Icon {
+            x: 4px;
             y: (parent.height - self.height) / 2;
             glyph: root.badge;
             size: 11px;
             tint: Theme.clip-ink;
         }
 
-        if root.width > 30px: Text {
+        clip-title := Text {
+            visible: root.width > (root.marked ? 30px : 18px) && root.text-end > root.text-x;
             x: root.text-x;
             y: 0;
-            width: parent.width - root.text-x - 7px
-                - (root.item.fx && root.width > 60px ? root.chip-w + 6px : 0px);
+            width: Math.max(0px, root.text-end - root.text-x);
             height: parent.height;
-            text: root.item.name;
+            text: root.is-title && root.item.text-body != ""
+                ? root.item.text-body : root.item.name;
             color: Theme.clip-ink;
             font-size: Theme.fs-sm;
             vertical-alignment: center;
@@ -1266,6 +1294,7 @@ export component Lanes inherits Rectangle {
     in property <float> seconds-per-pixel: 0.05;
     in property <length> track-scroll;
     in property <length> ruler-height: 28px;
+    in property <int> picture-row: -1;
     /// How close to a clip's edge counts as taking hold of it.
     in property <length> edge-grab: 6px;
 
@@ -1440,6 +1469,14 @@ export component Lanes inherits Rectangle {
         return root.ruler-height + root.tracks[row].top - root.track-scroll;
     }
 
+    // The same inset drives the live bar and its drop preview. Keep room for
+    // the title and trim handles when a user drags a track down to minimum.
+    pure function bar-inset(row: int) -> length {
+        return Math.min(row == root.picture-row ? 8px
+            : root.tracks[row].kind == ClipKind.audio ? 5px : 2px,
+            Math.max(0px, (root.tracks[row].height - 22px) / 2));
+    }
+
     // The ruler's tick ladder, from Rust. Zero means unbound, which draws no
     // ticks rather than dividing by it.
     property <float> tick: Fmt.tick-interval(root.seconds-per-pixel);
@@ -1535,15 +1572,22 @@ export component Lanes inherits Rectangle {
             y: root.ruler-height + track.top - root.track-scroll;
             width: parent.width;
             height: track.height;
-            background: Math.mod(row, 2) == 0 ? Theme.lane : Theme.lane-alt;
+            property <bool> primary: row == root.picture-row;
+            background: Theme.dark ? (self.primary ? #303030 : Theme.lane-alt)
+                : Math.mod(row, 2) == 0 ? Theme.lane : Theme.lane-alt;
             visible: self.y + track.height > root.ruler-height && self.y < root.height;
 
+            if Theme.dark && row == root.picture-row: Rectangle {
+                y: 7px;
+                height: Math.max(0px, parent.height - 14px);
+                background: #323232;
+            }
             Rectangle {
                 x: 0;
-                y: parent.height - 1px;
+                y: Theme.dark && parent.primary ? 0px : parent.height - self.height;
                 width: parent.width;
-                height: 1px;
-                background: Theme.line;
+                height: Theme.dark && !parent.primary ? 2px : 1px;
+                background: !Theme.dark ? Theme.line : parent.primary ? #070709 : Theme.lane;
             }
         }
 
@@ -1569,9 +1613,9 @@ export component Lanes inherits Rectangle {
         if root.empty && !landing.has-drag && root.tracks.length > 0: Rectangle {
             property <int> main-row: root.tracks.length - 1;
             x: 4px;
-            y: root.row-y(self.main-row) + 4px;
+            y: root.row-y(self.main-row) + root.bar-inset(self.main-row);
             width: Math.max(0px, parent.width - 8px);
-            height: Math.max(0px, root.tracks[self.main-row].height - 8px);
+            height: Math.max(0px, root.tracks[self.main-row].height - 2 * root.bar-inset(self.main-row));
             border-radius: Theme.r;
             background: Theme.raised;
             border-width: 1px;
@@ -1677,9 +1721,9 @@ export component Lanes inherits Rectangle {
             x: root.at(entry.start);
             // Both from the lane it sits on, so a clip follows its row's
             // height without a second copy of it to keep in step.
-            y: root.row-y(entry.row) + 4px;
+            y: root.row-y(entry.row) + root.bar-inset(entry.row);
             width: Math.max(2px, entry.duration * root.px-per-second);
-            height: Math.max(2px, root.tracks[entry.row].height - 10px);
+            height: Math.max(2px, root.tracks[entry.row].height - 2 * root.bar-inset(entry.row));
             visible: self.x + self.width > 0 && self.x < root.width
                 && self.y + self.height > root.ruler-height && self.y < root.height;
 
@@ -1801,9 +1845,9 @@ export component Lanes inherits Rectangle {
         // would sit there after the pointer had gone.
         if root.drop.active && landing.has-drag: Rectangle {
             x: root.at(root.drop.start);
-            y: root.row-y(root.drop.row) + 4px;
+            y: root.row-y(root.drop.row) + root.bar-inset(root.drop.row);
             width: Math.max(2px, root.drop.duration * root.px-per-second);
-            height: Math.max(2px, root.tracks[root.drop.row].height - 10px);
+            height: Math.max(2px, root.tracks[root.drop.row].height - 2 * root.bar-inset(root.drop.row));
             border-radius: Theme.r-sm;
             // Alpha in the paints, not `opacity`: it makes Slint flatten
             // this element into an offscreen layer (as a rounded `clip` did
@@ -1852,7 +1896,7 @@ export component Lanes inherits Rectangle {
             y: 0;
             width: parent.width;
             height: root.ruler-height;
-            background: Theme.ruler;
+            background: Theme.dark ? Theme.lane : Theme.ruler;
             clip: true;
 
             // Minor ticks follow the same scale as labels. Limit the
@@ -1861,10 +1905,10 @@ export component Lanes inherits Rectangle {
                 Math.ceil(root.width / (root.tick * root.px-per-second) * 5) + 5) : 0): Rectangle {
                 property <float> seconds: root.first-tick + (sub - 5) * root.tick / 5;
                 x: root.at(self.seconds);
-                y: parent.height - 4px;
+                y: 4px;
                 width: 1px;
-                height: 3px;
-                background: Theme.fg-muted.with-alpha(0.45);
+                height: 5px;
+                background: Theme.dark ? #ffffff18 : Theme.fg-muted.with-alpha(0.45);
                 visible: self.seconds >= 0 && Math.mod(sub, 5) != 0;
             }
 
@@ -1879,7 +1923,7 @@ export component Lanes inherits Rectangle {
                 y: 0;
                 // Wide enough for the label it carries; the mark itself is the
                 // 1px child pinned at this cell's leading edge.
-                width: 64px;
+                width: 84px;
                 height: root.ruler-height;
                 background: Colors.transparent;
                 // And none before the cut starts; see the grid.
@@ -1887,19 +1931,20 @@ export component Lanes inherits Rectangle {
 
                 Rectangle {
                     x: 0;
-                    y: parent.height - 7px;
+                    y: 4px;
                     width: 1px;
-                    height: 7px;
-                    background: Theme.line-strong;
+                    height: 10px;
+                    background: Theme.dark ? #ffffff38 : Theme.line-strong;
                 }
 
                 Text {
-                    x: 5px;
+                    // Leave the first mark clear when the playhead is at zero.
+                    x: parent.seconds == 0 ? 11px : 5px;
                     y: 0;
                     width: parent.width - 7px;
-                    height: parent.height - 7px;
+                    height: Math.min(parent.height, 18px);
                     text: Fmt.frames-timecode(parent.seconds, root.frame-rate);
-                    color: Theme.fg-muted;
+                    color: Theme.dark ? #ffffff94 : Theme.fg-muted;
                     font-size: Theme.fs-xs;
                     vertical-alignment: center;
                 }
@@ -2073,25 +2118,31 @@ export component Lanes inherits Rectangle {
         Rectangle {
             x: root.at(root.playhead);
             y: 0;
-            width: 1px;
+            width: 1.5px;
             height: root.height;
-            background: Theme.playhead;
+            background: Theme.dark && Theme.playhead-choice == 0
+                ? Theme.playhead.with-alpha(0.58) : Theme.playhead;
             visible: self.x >= -1px && self.x <= root.width;
 
             Rectangle {
-                x: -5px;
+                // Only slide the handle in at either edge. The line and
+                // the cut stay on the actual frame.
+                x: Math.clamp(parent.x + (parent.width - self.width) / 2,
+                    0px, Math.max(0px, root.width - self.width)) - parent.x;
                 y: 0;
-                width: 11px;
-                height: 13px;
+                width: 10px;
+                height: 14px;
 
                 Path {
                     width: parent.width;
                     height: parent.height;
-                    viewbox-width: 1;
-                    viewbox-height: 1;
+                    viewbox-width: 10;
+                    viewbox-height: 14;
                     fit: fill;
-                    fill: Theme.playhead;
-                    commands: "M 0 0 H 1 V 0.58 L 0.5 1 L 0 0.58 Z";
+                    fill: Theme.dark ? Theme.lane : Theme.ruler;
+                    stroke: Theme.playhead;
+                    stroke-width: 2px;
+                    commands: "M 2 1 H 8 Q 9 1 9 2 V 9 A 4 4 0 0 1 1 9 V 2 Q 1 1 2 1 Z";
                 }
             }
         }
@@ -2135,7 +2186,8 @@ export component Lanes inherits Rectangle {
         // upstream issue #468
         if !root.empty && root.at(root.playhead) >= 0px
             && root.at(root.playhead) <= root.width: Rectangle {
-            x: root.at(root.playhead) - self.width / 2;
+            x: Math.clamp(root.at(root.playhead) - self.width / 2,
+                0px, Math.max(0px, root.width - self.width));
             y: root.ruler-height + 6px;
             width: 18px;
             height: 18px;

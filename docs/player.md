@@ -1,6 +1,6 @@
 # Keep the picture and sound in view
 
-These controls are in CoreCut 0.2.20 for Windows. The screenshots show the player and timeline components with a fictional project and sample levels.
+The player controls are available in CoreCut 0.2.20 for Windows. The title labels and opening layout shown below are in the Windows source build. The examples use a fictional project and sample audio levels.
 
 ## Read the time and check both channels
 
@@ -15,17 +15,38 @@ These controls are in CoreCut 0.2.20 for Windows. The screenshots show the playe
 
 In the normal player, the full readout fits at 320 logical pixels and above. Widen a smaller pane or leave Crop mode to see all three readouts.
 
-## Move around a layered cut
+## Read titles on the timeline
 
-Zoom in until the project extends beyond the timeline. During playback the playhead travels to the middle, then the tracks move underneath it. A project that fits stays in place. The main picture row starts in the vertical center. Scroll vertically to reach higher overlays and lower audio tracks.
+1. In the Windows source build, add a title. Type **At the** on one line and **harbor** on the next. The clip says **At the harbor**. The player still shows the words on two lines.
+2. Edit the second line and choose **Undo** and **Redo**. The strip follows the text you see in the player. A title with no words falls back to its clip name.
+3. Zoom in and scroll until the start of the clip is offscreen. The label moves to the visible edge. If the clip is too short for the words, zoom in further.
 
 <p align="center">
-  <a href="assets/track-menu.png"><img src="assets/track-menu.png" width="1000" alt="A right-click menu on the centered picture track shows Lock lane, Hide lane, Mute lane, four height choices and Delete." /></a><br />
-  <sub>Right-click the track header to change the whole row. Auto keeps the main picture taller than the overlay and audio tracks.</sub>
+  <a href="assets/timeline-text.png"><img src="assets/timeline-text.png" width="1000" alt="At the harbor remains readable at the left edge of the upper track while the second title, Sunday walk, is fully in view." /></a><br />
+  <sub>The first clip starts before the visible time range. Its title stays beside the track controls.</sub>
+</p>
+
+[Watch the title stay in view as the timeline zooms and scrolls](assets/timeline-zoom.gif) · 7 seconds, 2.1 MiB
+
+## Move around a layered cut
+
+Zoom in until the project extends beyond the timeline. During playback the playhead travels to the middle, then the tracks move underneath it. A project that fits stays in place. Scroll vertically over the track headers or the clips to reach other rows.
+
+In the Windows source build, the main picture starts as close to the vertical center as the other tracks allow. If the tracks fit, you can see every row. For an edit with a few titles and many audio tracks, the top title starts just below the ruler so more sound tracks fit on screen.
+
+<p align="center">
+  <a href="assets/timeline-opening.png"><img src="assets/timeline-opening.png" width="1000" alt="The Harbor timeline opens with two title tracks below the ruler, video underneath and six complete audio rows in view." /></a><br />
+  <sub>Open a project with several audio tracks. The track buttons line up with their clips from the first frame.</sub>
+</p>
+
+<p align="center">
+  <a href="assets/track-menu.png"><img src="assets/track-menu.png" width="1000" alt="The picture track menu shows Lock lane, Hide lane, Mute lane, four height choices and Delete. Auto is selected." /></a><br />
+  <sub>Choose the track icon or right-click the header. Auto keeps the main picture taller than the overlay and audio tracks.</sub>
 </p>
 
 - Right-click a **track header** or click its media icon. Select a height, change visibility, lock the row or mute it. The available controls depend on the track. Use the arrow keys and Enter to choose a command, or Escape to dismiss the menu.
-- Choose **Auto** for a 96-pixel main picture row, 72-pixel overlays, 60-pixel audio rows and 34-pixel text rows. These are logical pixels. Drag a row's lower edge to set a custom height.
+- In the Windows source build, choose **Auto** for a 90-pixel main picture row, 54-pixel overlays, 60-pixel audio rows and 26-pixel text rows. These are logical pixels. Drag the lower edge to set a custom height or double-click it to restore automatic sizing.
+- To move an **audio clip**, drag its name strip. To change the level, drag the horizontal line through its waveform up or down.
 - Right-click a **clip** for actions on the selection. Depending on the media, you can apply **Mirror**, **Rotate**, **Crop** or **Reverse**. Unlock the track before editing. Scroll inside a long menu to reach more commands.
 
 [Return to the desktop guide](../README.md)

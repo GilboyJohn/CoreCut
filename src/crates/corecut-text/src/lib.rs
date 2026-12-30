@@ -369,9 +369,8 @@ impl Default for Fonts {
     }
 }
 
-/// The face this build bundles, at the weights the interface uses, so a
-/// title is set in the face the window is on a machine that has never
-/// installed it. The window embeds the same five files (corecut/ui/app.slint).
+/// The original project title family. Keep this independent of the editor
+/// interface so opening a saved project preserves text layout and export.
 /// Licensed under the SIL Open Font License; see fonts/LICENSE-HankenGrotesk.txt.
 pub const BUNDLED_FAMILY: &str = "Hanken Grotesk";
 const BUNDLED: [&[u8]; 5] = [
