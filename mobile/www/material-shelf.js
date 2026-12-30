@@ -3,6 +3,7 @@ import {waiting} from './loading.js'
 import {btn,el,note,open,close,primary} from './controls.js'
 import {atlas,backdrop,materials} from './material-bank.js'
 import {readKits} from './brand-kits.js'
+import {playable,playTake} from './footage.js'
 import {frame} from './timeline.js'
 
 const sources=new Map()
@@ -37,7 +38,9 @@ export async function artwork(item,small=false){
     return tile
   }
   if(typeof item.source==='number'){
-    const {file,col,row,cols,rows}=atlas(item.source),img=await image(file)
+    const {file,col,row,cols,rows}=item.film===undefined?atlas(item.source):
+      {file:'places.webp',cols:6,rows:4,col:item.source%6,row:Math.floor(item.source/6)}
+    const img=await image(file)
     const w=img.naturalWidth/cols,h=img.naturalHeight/rows
     // Trim the two-pixel seam around each photo in the offline contact sheet.
     const tile=canvas(Math.floor(w)-4,Math.floor(h)-4)
@@ -50,6 +53,10 @@ export async function artwork(item,small=false){
 }
 const preset=item=>item.effect?{effect:item.effect,strength:82,toZoom:115,end:4,curve:'Smooth'}:{}
 async function materialFile(item){
+  if(item.film!==undefined){
+    const files=await playable([item.film])
+    if(files)return files[0]
+  }
   const art=await artwork(item)
   const data=await new Promise(resolve=>art.toBlob(resolve,'image/png'))
   if(!data)throw Error('This browser could not prepare the image.')
@@ -62,7 +69,7 @@ export function elementShelf(content,api,{wrap,collections,card,chooseMaterial,r
   group.append(action('Image overlay','overlay',tools.overlay),action('Stickers','sticker',tools.stickers),
     action('Remove background','frame',tools.cutout))
   const chips=el('div',null,'material-tags')
-  for(const tag of ['Black','White','New year','Heart','Motion','Travel','Ocean','Portrait','Arrow']){
+  for(const tag of ['Black','White','New year','Heart','Motion','Travel','Winter','Portrait','Arrow']){
     chips.append(btn(tag,()=>{
       const field=content.querySelector('.wb-search input')
       field.value=field.value===tag?'':tag
@@ -107,19 +114,21 @@ export function elementShelf(content,api,{wrap,collections,card,chooseMaterial,r
       const ready=waiting(pic)
       return artwork(item,true).then(src=>{
         if(!pic.isConnected)return
-        const draw=t=>cutout?ctx.drawImage(src,0,0,pic.width,pic.height):frame(ctx,src,null,slide,t)
+        let video,release
+        const draw=t=>cutout?ctx.drawImage(src,0,0,pic.width,pic.height):frame(ctx,video?.readyState>=2?video:src,null,slide,t)
         draw(item.effect ? .64 : 0)
         pic.dataset.ready='true'
         if(!item.effect)return
         let last=-100,handle
         function stop(){
           if(playing!==stop)return
-          cancelAnimationFrame(handle);playing=null
+          cancelAnimationFrame(handle);playing=null;release?.();video=null
           draw(.64)
         }
         function start(){
           if(quiet.matches||playing===stop||api.media.running())return
           playing?.();playing=stop
+          release=playTake(pic,item.film,{loop:true,decoded:el=>{video=el}})
           const startTime=performance.now()
           function advance(t){
             if(!pic.isConnected||document.hidden||quiet.matches||api.media.running()||!pic.getClientRects().length)return stop()
@@ -164,6 +173,6 @@ export function elementShelf(content,api,{wrap,collections,card,chooseMaterial,r
   const all=materials.map(item=>item.brand?{...item,color:kit.swatches[kit.selected]}:item)
   collections('Elements',all,item=>item.group,render,item=>item.name+' '+item.tags)
   content.querySelector('.wb-search').after(chips)
-  content.append(group,note('Motion clips are editable four-second picture animations. Avatars, stickers and shapes use the image overlay. Brand shapes use the active kit color.'))
+  content.append(group,note('Motion clips use four seconds of public-domain footage with editable effects. Devices without video support use a matching frame. Avatars, stickers and shapes use the image overlay. Brand shapes use the active kit color.'))
   return {stop:()=>playing?.(),dispose(){prune?.disconnect();observer?.disconnect()},drop:name=>apply(all.find(item=>item.name===name))}
 }

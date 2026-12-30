@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import {playTake} from './footage.js'
 import {waiting} from './loading.js'
 import {el,btn,icon,note} from './controls.js'
 import {frame,length} from './timeline.js'
@@ -12,7 +13,7 @@ const box=(name,...children)=>{
   return node
 }
 
-// Crop original CoreCut scenes once. The same renderer draws thumbnails,
+// Crop real footage posters once. The same renderer draws thumbnails,
 // paused project previews, frame captures and video exports.
 let pictures
 const shots=new Map()
@@ -20,9 +21,9 @@ function source(index){
   if(!shots.has(index)){
     const shot=el('canvas')
     shot.width=shot.height=144
-    const w=pictures.naturalWidth/4,h=pictures.naturalHeight/3
-    const x=index%4*w,y=Math.floor(index/4)*h+(h-w)*.33
-    shot.getContext('2d').drawImage(pictures,x+2,y,w-4,w-4,0,0,144,144)
+    const w=pictures.naturalWidth/8,h=pictures.naturalHeight/6
+    const x=index%8*w+(w-h)/2,y=Math.floor(index/8)*h
+    shot.getContext('2d').drawImage(pictures,x+2,y+2,h-4,h-4,0,0,144,144)
     shots.set(index,shot)
   }
   return shots.get(index)
@@ -38,9 +39,10 @@ function sample(panel,name,scene,observer){
     ...visualGrade(panel==='Filters'?name:'Original'),effect,strength:94,transition,entrance:1}
   const model={clips:[c],titles:[]}
   const still=transition==='Cut'?.74:.57
+  let movie,release
   function draw(time=still){
     if(!pictures.naturalWidth)return
-    frame(canvas.getContext('2d'),source(scene),null,model,time)
+    frame(canvas.getContext('2d'),movie?.readyState>=2?movie:source(scene),null,model,time)
     canvas.dataset.ready='true'
   }
   if(!pictures){
@@ -63,19 +65,21 @@ function sample(panel,name,scene,observer){
     observer.work.set(canvas,show)
     observer.watch.observe(canvas)
   }else show()
-  if(animate){
+  if(animate||panel==='Filters'||panel==='Effects'){
     let request=0
     const stop=()=>{
+      release?.();movie=null
       if(request){cancelAnimationFrame(request);request=0;draw()}
     }
     const start=()=>{
       if(request||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+      release=playTake(canvas,scene,{decoded:video=>{movie=video}})
       const startTime=performance.now()
       let last=-1
       function update(now){
         const t=(now-startTime)/1000
-        if(!canvas.isConnected){request=0;return}
-        if(t>2.4||document.hidden||!canvas.getClientRects().length){stop();return}
+        if(!canvas.isConnected){stop();return}
+        if(t>2.4||document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches||!canvas.getClientRects().length){stop();return}
         if(t-last>1/20){
           draw(transition==='Cut'?t:Math.min(1,t%1.2))
           last=t
@@ -140,9 +144,8 @@ export function visualShelf(content,panel,api,{ready,card,action,read,remember,p
   const selected=c?(filter?grade?.name:fx?c.effect??'None':c.transition):null
   const items=sections[panel].concat(fx?sections.Body:[])
   const scenes=new Map()
-  for(const [group,id,names] of items)for(const [i,name] of names.entries()){
-    const picture=group==='Trending'||group==='Holiday'||group==='Hits'?[id,1,11,7,0,10,5,3][i%8]:id
-    scenes.set(name,picture)
+  for(const [,,names] of items)for(const name of names){
+    if(!scenes.has(name))scenes.set(name,scenes.size%48)
   }
   try{
     const list=JSON.parse(read(storage,'[]'))

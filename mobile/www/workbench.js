@@ -3,6 +3,7 @@
 // history, storage and renderer across both layouts.
 import {pictureSource,sheetCover} from './loading.js'
 import {$,btn,el,icon,toast,open,close,primary,note,group,sheet} from './controls.js'
+import {reels,takes,playTake,shotPicker} from './footage.js'
 import {looks as grades,templates} from './catalog.js'
 import {editions} from './editions.js'
 import {storyboards} from './storyboards.js'
@@ -18,7 +19,7 @@ import {audioShelf} from './sound-rail.js'
 import {brandShelf} from './brand-rail.js'
 import {elementShelf} from './material-shelf.js'
 
-const fullShelf=[...storyboards,...templates,...editions]
+const fullShelf=[...storyboards,...templates,...editions].map(reels)
 const sections=[
   ['Media','up'],['Templates','templates'],['Elements','sticker'],['Audio','audio'],
   ['Text','text'],['Captions','title'],['Transcript','edit'],['Effects','fx'],
@@ -48,13 +49,13 @@ function action(label,id,fn){
 function art(i){
   const frame=el('span',null,'wb-art'),image=el('span')
   frame.append(image)
-  const n=i%18
-  const cols=n<6?6:4,rows=n<6?2:3
-  image.style.aspectRatio=rows+' / '+cols
-  sheetCover(frame,n<6?'stories.jpg':'scenes.webp')
-  image.style.backgroundImage=n<6?'url(stories.jpg)':'url(scenes.webp)'
-  image.style.backgroundSize=cols*100+'% '+rows*100+'%'
-  image.style.backgroundPosition=(n<6?n:(n-6)%4)*100/(cols-1)+'% '+(n<6?100:Math.floor((n-6)/4)*50)+'%'
+  const n=i%48
+  frame.dataset.take=n
+  image.style.aspectRatio='4 / 3'
+  sheetCover(frame,'scenes.webp')
+  image.style.backgroundImage='url(scenes.webp)'
+  image.style.backgroundSize='800% 600%'
+  image.style.backgroundPosition=(n%8)*100/7+'% '+Math.floor(n/8)*20+'%'
   return frame
 }
 function card(name,pic,fn,sub){
@@ -379,6 +380,7 @@ export function workbench(api){
       restoreLook()
       rows.replaceChildren()
       filter.setAttribute('aria-pressed',String(onlySaved))
+      const pickShot=shotPicker()
       const selected=onlySaved?[['Favorites',items.filter(v=>favorites.has(keyOf(v)))]]:groups
       for(const [name,values] of selected){
         if(focus&&focus!==name)continue
@@ -396,7 +398,7 @@ export function workbench(api){
         let count=0
         const more=btn('Show more',()=>append(60),null,'wb-more')
         function append(n){
-          for(const item of matches.slice(count,count+n))track.append(entry(item))
+          for(const item of matches.slice(count,count+n))track.append(entry(label==='templates'?pickShot(item):item))
           count+=n;more.hidden=count>=matches.length
         }
         append(limit)
@@ -438,7 +440,7 @@ export function workbench(api){
       restoreLook();halt()
       const strip=el('ol',null,'wb-sequence')
       strip.setAttribute('aria-label',t.grid?'Panes':'Shot durations')
-      for(const [i,a] of t.art.entries()){
+      for(const [i,a] of takes(t).entries()){
         const shot=el('li',null,'wb-shot')
         const duration=Number((t.durations?.[i]??t.seconds).toFixed(2))+'s'
         shot.append(art(a),el('span',t.grid?'Pane '+(i+1):duration))
@@ -468,10 +470,31 @@ export function workbench(api){
       if(c&&!t.grid&&!t.key)controls.push(btn('Apply style to current clip',()=>set(styleValues(t,c)),'filter'))
       open(t.name,strip,note(describe.join(' · ')),note(source?
         'Append in this project’s ratio. Choose media in shot order. Undo removes the whole sequence.':
-        'Start a new draft using your files in selection order or try the sample pictures.'),...controls)
+        'Start a new draft using your files in selection order or try the sample footage.'),...controls)
     }
     collections('templates',[...local,...fullShelf],t=>t.category,t=>{
-      const tile=card(t.name,art(t.art[0]),()=>chooseLayout(t),t.category)
+      const artboard=art(takes(t)[0])
+      const tile=card(t.name,artboard,()=>chooseLayout(t),t.category)
+      let cancel
+      const quiet=matchMedia('(prefers-reduced-motion: reduce)')
+      function stop(){
+        if(!cancel)return
+        cancel();cancel=null
+        clearTimeout(timer)
+        document.removeEventListener('visibilitychange',stop)
+        quiet.removeEventListener?.('change',stop)
+      }
+      let timer
+      function preview(){
+        if(cancel||quiet.matches||api.media.running())return
+        cancel=playTake(artboard,takes(t)[0])
+        timer=setTimeout(stop,4200)
+        document.addEventListener('visibilitychange',stop)
+        quiet.addEventListener?.('change',stop)
+      }
+      tile.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')preview()})
+      tile.addEventListener('focus',()=>{if(tile.matches(':focus-visible'))preview()})
+      for(const event of ['pointerleave','blur','click'])tile.addEventListener(event,stop)
       const label=el('span',t.grid?t.art.length+' panes':t.art.length===1?'1 clip':t.art.length+' clips','wb-slot-count')
       label.setAttribute('aria-hidden','true')
       tile.setAttribute('aria-label',t.name+', '+label.textContent)

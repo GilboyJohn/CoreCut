@@ -100,25 +100,22 @@ nav [open] summary .i{transform:rotate(180deg)}
 .shot{border-radius:6px;min-width:0;background:var(--panel)}
 .shot[aria-pressed=true]::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 2px var(--brand)}
 .duration{position:absolute;right:5px;bottom:5px;font-variant-numeric:tabular-nums;font-size:.77em;color:white;background:#07171ec9;padding:.14em .32em;border-radius:3px}
-.still{display:block;position:absolute;inset:0;background-repeat:no-repeat;background-image:url(assets/scenes.webp);background-size:400% auto}
-.n0{background-image:url(assets/stories.jpg);background-size:100% auto;background-position:center top}
-.n1{background-position:left 11%}
-.n2{background-image:url(assets/stories.jpg);background-size:600% auto;background-position:0 73%}
-.n3{background-position:33.33% 42%}
-.n4{background-position:0 53%}
-.n5{background-position:100% 50%}
+.still{display:block;position:absolute;inset:0;overflow:hidden;background-repeat:no-repeat}
+.shot .still,.scene .still{background-image:url(assets/scenes.webp);background-size:300% 200%}
+.n0{background-position:0 0}
+.n1{background-position:50% 0}
+.n2{background-position:100% 0}
+.n3{background-position:0 100%}
+.n4{background-position:50% 100%}
+.n5{background-position:100% 100%}
+.still>img,.still>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.stills .still:first-child{transform:rotate(-8deg)}
+.stills .still:last-child{transform:rotate(8deg)}
+
 .monitor{display:flex;flex-direction:column;justify-content:space-between;align-items:center}
 .scene{background:#0a1016;width:100%;aspect-ratio:1.95;border-radius:10px 10px 0 0}
-.scene .still{transform-origin:54% 43%}
-.scene .n1,.scene .n4{transform-origin:25% 62%}
-.scene .n2,.scene .n5{transform-origin:75% 24%}
-.scene .n0{background:none}
-.scene .n0 img{position:absolute;width:103%;height:auto;max-width:none;top:0;left:-1.5%}
-.scene .n1,.scene .n3,.scene .n4,.scene .n5{background-size:401% auto}
-.scene .n1{background-position:0 19%}
-.scene .n3{background-position:33.33% 38.5%}
+.scene .still{background-color:var(--panel)}
 .scene::after{content:"";position:absolute;inset:0;pointer-events:none;background:rgb(56 152 245 / var(--cool,0%));mix-blend-mode:color}
-.scene .n2{background-position:0 65%}
 .player-controls{height:var(--bar);width:100%;position:relative;font-variant-numeric:tabular-nums;color:var(--label);font-size:.91em;padding-inline:var(--inset);justify-content:space-between}
 .transportBtns{position:absolute;left:50%;transform:translateX(-50%);gap:2px;color:white}
 .player-controls button{display:grid;place-items:center;width:clamp(28px,2.75vw,40px);height:36px}
@@ -138,9 +135,8 @@ output{padding:3px 6px;font-variant-numeric:tabular-nums;background:var(--darkli
 .lane-icons{position:absolute;width:5%;left:0;top:2.5rem;color:var(--label);place-items:center}
 .strip,.strip>div{display:grid;grid-template-columns:5fr 3fr 4fr 3fr 4fr 5fr;gap:3px}
 .strip>div{display:flex;gap:0;border-radius:4px}
-.strip .still{position:relative;flex:1}
-.strip .n0{background-size:auto 205%;background-position:center top}
-.shots .n0{background-size:auto 209%;background-position:60% top}
+.strip .still{position:relative;flex:1;background-image:url(assets/filmstrip.webp);background-size:2400% 100%;background-position:var(--cell,0%) center}
+
 .audio,.soundcard{display:flex;align-items:center;justify-content:center;background:#124f63;border-radius:4px}
 .waveform{width:100%;height:100%;stroke:#5ce2ef;stroke-width:2}
 .track{position:absolute;inset:5px 1.25% 4px 5%;pointer-events:none}
@@ -187,7 +183,7 @@ output{padding:3px 6px;font-variant-numeric:tabular-nums;background:var(--darkli
 .edit-detail::before{content:"";position:absolute;inset:57% 45% 40% 49%;background:#262626}
 .captions{background:#ffefd9}
 .caption-shot{height:clamp(158px,16.6vw,240px);border-radius:10px;margin-top:auto}
-.caption-shot .n2{background-size:606%;background-position:0 65%}
+
 .caption-shot>span:last-child{position:absolute;bottom:13%;font-weight:700;color:white;text-shadow:0 2px 6px #000a;font-size:clamp(1.1rem,2vw,1.9rem);left:0;right:0;text-align:center}
 .caption-shot>span:last-child>*{padding:.04em .17em;border-radius:.2em}
 .caption-shot mark{background:#ffda61;color:var(--ink);text-shadow:none}
@@ -222,8 +218,7 @@ output{padding:3px 6px;font-variant-numeric:tabular-nums;background:var(--darkli
 .phone-seconds{transform:translateY(-18px)}
 .stills{position:absolute;inset:15% 0;display:flex;justify-content:space-between}
 .stills .still{width:41%;border-radius:var(--radius)}
-.stills .n2{background-size:606% auto;background-position:left 84%;transform:rotate(-8deg)}
-.stills .n5{background-size:auto 310%;background-position:right center;transform:rotate(8deg)}
+
 .toolintro p{margin:24px 0;max-width:38ch}
 .tool-list a{border-bottom:1px solid var(--line);font-size:clamp(1.08rem,1.6vw,1.4rem);justify-content:flex-start;padding:1.16em .18em;letter-spacing:-.02em;font-weight:700}
 .tool-list .i{color:var(--teal)}
@@ -264,10 +259,7 @@ output{padding:3px 6px;font-variant-numeric:tabular-nums;background:var(--darkli
 .idea.b,.idea.d{grid-column:2}
 .idea.d{grid-row:2}
 .idea .still{transition:transform .55s var(--easing)}
-.a .still{background-position:right top;background-size:auto 388%}
-.b .still{background-position:66.65% 11%}
-.c .still{background-position:33.333% 50%;background-size:auto 310%}
-.d .still{background-image:url(assets/stories.jpg);background-size:601% auto;background-position:100% 81%}
+
 .idea span:last-child{position:absolute;inset:auto 0 0;padding:5rem 1.4rem 1.5rem;background:linear-gradient(transparent,rgba(7,13,16,.94));font-size:clamp(1.2rem,1.52vw,1.42rem);font-weight:700;letter-spacing:-.02em}
 .idea .i{width:1.05em}
 .faq{align-items:start;grid-template-columns:1fr 1.25fr}
@@ -370,8 +362,7 @@ footer{container:footer / inline-size}
   .platforms .info{margin-top:.3rem;padding:.85rem 0 0}
   .gallery{grid-template-columns:1fr 1fr;grid-template-rows:repeat(2,240px)}
   .gallery .idea{grid-area:auto}
-  .a .still{background-size:400% auto;background-position:100% 6%}
-  .c .still{background-size:400% auto}
+
   .directory{grid-template-columns:1.6fr repeat(3,1fr);gap:1rem}
   .legal{gap:1rem}
 }
@@ -405,8 +396,7 @@ footer{container:footer / inline-size}
   .scene{aspect-ratio:1.9}
   .needle{top:11px}
   .aspects .still:last-child{flex:0 0 23%}
-  .idea.b .still{background-size:auto 310%}
-  .scene .n0 img{width:106%;left:-3%}
+
   .player-controls{font-size:.92em}
   .player-controls button{width:38px;height:38px}
   .lane-icons{display:none}
@@ -446,9 +436,7 @@ footer{container:footer / inline-size}
   .gallery{gap:10px;grid-template-rows:repeat(2,clamp(210px,52vw,310px))}
   .idea span:last-child{padding:4rem .94rem 1rem;font-size:1.09rem;line-height:1.12;gap:.5rem}
   .idea span:last-child .i{align-self:flex-end}
-  .idea.a .still,.idea.b .still,.idea.c .still{background-size:auto 325%}
-  .idea.d .still{background-size:605% auto;background-position:right 82%}
-  .idea.a .still{background-position:right top}
+
   .faq summary{min-height:62px}
   .directory{grid-template-columns:repeat(auto-fit,minmax(min(100%,8.3rem),1fr));gap:24px}
   .switch{max-width:100%;flex-wrap:wrap;justify-content:center}
@@ -517,8 +505,6 @@ footer{container:footer / inline-size}
   .sliders{grid-template-columns:1fr;gap:.4rem}
   .slider output{display:block}
 }
-
-
 
 /* The demo shows a sample cut. These views use the editor itself. */
 .tour{margin-top:2em;border-block:1px solid var(--line)}
@@ -614,11 +600,11 @@ footer{container:footer / inline-size}
     border:1.5px solid white;border-radius:3px;box-shadow:0 0 0 30rem rgb(9 17 29 / .32);
     animation:crop-guide 6s ease-in-out infinite
   }
-  .aspects[data-animating] .still:last-child::after{
-    content:"";position:absolute;inset:0;background:inherit;transform-origin:50% 14%;animation:follow-skater 6s ease-in-out infinite
+  .aspects[data-animating] .still:last-child video{
+    transform-origin:50% 14%;animation:follow-subject 6s ease-in-out infinite
   }
   @keyframes crop-guide { 0%,100%{transform:translateX(-74%)} 50%{transform:translateX(-22%)} }
-  @keyframes follow-skater { 0%,100%{transform:scale(1.24) translateX(8%)} 50%{transform:scale(1.24) translateX(-8%)} }
+  @keyframes follow-subject { 0%,100%{transform:scale(1.24) translateX(8%)} 50%{transform:scale(1.24) translateX(-8%)} }
 
   /* Only the picture inside the phone punches in at the two-second cut. */
   .mobile-art[data-animating] .phone-shot::before{
@@ -627,8 +613,8 @@ footer{container:footer / inline-size}
   }
   .mobile-art[data-animating] .phone-head{animation:phone-scrub 4s linear infinite}
   .mobile-art[data-animating] .phone-seconds{animation:phone-time 4s steps(4,end) infinite}
-  .mobile-art[data-animating] .stills .n2{animation:fan-left 8s ease-in-out infinite}
-  .mobile-art[data-animating] .stills .n5{animation:fan-right 8s ease-in-out infinite}
+  .mobile-art[data-animating] .stills .still:first-child{animation:fan-left 8s ease-in-out infinite}
+  .mobile-art[data-animating] .stills .still:last-child{animation:fan-right 8s ease-in-out infinite}
   @keyframes phone-cut {
     0%{transform:scale(1)}
     49.99%{transform:scale(1.055);filter:none}

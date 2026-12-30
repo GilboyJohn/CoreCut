@@ -1,49 +1,41 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Atlas coordinates are fractions of the source, independent of device scale.
-export const photos=[
-  'Dancer','Palms','Trail','Pool','City','Sunset',
-  'Crosswalk','Two step','Supper','Island breeze','Reef','Kickflip',
-  'Vows','Lanterns','Studio','Retriever','Pink sails','Headphones',
-  'Wake','Harbor lights','Autumn road','Puppy','Matcha','Tacos',
-  'Breaker','Above the clouds','Disco','Afternoon','Together','Northern lights'
-]
+import {shots} from './footage-index.js'
+export const photos=shots.slice(0,30).map(([name])=>name)
 const keywords=[
-  'dance stage portrait','palm tree beach travel','outdoors mountain forest','swimming water blue','skyline travel urban','ocean horizon sky',
-  'manhattan taxi urban street','dance couple night','pasta food kitchen','sea dress portrait','ocean wave surf','skateboarding sunset sport',
-  'love hands wedding','lights rain street night','woodwork workshop','dog animal grass','sailing boat sunset','music club night dj',
-  'boat sea ocean turquoise','skyline night city harbor','forest fall orange','dog animal white','tea blossom green','shrimp food lunch',
-  'wave blue sea ocean','jet plane travel sky','gold party music ball','smile portrait denim','couple sunset love','aurora snow winter cabin'
+  'hikers trail path','dance stage vintage performance','craft artisan','people vintage ferry','spring blossom','bison animal',
+  'trekking climber','travel city street vintage','geyser steam','waterfall mountain','hikers','wildlife forest','waterfall mist','creek sunlight',
+  'bird forest','wildlife bear','climbing','winter forest','people woods','flowers','water scenery','traffic city vintage','spring tree',
+  'animal winter herd','path travel','people bridge','animal wolf','water mountain','trees forest','ferry boat people vintage'
 ]
 export function atlas(i){
-  if(i<6)return {file:'stories.jpg',col:i,row:1,cols:6,rows:2}
-  const base=i<18?6:18
-  return {file:i<18?'scenes.webp':'places.webp',col:(i-base)%4,row:Math.floor((i-base)/4),cols:4,rows:3}
+  return {file:'stories.jpg',col:i%6,row:Math.floor(i/6),cols:6,rows:5}
 }
 const clips=[
-  ['Test signal','bars','Signal tear','analog television glitch'],
-  ['Optical tunnel','tunnel','Drift zoom','black white abstract geometric'],
-  ['Winter lodge',29,'Snow drift','white snow christmas'],
-  ['City countdown',19,'Countdown','new year skyline'],
-  ['Tidal pull',24,'Ripple lens','ocean water'],
-  ['Deep space','midnight','Shooting stars','stars dark night'],
-  ['Cab ride',6,'Film weave','city urban'],
-  ['Dance floor',26,'Light bars','gold music party'],
-  ['Bird’s eye',18,'Sun halo','travel water'],
-  ['Late October',20,'Falling leaves','forest autumn'],
-  ['Paper party','vanilla','Confetti','celebration new year'],
-  ['After dark',13,'Rain streaks','street city'],
-  ['Stay close',28,'Heart shower','romance'],
-  ['Spring tea',22,'Falling petals','flower food'],
-  ['Horizon',16,'Light prism','sunset'],
-  ['Daybreak','peach','Fireflies','dreamy bokeh'],
-  ['Night bloom','midnight','Fireworks','new year festival'],
-  ['Soft focus',27,'Lens sweep','portrait'],
-  ['On tape',11,'Camcorder','retro skate'],
-  ['Rooftop',17,'Glitch','music party'],
-  ['Takeoff',25,'Speed rays','plane'],
-  ['Light show','aurora','Sparkles','teal particles'],
-  ['Sundown',5,'Sun shutters','summer'],
-  ['Vapor','tiles','Wave glass','purple retro']
+  ["Mud pots", 0, "Signal tear"],
+  ["Canopy", 1, "Drift zoom"],
+  ["Winter river", 2, "Snow drift"],
+  ["City countdown", 3, "Countdown"],
+  ["Tidal pull", 4, "Ripple lens"],
+  ["Dusk", 5, "Shooting stars"],
+  ["Campervan", 6, "Film weave"],
+  ["Buttercup", 7, "Light bars"],
+  ["High country", 8, "Sun halo"],
+  ["Late October", 9, "Falling leaves"],
+  ["Mist", 10, "Confetti"],
+  ["Winter falls", 11, "Rain streaks"],
+  ["Summer herd", 12, "Heart shower"],
+  ["Pond life", 13, "Falling petals"],
+  ["Blue lake", 14, "Light prism"],
+  ["Prismatic", 15, "Fireflies"],
+  ["Storm front", 16, "Fireworks"],
+  ["Elk", 17, "Lens sweep"],
+  ["Sequoia arch", 18, "Camcorder"],
+  ["Wild blues", 19, "Glitch"],
+  ["On the bus", 20, "Speed rays"],
+  ["Snow line", 21, "Sparkles"],
+  ["Firehole", 22, "Sun shutters"],
+  ["River crossing", 23, "Wave glass"],
 ]
 const symbols={
   Pointer:'M8 39H58V21L94 50L58 79V61H8Z',
@@ -101,12 +93,12 @@ export const marks=[
   ['Diamond','#07b6c2','M50 5L95 50L50 95L5 50Z'],
   ['Badge','#ee9224','M50 5L61 17L76 13L80 29L94 35L86 50L94 65L80 71L76 87L61 83L50 95L39 83L24 87L20 71L6 65L14 50L6 35L20 29L24 13L39 17Z']
 ]
-export const portraits=['Nico','Amara','James','Hana','Arjun','Ada']
+export const portraits=['Bear portrait','Deer portrait','Bird portrait','Blond bear portrait','Fish portrait','Calf portrait']
 export const materials=[
-  ...clips.map(([name,source,effect,tags])=>({name,group:'Motion clips',source,effect,tags:tags+' '+effect+' video'})),
+  ...clips.map(([name,source,effect])=>({name,group:'Motion clips',source,film:48+source,effect,tags:effect+' video footage nature'})),
   ...[19,18,23,21,20,24,28,22,6,7,8,9,0,1,2,3,4,5,10,11,12,13,14,15,16,17,25,26,27,29].map(source=>
     ({name:photos[source],group:'Photos',source,tags:keywords[source]})),
-  ...portraits.map((name,portrait)=>({name,group:'Avatars',portrait,tags:'headshot presenter portrait cutout overlay'})),
+  ...portraits.map((name,portrait)=>({name,group:'Avatars',portrait,tags:'wildlife portrait overlay'})),
   ...marks.map(([name,color,path],i)=>({name,group:i<16?'Stickers':'Shapes',color,path,tags:'graphic overlay '+(i===10||i===11?'arrow':'')})),
   ...Object.entries(symbols).map(([name,path])=>({name:'Brand '+name,group:'Brand shapes',path,brand:true,tags:'stamp logo solid swatch '+name})),
   ...Object.keys(backdrops).map(source=>({name:source[0].toUpperCase()+source.slice(1),group:'Backgrounds',source,brand:source==='Brand solid',tags:'solid color gradient wallpaper'}))

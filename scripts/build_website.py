@@ -19,6 +19,8 @@ ASSETS = (
     "touch-landscape.png", "home.gif", "editor.gif", "sharing.gif",
     "touch-home.gif", "touch-editor.gif", "touch-landscape.gif",
     "windows-editor.png", "windows-home.png", "scenes.webp", "stories.jpg",
+    "yosemite.mp4", "filmstrip.webp",
+    *(f"feature-{n}.{ext}" for n in range(9) for ext in ("jpg", "mp4")),
     "InstrumentSerif-Italic.ttf", "LICENSE-InstrumentSerif.txt",
 )
 

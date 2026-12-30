@@ -175,10 +175,10 @@ export function initProfile({android,source,linkTo,quality,updates,library}){
     credit.append(heading,el('p','CoreCut project maintainer'))
     open('Credits and licenses',credit,
       note('CoreCut is based on Concat by Jareer Abdullah and contributors.'),
-      note('CoreCut Mobile is free software under AGPL-3.0-or-later. Sample photograph by Sou Jest on Unsplash.'),
+      note('CoreCut Mobile is free software under AGPL-3.0-or-later. Public-domain footage from the National Park Service, Miles Brothers and Edison Manufacturing Co.'),
       note('The editor uses CapCut Sans Text if installed. The bundled Inter font is from the Inter Project Authors under the SIL Open Font License 1.1.'),
       note('Whisper and whisper.cpp use the MIT license. Vosk and vosk-browser use Apache 2.0.'),
-      ...[['Whisper license','whisper-license.txt'],['Vosk license','speech-license.txt'],['Font license','inter-license.txt'],['Title font licenses','title-fonts.txt']].map(([name,file])=>btn(name,async()=>{
+      ...[['Footage credits','footage.txt'],['Whisper license','whisper-license.txt'],['Vosk license','speech-license.txt'],['Font license','inter-license.txt'],['Title font licenses','title-fonts.txt']].map(([name,file])=>btn(name,async()=>{
         const text=el('pre','Loading…','tl-license')
         text.tabIndex=0
         text.setAttribute('role','region')

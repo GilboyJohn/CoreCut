@@ -9,18 +9,20 @@ const file=name=>new URL('../www/'+name,import.meta.url)
 const script=readFileSync(file('sw.js'),'utf8')
 const sample=Buffer.from('previous verified binary')
 const sha=bytes=>'sha256-'+createHash('sha256').update(bytes).digest('base64')
-const packs=['speech-en.bin','speech.wasm','title-fonts.bin','whisper-runtime.wasm']
+const films=Array.from('abcdefghij',id=>'film-'+id+'.bin')
+const packs=['speech-en.bin','speech.wasm','title-fonts.bin','whisper-runtime.wasm',...films]
 const previous='corecut-touch:/touch/:previous'
 const origin='https://editor.invalid/touch/'
 const version=script.match(/const revision='(.*?)'/)[1]
 const current='corecut-touch:/touch/:'+version
 
-function installation({prior=true,corrupt,evicted,fail,subtle=true,existing=false}={}){
+function installation({prior=true,corrupt,evicted,fail,subtle=true,existing=false,hasFilms=true}={}){
   const handlers={},downloads=[],copied=[],opened=[],deleted=[]
   const old={
     async match(url,options){
       assert.equal(options.ignoreSearch,true)
       const name=url.slice(origin.length)
+      if(!hasFilms&&films.includes(name))return undefined
       if(name===evicted)throw Error('unreadable')
       if(!packs.includes(name))throw Error('unexpected asset')
       return new Response(name===corrupt?'stale':sample)
@@ -78,10 +80,19 @@ test('offline update only reuses byte-verified binary packs in the editor scope'
   console.log('Static payload bytes, first install / unchanged packs:',bytes(first.downloads),bytes(upgrade.downloads))
   assert.equal(bytes(first.downloads)-bytes(upgrade.downloads),bytes(packs))
 })
+test('upgrading from the still gallery fetches new footage without reloading the model or fonts',async()=>{
+  const upgrade=installation({hasFilms:false})
+  await upgrade.promise
+  assert.deepEqual(upgrade.copied.sort(),packs.filter(name=>!films.includes(name)).sort())
+  assert.deepEqual(upgrade.downloads.filter(name=>packs.includes(name)).sort(),films)
+  const repaired=installation({corrupt:films[3],evicted:films[7]})
+  await repaired.promise
+  assert.deepEqual(repaired.downloads.filter(name=>packs.includes(name)).sort(),[films[3],films[7]])
+})
 test('corruption, eviction or unavailable verification falls back to normal download',async()=>{
   const damaged=installation({corrupt:'speech-en.bin',evicted:'speech.wasm'})
   await damaged.promise
-  assert.deepEqual(damaged.copied.sort(),['title-fonts.bin','whisper-runtime.wasm'])
+  assert.deepEqual(damaged.copied.sort(),packs.filter(name=>!name.startsWith('speech')).sort())
   assert.ok(damaged.downloads.includes('speech-en.bin')&&damaged.downloads.includes('speech.wasm'))
   const fallback=installation({subtle:false})
   await fallback.promise

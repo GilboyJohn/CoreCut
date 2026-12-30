@@ -156,9 +156,16 @@ Tap a clip to open its [editing tools](mobile/README.md#edit-one-clip). Pinch th
 [Open the editor](https://gilboyjohn.github.io/CoreCut/) on iPhone, iPad, Android, macOS, Linux or Windows. On **Edit**, choose **New video**, **Edit photo** or **Try a sample**. Open **Templates → Sunset drive → Try template**, then choose **Effects → Vignette → Apply**. Drag the filmstrip under the playhead and use **Export** to save the five-second edit.
 
 <p align="center">
-  <a href="assets/touch-home.png"><img src="assets/touch-home.png" width="285" alt="CoreCut Mobile showing an animated winter scene, New video, Edit photo and four sample templates." /></a>
-  <a href="assets/touch-editor.png"><img src="assets/touch-editor.png" width="285" alt="Sunset drive in the portrait editor with a centered playhead and a purple Vignette track." /></a><br />
-  <sub>On <a href="mobile/README.md#swipe-through-editing-ideas">Mobile 0.1.17</a>, swipe through four scenes on Edit. Scroll down to pin the video and photo shortcuts above the tool grid.</sub>
+  <a href="assets/touch-home.png"><img src="assets/touch-home.png" width="285" alt="CoreCut Mobile shows a hot spring at sunset above New video, Edit photo and four starter templates." /></a>
+  <a href="assets/touch-editor.png"><img src="assets/touch-editor.png" width="285" alt="A Yosemite waterfall in the phone editor with three video clips on the timeline." /></a><br />
+  <sub>In the <a href="mobile/README.md#swipe-through-editing-ideas">Mobile source preview</a>, swipe through four scenes on Edit. Scroll down to pin the video and photo shortcuts above the tool grid.</sub>
+</p>
+
+**New in source · Film samples.** Open **Templates → Move in color → Try template** on a phone. Play the six-second cut, select a shot to trim it, then reopen the project to continue. On a computer, hover over a template in the web editor or focus it with Tab. Windows template cards preview a short strip of frames from the same films. The native project still uses your own files.
+
+<p align="center">
+  <a href="mobile/assets/field-gallery.png"><img src="mobile/assets/field-gallery.png" width="800" alt="The web editor shows three video clips from the Move in color sample beside the Templates panel." /></a><br />
+  <sub>Try a cut with the bundled clips or choose your files in shot order. <a href="mobile/README.md#try-real-footage">Check sources and playback support</a>.</sub>
 </p>
 
 In the [Mobile preview](mobile/README.md#pick-shots-and-try-autocut), search **Templates** for **Two step** to compare 20 cuts. Choose **Try template** to edit the sample or **Use template** to replace the shots. For a still, choose **Edit photo**, adjust the picture and save a PNG. **Me → Settings** remembers your preferred video format on this device.
@@ -642,34 +649,34 @@ python -I -B -c "from shutil import copytree; copytree('mobile/www', '../corecut
 python -I -B -m http.server 8080 --bind 127.0.0.1 --directory ../corecut-site-preview
 ```
 
-Open [the preview](http://127.0.0.1:8080/) and choose **Try the timeline**.
-City Sessions loops silently through six [sample stills](mobile/README.md)
-in 24 seconds. The taxi appears at 00:05. Drag the playhead or use the arrow
-keys to inspect a cut. Change Exposure, Contrast or Saturation and choose
-Reset to return to neutral. **Open editor** starts a real edit.
+Open [the preview](http://127.0.0.1:8080/). Choose **Try the timeline** and select **Poppies**.
+The clock moves to 00:05 and the shot changes to orange poppies. Drag the playhead
+or use the arrow keys to scrub. Change Exposure, Contrast or Saturation and
+choose Reset to return to neutral. The silent 24-second preview uses six
+[shots from public-domain field recordings](docs/footage.json). **Open editor** starts a real edit
+on the hosted site.
 
 Scroll to the feature cards to watch words light up, a waveform clear and
-the color divider travel across the wave. Watch the phone timeline reach
+the color divider travel across the lake. Watch the phone timeline reach
 the two-second cut. Choose a preset in **Style a clip** to see it on the
 four-second Golden hour loop. In **What will you make?**, each tutorial
 image moves while the link stays in place.
 
-The previews run only while visible. Select **Reduce motion** below City
-Sessions for still previews. The page also respects the system's reduced
+The previews run only while visible. Select **Reduce motion** below Yosemite for still previews. The page also respects the system's reduced
 motion setting and data saver when the browser reports it.
 
 Choose **Copy demo link** to send someone the same shot and adjustments.
-For example, [open the rainy street at 00:20](https://corecut.org/#look=200,4,18,14,23).
+For example, [open the autumn trail at 00:20](https://corecut.org/#look=200,4,18,14,23).
 If the browser blocks clipboard access, copy the selected link by hand.
 Only the sample time and four color values go into the link.
 
 <p align="center">
-  <a href="assets/website-home.png"><img src="assets/website-home.png" width="1000" alt="The City Sessions preview shows six shots, a timeline and color sliders on the CoreCut homepage." /></a><br />
+  <a href="assets/website-home.png"><img src="assets/website-home.png" width="1000" alt="The Yosemite preview shows a hiker at sunset, six clips, a timeline and color controls." /></a><br />
   <sub>Choose a shot and adjust the colors. Copy demo link keeps this frame and its adjustments together.</sub>
 </p>
 
 <p align="center">
-  <a href="assets/website-phone.png"><img src="assets/website-phone.png" width="280" alt="The phone layout shows the City Sessions timeline with clip navigation and color sliders." /></a>
+  <a href="assets/website-phone.png"><img src="assets/website-phone.png" width="280" alt="The phone layout shows the Yosemite timeline with clip navigation and color sliders." /></a>
   <a href="assets/website-404.png"><img src="assets/website-404.png" width="280" alt="CoreCut recovery page with shortcuts to the editor, release files and page index." /></a><br />
   <sub>Use Previous clip and Next clip on a phone. The separate 404 page offers three ways back from a missing link.</sub>
 </p>
@@ -755,4 +762,4 @@ older **Open source software** label.
 CoreCut is free software under the [GNU Affero General Public License, version
 3 or later](LICENSE), without warranty. See [source and attribution](NOTICE.md)
 and [third-party notices](THIRD_PARTY_NOTICES.md) for copyright, changes and
-component licenses. The example footage uses a [photograph by Sou Jest](https://unsplash.com/photos/2v921tlqdXE).
+component licenses. See [field footage credits](mobile/www/footage.txt). Desktop effect cards use a [photograph by Sou Jest](https://unsplash.com/photos/2v921tlqdXE).

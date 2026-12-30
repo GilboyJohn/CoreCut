@@ -52,7 +52,7 @@ async function verify(browser,width){
     }
   })
   try{
-    const sample=pause('sample.jpg')
+    const sample=pause('film-j.bin'),still=pause('sample.jpg')
     await page.goto(base,{waitUntil:'domcontentloaded'})
     await page.waitForFunction(()=>!!window.releaseCards)
     const region=mobile?'#recents':'.wb-projects'
@@ -96,7 +96,7 @@ async function verify(browser,width){
     assert.equal(await q('#home').evaluate(n=>n.inert),true)
     console.log(width,'pending project')
     await shot('opening')
-    sample(mobile)
+    sample(mobile);still(mobile)
     await hidden('.sk-opening')
     assert.equal(await q('#home').evaluate(n=>n.inert),false)
     if(mobile){

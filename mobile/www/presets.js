@@ -3,7 +3,7 @@ import {clamp} from './timeline.js'
 import {looks} from './catalog.js'
 
 export const lengthOf=t=>t.grid?t.seconds:t.durations?.reduce((a,b)=>a+b,0)??t.art.length*t.seconds
-export function applyTemplate(t,m,files){
+export function applyTemplate(t,m,files,demo=false){
   const [light,contrast,sat,gray,sepia]=looks[t.look]
   m.name=t.name
   let gridEnd
@@ -19,21 +19,26 @@ export function applyTemplate(t,m,files){
   for(const [i,c] of m.clips.entries()){
     const seconds=t.durations?.[i]??t.seconds
     const change=t.cuts?.[i-1]
+    // Stretch a bundled cut to fit a longer storyboard beat. Preserve
+    // native source times for trim bounds, backup and export.
+    const stretch=demo&&!t.grid&&files[i].type.startsWith('video/')&&c.end<seconds
     c.end=gridEnd??(files[i].type.startsWith('image/')?seconds:Math.min(c.end,seconds))
+    if(stretch)c.rate=c.end/seconds
+    const span=c.end/(c.rate||1)
     // Anchor editable titles to actual shot boundaries. A short video can
     // shorten the opening or move a later cue, never detach it from its shot.
     const text=i?change?.text:t.title
-    if(text)m.titles.push({value:text,start:duration,end:duration+c.end,fade:.2,
+    if(text)m.titles.push({value:text,start:duration,end:duration+span,fade:.2,
       color:'#ffffff',font:t.font,size:i?6:8,y:t.y,...(t.entrance?{motion:t.entrance}:{})})
-    if(t.closing&&i===m.clips.length-1)m.titles.push({value:t.closing,start:duration,end:duration+c.end,fade:.2,
+    if(t.closing&&i===m.clips.length-1)m.titles.push({value:t.closing,start:duration,end:duration+span,fade:.2,
       color:'#ffffff',font:t.font,size:5,y:80,motion:'Lift'})
-    duration+=c.end
+    duration+=span
     Object.assign(c,{light,contrast,sat:t.sat??sat,gray,sepia,toZoom:change?.zoom??t.zoom,curve:'Smooth'})
     if(t.pan!==undefined){
       c.toX=i%2?-t.pan:t.pan
       c.curve=i%2?'Ease out':'Smooth'
       // Quick inserts still need a few frames outside the transition.
-      if(i)c.entrance=Math.min(.48,Math.max(.1,c.end*.4))
+      if(i)c.entrance=Math.min(.48,Math.max(.1,span*.4))
     }
     if(i)c.transition=change?.transition??t.transition
     if(t.effect&&(i===0||i===m.clips.length-1))Object.assign(c,{effect:t.effect,strength:66})
@@ -44,9 +49,9 @@ export function applyTemplate(t,m,files){
     let offset=0
     for(const [i,c] of m.clips.entries()){
       const seconds=t.durations?.[i]??t.seconds
-      if(time<=seconds)return offset+Math.min(time,c.end)
+      if(time<=seconds)return offset+Math.min(time,c.end/(c.rate||1))
       time-=seconds
-      offset+=c.end
+      offset+=c.end/(c.rate||1)
     }
     return duration
   }

@@ -357,9 +357,16 @@ retain their respective licenses. CoreCut does not operate a model mirror.
 
 ## Effect preview photograph
 
-The example footage in the README and the effect catalogue cards use a photograph by Sou Jest on
+The original desktop example and the effect catalogue cards use a photograph by Sou Jest on
 Unsplash (https://unsplash.com/@soujest,
 https://unsplash.com/photos/2v921tlqdXE), used under the Unsplash License. The still lives at `src/crates/corecut-host/assets/card-still.jpg`
 and is embedded in the app. CoreCut renders the cards from this photograph
 with each effect's shader (`corecut-host`'s `cards.rs`). Windows packages
 include precomputed previews. The app can also render missing cards locally.
+
+
+## Field footage and archival films
+
+The footage in the website demo, editor templates, motion clips and still previews comes from the US National Park Service and three silent films. The [credits](mobile/www/footage.txt) identify the collections, producers and rights statements. The [cut list](docs/footage.json) records source URLs, digests and time ranges. Archival film status is stated for the United States. No endorsement is implied. The footage includes no soundtrack.
+
+The website uses shots 76–81 for its six-shot reel and 82–90 for feature examples. Shots 0–47 supply the editor gallery and desktop preview frames. Shots 48–71 are motion clips and 72–75 are Edit banners. Photos and wildlife portraits are frame grabs. The source duration is recorded separately from the playback duration where a clip was retimed.

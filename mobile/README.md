@@ -6,9 +6,9 @@
 <p align="center"><a href="https://gilboyjohn.github.io/CoreCut/">Open the editor</a> · <a href="https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.18">0.1.18 preview downloads</a> · <a href="#move-an-edit-between-devices">Move a project</a> · <a href="#try-a-four-second-edit">Try a sample</a> · <a href="#run-locally">Run locally</a> · <a href="../CONTRIBUTING.md">Contribute</a></p>
 
 <p align="center">
-  <a href="../assets/touch-home.png"><img src="../assets/touch-home.png" width="300" alt="The Edit tab shows a winter portrait, Try a sample, New video, Edit photo and four starter templates." /></a>
-  <a href="../assets/touch-editor.png"><img src="../assets/touch-editor.png" width="300" alt="Sunset drive in the portrait editor with a five-second filmstrip and Vignette on the purple effect track." /></a><br />
-  <sub>Start with your footage or open Sunset drive from Templates. Add a vignette and scrub the timeline to see it on the moving image.</sub>
+  <a href="../assets/touch-home.png"><img src="../assets/touch-home.png" width="300" alt="The Edit tab shows a hot spring at sunset, Try a sample, New video, Edit photo and four starter templates." /></a>
+  <a href="../assets/touch-editor.png"><img src="../assets/touch-editor.png" width="300" alt="The Move in color sample starts with a waterfall and three video clips on a six-second timeline." /></a><br />
+  <sub>Open Templates, choose Move in color and tap Try template. Scrub through three camera shots in six seconds.</sub>
 </p>
 
 > **0.1.18 preview candidate.** The 0.1.18 links below activate on publication. Until then use [the published 0.1.17 files](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.17). In the source build, choose **Captions → Auto captions → Whisper Base** to transcribe locally. The wide toolbar now keeps its controls centered at fractional display scaling.
@@ -34,7 +34,7 @@ Use the hosted editor or [run the same build locally](#run-locally). The 0.1.18 
 
 <p align="center">
   <a href="assets/web-dashboard.png"><img src="assets/web-dashboard.png" width="800" alt="The wide dashboard shows Create new, Try a sample and a grid of starter projects." /></a><br />
-  <sub>Start a blank canvas with Create new. Try a sample opens a project with a picture already in place.</sub>
+  <sub>Start a blank canvas with Create new. Try a sample opens a project with a clip already in place.</sub>
 </p>
 
 1. Choose **Create new → 16:9**. Open **Elements** and choose **City countdown**. A four-second city shot appears on the timeline.
@@ -56,10 +56,18 @@ Use the hosted editor or [run the same build locally](#run-locally). The 0.1.18 
 
 ### Try a storyboard
 
+### Try real footage
+
+In this source build, open **Templates → Move in color → Try template** on a phone. On a wide screen choose **Create new → Templates → Night train diary → Create sample project**. Play the shots, trim a clip and return to the project list. Reopen your draft to continue editing. Use **Use template** or **Choose files** to substitute your own footage.
+
+In an unfiltered gallery, the first 48 covers use different shots. Larger lists rotate the footage. The catalog contains variations, so you may see a shot again in a different cut. Each layout uses each shot at most once. The separate Edit banners and motion clips use other footage. Bundled MP4s have no audio. A browser that cannot decode them uses stills taken from the matching footage. Reduced motion stops automatic previews.
+
+[View the footage credits](www/footage.txt) or inspect the [source links, start times, lengths and digests](../docs/footage.json). Video previews load locally, with no YouTube player or third-party media requests.
+
 The gallery has 1,124 layouts including variations. It combines 600 shared templates with 500 mobile edits and 24 new storyboards. On a wide screen, choose **Create new → Templates**. Search for **Night train diary** and select **Create sample project**. Four shots fill 7.8 seconds. In the same project open **The invitation → Append sample sequence** to reach 15.3 seconds. **Undo** removes the entire addition.
 
 <p align="center">
-  <a href="assets/web-storyboard.png"><img src="assets/web-storyboard.png" width="800" alt="Night train diary open in Templates with four shots and two editable titles underneath a lantern street." /></a><br />
+  <a href="assets/web-storyboard.png"><img src="assets/web-storyboard.png" width="800" alt="Night train diary in the web editor with four travel shots, two editable titles and a rain effect." /></a><br />
   <sub>Scrub between shots to review the framing, titles and entrances before replacing the sample pictures.</sub>
 </p>
 
@@ -72,8 +80,8 @@ Choose **Import CapCut layout** in Templates to bring in a compatible, unencrypt
 
 <p align="center">
   <a href="assets/storyboard-compact.png"><img src="assets/storyboard-compact.png" width="268" alt="A portrait gallery of storyboard templates on a phone." /></a>
-  <a href="assets/storyboard-phone-edit.png"><img src="assets/storyboard-phone-edit.png" width="268" alt="The compact timeline shows the four-shot edit with a rain effect and two titles." /></a><br />
-  <sub>On a phone, open the preview and choose Use template to edit the individual shots.</sub>
+  <a href="../assets/touch-editor.png"><img src="../assets/touch-editor.png" width="268" alt="The phone timeline shows a three-shot sample ready to trim." /></a><br />
+  <sub>On a phone, open the preview and choose Try template to edit the sample shots.</sub>
 </p>
 
 ### Build a scene with your own footage
@@ -83,11 +91,11 @@ Choose **Import CapCut layout** in Templates to bring in a compatible, unencrypt
 3. Press **Space** to play or pause. Use **Left** and **Right** to step by 1/30 second, or hold **Shift** to step by a second. Press **S** at an interior point to split the clip. Drag across a clip to scrub, or drag an edge handle to trim video. Right-click a clip for editing options. Undo with **Ctrl+Z** or **Cmd+Z**. Use the slider beside the playback controls to zoom the timeline. The clock shows minutes, seconds and frames at 30 fps.
 4. Pause playback. In **Filters**, hover over a look or focus it with **Tab** to preview it. Use **View all** to open a group or search by name. Drag an effect or transition to a clip, or click a tile to apply it to the current clip. **Templates** applies the look and motion to one clip. Start complete layouts from the dashboard. Select the heart on a tile to save it locally. The heart beside the search field shows favorites for that panel.
 
-**Elements** has 24 moving backgrounds, 30 stills, six static avatar illustrations, 36 stickers and shapes, and 28 backdrops. Choose a swatch in **Brand kit**, then search Elements for **Brand** to use that color on a shape or as a solid background. Moving backgrounds use editable pictures and effects. You can change or remove the motion after inserting a shot. An avatar uses the image overlay. Review the replacement prompt if you already have one.
+**Elements** has 24 motion clips, 30 stills, six wildlife portraits, 36 stickers and shapes, and 28 backdrops. Choose a swatch in **Brand kit**, then search Elements for **Brand** to use that color on a shape or as a solid background. Each motion clip starts with a four-second video and an editable effect. You can change or remove the effect after inserting the shot. An avatar uses the image overlay. Review the replacement prompt if you already have one.
 
 <p align="center">
-  <a href="assets/web-elements.png"><img src="assets/web-elements.png" width="800" alt="The Elements panel shows motion shots, still pictures and portraits next to a breaking wave." /></a><br />
-  <sub>Choose a picture to start an edit or drag it onto the timeline. Save a favorite to find it again in the same browser.</sub>
+  <a href="assets/web-elements.png"><img src="assets/web-elements.png" width="800" alt="The Elements panel shows motion clips, frame grabs and wildlife portraits beside the waterfall sample." /></a><br />
+  <sub>Choose a video or a picture to start an edit or drag it onto the timeline. Save a favorite to find it again in the same browser.</sub>
 </p>
 
 In **Audio**, switch between **Music** and **Sound effects**. Search, open a category or sort the results. The play button stops the previous preview. Confirm before replacing a soundtrack, or use **Undo** to restore it. Browsers without Web Audio offer a WAV download in the wide panel. To bring in your own sound, expand **Add or extract local audio**.
@@ -235,16 +243,16 @@ Press **?** or choose the keyboard button for help. On a phone, close the clip t
 
 ## Swipe through editing ideas
 
-Open **Edit** to explore four animated examples. The same artwork is available in the offline download.
+Open **Edit** to explore four videos from the parks. Tap the first headline to edit the sample.
 
 1. On **Edit**, swipe the banner left or right. Tap the four short bars to advance one scene, or use the arrow keys while a banner control has focus.
 2. Tap the headline to try the sample, browse templates, add motion or make a montage. For a montage, select several photos or clips. The editor puts them in order with short cuts and a wipe between shots.
 3. Scroll down. The banner and recent projects fade out as **New video** and **Edit photo** shrink into a pinned row. Tap the plus to start a video or the picture icon to edit a photo. Scroll back up to return to the same scene.
 
-Use **Pause animation** beside the CoreCut logo to hold a frame. If your device requests reduced motion, each scene stays still and you can still switch scenes. All four use bundled artwork and work offline once the editor has cached the update.
+Use **Pause animation** beside the CoreCut logo to return to a still frame. If your device requests reduced motion, each scene stays still and you can still switch scenes. All four use bundled footage and work offline once the editor has cached the update.
 
 <p align="center">
-  <a href="assets/edit-montage.png"><img src="assets/edit-montage.png" width="260" alt="Five example photos above Make a montage on the fourth Edit panel." /></a>
+  <a href="assets/edit-montage.png"><img src="assets/edit-montage.png" width="260" alt="Five film frames appear over a woodland crossing in the fourth Edit panel." /></a>
   <a href="assets/edit-compact.png"><img src="assets/edit-compact.png" width="260" alt="The plus and picture buttons stay at the top while the editing tools scroll beneath them." /></a><br />
   <sub>Swipe to Make a montage, then scroll down to reach more tools without losing the creation buttons.</sub>
 </p>
@@ -575,7 +583,7 @@ The APK signature identifies Android updates. Windows checks publisher identity 
 ### Update CoreCut Mobile
 
 <p align="center">
-  <a href="assets/android-home.png"><img src="assets/android-home.png" width="245" alt="The Android preview shows the winter scene on Edit and the creation buttons above the tool grid." /></a>
+  <a href="assets/android-home.png"><img src="assets/android-home.png" width="245" alt="The previous Android preview shows the winter scene on Edit and the creation buttons above the tool grid." /></a>
   <a href="assets/android-grid.png"><img src="assets/android-grid.png" width="245" alt="Android 0.1.8 editing a four-photo grid with a four-second timeline." /></a><br />
   <sub>On Android, open Templates and try Split screen · 4. The Edit screen shows a sample project retained after upgrading on Android 13. The grid example was captured on 0.1.8.</sub>
 </p>
@@ -777,4 +785,4 @@ For a signed build, provide `--key /private/path/keystore.p12` with a `touch` al
 
 Use [issues](https://github.com/GilboyJohn/CoreCut/issues/new/choose) for repeatable bugs and [private security reporting](../SECURITY.md) for vulnerabilities. Follow the [contributing guide](../CONTRIBUTING.md). The editor is [AGPL-3.0-or-later](../LICENSE).
 
-The [winter banner artwork](www/winter.webp), [first six stills](www/stories.jpg), [twelve gallery scenes](www/scenes.webp), [twelve additional pictures](www/places.webp) and [six illustrated avatars](www/avatars.webp) were generated for CoreCut. They use no people or assets from the design references. Golden hour and the Bay walk exercise use the desktop editor’s [photograph by Sou Jest](https://unsplash.com/photos/2v921tlqdXE) under the Unsplash License. See the [project credits](../NOTICE.md) and [component notices](../THIRD_PARTY_NOTICES.md).
+The [Edit banner](www/winter.webp), [photos](www/stories.jpg), [template covers](www/scenes.webp), [motion posters](www/places.webp), [wildlife portraits](www/avatars.webp) and [sample still](www/sample.jpg) come from actual films. See the [footage credits](www/footage.txt), [project credits](../NOTICE.md) and [component notices](../THIRD_PARTY_NOTICES.md).
