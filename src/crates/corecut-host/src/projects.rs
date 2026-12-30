@@ -21,6 +21,9 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use corecut_doc::save::SaveError;
 use serde::{Deserialize, Serialize};
 
+mod actions;
+pub use actions::{duplicate_recent, rename_recent};
+
 const MANIFEST: &str = "corecut.json";
 /// The manifest's earlier names, newest first. Projects created before a
 /// rename keep theirs forever: the manifest is read and written under the
@@ -900,56 +903,103 @@ pub fn add_folder(config: &Path, root: &Path) -> Result<(usize, usize), String> 
 
 const REMOVED: &str = "removed-projects.json";
 
-/// Removed library entries contain only the same metadata as recent projects.
-/// Never rename a project, touch its media or delete anything on disk.
+const SHORTCUT_LIFETIME: u64 = 30 * 24 * 60 * 60 * 1_000;
+
+/// Backward-compatible metadata. Entries removed before timed Trash was
+/// introduced have no timestamp and remain recoverable indefinitely.
+#[derive(Serialize, Deserialize)]
+struct Trashed {
+    #[serde(flatten)]
+    info: ProjectInfo,
+    #[serde(default, skip_serializing_if = "Option::is_none", rename = "removedAt")]
+    removed_at: Option<u64>,
+}
+
+fn trash_at(config: &Path, now: u64) -> Result<(Vec<Trashed>, bool), String> {
+    let mut entries: Vec<Trashed> = match std::fs::read(config.join(REMOVED)) {
+        Ok(data) => serde_json::from_slice(&data).map_err(|e| e.to_string())?,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Vec::new(),
+        Err(e) => return Err(e.to_string()),
+    };
+    let before = entries.len();
+    entries.retain(|r| {
+        r.removed_at
+            .is_none_or(|at| now.saturating_sub(at) < SHORTCUT_LIFETIME)
+    });
+    let changed = before != entries.len();
+    Ok((entries, changed))
+}
+
+fn write_trash(config: &Path, items: &[Trashed]) -> Result<(), String> {
+    let data = serde_json::to_vec_pretty(items).map_err(|e| e.to_string())?;
+    replace_whole(&config.join(REMOVED), &data)
+}
+
+/// Only the shortcut expires. The original project and all media stay put.
 pub fn removed(config: &Path) -> Vec<Recent> {
+    let lock = recents_lock(config);
     let active = read_recents(config);
+    let (history, expired) = trash_at(config, now_millis()).unwrap_or_default();
+    if expired && lock._file.is_some() {
+        let _ = write_trash(config, &history);
+    }
+    drop(lock);
     rows(
-        read_removed(config)
+        history
             .into_iter()
+            .map(|r| r.info)
             .filter(|entry| !active.iter().any(|r| same_path(&r.path, &entry.path)))
             .collect(),
     )
 }
 
-fn read_removed(config: &Path) -> Vec<ProjectInfo> {
-    std::fs::read(config.join(REMOVED))
-        .ok()
-        .and_then(|raw| serde_json::from_slice(&raw).ok())
-        .unwrap_or_default()
-}
-
-/// Move a reference between lists. Write the receiving list first so even
-/// an interruption between writes always leaves the reference recoverable.
+/// Write the receiving list first. Even if an interruption leaves a
+/// reference in both lists, an active entry always wins.
 pub fn move_reference(config: &Path, path: &str, restore: bool) -> Result<(), String> {
-    let _changing = recents_lock(config);
-    let mut active = read_recents(config);
-    let mut history = read_removed(config);
-    let (from, to) = if restore {
-        (&mut history, &mut active)
-    } else {
-        (&mut active, &mut history)
-    };
-    let Some(at) = from.iter().position(|entry| same_path(&entry.path, path)) else {
-        return Ok(());
-    };
-    let entry = from.remove(at);
-    to.retain(|other| !same_path(&other.path, path));
-    if restore && to.len() >= MAX_RECENTS {
-        return Err(format!(
-            "Library holds {MAX_RECENTS} projects. Remove a shortcut before restoring this one."
-        ));
+    let changing = recents_lock(config);
+    if changing._file.is_none() {
+        return Err("Could not lock the Library.".into());
     }
-    to.insert(0, entry);
-    let encode = || serde_json::to_vec_pretty(&history).map_err(|e| e.to_string());
+    let mut active: Vec<ProjectInfo> = match std::fs::read(config.join(RECENTS)) {
+        Ok(data) => serde_json::from_slice(&data).map_err(|e| e.to_string())?,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Vec::new(),
+        Err(e) => return Err(e.to_string()),
+    };
+    let now = now_millis();
+    let (mut history, _) = trash_at(config, now)?;
     if restore {
-        write_recents(config, &active)?;
+        let Some(at) = history.iter().position(|r| same_path(&r.info.path, path)) else {
+            return Err(
+                "This shortcut has expired. Open the project folder to add it again.".into(),
+            );
+        };
+        let entry = history.remove(at).info;
+        if !active.iter().any(|r| same_path(&r.path, path)) {
+            if active.len() >= MAX_RECENTS {
+                return Err(format!(
+                    "Library holds {MAX_RECENTS} projects. Remove a shortcut before restoring this one."
+                ));
+            }
+            active.insert(0, entry);
+            write_recents(config, &active)?;
+        }
+        write_trash(config, &history)
+    } else {
+        let Some(at) = active.iter().position(|r| same_path(&r.path, path)) else {
+            return Ok(());
+        };
+        let entry = active.remove(at);
+        history.retain(|r| !same_path(&r.info.path, path));
+        history.insert(
+            0,
+            Trashed {
+                info: entry,
+                removed_at: Some(now),
+            },
+        );
+        write_trash(config, &history)?;
+        write_recents(config, &active)
     }
-    replace_whole(&config.join(REMOVED), &encode()?)?;
-    if !restore {
-        write_recents(config, &active)?;
-    }
-    Ok(())
 }
 
 /// Removes one project from the list. The folder itself is left alone.
