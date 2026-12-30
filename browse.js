@@ -199,6 +199,7 @@ export function createBrowser({library,openDraft,start,run,add,choose,tools}){
       if(active)tab.setAttribute('aria-current','page')
       else tab.removeAttribute('aria-current')
     }
+    if(page==='library')library.reveal()
     window.scrollTo(0,0)
   }
   for(const tab of tabs)tab.onclick=()=>show(tab.dataset.page)

@@ -321,7 +321,7 @@ function transcription(api,wrap){
   guide.append(el('h3','Transcript-based editing'),sample,
     note('Select a line to jump to the scene. Correct the text, or cut the matching picture and sound.'))
   pane.append(guide)
-  const languages={'en-US':'English (US)','en-GB':'English (UK)','es-ES':'Español','fr-FR':'Français',
+  const languages={auto:'Detect language','en-US':'English (US)','en-GB':'English (UK)','es-ES':'Español','fr-FR':'Français',
     'de-DE':'Deutsch','pt-BR':'Português (Brasil)','it-IT':'Italiano','nl-NL':'Nederlands',
     'fil-PH':'Filipino','id-ID':'Bahasa Indonesia','ja-JP':'日本語','ko-KR':'한국어',
     'zh-CN':'中文 (简体)','zh-TW':'中文 (繁體)','hi-IN':'हिन्दी','ar-SA':'العربية'}
@@ -333,7 +333,7 @@ function transcription(api,wrap){
   }
   const [sourceRow,source]=selector('Generate from',api.model()?.sound?['Mix','Video','Audio']:['Mix','Video'],'Mix')
   const transcribe=wrap(()=>api.tools.auto({language:lang.value,source:source.value}))
-  pane.append(langRow,sourceRow,note('US English is included on supported devices. Other languages need an installed speech engine.'),
+  pane.append(langRow,sourceRow,note('Choose the local engine and review the words before adding captions.'),
     primary('Transcribe',transcribe))
   return pane
 }

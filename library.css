@@ -77,6 +77,12 @@
 #library .lib-info button {font-size:.96rem;padding-inline:8px;color:var(--lib-meta)}
 #library #drafts {margin:0;list-style:none;padding:0 7px 0 max(12px, var(--lib-gutter) - 4px)}
 #library #drafts li {min-width:0}
+@supports (content-visibility:auto) {
+  #library #drafts:not(.grid-view) li:has(.lib-card) {
+    content-visibility:auto;
+    contain-intrinsic-block-size:auto var(--lib-cover);
+  }
+}
 #library article {display:flex;align-items:center;gap:2px;scroll-margin-bottom:calc(var(--dock) + 76px)}
 #library li+li {margin-top:16px}
 #library .lib-card {
