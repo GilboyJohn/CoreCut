@@ -96,7 +96,7 @@ class PackagingTests(unittest.TestCase):
         self.assertCountEqual(packaged, expected)
 
     def test_factory_images_only(self):
-        self.assertEqual(len(setup.reviewed_cards()), 274)
+        self.assertEqual(len(setup.reviewed_cards()), 276)
         with TemporaryDirectory() as directory:
             folder = Path(directory)
             image = folder / 'card.jpg'

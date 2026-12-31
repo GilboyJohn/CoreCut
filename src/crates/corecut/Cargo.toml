@@ -10,6 +10,9 @@ description = "CoreCut, the editor window: the Slint front end that drives the e
 # The product's name is the binary's name, unsuffixed: `corecut` is what a
 # user launches, and the corecut-* crates are what it is made of. The window
 # itself is the library, and the entry point is a few lines over it.
+[features]
+microsoft-store = ["corecut-host/microsoft-store"]
+
 [lib]
 path = "src/lib.rs"
 

@@ -702,6 +702,13 @@ impl SettingsPane {
     /// Applies one message. The studio is the rest of the window; while
     /// this runs the studio's copy of the pane is a blank it must not read.
     pub fn update(&mut self, msg: SettingsMsg, studio: &mut Studio) {
+        let store_managed = corecut_host::dirs::store_managed();
+        if store_managed && self.handle_store_update(&msg) {
+            if !self.open && matches!(msg, SettingsMsg::CheckUpdates) {
+                studio.notify(&self.update_status, false);
+            }
+            return;
+        }
         match msg {
             SettingsMsg::Restore => {
                 self.language = studio
@@ -720,7 +727,7 @@ impl SettingsPane {
                     .playback
                     .set_output_device(&studio.prefs.editor.output_device);
                 // The startup policy still honours software-only choices.
-                if studio.prefs.editor.update_check && !self.checked {
+                if !store_managed && studio.prefs.editor.update_check && !self.checked {
                     self.check_updates(true);
                 }
                 corecut_media::set_hardware_decode(!studio.prefs.editor.disable_hardware_decode);
@@ -1169,6 +1176,29 @@ impl SettingsPane {
                     }
                 }
             }
+        }
+    }
+
+    /// The Store owns updates for packaged installations. Keep the saved
+    /// preference intact and never turn a delayed result into an installer.
+    fn handle_store_update(&mut self, msg: &SettingsMsg) -> bool {
+        match msg {
+            SettingsMsg::Restore
+            | SettingsMsg::CheckUpdates
+            | SettingsMsg::UpdatesFetched { .. }
+            | SettingsMsg::UpdateNow
+            | SettingsMsg::InstallVersion
+            | SettingsMsg::InstallFinished { .. } => {
+                self.update_status = updates::windows::STORE_UPDATE_HINT.into();
+                self.checking = false;
+                self.available = None;
+                self.update_prompt = SharedString::default();
+                self.releases.clear();
+                self.install = None;
+                // Restore still has to initialise the rest of the editor.
+                !matches!(msg, SettingsMsg::Restore)
+            }
+            _ => false,
         }
     }
 
@@ -1844,6 +1874,7 @@ impl SettingsPane {
             pref_notice: d.export_notice,
             pref_sound: d.export_sound,
             pref_updates: d.update_check,
+            store_managed: corecut_host::dirs::store_managed(),
             pref_copy: d.copy_imports,
             pref_defaults_dirty: edited != &current,
             pref_clear_pending: self.clear_pending,
@@ -2052,6 +2083,37 @@ mod tests {
             version,
             tag: version.tag(),
             published: String::new(),
+        }
+    }
+
+    #[test]
+    fn store_checks_show_the_library_without_offering_or_starting_setup() {
+        let mut pane = SettingsPane::default();
+        assert!(!pane.handle_store_update(&SettingsMsg::Restore));
+        assert_eq!(pane.update_status, updates::windows::STORE_UPDATE_HINT);
+        assert!(!pane.handle_store_update(&SettingsMsg::Open));
+        let newer = Version::new(Version::current().major + 1, 0, 0);
+        for msg in [
+            SettingsMsg::CheckUpdates,
+            SettingsMsg::UpdatesFetched {
+                automatic: true,
+                result: Ok(vec![release(newer)]),
+            },
+            SettingsMsg::InstallVersion,
+            SettingsMsg::UpdateNow,
+            SettingsMsg::InstallFinished {
+                version: newer,
+                result: Ok(updates::windows::Prepared::Manual("setup.exe".into())),
+            },
+        ] {
+            pane.available = Some(newer);
+            pane.releases.push(release(newer));
+            pane.update_prompt = newer.to_string().into();
+            assert!(pane.handle_store_update(&msg));
+            assert_eq!(pane.update_status, updates::windows::STORE_UPDATE_HINT);
+            assert!(!pane.checking);
+            assert!(pane.update_prompt(true).is_empty());
+            assert!(pane.available.is_none() && pane.releases.is_empty() && pane.install.is_none());
         }
     }
 

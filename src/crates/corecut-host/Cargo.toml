@@ -7,6 +7,7 @@ license.workspace = true
 description = "What the editor window needs that is not the edit itself: sessions, project folders, previews, playback, templates."
 
 [features]
+microsoft-store = []
 # The wgpu compositor for previews and exports, off by default for the same
 # reason as everywhere else in the engine; the window turns it on.
 gpu = ["corecut-export/gpu", "corecut-render/gpu"]
@@ -15,6 +16,7 @@ gpu = ["corecut-export/gpu", "corecut-render/gpu"]
 schema = ["dep:schemars"]
 
 [dependencies]
+tempfile = "3"
 corecut-core.workspace = true
 corecut-worker.workspace = true
 # The run's log: the file, the console, and operations timed step by step.
@@ -107,9 +109,6 @@ windows-sys = { version = "0.61", features = [
 # account.rs: the Hub sign-in, kept in the Keychain. Already in the tree.
 [target.'cfg(target_os = "macos")'.dependencies]
 security-framework = "3"
-
-[dev-dependencies]
-tempfile = "3"
 
 [lints]
 workspace = true

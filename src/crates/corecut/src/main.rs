@@ -41,6 +41,16 @@ fn main() -> Result<(), slint::PlatformError> {
         let _ = writeln!(std::io::stdout(), "corecut {}", env!("CARGO_PKG_VERSION"));
         return Ok(());
     }
+    // The packaged speech runtime requires AVX2. A Store install can reach
+    // PCs outside our hardware target, including emulated x64 environments.
+    #[cfg(all(windows, target_arch = "x86_64", feature = "microsoft-store"))]
+    if !std::is_x86_feature_detected!("avx2") {
+        let error = slint::PlatformError::Other(
+            "CoreCut requires an x64 processor with AVX2 for its built-in speech engine. This computer does not report AVX2 support.".into(),
+        );
+        corecut::report_startup_failure(&error);
+        return Err(error);
+    }
     if let Ok(Launch::SmokeImport(ref draft, ref location)) = launch {
         use std::io::Write;
         install_local_effects();

@@ -620,6 +620,18 @@ of reviewed `.txt` notices including `README.txt` for the exact libraries you
 ship. Follow the [installer build and verification steps](studio/windows/README.md)
 before distributing a package.
 
+### Microsoft Store build preview
+
+Developers can [build and check a private MSIX](studio/windows/STORE.md) on
+Windows x64. The preview keeps a separate profile and directs updates to
+Microsoft Store → Library. The current GitHub download still uses manual setup.
+The preview is unsigned and has no public Store listing.
+
+<p align="center">
+  <a href="assets/store-updates.png"><img src="assets/store-updates.png" width="800" alt="CoreCut Version panel directing Store users to Microsoft Store Library"></a><br>
+  <em>In the Store preview, open Settings → General → Version to see which app manages updates.</em>
+</p>
+
 ### Check performance on long edits
 
 In Windows 0.2.21, playback looks up clips on long tracks

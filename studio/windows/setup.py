@@ -68,9 +68,20 @@ def reviewed_cards() -> dict[str, str]:
                 or name in cards):
             raise ValueError('Invalid effect preview manifest')
         cards[name] = checksum
-    if len(cards) != 274:
-        raise ValueError('Expected 274 factory previews')
+    if len(cards) != 276:
+        raise ValueError('Expected 276 factory previews')
     return cards
+
+
+def check_cards(previews: dict[str, str], *, current: bool):
+    expected = reviewed_cards()
+    if not current and len(previews) == 274:
+        # Read-only verification of the original 0.2.21 release. New builds
+        # must match the entire manifest, including Source Grade and Party Rise.
+        expected.pop('portable/cards/corecut.source-grade-d727e7c5fe0d1bc1.jpg')
+        expected.pop('portable/cards/corecut.party-rise-166261b34191e3ac.jpg')
+    if previews != expected:
+        raise ValueError('Unexpected, missing or altered effect previews')
 
 
 def manifest(folder: Path, *, installed: bool = False,
@@ -135,8 +146,7 @@ def manifest(folder: Path, *, installed: bool = False,
         expected.add(path)
     previews = {k: v for k, v in files.items() if k.startswith('portable/cards/')}
     if previews:
-        if previews != reviewed_cards():
-            raise ValueError('Unexpected, missing or altered effect previews')
+        check_cards(previews, current=require_captions)
         expected.update(previews)
     if files.keys() != expected:
         raise ValueError(f'Missing or unexpected package files: {sorted(files.keys() ^ expected)}')

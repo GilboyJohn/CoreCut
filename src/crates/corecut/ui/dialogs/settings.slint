@@ -96,6 +96,7 @@ export struct SettingsData {
     pref-notice: bool,
     pref-sound: bool,
     pref-updates: bool,
+    store-managed: bool,
     pref-copy: bool,
     pref-defaults-dirty: bool,
     pref-clear-pending: bool,
@@ -1649,7 +1650,7 @@ export component SettingsDialog inherits StudioDialog {
                                 on: root.data.pref-sound;
                                 switched(on) => { root.preference("sound", on ? 1 : 0); }
                             }
-                            TogglePreference {
+                            if !root.data.store-managed: TogglePreference {
                                 title: I18n.t("settings.updates");
                                 hint: I18n.t("settings.updatesHint");
                                 on: root.data.pref-updates;
@@ -2324,7 +2325,7 @@ export component SettingsDialog inherits StudioDialog {
                                             clicked => { root.install-cancel(); }
                                         }
                                     }
-                                    HorizontalLayout {
+                                    if !root.data.store-managed: HorizontalLayout {
                                         alignment: start;
 
                                         Button {

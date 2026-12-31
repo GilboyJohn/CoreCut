@@ -20,6 +20,14 @@
 
 use std::path::{Path, PathBuf};
 
+#[path = "store.rs"]
+pub(crate) mod store;
+
+/// Only the Store-specific build delegates updates to Microsoft.
+pub const fn store_managed() -> bool {
+    cfg!(all(windows, feature = "microsoft-store"))
+}
+
 /// The CoreCut data directory is separate from other installations.
 /// No preceding release used another identifier.
 pub const IDENTIFIER: &str = "io.github.gilboyjohn.corecut";
@@ -38,6 +46,9 @@ impl AppDirs {
     /// writes into them - or the `portable` folder beside the executable,
     /// when there is one.
     pub fn locate() -> Result<AppDirs, String> {
+        if store_managed() {
+            return store::profile();
+        }
         if let Some(portable) = portable_root() {
             return Ok(AppDirs::under(&portable));
         }
@@ -206,6 +217,12 @@ mod tests {
 
     #[test]
     fn the_directories_are_named_by_the_identifier() {
+        if store_managed() {
+            let profile = store::profile_path().expect("Store profile");
+            assert!(profile.is_absolute());
+            assert!(profile.ends_with("io.github.gilboyjohn.corecut.store"));
+            return;
+        }
         let dirs = AppDirs::locate().expect("locates");
         assert!(dirs.config.ends_with(IDENTIFIER));
         assert!(dirs.data.ends_with(IDENTIFIER));
