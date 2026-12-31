@@ -635,6 +635,8 @@ Developers can [build and check a private MSIX](studio/windows/STORE.md) on
 Windows x64. The preview keeps a separate profile and directs updates to
 Microsoft Store → Library. The current GitHub download still uses manual setup.
 The preview is unsigned and has no public Store listing.
+See the [Windows privacy policy](studio/windows/PRIVACY.md) for local storage,
+voice samples, optional downloads and how to stop sharing a project.
 
 <p align="center">
   <a href="assets/store-updates.png"><img src="assets/store-updates.png" width="800" alt="CoreCut Version panel directing Store users to Microsoft Store Library"></a><br>
