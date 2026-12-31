@@ -4,7 +4,18 @@ import {recordFailure} from './diagnostics.js'
 
 const origin='https://appassets.androidplatform.net'
 const android=location.origin===origin
-let port,pending,serial=0
+let port,pending,receiveUpdate,serial=0
+// Share only the existing, origin-checked Android channel. Update packets
+// cannot serve as receipts for an export and carry no URLs or file bytes.
+export function onAppUpdate(listener){
+  receiveUpdate=listener
+  if(port)sendUpdate({action:'state'})
+}
+export function sendUpdate(request){
+  if(!port)return false
+  try{port.postMessage('update:'+JSON.stringify(request));return true}catch{return false}
+}
+export const savingFile=()=>!!pending
 window.addEventListener('message',event=>{
   // Android posts directly to the offline document, with no source window.
   if(!android||port||event.source!=null||!['','null',origin].includes(event.origin)
@@ -25,6 +36,12 @@ window.addEventListener('message',event=>{
   }
   contrast()
   port.onmessage=({data})=>{
+    if(typeof data==='string'&&data.startsWith('update:')){
+      let value
+      try{value=JSON.parse(data.slice(7))}catch{return}
+      if(value&&typeof value==='object')receiveUpdate?.(value)
+      return
+    }
     // Only the native port can set the inset. Never add it to the CSS env()
     // value, since newer versions of WebView can report the same pixels.
     if(typeof data==='string'&&/^inset:[0-9]{1,4}$/.test(data)){
@@ -39,6 +56,7 @@ window.addEventListener('message',event=>{
     if(kind==='done')settle(job,value||'Save failed.')
     else if(kind==='ready'&&!job.reading&&!job.finishing&&value===String(job.blob.size-job.offset))return sendNext(job)
   }
+  if(receiveUpdate)sendUpdate({action:'state'})
 })
 function settle(job,message){
   if(job!==pending)return

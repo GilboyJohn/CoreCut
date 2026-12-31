@@ -26,7 +26,7 @@ import * as media from './media.js'
 import {paneKeys,paneVideos,sourceLimit} from './layouts.js'
 import {projectFiles} from './project-files.js'
 import {draftLimit,readDraft,matchFiles,assemble} from './migration.js'
-import {deliver} from './save.js'
+import {deliver,savingFile} from './save.js'
 import {backUp,restoreProject,backupHelp} from './transfer.js'
 import {inspect} from './enhance.js'
 import {watchUpdates} from './updates.js'
@@ -36,6 +36,9 @@ let model,samplePoster=false,index=0,sec=0,zoom=1,serial=Promise.resolve(),unsav
 const past=[],future=[]
 const splash=$('splash')
 const dismissLaunch=()=>splash.remove()
+// The CSS animation can finish before this module loads on a cold start.
+// Retire the invisible splash even if no one touches the screen.
+setTimeout(dismissLaunch,1800)
 splash.addEventListener('animationend',e=>{if(e.target===splash)dismissLaunch()})
 for(const event of ['pointerdown','keydown'])window.addEventListener(event,dismissLaunch,{once:true,capture:true})
 if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)dismissLaunch()
@@ -335,14 +338,22 @@ const browse=createBrowser({
 const photoMode=createPhotoMode({state:()=>model,position:()=>sec,change,
   tools:{adjust,transform,filter,retouch,keyColor,crop,enhance,labels,stickers,overlay,effects}})
 const android=location.hostname==='appassets.androidplatform.net'
-const source='https://github.com/GilboyJohn/CoreCut/tree/touch-v0.1.19/mobile'
+const source='https://github.com/GilboyJohn/CoreCut/tree/touch-v0.1.20/mobile'
 function linkTo(text,url){
   const link=el('a',text,'link')
   link.href=url;link.rel='noreferrer'
   if(!android)link.target='_blank'
   return link
 }
-const {showLog}=initProfile({android,source,linkTo,library,quality:()=>media.quality(),updates:()=>checkUpdates})
+// Unattended restarts require a closed editor, even when the open draft
+// has just been saved. saveAndLeave awaits the save queue before Home.
+function idle(){
+  // WebView may not get DOM focus until the first touch. Android checks the
+  // Activity's foreground state and window focus before accepting this reply.
+  return !document.hidden&&(android||document.hasFocus())&&!model&&!busy&&!unsaved&&!conflict&&!record&&!media.running()&&
+    !savingFile()&&!$('home').hidden&&$('editor').hidden&&!$('splash')&&!document.querySelector('dialog[open]:not(#profileSettings,#appUpdates,#update)')
+}
+const {showLog}=initProfile({android,source,linkTo,library,idle,quality:()=>media.quality(),updates:()=>checkUpdates})
 function enter(m,revision=null){
   document.querySelector('meta[name="theme-color"]').content='#141414'
   savedRevision=revision;conflict=false
@@ -2348,10 +2359,11 @@ if(!android)desk=workbench({
 desk?.stripTools.sync(snapCuts)
 const resumeKey='corecut-touch-resume:'+new URL('./',location.href).pathname
 const checkUpdates=!android&&'serviceWorker' in navigator&&watchUpdates({
+  idle,
   canReload:async()=>{
     const pending=serial
     await pending
-    return pending===serial&&!busy&&!record&&!sheet.open&&!$('mediaPicker')?.open&&!$('profileSettings').open&&!media.running()&&!(model&&unsaved)
+    return pending===serial&&!busy&&!record&&!document.querySelector('dialog[open]:not(#update)')&&!media.running()&&!(model&&unsaved)
   },
   beforeReload(){
     if(model)sessionStorage.setItem(resumeKey,JSON.stringify({id:model.id,position:sec}))

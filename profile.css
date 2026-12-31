@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
-#profile {
+#profile,#appUpdates {
   --row: 3.4rem;
   --action: 3rem;
   --g: var(--gutter);
@@ -11,16 +11,18 @@
   --rule: #f4f4f5;
   --edge: #6c7884;
   --tone: #036b76;
+  overflow-wrap: anywhere;
+}
+#profile {
   background: linear-gradient(0deg,var(--paper),transparent) top / 100% 10rem no-repeat,
     linear-gradient(105deg,var(--violet),var(--tint)) top / 100% 10rem no-repeat;
-  overflow-wrap: anywhere;
 }
 #profile .me-actions {
   display: flex;
   justify-content: end;
   padding: .25rem max(0px,calc(var(--g) - .75rem)) 0;
 }
-#profile .me-actions button,#profile #settingsBack {
+#profile .me-actions button,#profile #settingsBack,#appUpdates #updatesBack {
   justify-content: center;
   min-width: var(--action);
   min-height: var(--action);
@@ -38,7 +40,7 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-#profile h1 {
+#profile h1,#appUpdates h1 {
   padding: 0;
   letter-spacing: normal;
   font-size: 1.125rem;
@@ -151,7 +153,7 @@
   flex: none;
 }
 #profile>.me-row::after { color: var(--edge) }
-#profileSettings {
+#profileSettings,#appUpdates {
   margin: 0 auto;
   width: min(100%,980px);
   height: 100vh;
@@ -163,8 +165,8 @@
   border-radius: 0;
   scroll-padding-top: calc(var(--top) + 4rem);
 }
-#profileSettings::backdrop { background: var(--paper) }
-#profileSettings header {
+#profileSettings::backdrop,#appUpdates::backdrop { background: var(--paper) }
+#profileSettings header,#appUpdates header {
   display: grid;
   --action: clamp(48px,16vw,3rem);
   grid-template-columns: var(--action) 1fr var(--action);
@@ -202,7 +204,7 @@
 #profileSettings .me-row>:is(span,bdi) { text-overflow: ellipsis; white-space: nowrap; overflow: hidden }
 #profileSettings .me-row:has(span,bdi)::after { margin-inline-start: 0 }
 #profileSettings label { justify-content: space-between; cursor: pointer }
-#profile #profileSettings input[type=checkbox] {
+#profile #profileSettings input[type=checkbox],#home #appUpdates input[type=checkbox] {
   flex: none;
   appearance: none;
   width: 2.875rem;
@@ -215,9 +217,9 @@
   background: var(--tile);
   cursor: pointer;
 }
-#profile #profileSettings input:checked { background: var(--accent); border-color: var(--tone) }
-#profile #profileSettings input:focus-visible { outline-offset: .2rem }
-#profileSettings input::before {
+#profile #profileSettings input:checked,#home #appUpdates input:checked { background: var(--accent); border-color: var(--tone) }
+#profile #profileSettings input:focus-visible,#home #appUpdates input:focus-visible { outline-offset: .2rem }
+#profileSettings input::before,#appUpdates input::before {
   content: "";
   display: block;
   border-radius: 50%;
@@ -227,7 +229,7 @@
   border: 1px solid var(--edge);
   box-sizing: border-box;
 }
-#profileSettings input:checked::before { transform: translateX(1.25rem); border-color: var(--tone) }
+#profileSettings input:checked::before,#appUpdates input:checked::before { transform: translateX(1.25rem); border-color: var(--tone) }
 #profileSettings #endingNote {
   padding: 0 var(--g) .4rem;
   color: var(--muted);
@@ -273,15 +275,55 @@
   #profile .me-actions button:hover,#profile #settingsBack:hover { background: var(--tile) }
 }
 @media (prefers-reduced-motion:no-preference) {
-  #profileSettings input::before { transition: transform .15s ease-out }
+  #profileSettings input::before,#appUpdates input::before { transition: transform .15s ease-out }
 }
 @media (forced-colors:active) {
-  #profile #profileSettings input[type=checkbox] { appearance: auto }
-  #profileSettings input::before { content: none }
+  #profile #profileSettings input[type=checkbox],#home #appUpdates input[type=checkbox] { appearance: auto }
+  #profileSettings input::before,#appUpdates input::before { content: none }
 }
 @media (max-width:22rem) {
   .me-summary dl { grid-template-columns: repeat(2,minmax(0,1fr)); row-gap: .75rem }
 }
+
+#updateOffer {padding:0 var(--g) 1.25rem}
+#updateOffer h2,#updatePreferences h2 {font-size:1.1rem;letter-spacing:-.02em}
+#updateOffer p,#appUpdates p {font-size:.9rem;line-height:1.45;color:var(--muted)}
+#updateOffer p {margin-block:.4rem .65rem}
+#updateOffer div,.update-status>div {display:flex;gap:.65rem;flex-wrap:wrap}
+#updateOffer button,.update-status button {
+  flex:1 0 auto;max-width:100%;min-height:48px;padding:.65rem 1rem;background:var(--tile);
+}
+#home #allowUpdates,#home .update-status button:first-child,
+#home .update-status button:first-child[hidden]~#updateCheck {
+  font-weight:630;background:var(--accent);color:var(--copy)
+}
+#home #appUpdates[data-locked] #updateAction {background:var(--tile)}
+#appUpdates {width:min(100%,38rem)}
+#appUpdates>header {border-bottom:1px solid var(--border)}
+#appUpdates :is(.update-build,.update-status,section,footer) {padding-inline:var(--g)}
+.update-build {display:flex;align-items:center;gap:.85rem;padding-block:1rem}
+.update-build img {border-radius:.7rem}
+.update-build strong {font-size:1.125rem;letter-spacing:-.02em}
+#appUpdates #updateStatus {font-size:1rem;color:var(--copy)}
+#updateDetail:not(:empty) {margin-top:.35rem;font-variant-numeric:tabular-nums}
+#appDownload {display:block;accent-color:var(--tone);margin-block:.65rem}
+#updateNotes summary {cursor:pointer;padding-block:.85rem;color:var(--tone);font-weight:580}
+#updateNotes p {white-space:pre-line}
+.update-status>div {margin-block:.85rem 1.25rem}
+#updatePreferences {border-block:.375rem solid var(--rule);padding-block:1rem}
+#updatePreferences h2 {padding-bottom:.25rem}
+#updatePreferences label {
+  display:flex;align-items:center;justify-content:space-between;gap:.75rem;min-height:3.125rem;
+  cursor:pointer;padding-block:.4rem;line-height:1.3;
+}
+#updatePreferences label[for=appNetwork] {flex-wrap:wrap}
+#home #appNetwork {width:auto;max-width:100%;min-height:48px;padding:.4rem .6rem;border:1px solid var(--edge)}
+#updatePreferences p {padding-block-end:.5rem;max-width:66ch}
+#updatePreferences :disabled {cursor:default;opacity:.55}
+#updateHistory {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;padding-block:.5rem}
+#updateHistory a {display:flex;align-items:center;color:var(--tone);min-height:48px;text-underline-offset:.2em;font-size:1rem}
+#updateHistory button {color:var(--tone);min-height:48px}
+@media(max-height:22rem) {#appUpdates header {position:static}}
 
 /* Keep in-app help usable offline, including when it opens above Settings. */
 #home:has(#profile:not([hidden])) {border-color:var(--paper)}
@@ -331,6 +373,6 @@
   #fields .help-guide [aria-pressed=true] {border:2px solid Highlight}
 }
 @media(prefers-reduced-motion:no-preference) {
-  #profileSettings[open],#sheet[open]:has(.help-guide) {animation:me-in 180ms cubic-bezier(.2,.66,.33,1)}
+  #profileSettings[open],#appUpdates[open],#sheet[open]:has(.help-guide) {animation:me-in 180ms cubic-bezier(.2,.66,.33,1)}
   @keyframes me-in {from{transform:translateX(14%);opacity:.6}}
 }

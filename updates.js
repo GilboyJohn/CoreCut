@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import {recordFailure} from './diagnostics.js'
 import {$,toast} from './controls.js'
+import {webPreference} from './app-updates.js'
 
-export function watchUpdates({canReload,beforeReload}){
+export function watchUpdates({canReload,beforeReload,idle}){
   const service=navigator.serviceWorker,dialog=$('update'),now=$('updateNow'),later=$('later')
   const message=$('updateMessage')
-  let reg,offered,dismissed,applying,retry,timeout,channel
+  let reg,offered,dismissed,applying,retry,timeout,channel,manualCheck
 
   function ready(worker){
     // WebKit can expose the first worker as both waiting and controlling
@@ -17,18 +18,23 @@ export function watchUpdates({canReload,beforeReload}){
     clearTimeout(retry)
     const worker=reg?.waiting
     if(!ready(worker)||worker===dismissed||dialog.open||document.hidden)return
-    if(!await canReload()){
+    const automatic=!manualCheck&&webPreference('reload')
+    if(!manualCheck&&!automatic&&!webPreference('notify'))return
+    if((automatic&&!idle())||!await canReload()){
       // Revisit only while a release is waiting and the editor is occupied.
       retry=setTimeout(offer,1000)
       return
     }
     if(!ready(worker)||worker===dismissed||dialog.open||document.hidden)return
+    if(automatic&&!idle()){retry=setTimeout(offer,1000);return}
     if(offered!==worker)worker.addEventListener('statechange',()=>{
       if(offered===worker&&!applying&&!ready(worker)&&dialog.open)dialog.close()
     },{once:true})
     offered=worker
+    manualCheck=false
     message.textContent='CoreCut will reload. Your saved projects stay on this device.'
     dialog.showModal()
+    if(automatic&&idle()&&webPreference('reload'))now.click()
   }
   function observe(){
     const worker=reg.installing
@@ -46,21 +52,22 @@ export function watchUpdates({canReload,beforeReload}){
   }).catch(()=>toast('Offline mode is unavailable in this browser.'))
   async function check(manual=false){
     await registration
-    if(manual)dismissed=null
+    if(manual){dismissed=null;manualCheck=true}
     if(reg?.waiting){
       offer()
       if(manual)return
     }
     if(!reg||!navigator.onLine){
-      if(manual)toast('Cannot check for updates. Try again online.')
+      if(manual){manualCheck=false;toast('Cannot check for updates. Try again online.')}
       return
     }
     try{
       await reg.update()
-      if(manual)toast(reg.installing?'Downloading update…':'CoreCut is up to date.')
+      if(manual&&!reg.installing&&!reg.waiting)manualCheck=false
+      if(manual&&!reg.waiting)toast(reg.installing?'Downloading update…':'CoreCut is up to date.')
       offer()
     }catch{
-      if(manual){recordFailure('UPDATE');toast('Update check failed. Try again later.')}
+      if(manual){manualCheck=false;recordFailure('UPDATE');toast('Update check failed. Try again later.')}
     }
   }
   window.addEventListener('focus',()=>check())
