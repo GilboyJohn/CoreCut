@@ -21,7 +21,10 @@ test('Android keeps navigation in the editor and requires a direct tap from the 
   assert.match(method,/Intent\.ACTION_VIEW,Uri\.parse\(target\)/)
   assert.match(method,/return true;\s*}\s*$/)
   assert.doesNotMatch(method,/return false|loadUrl\(|addJavascriptInterface/)
-  assert.doesNotMatch(read('AndroidManifest.xml'),/android\.permission\.INTERNET/)
+  assert.match(read('Editor.java'),/settings\.setBlockNetworkLoads\(true\)/)
+  assert.doesNotMatch(read('GitHubLinks.java'),/openConnection|HttpClient|import android\.webkit|new WebView/)
+  assert.doesNotMatch(read('Editor.java'),/openConnection|HttpClient|addJavascriptInterface/)
+  assert.match(read('AndroidManifest.xml'),/android:usesCleartextTraffic="false"/)
 })
 
 test('Android only builds a GitHub draft from a listed code and the package version',t=>{

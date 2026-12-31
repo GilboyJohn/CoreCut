@@ -6,6 +6,7 @@ import {editions} from './editions.js'
 import {storyboards} from './storyboards.js'
 import {total} from './timeline.js'
 import {categories,issueDraft,log} from './diagnostics.js'
+import {initUpdates} from './app-updates.js'
 
 // Keep the existing preview preference across upgrades. Scope new values to
 // this installation path so a second editor under the same origin starts clean.
@@ -30,12 +31,12 @@ export function addEnding(model){
   model.titles.push({value:'CoreCut',start:Math.max(0,end-1),end,color:'#ffffff',size:8,y:75,font:'sans-serif'})
 }
 
-export function initProfile({android,source,linkTo,quality,updates,library}){
+export function initProfile({android,source,linkTo,quality,updates,library,idle}){
   const page=$('profileSettings')
   const name=()=>cleanName(read('name'))
   const preview=()=>qualities.includes(quality())?quality():'Auto'
   const version=page.querySelector('.me-version span').textContent
-  const docs='https://github.com/GilboyJohn/CoreCut/blob/touch-v0.1.19/mobile/'
+  const docs='https://github.com/GilboyJohn/CoreCut/blob/touch-v0.1.20/mobile/'
   const release='https://github.com/GilboyJohn/CoreCut/releases?q=touch-v'
   const done=()=>primary('Done',close)
   const storageError='Unable to save. Check device storage and try again.'
@@ -195,14 +196,7 @@ export function initProfile({android,source,linkTo,quality,updates,library}){
       })),
       android?note(source):linkTo('Source and license',source),done())
   }
-  function updateAction(){
-    // The Android wrapper checks this exact release link and the error codes separately.
-    if(android)return linkTo('View CoreCut Mobile releases on GitHub',release)
-    const check=updates()
-    if(!check)return note('Reopen the app online to check for updates.')
-    return btn('Check for updates',()=>{close();page.close();check()})
-  }
-  $('myUpdates').onclick=()=>open('App updates',note('CoreCut Mobile '+version),updateAction(),done())
+  const updateActions=initUpdates({android,version,updates,idle,history:label=>linkTo(label,release)})
   function showLog(focusCode){
     const records=log.recent()
     const list=el('ul',null,'error-history')
@@ -253,7 +247,7 @@ export function initProfile({android,source,linkTo,quality,updates,library}){
   $('settings').onclick=()=>{
     refresh()
     status.textContent=''
-    $('profileUpdate').replaceChildren(updateAction())
+    $('profileUpdate').replaceChildren(...updateActions())
     page.showModal()
     page.scrollTop=0
   }

@@ -52,7 +52,11 @@ async function test(){
       await page.locator('#drafts .lib-card').filter({hasText:'Golden hour, second edit'}).click()
       await page.waitForSelector('#editor')
     }
-    const waiting=()=>page.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration())?.waiting)
+    const waiting=()=>page.waitForFunction(async version=>{
+      const reg=await navigator.serviceWorker.getRegistration()
+      return reg?.waiting?.state==='installed'&&!reg.installing&&
+        (await caches.keys()).includes('corecut-touch:/CoreCut/:'+version)
+    },revision)
     console.log('Loading editor')
     await page.goto(home,{waitUntil:'domcontentloaded',timeout:120000})
     assert.equal(await page.title(),'CoreCut Mobile')
@@ -153,7 +157,45 @@ async function test(){
     assert.deepEqual(errors,[])
     console.log('PASS focus check, mixed revision rejected, offline editor preserved')
 
+    // Reconnect to the last valid revision. Otherwise the online event can
+    // install the now-repaired "bad" worker before quiet mode is enabled.
+    revision='third'
     broken=false
+    await ctx.setOffline(false)
+    await page.click('#leave')
+    await page.click('[data-page=profile]')
+    await page.click('#myUpdates')
+    assert.equal(await page.isVisible('#appNetwork'),false)
+    assert.equal(await page.isVisible('#appBeta'),false)
+    assert.equal(await page.isChecked('#appAutoInstall'),false)
+    await shot('web-updates')
+    await page.click('#appNotify')
+    await page.click('#updatesBack')
+    revision='quiet'
+    await check('focus')
+    await waiting()
+    assert.equal(await page.isVisible('#update'),false)
+    await page.click('#myUpdates')
+    await page.click('#updateCheck')
+    await page.waitForSelector('#update')
+    await page.click('#later')
+    await page.click('#myUpdates')
+    await page.click('#appAutoInstall')
+    await page.click('#updatesBack')
+    await reopen()
+    revision='automatic'
+    await check('online')
+    await waiting()
+    assert.equal(await page.isVisible('#update'),false)
+    assert.equal(await page.textContent('#rename'),'Golden hour, second edit')
+    await Promise.all([page.waitForNavigation(),page.click('#leave')])
+    await page.waitForFunction(async()=>(await caches.keys()).length===1)
+    assert.deepEqual(await page.evaluate(()=>caches.keys()),['corecut-touch:/CoreCut/:automatic'])
+    await reopen()
+    assert.equal(await page.textContent('#rename'),'Golden hour, second edit')
+    assert.deepEqual(errors,[])
+    console.log('PASS silent notifications, manual override, opt-in automatic reload only after leaving the editor')
+
     // The Android bundle runs in its own WebView, never on the PWA's
     // service worker. Isolate it from the preceding failed update trial.
     await ctx.close()
