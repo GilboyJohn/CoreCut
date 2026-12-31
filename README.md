@@ -144,7 +144,15 @@ See [the wide web editor guide](mobile/README.md#wide-web-editor) for project se
 
 ## CoreCut Mobile preview
 
-**CoreCut Mobile 0.1.19 candidate.** [Open the phone timeline guide](mobile/README.md#edit-one-clip) to choose a Library cover, snap to cuts and set an entrance between clips. Check the first line under **Auto captions**, then add the captions and play the edit. The preview prepares that first frame during review.
+**CoreCut Mobile 0.1.20** adds [update controls](mobile/README.md#update-touch). Install the signed APK over your previous copy once. Under **Me → Settings → Updates**, choose whether to check GitHub automatically, download over Wi-Fi or install when idle. Android can ask for approval. In a browser you can opt into automatic reloads on Home.
+
+<p align="center">
+  <a href="mobile/assets/mobile-updates.png"><img src="mobile/assets/mobile-updates.png" width="290" alt="Android update settings with Wi-Fi downloads selected and automatic installation off." /></a>
+  <a href="mobile/assets/web-updates.png"><img src="mobile/assets/web-updates.png" width="290" alt="Web update settings showing the optional Home reload and update prompts." /></a><br />
+  <sub>Check the installed version under Me → Settings → Updates. Android controls installation. The browser can reload on Home after the editor closes.</sub>
+</p>
+
+**Phone editing.** [Open the phone timeline guide](mobile/README.md#edit-one-clip) to choose a Library cover, snap to cuts and set an entrance between clips. Check the first line under **Auto captions**, then add the captions and play the edit. The preview prepares that first frame during review.
 
 **Local diagnostics.** Under **Me → Settings → Error log**, [review a report](mobile/README.md#review-an-error-report) before opening a public GitHub issue. Your media, project names and raw error messages stay out of the draft.
 

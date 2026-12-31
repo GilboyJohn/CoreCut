@@ -24,7 +24,7 @@ globalThis.MutationObserver=class{constructor(fn){changeTheme=fn}observe(){}}
 globalThis.location=new URL('https://appassets.androidplatform.net/index.html')
 let connect
 globalThis.window={addEventListener:(type,fn)=>{if(type==='message')connect=fn}}
-const {deliver}=await import('../www/save.js')
+const {deliver,onAppUpdate,sendUpdate,savingFile}=await import('../www/save.js')
 const messages=[],port={postMessage:message=>messages.push(message)}
 const bridge={origin:'',source:null,data:'corecut-save',ports:[port]}
 connect({...bridge,origin:'https://example.com'})
@@ -143,4 +143,23 @@ test('a failed read or closed port releases the save and reports failure',async 
   button('Save to device').onclick()
   assert.match(ui.notice.textContent,/interrupted/)
   assert.equal(button('Save to device').disabled,false)
+})
+
+test('update packets remain separate from in-flight file transfers',async()=>{
+  const updates=[]
+  onAppUpdate(value=>updates.push(value))
+  assert.deepEqual(messages,['update:{"action":"state"}'])
+  const id=start(movie())
+  assert.equal(savingFile(),true)
+  for(const value of ['update:','update:broken','update:null','update:42','update:"done:'+id+':ok"'])reply(value)
+  assert.deepEqual(updates,[])
+  assert.ok(sendUpdate({action:'check'}))
+  assert.equal(messages.at(-1),'update:{"action":"check"}')
+  reply('update:{"state":"ready","notes":"done:'+id+':ok"}')
+  assert.equal(updates.length,1)
+  assert.equal(savingFile(),true)
+  assert.ok(button('Cancel save'))
+  await reply('done:'+id+':Save cancelled.')
+  assert.equal(savingFile(),false)
+  assert.equal(updates.length,1)
 })

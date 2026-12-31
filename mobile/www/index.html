@@ -118,6 +118,11 @@
       <img src="icon.png" width="76" height="76" alt="">
       <span><strong id="displayName" dir="auto">CoreCut Mobile</strong><span data-icon="arrow">Edit profile</span></span>
     </button></h1>
+    <aside id="updateOffer" hidden>
+      <h2>Check for updates automatically?</h2>
+      <p>Check GitHub at launch and every 24 hours. Download on Wi-Fi and ask before installing.</p>
+      <div><button id="skipUpdates">No thanks</button><button id="allowUpdates">Turn on</button></div>
+    </aside>
     <div class="me-summary">
       <div><h2 data-icon="folder">On this device</h2><button id="myProjects">My projects</button></div>
       <dl>
@@ -166,7 +171,7 @@
         <button class="me-row" id="settingsPrivacy">Privacy and storage</button>
         <button class="me-row" id="softwareNotice">Credits and licenses</button>
         <div id="profileUpdate"></div>
-        <p class="me-version">Version<span>0.1.19</span></p>
+        <p class="me-version">Version<span>0.1.20</span></p>
       </section>
       <footer>
         <button id="resetPreferences">Reset preferences</button>
@@ -175,6 +180,48 @@
       </footer>
     </dialog>
   </section>
+  <dialog id="appUpdates" aria-labelledby="appUpdatesTitle">
+    <header>
+      <button id="updatesBack" data-icon="back" aria-label="Back" autofocus></button>
+      <h1 id="appUpdatesTitle">Updates</h1>
+    </header>
+    <div class="update-build">
+      <img src="icon.png" width="48" height="48" alt="">
+      <div><strong>CoreCut Mobile</strong><p id="installedBuild"></p></div>
+    </div>
+    <div class="update-status">
+      <p id="updateStatus" role="status"></p>
+      <p id="updateDetail"></p>
+      <progress id="appDownload" aria-label="Update download" hidden></progress>
+      <details id="updateNotes" hidden><summary>What’s new</summary><p dir="auto"></p></details>
+      <div>
+        <button id="updateAction" hidden></button>
+        <button id="updateLater" hidden>Later</button>
+        <button id="updateCheck">Check for updates</button>
+      </div>
+    </div>
+    <section id="updatePreferences" hidden>
+      <h2>Preferences</h2>
+      <div id="autoChecks" hidden>
+        <label for="appAutoCheck">Automatic checks<input type="checkbox" role="switch" id="appAutoCheck" aria-describedby="appCheckInfo"></label>
+        <p id="appCheckInfo">Check GitHub at launch and every 24 hours. Downloads start on Wi-Fi by default.</p>
+        <label for="appNetwork">Auto-download
+          <select id="appNetwork">
+            <option value="off">Off</option><option value="wifi">Wi-Fi only</option><option value="any">Any network</option>
+          </select>
+        </label>
+      </div>
+      <label for="appAutoInstall"><span id="installLabel">Install automatically</span><input type="checkbox" role="switch" id="appAutoInstall" aria-describedby="appInstallInfo"></label>
+      <p id="appInstallInfo">Only when the editor is closed. Android requires permission first and may ask for approval.</p>
+      <label for="appNotify">Update notifications<input type="checkbox" role="switch" id="appNotify" aria-describedby="appNotifyInfo"></label>
+      <p id="appNotifyInfo">Show a prompt in CoreCut when updates are available.</p>
+      <div id="betaChoice" hidden>
+        <label for="appBeta">Beta updates<input type="checkbox" role="switch" id="appBeta" aria-describedby="appBetaInfo"></label>
+        <p id="appBetaInfo">Include early builds. Back up important drafts before trying them.</p>
+      </div>
+    </section>
+    <footer id="updateHistory"></footer>
+  </dialog>
   <nav id="dock" aria-label="Main">
     <button data-page="create" data-icon="edit" aria-current="page">Edit</button>
     <button data-page="templates" data-icon="templates">Templates</button>

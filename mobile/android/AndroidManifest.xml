@@ -1,11 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="io.github.gilboyjohn.corecut.touch"
-    android:versionCode="20" android:versionName="0.1.19">
+    android:versionCode="21" android:versionName="0.1.20">
     <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="36"/>
+    <!-- GitHub distribution only. The editor itself still reads packaged assets. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <queries>
+        <intent><action android:name="android.content.pm.action.CONFIRM_INSTALL"/></intent>
+    </queries>
     <application android:label="CoreCut Mobile" android:icon="@drawable/icon"
         android:usesCleartextTraffic="false" android:allowBackup="false"
         android:theme="@android:style/Theme.Material.NoActionBar" android:hardwareAccelerated="true">
+        <receiver android:name=".InstallResult" android:exported="false"/>
+        <service android:name=".UpdateJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE"/>
         <activity android:name=".Editor" android:exported="true" android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|smallestScreenSize|keyboardHidden|uiMode">
             <intent-filter>

@@ -39,7 +39,9 @@ public final class Editor extends Activity {
     // The same worker owns all transfer state, including cleanup and timeouts.
     private final ScheduledThreadPoolExecutor io=new ScheduledThreadPoolExecutor(1);
     private ScheduledFuture<?> expiry;
-    private String transfer;
+    private volatile String transfer;
+    private MobileUpdates updates;
+    private boolean resumed;
     private SaveChunks chunks;
     private OutputStream stream;
     private Uri item;
@@ -102,6 +104,7 @@ public final class Editor extends Activity {
 
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
+        updates=MobileUpdates.get(this);
         io.setRemoveOnCancelPolicy(true);
         view=new WebView(this);
         FrameLayout frame=new FrameLayout(this);
@@ -114,6 +117,7 @@ public final class Editor extends Activity {
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
+        settings.setBlockNetworkLoads(true);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setMediaPlaybackRequiresUserGesture(false);
         view.setWebViewClient(new WebViewClient(){
@@ -184,6 +188,7 @@ public final class Editor extends Activity {
                 });
                 v.postWebMessage(new WebMessage("corecut-save",new WebMessagePort[]{ports[1]}),Uri.parse(ORIGIN));
                 if(topInset>=0)send("inset:"+topInset);
+                if(resumed)updates.attach(Editor.this);
             }
         });
         view.setWebChromeClient(new WebChromeClient(){
@@ -203,7 +208,11 @@ public final class Editor extends Activity {
         view.loadUrl(HOME);
     }
 
-    private void send(String text){
+    boolean canUpdate(){
+        return resumed&&hasWindowFocus()&&chooser==null&&transfer==null&&port!=null
+            &&view!=null&&HOME.equals(view.getUrl())&&!isFinishing()&&!isDestroyed();
+    }
+    void send(String text){
         runOnUiThread(()->{
             if(port==null)return;
             try{port.postMessage(new WebMessage(text));}
@@ -269,6 +278,10 @@ public final class Editor extends Activity {
     }
     private void receive(String msg){
         if(msg==null||msg.length()>66000||!HOME.equals(view.getUrl()))return;
+        if(msg.startsWith("update:")){
+            if(resumed&&msg.length()<=1024)updates.receive(this,msg.substring(7));
+            return;
+        }
         if(msg.equals("bars:light")||msg.equals("bars:dark")){
             lightStatusBar(msg.equals("bars:light"));
             return;
@@ -313,6 +326,7 @@ public final class Editor extends Activity {
         }
     }
     private void releaseView(){
+        updates.detach(this);
         if(view==null)return;
         if(port!=null){port.close();port=null;}
         io.execute(()->{end("Closed");io.shutdown();});
@@ -320,6 +334,16 @@ public final class Editor extends Activity {
         if(parent instanceof FrameLayout)((FrameLayout)parent).removeView(view);
         view.destroy();
         view=null;
+    }
+    @Override protected void onResume(){
+        super.onResume();
+        resumed=true;
+        if(port!=null)updates.attach(this);
+    }
+    @Override protected void onPause(){
+        resumed=false;
+        updates.detach(this);
+        super.onPause();
     }
     @Override protected void onDestroy(){
         if(recovery!=null)recovery.dismiss();

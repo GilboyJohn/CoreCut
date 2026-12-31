@@ -83,7 +83,8 @@ with tempfile.TemporaryDirectory(prefix="touch-") as work:
     run(jdk / ("javac" + exe), "-J-Xmx256m", "-J-XX:ActiveProcessorCount=2",
         "-encoding", "UTF-8", "-g:none", "--release", "8", "-classpath",
         android, "-d", classes, HERE / "Editor.java", HERE / "GitHubLinks.java",
-        HERE / "SaveChunks.java")
+        HERE / "SaveChunks.java", HERE / "MobileUpdates.java", HERE / "UpdateFeed.java",
+        HERE / "UpdateJob.java", HERE / "UpdateInstaller.java", HERE / "InstallResult.java")
     java("d8", "--release", "--lib", android, "--min-api", "29", "--output", tmp,
          *sorted(classes.rglob("*.class")))
     with zipfile.ZipFile(apk, "a") as z:

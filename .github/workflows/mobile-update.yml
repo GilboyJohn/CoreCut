@@ -1,0 +1,45 @@
+name: Verify published Android update
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.repository == 'GilboyJohn/CoreCut' && startsWith(github.event.release.tag_name, 'touch-v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: mobile/android
+      - name: Compare the public APK and signed feed with this tag
+        shell: bash
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          PREVIEW: ${{ contains(github.event.release.assets.*.name, 'mobile-update.json') }}
+          BETA: ${{ contains(github.event.release.assets.*.name, 'beta-update.json') }}
+        run: |
+          set -euo pipefail
+          number='(0|[1-9][0-9]{0,2})'
+          [[ "$TAG" =~ ^touch-v${number}[.]${number}[.]${number}$ ]]
+          case "$PREVIEW/$BETA" in
+            true/false) channel=preview; feed=mobile-update.json ;;
+            false/true) channel=beta; feed=beta-update.json ;;
+            *) echo 'Attach exactly one update envelope to this release.' >&2; exit 1 ;;
+          esac
+          apk="CoreCut-Mobile-${TAG#touch-v}-Android.apk"
+          base="https://github.com/GilboyJohn/CoreCut/releases/download/$TAG"
+          out=$(mktemp -d "$RUNNER_TEMP/verify-update.XXXXXX")
+          fetch() {
+            curl --fail --silent --show-error --location --max-redirs 2 \
+              --proto '=https' --proto-redir '=https' --retry 3 --retry-all-errors \
+              --max-time 180 --max-filesize "$2" --output "$out/$1" "$base/$1"
+          }
+          fetch "$feed" 16384
+          fetch "$apk" 536870912
+          python3 -I -B mobile/android/release/feed.py verify --sdk "$ANDROID_HOME" \
+            --jdk "$JAVA_HOME_21_X64" --apk "$out/$apk" --channel "$channel"
