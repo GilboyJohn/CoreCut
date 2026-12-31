@@ -144,6 +144,55 @@
       localStorage.setItem('corecut.downloads.v1.' + channel, JSON.stringify(good[channel]));
     } catch { /* The current tab can still use the verified release. */ }
     apply(channel);
+    return next.version;
+  }
+
+  // Installed versions stay in the fragment. Never send them to GitHub,
+  // include them in saved release data or use them to build a download URL.
+  const panel = document.getElementById('update-check');
+  const title = document.getElementById('update-title');
+  const result = document.getElementById('update-result');
+  const file = document.getElementById('update-file');
+  const retry = document.getElementById('update-retry');
+  let request;
+  function showRequest() {
+    const match = /^#check-(android|web)-([.0-9]+)$/.exec(window.location.hash);
+    request = match && pattern.test(match[2]) ? {android:match[1] === 'android', installed:match[2]} : null;
+    panel.hidden = !request;
+    if (!request) return;
+    const label = request.android ? 'CoreCut for Android' : 'CoreCut offline ZIP';
+    title.textContent = label + ' ' + request.installed;
+    file.hidden = retry.hidden = true;
+    result.textContent = 'Checking for updates…';
+    title.focus({preventScroll:true});
+    panel.scrollIntoView({behavior:'instant',block:'start'});
+    retryAt = 0;
+    refresh();
+  }
+
+  function reportUpdate(version, incomplete) {
+    const {android, installed} = request;
+    const focused = document.activeElement;
+    const available = version && newer(version, installed);
+    file.hidden = !available;
+    retry.hidden = Boolean(version && (available || !incomplete));
+    if (!version) {
+      const fallback = good.touch ? 'Last saved release' : 'Release listed on this page';
+      result.textContent = 'Couldn’t verify the latest release. ' + fallback + ' is ' + current.touch + '.';
+    } else if (available) {
+      result.textContent = 'Version ' + version + ' is available. Back up your drafts ' +
+        (android ? 'and install the APK over your existing app.' : 'before replacing the web files.');
+      file.textContent = android ? 'Download APK' : 'Download web ZIP';
+      file.href = targets('touch', version).urls[android ? 'apk' : 'web'];
+    } else if (incomplete) {
+      result.textContent = 'A newer release is missing files. Check again later.';
+    } else {
+      result.textContent = version === installed ? 'You’re up to date.' :
+        'Your version is newer than the latest published release (' + version + ').';
+    }
+    if ((focused === retry && retry.hidden) || (focused === file && file.hidden)) {
+      title.focus({preventScroll:true});
+    }
   }
 
   // Count public package downloads, not accounts, installs or visits.
@@ -254,7 +303,7 @@
   async function refresh() {
     if (document.hidden || checking || Date.now() < retryAt) return;
     checking = true;
-    let timer;
+    let timer, mobile, incomplete;
     try {
       for (const channel of channels) restore(channel);
       restoreCounts();
@@ -268,7 +317,7 @@
       }
       const now = Date.now();
       retryAt = now + interval;
-      if ((!status || (savedCounts && now - savedCounts.at < interval)) &&
+      if (!request && (!status || (savedCounts && now - savedCounts.at < interval)) &&
           channels.every(channel => good[channel] && now - good[channel].at < interval)) {
         retryAt = Math.min(...channels.map(channel => good[channel].at + interval));
         return;
@@ -284,13 +333,20 @@
       if (!response.ok) return;
       const releases = await response.json();
       if (!Array.isArray(releases)) return;
-      for (const channel of channels) promote(channel, releases);
+      promote('windows', releases);
+      mobile = promote('touch', releases);
+      if (request && mobile) {
+        incomplete = releases.some(item => item?.draft === false && typeof item.tag_name === 'string' &&
+          item.tag_name.startsWith('touch-v') && pattern.test(item.tag_name.slice(7)) &&
+          newer(item.tag_name.slice(7), mobile));
+      }
       await updateCounts(releases, response, options);
     } catch { /* Keep the last complete pair or the embedded offline links. */ }
     finally {
       checking = false;
       clearTimeout(timer);
       displayCounts();
+      if (request) reportUpdate(mobile, incomplete);
     }
   }
 
@@ -300,6 +356,24 @@
   }
   document.addEventListener('visibilitychange', refresh);
   window.addEventListener('pageshow', refresh);
+  if (panel) {
+    window.addEventListener('hashchange', showRequest);
+    // The preview above Downloads can expand after the first scroll. WebKit
+    // may not anchor it. Only realign if focus is still on the check.
+    window.addEventListener('load', async () => {
+      await document.fonts?.ready;
+      if (request && document.activeElement === title) {
+        panel.scrollIntoView({behavior:'instant',block:'start'});
+      }
+    }, {once:true});
+    retry.onclick = () => {
+      if (!request || checking) return;
+      result.textContent = 'Checking for updates…';
+      retryAt = 0;
+      refresh();
+    };
+    showRequest();
+  }
   setInterval(refresh, interval);
   refresh();
 })();

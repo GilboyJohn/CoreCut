@@ -177,7 +177,7 @@
   z-index: 1;
   text-align: center;
 }
-#profileSettings [role=status]:not(:empty) {
+#profileSettings>[role=status]:not(:empty) {
   color: #a11f2d;
   padding: .5rem var(--g);
   position: sticky;
@@ -193,6 +193,14 @@
 }
 #profileSettings section { padding-bottom: .8rem; border-bottom: .4rem solid var(--rule) }
 #profileSettings .me-row,#profileSettings label,#profileUpdate>* { gap: .6rem; font-weight: 400 }
+#profileUpdate .update-result,#sheet .update-result {
+  min-height:0;
+  font-size:.92rem;
+  line-height:1.4;
+  color:var(--muted);
+}
+#profileUpdate .update-result {padding-block:0 .6rem}
+#profileUpdate .update-result:empty,#sheet .update-result:empty {display:none}
 #profileSettings :is(.me-row,.me-version)>:is(span,bdi) {
   margin-inline-start: auto;
   color: var(--muted);

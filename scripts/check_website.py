@@ -114,7 +114,7 @@ def main():
         if page.labels.get(key) != values:
             raise SystemExit(f"Check static release labels for {key}")
     # The source ZIP matches the editor hosted here, independent of APK releases.
-    hosted_source = "touch-source-0.1.17.zip"
+    hosted_source = "touch-source-0.1.18.zip"
     required = {"home.css", "loading.css", "loading.js", "motion.js", "player.js", "tour.js", "looks.js", "downloads.js", hosted_source,
                 "assets/LICENSE-HankenGrotesk.txt", "assets/LICENSE-InstrumentSerif.txt"}
     anchors = {"downloads", "editor", "looks", "touch", "help", "demo-editor", "reduce-motion", "seek"}

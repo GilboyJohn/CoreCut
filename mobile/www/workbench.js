@@ -184,7 +184,7 @@ export function workbench(api){
   const launch=el('div',null,'wb-launch')
   const projects=box('wb-projects')
   const createButton=btn('Create new',()=>empty(),'plus','wb-create')
-  const homeHeader=box('wb-home-header',el('h1','Video editor'),btn('Import from CapCut',byId('migrate'),'import'),themeButton())
+  const homeHeader=box('wb-home-header',el('h1','Video editor'),btn('Devices & sync',byId('syncSettings'),'folder'),btn('Import from CapCut',byId('migrate'),'import'),themeButton())
   const sample=btn('',byId('demo'),null,'wb-sample')
   sample.append(picture('sample.jpg'),el('strong','Try a sample'),icon('play'))
   launch.append(createButton,sample)
@@ -203,7 +203,9 @@ export function workbench(api){
     recentHead,projects)
   $('create').append(dashboard)
   const safety=btn('Restore backup',byId('restoreProject'),'up','wb-only wb-restore')
-  dock.append(safety)
+  const update=api.updateAction('dock')
+  update.className='wb-only wb-update'
+  dock.append(safety,update)
   function recent(items){
     cards=items
     projects.replaceChildren()

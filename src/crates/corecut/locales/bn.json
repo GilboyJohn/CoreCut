@@ -811,6 +811,7 @@
   "shapePanel.trimStart": "শুরু ছাঁটা",
   "sharing.address": "Local address",
   "sharing.available": "{0} files · {1} MiB · {2} transfers complete · {3} min left",
+  "sharing.mobileDevices": "ব্রাউজারে ফোনের সাথে ফাইল সিঙ্ক করুন",
   "sharing.clipboardError": "Couldn’t copy the invite. Close other clipboard tools and try again.",
   "sharing.connecting": "Connecting to sender…",
   "sharing.continues": "Closing this panel keeps the session running.",

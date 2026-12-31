@@ -54,12 +54,22 @@ test('the privacy notice and source link match the Android preview',()=>{
   assert.ok(Number(manifest.match(/android:versionCode="(\d+)"/)?.[1])>10)
   const docs=file('README.md')
   const release='https://github.com/GilboyJohn/CoreCut/releases/'
-  assert.ok(docs.includes(release+'tag/touch-v'+version+'"'))
-  for(const suffix of ['Android.apk','Web.zip']){
-    const filename='CoreCut-Mobile-'+version+'-'+suffix
-    assert.ok(docs.includes(release+'download/touch-v'+version+'/'+filename+')'),filename)
+  // A pending preview has its own build number. Keep the public download examples usable until publication.
+  const published=docs.match(/releases\/tag\/touch-v(\d+\.\d+\.\d+)"/)?.[1]
+  assert.ok(published)
+  if(published!==version){
+    assert.ok(docs.includes('**'+version+' source preview**'))
+    assert.ok(docs.includes('stay on '+published+' until the update ships'))
+    assert.equal(published.split('.').slice(0,2).join('.'),version.split('.').slice(0,2).join('.'))
+    assert.equal(Number(published.split('.')[2])+1,Number(version.split('.')[2]))
   }
-  assert.ok(docs.includes(release+'download/touch-v'+version+'/SHA256SUMS.txt)'))
+  assert.ok(file('www/index.html').includes('Version<span>'+version+'</span>'))
+  assert.ok(docs.includes(release+'tag/touch-v'+published+'"'))
+  for(const suffix of ['Android.apk','Web.zip']){
+    const filename='CoreCut-Mobile-'+published+'-'+suffix
+    assert.ok(docs.includes(release+'download/touch-v'+published+'/'+filename+')'),filename)
+  }
+  assert.ok(docs.includes(release+'download/touch-v'+published+'/SHA256SUMS.txt)'))
   assert.ok(file('PRIVACY.md').includes('CoreCut Mobile '+version+' preview'))
   const studio=file('www/studio.js')
   assert.ok(studio.includes('/tree/touch-v'+version+'/mobile'))

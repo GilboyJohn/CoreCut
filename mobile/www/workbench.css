@@ -38,6 +38,11 @@
 .wide #home #dock button[aria-current] {background:var(--wb-select);font-weight:650}
 .wide #dock svg {width:19px;height:19px}
 .wide #home #dock button.wb-restore {margin-top:auto;color:var(--wb-muted);font-size:.8rem}
+.wide #home #dock .wb-update {display:flex;align-items:center;gap:9px;justify-content:start;padding:9px 2px 9px 13px;min-height:42px;text-align:start;text-decoration:none;color:var(--wb-muted);font-size:.78rem;letter-spacing:-.018em;border-radius:7px;overflow-wrap:anywhere}
+.wide #home #dock .wb-update svg {flex:none}
+.wide #home #dock a.wb-update:hover {background:var(--wb-hover)}
+.wide #home #dock a.wb-update:focus-visible {outline:2px solid var(--wb-key);outline-offset:-2px}
+.wide #profile #profileCheck {display:none}
 .wide #home #dock .wb-logo,.wide #editor.wb-mode .wb-logo {
   display:flex;font-weight:760;font-size:1.25rem;letter-spacing:-.04em;gap:8px
 }

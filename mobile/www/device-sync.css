@@ -1,0 +1,43 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+#deviceSync{
+  --surface:#fff;--ink:#10141c;--muted:#515865;--control:#edf1f5;--line:#dbe1e7;--link:#00646c;
+  color-scheme:light;background:var(--surface);color:var(--ink);padding:0;
+  width:min(100%,440px);max-width:100%;max-height:90vh;max-height:90dvh;
+  line-height:1.42;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere;text-align:left;
+  border-radius:18px 18px 0 0
+}
+#deviceSync::backdrop{overflow:hidden;overscroll-behavior:contain}
+#deviceSync :is(header,.ds-row,label:has(input)){display:flex;align-items:center;gap:10px}
+#deviceSync header{justify-content:space-between;padding:12px 14px 8px 20px;border-bottom:1px solid var(--line)}
+#deviceSync h1{font-size:1.24rem;margin:0}
+#deviceSync h2{font-size:1rem;margin:0}
+#deviceSync h2:not(:first-child){margin-top:22px}
+#deviceSync .ds-body{padding:16px 20px max(24px,env(safe-area-inset-bottom))}
+#deviceSync p{margin:5px 0 14px;color:var(--muted);font-size:.93rem}
+#deviceSync #dsStatus{color:var(--ink);margin:0 0 14px;font-weight:550}
+#deviceSync section{padding:17px 0;border-top:1px solid var(--line)}
+#deviceSync :is(button,textarea,select){padding:10px 14px;font:inherit;line-height:1.25;font-size:1rem;min-height:44px;
+  border-radius:10px;background:var(--control);border:0;color:var(--ink);width:100%;min-width:0;white-space:normal}
+#deviceSync button{font-weight:600}
+#deviceSync header button{padding:10px;width:44px;background:transparent}
+#deviceSync button.ds-main{background:#27dee5;color:#0a1417}
+#deviceSync #dsEnd{margin-bottom:16px}
+#deviceSync a{color:var(--link);text-decoration:underline}
+#deviceSync :focus-visible{outline:3px solid var(--link);outline-offset:2px}
+#deviceSync :disabled{opacity:.6}
+#deviceSync label{display:block;margin-top:12px;font-size:.96rem}
+#deviceSync input[type=checkbox]{accent-color:var(--link);margin:0;width:21px;height:21px;flex:none}
+#deviceSync label:has(input){min-height:44px;margin:0 0 8px}
+#deviceSync :is(textarea,select){display:block;margin:7px 0 11px;border:1px solid var(--line);text-overflow:ellipsis}
+#deviceSync textarea{height:auto;resize:vertical;user-select:text}
+#deviceSync output{display:block;font-size:clamp(1.05rem,5vw,1.5rem);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.06em;margin:10px 0}
+#deviceSync progress{width:100%;accent-color:var(--link)}
+#deviceSync summary{cursor:pointer;padding:12px 0;color:var(--link)}
+#dsNetwork{margin-bottom:10px}
+#deviceSync #dsAddress{width:100%;min-height:44px;background:var(--control);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font:inherit}
+#deviceSync [hidden]{display:none}
+@media(min-width:680px){#deviceSync{margin:auto;border-radius:18px}}
+@media(max-width:355px){#deviceSync .ds-row{flex-direction:column}}
+@media(prefers-color-scheme:dark){
+  #deviceSync{--surface:#191c22;--ink:#f7f8fa;--muted:#c5cbd4;--control:#2b313b;--line:#414952;--link:#54e6eb;color-scheme:dark}
+}

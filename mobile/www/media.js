@@ -50,27 +50,27 @@ function wait(el,event,start){
     try{start()}catch{fail()}
   })
 }
-export function dispose(key){
+export function dispose(key,pool=assets){
   if(grid?.ids.includes(key))grid=null
-  const a=assets.get(key)
+  const a=pool.get(key)
   if(!a)return
   a.el.onseeked=null
   a.el.pause?.();a.node?.disconnect();a.gain?.disconnect()
   a.el.removeAttribute('src');a.el.load?.()
   URL.revokeObjectURL(a.url)
-  assets.delete(key)
+  pool.delete(key)
 }
 export function clear(){
   restorePreview=null
   stop()
   for(const key of assets.keys())dispose(key)
 }
-export async function load(file,key=uid()){
+export async function load(file,key=uid(),pool=assets){
   const kind=file.type.startsWith('image/')?'img':file.type.startsWith('audio/')?'audio':'video'
   if(file.type==='image/svg+xml'||!file.size)throw Error('Choose a photo, audio file or video.')
   const el=document.createElement(kind),url=URL.createObjectURL(file)
   const a={key,file,url,kind,el}
-  assets.set(key,a)
+  pool.set(key,a)
   try{
     el.playsInline=true
     el.preload='auto'
@@ -87,7 +87,7 @@ export async function load(file,key=uid()){
       a.thumb=thumb.toDataURL('image/jpeg',.72)
     }
     return a
-  }catch(e){dispose(key);throw e}
+  }catch(e){dispose(key,pool);throw e}
 }
 // Cache a single composition, invalidating when a pane, aspect or output
 // resolution changes. Paint and export both render from the original files.
@@ -396,7 +396,7 @@ export class DraftConflict extends Error{
 }
 // Pre-revision cards remain readable. Assign their first token on write,
 // without upgrading the database or changing a project's editing history.
-const version=card=>card.revision??JSON.stringify([card.time,card.name,!!card.favorite,!!card.trashed])
+export const version=card=>card.revision??JSON.stringify([card.time,card.name,!!card.favorite,!!card.trashed])
 export async function loadDraft(id){
   const d=await db()
   return new Promise((resolve,reject)=>{
@@ -417,8 +417,8 @@ export async function manage(selection,patch){
   if(patch?.name!==undefined&&!name)throw Error('Enter a project name.')
   return new Promise((resolve,reject)=>{
     const tx=d.transaction(['cards','edits','media'],'readwrite')
-    const cards=tx.objectStore('cards'),edits=tx.objectStore('edits')
-    tx.oncomplete=resolve
+    const cards=tx.objectStore('cards'),edits=tx.objectStore('edits'),revisions=new Map()
+    tx.oncomplete=()=>resolve(revisions)
     tx.onabort=()=>reject(tx.error||new DraftConflict())
     for(const seen of selection){
       const id=seen.id
@@ -433,6 +433,7 @@ export async function manage(selection,patch){
         if(name){row.name=draft.name=name;edits.put(draft,id)}
         for(const key of ['trashed','favorite'])if(typeof patch[key]==='boolean')row[key]=patch[key]
         row.revision=uid()
+        revisions.set(id,row.revision)
         cards.put(row,id)
       }
     }
@@ -441,27 +442,27 @@ export async function manage(selection,patch){
 // Some private WebKit stores accept structured data but refuse Blob objects.
 // Only materialize small, newly imported files on that fallback path.
 let bytesOnly=false
-export async function persist(m,expected=null){
+export async function persist(m,expected=null,pool=assets,live=()=>true){
   if(!bytesOnly){
-    try{return await writeDraft(m,expected,null)}
+    try{return await writeDraft(m,expected,null,pool,live)}
     catch(e){if(e instanceof DraftConflict||e?.name==='QuotaExceededError')throw e}
   }
   const old=expected===null?null:await loadDraft(m.id)
   if(old&&old.revision!==expected)throw new DraftConflict()
   const previous=old?keys(old.draft):[]
   const extra=keys(m).filter(id=>!previous.includes(id))
-  if(extra.reduce((size,id)=>size+assets.get(id).file.size,0)>96*1024*1024)
+  if(extra.reduce((size,id)=>size+pool.get(id).file.size,0)>96*1024*1024)
     throw Error('This browser cannot store large media. Export before closing.')
   const bytes=new Map()
   for(const id of extra){
-    const file=assets.get(id).file
+    const file=pool.get(id).file
     bytes.set(id,{name:file.name,type:file.type,bytes:await file.arrayBuffer()})
   }
-  const revision=await writeDraft(m,expected,bytes)
+  const revision=await writeDraft(m,expected,bytes,pool,live)
   bytesOnly=true
   return revision
 }
-async function writeDraft(m,expected,bytes){
+async function writeDraft(m,expected,bytes,pool,live){
   const d=await db(),ids=keys(m),revision=uid()
   return new Promise((resolve,reject)=>{
     const tx=d.transaction(['cards','edits','media'],'readwrite')
@@ -470,6 +471,7 @@ async function writeDraft(m,expected,bytes){
     const cards=tx.objectStore('cards'),edits=tx.objectStore('edits'),media=tx.objectStore('media')
     const current=cards.get(m.id),old=edits.get(m.id)
     old.onsuccess=()=>{
+      if(!live()){tx.abort();return}
       const row=current.result
       // Null means create only. An editor with a loaded revision may
       // neither overwrite a newer record nor recreate a deleted one.
@@ -479,11 +481,11 @@ async function writeDraft(m,expected,bytes){
       try{
         const previous=old.result?keys(old.result):[]
         for(const id of previous)if(!ids.includes(id))media.delete(m.id+'/'+id)
-        for(const id of ids)if(!previous.includes(id))media.put(bytes?.get(id)??assets.get(id).file,m.id+'/'+id)
-        const refs=ids.map(id=>assets.get(id))
-        const card={id:m.id,name:m.name,time:Date.now(),cover:assets.get(m.clips[0].key).thumb,revision,
+        for(const id of ids)if(!previous.includes(id))media.put(bytes?.get(id)??pool.get(id).file,m.id+'/'+id)
+        const refs=ids.map(id=>pool.get(id))
+        const card={id:m.id,name:m.name,time:Date.now(),cover:pool.get(m.clips[0].key).thumb,revision,
           duration:total(m.clips),bytes:refs.reduce((sum,a)=>sum+a.file.size,0),
-          kind:m.clips.some(c=>paneVideos(c,assets).length)?'video':'photo',
+          kind:m.clips.some(c=>paneVideos(c,pool).length)?'video':'photo',
           count:m.clips.length,ratio:m.ratio,favorite:!!row?.favorite,trashed:false}
         cards.put(card,m.id)
         edits.put(m,m.id)

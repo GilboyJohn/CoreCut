@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import {scaffold} from './loading.js'
-import {$,btn,choices,close,el,input,note,open,primary,toast} from './controls.js'
+import {$,btn,choices,close,el,icon,input,note,open,primary,toast} from './controls.js'
 import {templates,looks} from './catalog.js'
 import {editions} from './editions.js'
 import {storyboards} from './storyboards.js'
@@ -35,7 +35,7 @@ export function initProfile({android,source,linkTo,quality,updates,library}){
   const name=()=>cleanName(read('name'))
   const preview=()=>qualities.includes(quality())?quality():'Auto'
   const version=page.querySelector('.me-version span').textContent
-  const docs='https://github.com/GilboyJohn/CoreCut/blob/touch-v0.1.18/mobile/'
+  const docs='https://github.com/GilboyJohn/CoreCut/blob/touch-v0.1.19/mobile/'
   const release='https://github.com/GilboyJohn/CoreCut/releases?q=touch-v'
   const done=()=>primary('Done',close)
   const storageError='Unable to save. Check device storage and try again.'
@@ -138,7 +138,7 @@ export function initProfile({android,source,linkTo,quality,updates,library}){
       ],
       Projects:[
         ['Where are my edits saved?', 'Open Library on this device in the same app or browser. Back up projects before clearing app or site storage.'],
-        ['How do I move a project?', 'In the editor choose Back up project. On the other device choose Me, then Restore backup and enter the passphrase.'],
+        ['How do I move a project?', 'Choose Devices & sync on both devices to send an editable copy over Wi-Fi. You can also use Back up project and Restore backup.'],
         ['Can I recover a deleted project?', 'In Library, open Trash and choose Restore project from the project menu. Permanently deleted items need a backup.'],
         ['Can I hide recent projects?', 'In Me, open Settings and turn off Show recent projects on Edit. Your projects stay in Library.'],
       ],
@@ -162,7 +162,7 @@ export function initProfile({android,source,linkTo,quality,updates,library}){
     open('Help Center',guide,...android?[]:[linkTo('CoreCut Mobile guide',docs+'README.md')],done())
   }
   $('settingsPrivacy').onclick=()=>open('Privacy and storage',
-    note('Your profile, preferences, drafts and media stay on this device. Anyone using this unlocked profile may see them.'),
+    note('Drafts and media stay here until you choose to transfer them. Devices & sync sends selected files directly. Optional sign-in contacts the identity provider. Anyone using this unlocked profile may see local data.'),
     note('The error log stays here until you open a report on GitHub. Only the error code, platform and current app version go into the link.'),
     note('Move projects to Trash in Library and delete them there to free space. Clearing app or site data removes all drafts. Back up important edits first.'),
     ...android?[]:[linkTo('Read the privacy policy',docs+'PRIVACY.md')],done())
@@ -170,7 +170,7 @@ export function initProfile({android,source,linkTo,quality,updates,library}){
     const credit=el('section',null,'project-credit')
     const maintainer=document.querySelector('meta[name="author"]').content
     const heading=el('h3')
-    // The offline Android shell only opens approved release and issue links.
+    // The offline Android shell only opens a fixed set of external destinations.
     heading.append(android?maintainer:linkTo(maintainer,'https://github.com/GilboyJohn'))
     credit.append(heading,el('p','CoreCut project maintainer'))
     open('Credits and licenses',credit,
@@ -195,14 +195,56 @@ export function initProfile({android,source,linkTo,quality,updates,library}){
       })),
       android?note(source):linkTo('Source and license',source),done())
   }
-  function updateAction(){
-    // The Android wrapper checks this exact release link and the error codes separately.
-    if(android)return linkTo('View CoreCut Mobile releases on GitHub',release)
-    const check=updates()
-    if(!check)return note('Reopen the app online to check for updates.')
-    return btn('Check for updates',()=>{close();page.close();check()})
+  const zip='https://corecut.org/#check-web-'+version
+  const updateLabel='Check for updates'
+  const supported=!android&&'serviceWorker' in navigator
+  function updateAction(where){
+    // The Android WebView accepts this exact user-tapped destination only.
+    // Native code builds a fixed browser URL from the installed package.
+    const action=android||!supported
+      ?linkTo(updateLabel,android?'https://appassets.androidplatform.net/check-update':zip)
+      :btn(updateLabel,async()=>{
+        if(action.hasAttribute('aria-disabled'))return
+        const result=where==='settings'?$('settingsUpdateResult'):where==='sheet'?$('sheetUpdateResult'):null
+        const label=action.lastChild
+        if(result)result.textContent=''
+        label.textContent='Checking…'
+        action.setAttribute('aria-disabled','true')
+        const report=(text,ready)=>{
+          if(!action.isConnected)return
+          if(result)result.textContent=text
+          else if(!ready)toast(text)
+          // Never close an unrelated panel opened while the check was pending.
+          if(ready&&where==='sheet'&&$('sheet').contains(action))close()
+          if(ready&&where==='settings'&&page.open&&!$('sheet').open)page.close()
+        }
+        try{await updates()(report)}
+        catch{report('Update check failed. Try again later.')}
+        finally{
+          label.textContent=updateLabel
+          action.removeAttribute('aria-disabled')
+        }
+      })
+    if(where==='profile'||where==='dock')action.prepend(icon('update'))
+    if(!supported)action.setAttribute('aria-description','Opens corecut.org in your browser')
+    return action
   }
-  $('myUpdates').onclick=()=>open('App updates',note('CoreCut Mobile '+version),updateAction(),done())
+  function updateLinks(where){
+    const result=el('p',null,'update-result')
+    result.id=where+'UpdateResult'
+    result.setAttribute('role','status')
+    const links=[updateAction(where),result]
+    if(!supported)result.textContent='Opens corecut.org in your browser. You choose whether to download.'
+    if(android)links.push(linkTo('View CoreCut Mobile releases on GitHub',release))
+    else if(supported)links.push(linkTo('Compare web ZIP version',zip))
+    return links
+  }
+  const shortcut=updateAction('profile')
+  shortcut.className='me-row'
+  shortcut.id='profileCheck'
+  $('storage').before(shortcut)
+  $('myUpdates').onclick=()=>open('App updates',note('CoreCut Mobile '+version),
+    ...updateLinks('sheet'),done())
   function showLog(focusCode){
     const records=log.recent()
     const list=el('ul',null,'error-history')
@@ -253,10 +295,10 @@ export function initProfile({android,source,linkTo,quality,updates,library}){
   $('settings').onclick=()=>{
     refresh()
     status.textContent=''
-    $('profileUpdate').replaceChildren(updateAction())
+    $('profileUpdate').replaceChildren(...updateLinks('settings'))
     page.showModal()
     page.scrollTop=0
   }
   $('settingsBack').onclick=()=>page.close()
-  return {showLog}
+  return {showLog,updateAction}
 }
