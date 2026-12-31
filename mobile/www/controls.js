@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 export const $=id=>document.getElementById(id)
 const paths={
+ update:'M20 10a8 8 0 0 0-14-3L4 10m0-6v6h6m-6 4a8 8 0 0 0 14 3l2-3m0 6v-6h-6',
  pencil:'M4 16L15 5l4 4L8 20l-5 1zM15 5l2-2q1-1 2 0l2 2q1 1 0 2l-2 2',
  face:'M4 19V11a8 8 0 1 1 16 0v8M8 10q3 0 6-3l2 3v5a4 4 0 0 1-8 0z',
  body:'M8 3q3 5 0 9t0 9M16 3q-3 5 0 9t0 9M8 3h8M8 21h8M9 10h6',

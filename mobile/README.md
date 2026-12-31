@@ -11,7 +11,9 @@
   <sub>Start with your footage or open Sunset drive from Templates. Add a vignette and scrub the timeline to see it on the moving image.</sub>
 </p>
 
-> **0.1.18 preview candidate.** The 0.1.18 links below activate on publication. Until then use [the published 0.1.17 files](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.17). In the source build, choose **Captions → Auto captions → Whisper Base** to transcribe locally. The wide toolbar now keeps its controls centered at fractional display scaling.
+> **0.1.19 source preview** · [Pair two devices](#direct-device-sync) on private Wi-Fi. Choose a saved project, approve the first copy and edit it on the receiving device. The public downloads below stay on 0.1.18 until the update ships. Account sign-in is disabled.
+
+> **[0.1.18 preview](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.18).** Choose **Captions → Auto captions → Whisper Base** to transcribe locally. The wide toolbar keeps its controls centered at fractional display scaling.
 
 > **In the editor.** Browse 1,124 templates and preview 1,664 original sounds. Use a wide browser to edit a transcript or arrange your footage on the timeline. Export video-only WebM clips to MP4 at normal volume. Review recent failures in [Me → Settings → Error log](#review-an-error-report) before deciding whether to share a report. Higher video resolutions and on-device captions depend on your browser and device. Keep an encrypted backup of important drafts before you update.
 
@@ -33,8 +35,8 @@ Floating tools, menus and sheets use translucent edges in supported browsers. Tu
 Use the hosted editor or [run the same build locally](#run-locally). The 0.1.18 ZIP includes the wide layout. The Android app uses touch controls.
 
 <p align="center">
-  <a href="assets/web-dashboard.png"><img src="assets/web-dashboard.png" width="800" alt="The wide dashboard shows Create new, Try a sample and a grid of starter projects." /></a><br />
-  <sub>Start a blank canvas with Create new. Try a sample opens a project with a picture already in place.</sub>
+  <a href="assets/web-dashboard.png"><img src="assets/web-dashboard.png" width="800" alt="The wide dashboard shows Create new, Try a sample and Check for updates below Restore backup." /></a><br />
+  <sub>Start a blank canvas with Create new. Try a sample opens a project with a picture already in place. The next build adds Check for updates to the sidebar.</sub>
 </p>
 
 1. Choose **Create new → 16:9**. Open **Elements** and choose **City countdown**. A four-second city shot appears on the timeline.
@@ -483,6 +485,26 @@ For lighter English transcription, select **Vosk · Fast English** on a compatib
   <sub>Review the captions and apply them as editable timeline segments. Select Spotlight to show one word at a time.</sub>
 </p>
 
+## Direct device sync
+
+This feature is in the source preview. On the same private Wi-Fi network or hotspot, use the browser on your PC, the Android app, or two phones. Use the same build on each device.
+
+1. Try **Edit → Try a sample**, then return to Home. Choose **Me → Settings → Devices & sync**. In a wide browser, use **Devices & sync** above the projects. If sign-in is configured, use the same verified account on both devices or leave both signed out.
+2. Get both screens ready. When connecting a PC and Android, start with **Create code** on the PC. Choose **Enter code** on the other device. Exchange the invitation and reply locally. If the connection closes before you finish, create a fresh invitation. Keep them private and avoid cloud clipboards. If local discovery fails, create fresh codes and use **Having trouble connecting?** on both devices to specify the other device’s private Wi-Fi IPv4 address.
+3. Compare all three groups on the screens before choosing **Codes match** on both. If they differ, disconnect. Select **Golden hour** and tap **Sync now**. Choose **Receive** to create an editable Library copy with the original media.
+4. To follow future saves, enable **Auto-sync this project** on the sender. On the receiver, choose **Accept updates to this copy until disconnect** when accepting a project. Leave the result closed there. Close the sender’s sync panel and rename the sample. The receiver’s copy should update within the same connection. Saves are grouped briefly, then the full project is sent again.
+
+<p align="center">
+  <a href="assets/device-sync.png"><img src="assets/device-sync.png" width="320" alt="An active connection in Settings has Golden hour selected with Auto-sync enabled." /></a><br />
+  <sub>Choose one saved draft to follow or send an individual media file.</sub>
+</p>
+
+**Choose file** sends one MP4, WebM, PNG, JPEG, GIF, WebP, MP3, WAV or M4A in either direction. Choose **Receive → Save received file → Save to device**. After checking the saved file, discard the temporary copy to accept another. To transfer a native Windows edit, send its exported video. The native timeline stays on the computer.
+
+Transfers are limited to 128 MiB each, including project media. Keep both apps open. When the receiver edits, opens or trashes a synced draft, the next update stops instead of overwriting it. Reconnect to create a new copy. Changing the selection or disconnecting turns off Auto-sync. Deletions never propagate. If the access point isolates clients, the browser blocks local networking or the peer goes offline, use a backup instead. There is no relay or background cloud queue.
+
+See [optional sign-in and local testing](../docs/device-sync.md) and [privacy](PRIVACY.md).
+
 ## Move an edit between devices
 
 Use a **.cctouch** backup to keep the timeline editable. Try this with **Edit → Try a sample** and make one adjustment to Golden hour.
@@ -566,13 +588,22 @@ Open **Me** for Favorites, recent edits and backups. **Edit profile** changes a 
 | Android | Install from Chrome, or get the [signed Android preview](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.18/CoreCut-Mobile-0.1.18-Android.apk) for Android 10 or later. Use an up-to-date Android System WebView. |
 | Windows | Open the web editor or build the [Rust desktop editor](../README.md#build-on-windows). |
 
-Install before importing important footage. Browsers, installed web apps and the Android package can use separate storage. The Android app uses the system file picker and requests no Internet, camera, microphone or broad media-library permissions. **Save to device** writes completed exports and backups to **Downloads → CoreCut**. Wait for the saved message before closing the app. If a save times out, check Downloads before trying again.
+Install before importing important footage. Browsers, installed web apps and the Android package can use separate storage. The Android app uses the system file picker and requests network access for pairing and optional sign-in. It requests no camera, microphone or broad media-library access. **Save to device** writes completed exports and backups to **Downloads → CoreCut**. Wait for the saved message before closing the app. If a save times out, check Downloads before trying again.
 
 The APK signature identifies Android updates. Windows checks publisher identity separately for desktop executables. A Windows **Unknown publisher** warning applies to the desktop download. The CoreCut Mobile web editor requires no Windows installer.
 
 <a id="update-touch"></a>
 
 ### Update CoreCut Mobile
+
+**In the next build**, choose **Check for updates** in the wide Home sidebar, on **Me**, in **Me → Settings** or under the bell on **Me**. Checking leaves projects intact. The hosted editor checks the site you opened. An offline connection or failed check shows a retry message. A downloaded update still asks before reloading.
+
+On Android the check opens corecut.org in your browser to compare your installed version with the latest complete Mobile release. For a self-hosted copy, use **Compare web ZIP version** in Settings to compare against the public ZIP separately. Browsers without service worker support use the ZIP comparison directly. The public comparison requires the updated downloads page.
+
+<p align="center">
+  <a href="assets/android-update-result.png"><img src="assets/android-update-result.png" width="270" alt="The download page compares the installed Android preview with an available update and offers Download APK." /></a><br />
+  <sub>A local test compares Android 0.1.17 with a simulated 0.1.18 release. Download APK starts only when you choose it.</sub>
+</p>
 
 <p align="center">
   <a href="assets/android-home.png"><img src="assets/android-home.png" width="245" alt="The Android preview shows the winter scene on Edit and the creation buttons above the tool grid." /></a>
@@ -589,15 +620,16 @@ The hosted editor works offline after its first successful download. **Coming fr
 When you return to the editor or reconnect, CoreCut checks for a new release. It waits for the complete download, a saved draft and an idle editor before showing the prompt. Finish playback or export and close any open tool first. Save your work and close older tabs before opening the same project in 0.1.18. Tabs running builds older than 0.1.5 lack conflict checks.
 
 - **Update now** reloads the editor. Close other CoreCut windows if prompted, then try again. CoreCut reopens your saved project when session storage is available. Undo history resets on reload.
+- **Devices & sync** keeps a pending update on hold. Save received files and disconnect before applying it.
 - **Later** or Escape lets you keep editing. To bring the prompt back, choose **Me → Settings → Check for updates**. The browser can also apply a waiting release after all CoreCut windows close.
 - **Offline web ZIP** users can replace the served files and keep the same browser profile, protocol, host and port to retain their drafts.
-- **Android APK** users can open **Me → Settings → View CoreCut Mobile releases on GitHub** to check releases outside the app. Download a newer APK signed with the same certificate and install it over your existing copy. Uninstalling first can erase drafts.
+- **Android APK** users can also open **Me → Settings → View CoreCut Mobile releases on GitHub** to see release notes. Download a newer APK signed with the same certificate and install it over your existing copy. Uninstalling first can erase drafts.
 
 <p align="center">
   <a href="assets/update.png"><img src="assets/update.png" width="260" alt="CoreCut update ready dialog over the Golden hour project with Later and Update now buttons." /></a>
   <a href="assets/updates-settings.png"><img src="assets/updates-settings.png" width="260" alt="Web Settings shows Check for updates after the editing preferences." /></a>
-  <a href="assets/android-settings.png"><img src="assets/android-settings.png" width="260" alt="Bundled Android Settings page showing the manual CoreCut Mobile releases link." /></a><br />
-  <sub>Choose when to reload, check again in web Settings or open GitHub from the Android edition. Local browser tests show the current source in web and simulated Android modes.</sub>
+  <a href="assets/android-settings.png"><img src="assets/android-settings.png" width="260" alt="Android Settings with Check for updates and a separate link to GitHub releases." /></a><br />
+  <sub>Choose when to reload, check this site again or compare the installed Android version in the browser. These source previews show the web editor and the Android interface running in a test browser.</sub>
 </p>
 
 **Recovering after an interruption.** If Android stops the separate renderer, choose **Open projects**, reopen the most recent saved draft and start the export again. Unsaved work can be lost. On a resource-constrained Android 15 emulator with 16 KB pages and System WebView 124, native WebView crashes closed the app at startup and during an export. Relaunching restored access to the saved drafts. If this keeps happening, update Android System WebView or try the browser edition with a copy of your original media.
@@ -668,7 +700,7 @@ For a repeatable check using synthetic clips, run `node --test mobile/tests/mode
 
 ### Large libraries, captions and photo exports
 
-These improvements are in the 0.1.18 candidate.
+These improvements shipped in 0.1.18.
 
 - Open **Library** with more than 24 projects. The first 24 appear while the rest load in batches. Search and **Select all** cover every matching project, including rows still loading.
 - Rename a project with a long transcript. Existing caption buttons stay in place during rename, undo and redo. Editing a cue updates its label and position.
@@ -688,7 +720,7 @@ Expect both browser checks to pass with 1,000 captions and 400 projects. The Nod
 
 See the [privacy policy](PRIVACY.md) before importing sensitive footage.
 
-This is a separate web and Android editor. Drafts use IndexedDB and contain copies of your selected files. Project drafts do not interchange with the Rust desktop editor. There is no cloud account, AI generation, motion tracking, automatic subject segmentation, shared stock catalog or team sync in this preview. Storage quotas, private browsing and device pressure can prevent saving. Some WebKit stores require a fallback limited to 96 MB of newly imported media per save. If saving fails, export before leaving.
+This is a separate web and Android editor. Drafts use IndexedDB and contain copies of your selected files. Project drafts do not interchange with the Rust desktop editor. There is no hosted project storage, AI generation, motion tracking, automatic subject segmentation, shared stock catalog or team sync in this preview. Storage quotas, private browsing and device pressure can prevent saving. Some WebKit stores require a fallback limited to 96 MB of newly imported media per save. If saving fails, export before leaving.
 
 See **Me → About local storage** for a reminder of where your drafts live. Clearing app or site data can erase every draft, including those in Trash. Keep your originals. The web app requests its files from GitHub Pages and processes media on the device. Your browser or OS handles file sharing only when you choose a destination. Avoid putting personal footage in bug reports.
 

@@ -22,6 +22,14 @@ import java.util.regex.Pattern;
 /** Offline shell. Only shipped resources are visible to the renderer.
  * Pick input documents explicitly. Export to a new scoped Downloads item. */
 public final class Editor extends Activity {
+    // Empty until a build pins its public authentication client and CSP.
+    private static final String LOGIN_ORIGIN="";
+    private static boolean loginRequest(String url,String method){
+        if(LOGIN_ORIGIN.isEmpty())return false;
+        if(url.equals(LOGIN_ORIGIN+"/userinfo"))return method.equals("GET")||method.equals("OPTIONS");
+        return (url.equals(LOGIN_ORIGIN+"/oauth/device/code")||url.equals(LOGIN_ORIGIN+"/oauth/token"))
+            && (method.equals("POST")||method.equals("OPTIONS"));
+    }
     // build.py checks the bundle against this same portable pattern.
     private static final Pattern ASSET_NAME=Pattern.compile("[a-z]+(?:-[a-z]+)*[.](?:html|css|png|jpg|webp|webmanifest|js)|inter[.]woff2|inter-license[.]txt|(?:speech|whisper)-license[.]txt|help-(?:split|zoom|trim|captions)[.]gif|(?:speech|whisper-runtime)[.]wasm|(?:speech-en|whisper-base)[.]bin|title-fonts[.](?:bin|txt)");
     private static final String ORIGIN="https://appassets.androidplatform.net";
@@ -89,16 +97,19 @@ public final class Editor extends Activity {
                     try{
                         String link=req.getUrl().toString();
                         String target=GitHubLinks.RELEASES;
-                        if(!target.equals(link)){
+                        if(!LOGIN_ORIGIN.isEmpty() && link.equals(LOGIN_ORIGIN+"/activate")){
+                            target=link;
+                        }else if(!target.equals(link)){
                             String version=getPackageManager().getPackageInfo(getPackageName(),0).versionName;
-                            target=GitHubLinks.report(link,version);
+                            target=GitHubLinks.checkUpdate(link,version);
+                            if(target==null)target=GitHubLinks.report(link,version);
                             if(target==null)return true;
                         }
                         startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(target))
                             .addCategory(Intent.CATEGORY_BROWSABLE));
                     }catch(android.content.ActivityNotFoundException | SecurityException
                             | android.content.pm.PackageManager.NameNotFoundException ex){
-                        android.widget.Toast.makeText(Editor.this,"Open the CoreCut repository on GitHub in a browser.",
+                        android.widget.Toast.makeText(Editor.this,"No browser available. Open github.com/GilboyJohn/CoreCut on another device.",
                             android.widget.Toast.LENGTH_LONG).show();
                     }
                 }
@@ -107,6 +118,7 @@ public final class Editor extends Activity {
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest req){
                 String url=req.getUrl().toString();
+                if(v==view && !req.isForMainFrame() && !req.isRedirect() && loginRequest(url,req.getMethod()))return null;
                 if(url.startsWith(ORIGIN+"/") && req.getMethod().equals("GET")){
                     String name=url.substring(ORIGIN.length()+1);
                     if(ASSET_NAME.matcher(name).matches()){
@@ -172,7 +184,7 @@ public final class Editor extends Activity {
         }
         String[] fields=request.split(":",-1);
         if(fields.length!=2||!fields[1].matches("[0-9]{1,10}")
-                ||!fields[0].matches("video/(mp4|webm)|image/(png|gif)|application/octet-stream")){
+                ||!fields[0].matches("video/(mp4|webm)|image/(png|gif|jpeg|webp)|audio/(wav|mpeg|mp4)|application/octet-stream")){
             send("done:"+id+":Unsupported file.");
             return;
         }
@@ -181,7 +193,8 @@ public final class Editor extends Activity {
         transfer=id;
         remaining=size;
         String type=fields[0];
-        String extension=type.equals("application/octet-stream")?"cctouch":type.split("/")[1];
+        String extension=type.equals("application/octet-stream")?"cctouch":
+            type.equals("audio/mpeg")?"mp3":type.equals("audio/mp4")?"m4a":type.equals("image/jpeg")?"jpg":type.split("/")[1];
         try{
             ContentValues values=new ContentValues();
             values.put(MediaStore.MediaColumns.DISPLAY_NAME,"CoreCut-"+System.currentTimeMillis()+"."+extension);

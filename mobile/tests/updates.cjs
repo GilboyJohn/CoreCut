@@ -42,7 +42,10 @@ async function test(){
     const page=await ctx.newPage(),errors=[]
     page.on('pageerror',error=>errors.push(error.message))
     const shot=async name=>{
-      if(process.argv[2])await page.screenshot({path:path.join(process.argv[2],name+'.png'),animations:'disabled'})
+      if(process.argv[2]){
+        await page.locator('#notice').waitFor({state:'hidden'})
+        await page.screenshot({path:path.join(process.argv[2],name+'.png'),animations:'disabled'})
+      }
     }
     const check=type=>page.evaluate(type=>window.dispatchEvent(new Event(type)),type)
     // Browsers may restore a scroll position with the Home hero folded.
@@ -65,6 +68,27 @@ async function test(){
     assert.deepEqual([...new Set(binaryRequests)].sort(),['speech-en.bin','speech.wasm','title-fonts.bin','whisper-runtime.wasm'])
     binaryRequests.length=0
     assert.equal(await page.isVisible('#update'),false)
+    // Exercise the visible controls, not a synthetic focus or online event.
+    await page.click('[data-page=profile]')
+    await page.click('#profileCheck')
+    await page.locator('#notice').filter({hasText:'up to date on this site'}).waitFor()
+    await page.click('#myUpdates')
+    await ctx.setOffline(true)
+    await page.getByRole('dialog').getByRole('button',{name:'Check for updates'}).click()
+    await page.locator('#sheetUpdateResult').filter({hasText:'offline'}).waitFor()
+    await ctx.setOffline(false)
+    await page.getByRole('button',{name:'Done',exact:true}).click()
+    await page.click('#settings')
+    await page.locator('#profileUpdate button').press('Enter')
+    await page.locator('#settingsUpdateResult').filter({hasText:'up to date on this site'}).waitFor()
+    assert.ok(await page.isVisible('#profileSettings'))
+    assert.equal(await page.locator('#profileUpdate a').getAttribute('href'),
+      'https://corecut.org/#check-web-'+await page.textContent('.me-version span'))
+    await page.locator('#profileUpdate').scrollIntoViewIfNeeded()
+    await shot('updates-settings')
+    await page.click('#settingsBack')
+    await page.click('[data-page=create]')
+    console.log('PASS current editor, keyboard, manual offline and web ZIP controls')
     await page.click('#demo')
     await page.click('#export')
     revision='second'
@@ -80,9 +104,23 @@ async function test(){
     await page.click('#leave')
     await page.click('[data-page=profile]')
     await page.click('#settings')
-    await shot('updates-settings')
-    await page.getByRole('button',{name:'Check for updates'}).click()
+    // Pairing stays active after the panel closes. A manual check must not
+    // replace that session, even when an update is already waiting.
+    await page.click('#syncSettings')
+    await page.click('#dsJoin')
+    await page.waitForSelector('#dsEnd')
+    await page.click('#deviceSync header button')
+    const manual=page.locator('#profileSettings').getByRole('button',{name:'Check for updates'})
+    await manual.click()
+    await page.locator('#settingsUpdateResult').filter({hasText:'Finish device sync'}).waitFor()
+    assert.ok(await page.isVisible('#profileSettings'))
+    assert.equal(await page.isVisible('#update'),false)
+    await page.click('#syncSettings')
+    await page.click('#dsEnd')
+    await page.click('#deviceSync header button')
+    await manual.click()
     await page.waitForSelector('#update')
+    console.log('PASS active pairing defers a manual update until disconnected')
     await page.keyboard.press('Escape')
     await page.waitForSelector('#update',{state:'hidden'})
     await page.click('[data-page=create]')
@@ -157,6 +195,24 @@ async function test(){
     // The Android bundle runs in its own WebView, never on the PWA's
     // service worker. Isolate it from the preceding failed update trial.
     await ctx.close()
+    const wide=await browser.newPage({viewport:{width:1280,height:800},reducedMotion:'reduce'})
+    wide.on('pageerror',error=>errors.push(error.message))
+    await wide.goto(home,{waitUntil:'domcontentloaded'})
+    await wide.waitForFunction(()=>navigator.serviceWorker.controller)
+    const shortcut=wide.getByRole('button',{name:'Check for updates',exact:true})
+    if(process.argv[2])await wide.screenshot({path:path.join(process.argv[2],'web-dashboard.png'),animations:'disabled'})
+    await shortcut.press('Enter')
+    await wide.locator('#notice').filter({hasText:'up to date on this site'}).waitFor()
+    if(process.argv[2])await wide.screenshot({path:path.join(process.argv[2],'updates-wide.png'),animations:'disabled'})
+    await wide.setViewportSize({width:960,height:560})
+    assert.ok(await shortcut.isVisible())
+    const size=await shortcut.evaluate(el=>[el.scrollWidth,el.clientWidth,el.clientHeight])
+    assert.ok(size[0]<=size[1]&&size[2]<=44,'one line at normal text size '+size)
+    await wide.setViewportSize({width:375,height:740})
+    await wide.click('[data-page=profile]')
+    assert.equal(await shortcut.count(),1)
+    await wide.close()
+    console.log('PASS wide home check and compact handoff')
     const android='https://appassets.androidplatform.net/'
     const apk=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true})
     apk.on('pageerror',error=>errors.push(error.message))
@@ -168,13 +224,22 @@ async function test(){
     assert.match(fs.readFileSync(path.join(__dirname,'../android/AndroidManifest.xml'),'utf8'),/android:label="CoreCut Mobile"/)
     await apk.click('[data-page=profile]')
     assert.equal(await apk.locator('.identity strong').textContent(),'CoreCut Mobile')
+    const checkLink='https://appassets.androidplatform.net/check-update'
+    assert.equal(await apk.locator('#profileCheck').getAttribute('href'),checkLink)
+    await apk.click('#myUpdates')
+    assert.equal(await apk.locator('#sheet').getByRole('link',{name:'Check for updates'}).getAttribute('href'),checkLink)
+    await apk.getByRole('button',{name:'Done',exact:true}).click()
     await apk.click('#settings')
+    const checkApk=apk.locator('#profileSettings').getByRole('link',{name:'Check for updates',exact:true})
+    assert.equal(await checkApk.getAttribute('href'),checkLink)
+    assert.equal(await checkApk.getAttribute('target'),null)
+    await checkApk.scrollIntoViewIfNeeded()
     const link=apk.getByRole('link',{name:'View CoreCut Mobile releases on GitHub'})
     assert.equal(await link.getAttribute('href'),'https://github.com/GilboyJohn/CoreCut/releases?q=touch-v')
     assert.equal(await apk.evaluate(async()=>!!await navigator.serviceWorker.getRegistration()),false)
     assert.deepEqual(errors,[])
     if(process.argv[2])await apk.screenshot({path:path.join(process.argv[2],'android-settings.png'),animations:'disabled'})
-    console.log('PASS bundled Android page has explicit release link and no worker')
+    console.log('PASS bundled Android check on Me, in Settings and in App updates, release link and no worker')
   }finally{
     server.close()
     // Some Windows Chrome builds hang during headless shutdown.

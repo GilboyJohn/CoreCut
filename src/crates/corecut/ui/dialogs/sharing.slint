@@ -33,6 +33,7 @@ export global Sharing {
     callback offer-project(path: string);
     callback cycle-address();
     callback start-share();
+    callback mobile-devices();
     callback copy-invite();
     callback browse();
     callback receive();
@@ -262,6 +263,10 @@ export component SharingDialog inherits FocusScope {
                     changed(index) => { Sharing.choose(index == 1); }
                 }
 
+                if Sharing.visible && !Sharing.active: StudioAction {
+                    label: I18n.t("sharing.mobileDevices");
+                    clicked => { Sharing.mobile-devices(); }
+                }
                 if Sharing.visible && !Sharing.receiving: SendForm { }
                 if Sharing.visible && Sharing.receiving: ReceiveForm { }
 

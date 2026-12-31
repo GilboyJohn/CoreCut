@@ -13,6 +13,14 @@ final class GitHubLinks {
         "SAVE","STORAGE","BACKUP","RESTORE","CAPTIONS","UPDATE"
     };
 
+    // Only the installed package can supply the version. The browser reads
+    // the fragment locally. The editor does not fetch the release feed itself.
+    static String checkUpdate(String link,String version){
+        if(!"https://appassets.androidplatform.net/check-update".equals(link)
+                || version==null || !version.matches("(?:0|[1-9][0-9]{0,2})(?:[.](?:0|[1-9][0-9]{0,2})){2}"))return null;
+        return "https://corecut.org/#check-android-"+version;
+    }
+
     // Never forward a URL, query, stack trace or free-form text from the WebView.
     static String report(String link,String version){
         if(version==null || !version.matches("[0-9]{1,3}[.][0-9]{1,3}[.][0-9]{1,3}"))return null;

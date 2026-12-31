@@ -266,6 +266,18 @@ pub(super) fn install(app: &App) -> Rc<Panel> {
             sheet.set_visible(true);
         });
     });
+    // Only open the companion. No invite, account, file or path in the URL.
+    sheet.on_mobile_devices(|| {
+        Shell::with(|_, app| {
+            let sheet = app.global::<Sharing>();
+            if !sheet.get_active()
+                && let Err(error) =
+                    crate::platform::open_link("https://gilboyjohn.github.io/CoreCut/#devices")
+            {
+                alert(&sheet, error);
+            }
+        })
+    });
     let cycle = panel.clone();
     sheet.on_cycle_address(move || {
         Shell::with(|_, app| {

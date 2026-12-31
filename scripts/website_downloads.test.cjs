@@ -26,7 +26,7 @@ function release(version, touch = false, brand = 'Mobile') {
   };
 }
 
-async function page(feed, storage = new Map(), start = Date.UTC(2026, 11, 28), markup = html) {
+async function page(feed, storage = new Map(), start = Date.UTC(2026, 11, 28), markup = html, hash = '') {
   const links = Array.from(markup.matchAll(/data-release="(\w+)" href="([^"]+)"/g),
     ([,release,href]) => ({dataset:{release},href}));
   const labels = Array.from(markup.matchAll(/data-version="(\w+)">([^<]+)/g),
@@ -41,9 +41,12 @@ async function page(feed, storage = new Map(), start = Date.UTC(2026, 11, 28), m
   const rows = [...markup.matchAll(/data-downloads hidden/g)].map(() => ({
     hidden:true, setAttribute(name,value){this[name]=value;}, removeAttribute(name){delete this[name];}
   }));
-  for (const id of ['download-status','download-stats']) {
+  for (const id of ['download-status','download-stats','update-check','update-result','update-file','update-title','update-retry']) {
     if (markup.includes('id="'+id+'"')) ids[id] = {hidden:true,textContent:''};
   }
+  const location = {hash};
+  ids['update-title'].focus = () => { document.activeElement = ids['update-title']; };
+  ids['update-check'].scrollIntoView = () => { state.scrolled = true; };
   const state = {rows, numbers:()=>Object.fromEntries(numbers.map(n=>[n.dataset.count,n.textContent])),feed, now:start, requests:[], links, labels, ids,
     dates, href: key => links.find(link => link.dataset.release === key).href};
   const addEventListener = (type, fn) => { events[type] = fn; };
@@ -56,7 +59,7 @@ async function page(feed, storage = new Map(), start = Date.UTC(2026, 11, 28), m
     getElementById: id => ids[id]
   };
   const context = {
-    document, window:{addEventListener}, AbortController, AbortSignal,
+    document, window:{addEventListener,location}, AbortController, AbortSignal,
     Date: class extends Date { static now() { return state.now; } },
     localStorage:{getItem:key=>storage.get(key) ?? null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
     setInterval:(fn,ms)=>{state.check=fn;state.interval=ms},clearTimeout,setTimeout,
@@ -74,10 +77,86 @@ async function page(feed, storage = new Map(), start = Date.UTC(2026, 11, 28), m
     state.feed = next;
     await events.visibilitychange();
   };
+  state.navigate = async hash => {
+    location.hash = hash;
+    events.hashchange();
+    await settle();
+  };
+  state.focus = () => document.activeElement;
   source.runInNewContext(context);
   await settle();
   return state;
 }
+
+test('Android and offline ZIP checks compare complete Mobile releases and keep local values out of the feed', async () => {
+  const cache = new Map();
+  const data = [release('1.0.0'), release('0.1.19', true), release('0.1.18', true)];
+  const s = await page(data, cache, undefined, html, '#check-android-0.1.9');
+  assert.equal(s.ids['update-check'].hidden, false);
+  assert.equal(s.focus(),s.ids['update-title']);
+  assert.equal(s.scrolled,true);
+  assert.equal(s.ids['update-title'].textContent, 'CoreCut for Android 0.1.9');
+  assert.match(s.ids['update-result'].textContent, /0\.1\.19 is available/);
+  assert.equal(s.ids['update-file'].href, s.href('apk'));
+  assert.equal(s.ids['update-file'].hidden,false);
+  await s.navigate('#check-web-0.1.18');
+  assert.equal(s.ids['update-file'].href,s.href('web'));
+  assert.equal(s.ids['update-file'].textContent,'Download web ZIP');
+  await s.navigate('#check-web-0.1.19');
+  assert.match(s.ids['update-result'].textContent,/up to date/);
+  assert.equal(s.ids['update-file'].hidden,true);
+  await s.navigate('#check-android-0.2.0');
+  assert.match(s.ids['update-result'].textContent,/newer than/);
+  assert.equal(s.ids['update-file'].hidden,true);
+  assert.equal(s.requests.length,4);
+  for (const {url,options} of s.requests) {
+    assert.equal(url,'https://api.github.com/repos/GilboyJohn/CoreCut/releases?per_page=100');
+    assert.equal(options.referrerPolicy,'no-referrer');
+    assert.equal(options.credentials,'omit');
+  }
+  assert.doesNotMatch(JSON.stringify([...cache]),/0\.1\.9|0\.2\.0|#check-/);
+});
+
+test('only exact app fragments show a check and a partial or missing feed never confirms the current version', async () => {
+  const s = await page([release('0.1.18',true)]);
+  for (const hash of ['','#downloads','#check-test-0.1.18','#check-web-01.2.3','#check-web-1.2.3/next',
+    '#check-android-1.2.3?x=1','#check-web-1%2E2.3','#check-web-1.2','#check-web-1.2.1000000']) {
+    await s.navigate(hash);
+    assert.equal(s.ids['update-check'].hidden,true);
+  }
+  assert.equal(s.requests.length,1);
+  const partial=release('0.1.19',true);
+  partial.assets.pop();
+  s.feed=[partial,release('0.1.18',true)];
+  await s.navigate('#check-android-0.1.18');
+  assert.match(s.ids['update-result'].textContent,/missing files/);
+  assert.equal(s.ids['update-file'].hidden,true);
+  for(const failure of [403,[],[partial],[release('1.0.0')],[release('0.1.15',true)],new Error('offline')]){
+    await s.refresh(failure);
+    assert.match(s.ids['update-result'].textContent,/Couldn’t verify/);
+    assert.equal(s.ids['update-retry'].hidden,false);
+  }
+  s.feed=[{...partial,draft:true},release('0.1.18',true)];
+  s.ids['update-retry'].onclick();
+  await settle();
+  assert.match(s.ids['update-result'].textContent,/up to date/);
+  assert.equal(s.ids['update-retry'].hidden,true);
+  await s.navigate('#downloads');
+  assert.equal(s.ids['update-check'].hidden,true);
+});
+
+test('an app check bypasses fresh counts and reports cached releases honestly during an outage',async()=>{
+  const cache=new Map();
+  await page([counted('0.2.20',false,1,0),counted('0.1.19',true,2,0)],cache);
+  const s=await page(403,cache,undefined,html,'#check-web-0.1.19');
+  assert.equal(s.requests.length,1);
+  assert.match(s.ids['update-result'].textContent,/Couldn’t verify.*saved release is 0.1.19/);
+  assert.equal(s.ids['update-file'].hidden,true);
+  assert.match(s.href('web'),/0\.1\.19-Web.zip$/);
+  await s.refresh([release('0.1.20',true)]);
+  assert.match(s.ids['update-file'].href,/0\.1\.20-Web.zip$/);
+  assert.equal(s.ids['update-file'].hidden,false);
+});
 
 test('each card pairs its version with the complete release’s UTC publication day, even offline', async () => {
   const cache = new Map();
@@ -244,26 +323,26 @@ test('the sitemap keeps historical Windows articles and guides link to the curre
 
 test('the current CoreCut Mobile fallback is usable without an API and accepts the next complete preview',async()=>{
   const s=await page([release('0.1.3',true,'Touch')]);
-  assert.equal(s.href('web'),root+'download/touch-v0.1.17/CoreCut-Mobile-0.1.17-Web.zip');
-  assert.equal(s.href('apk'),root+'download/touch-v0.1.17/CoreCut-Mobile-0.1.17-Android.apk');
-  assert.equal(s.href('touchChecksums'),root+'download/touch-v0.1.17/SHA256SUMS.txt');
+  assert.equal(s.href('web'),root+'download/touch-v0.1.18/CoreCut-Mobile-0.1.18-Web.zip');
+  assert.equal(s.href('apk'),root+'download/touch-v0.1.18/CoreCut-Mobile-0.1.18-Android.apk');
+  assert.equal(s.href('touchChecksums'),root+'download/touch-v0.1.18/SHA256SUMS.txt');
   assert.match(s.ids['android-build'].textContent,/signed preview/);
-  const preview=release('0.1.18',true);
+  const preview=release('0.1.19',true);
   await s.refresh([{...preview,assets:preview.assets.slice(0,2)}]);
-  assert.equal(s.href('touchNotes'),root+'tag/touch-v0.1.17');
+  assert.equal(s.href('touchNotes'),root+'tag/touch-v0.1.18');
   const desktop=s.href('setup');
-  const compatible = release('0.1.18', true, 'Touch');
+  const compatible = release('0.1.19', true, 'Touch');
   preview.assets.push(...compatible.assets.slice(0, 2));
   await s.refresh([preview]);
-  assert.equal(s.href('touchNotes'),root+'tag/touch-v0.1.18');
-  assert.equal(s.href('touchChecksums'),root+'download/touch-v0.1.18/SHA256SUMS.txt');
-  assert.equal(s.href('apk'),root+'download/touch-v0.1.18/CoreCut-Mobile-0.1.18-Android.apk');
-  assert.equal(s.href('web'),root+'download/touch-v0.1.18/CoreCut-Mobile-0.1.18-Web.zip');
+  assert.equal(s.href('touchNotes'),root+'tag/touch-v0.1.19');
+  assert.equal(s.href('touchChecksums'),root+'download/touch-v0.1.19/SHA256SUMS.txt');
+  assert.equal(s.href('apk'),root+'download/touch-v0.1.19/CoreCut-Mobile-0.1.19-Android.apk');
+  assert.equal(s.href('web'),root+'download/touch-v0.1.19/CoreCut-Mobile-0.1.19-Web.zip');
   assert.equal(s.href('setup'),desktop);
 });
 
 test('previous static pages keep legacy assets, then switch both links on a complete renamed release', async () => {
-  const oldPage = html.replaceAll('0.1.17','0.1.4').replaceAll('CoreCut-Mobile-','CoreCut-Touch-');
+  const oldPage = html.replaceAll('0.1.18','0.1.4').replaceAll('CoreCut-Mobile-','CoreCut-Touch-');
   const cache = new Map();
   const legacy = release('0.1.5',true,'Touch');
   const s = await page([legacy],cache,undefined,oldPage);
@@ -300,9 +379,9 @@ function counted(version, mobile, one, two, brand) {
 
 test('counts package downloads across releases, keeping a single shared web total', async () => {
   const desktop = counted('0.2.21',false,90,3);
-  const mobile = counted('0.1.17',true,1250,5);
+  const mobile = counted('0.1.18',true,1250,5);
   const old = counted('0.1.4',true,7,9,'Touch');
-  const alias = counted('0.1.17',true,12,11,'Touch');
+  const alias = counted('0.1.18',true,12,11,'Touch');
   mobile.assets.push(...alias.assets.slice(0,2));
   const bad = counted('0.3.0',false,6000,69);
   bad.assets.pop();
@@ -320,7 +399,7 @@ test('counts package downloads across releases, keeping a single shared web tota
 
 test('counts use a separate cache, expire, retain zero, and cannot change executable links', async () => {
   const cache = new Map();
-  const data=[counted('0.2.21',false,10,0),counted('0.1.17',true,2,0)];
+  const data=[counted('0.2.21',false,10,0),counted('0.1.18',true,2,0)];
   const first=await page(data,cache);
   assert.equal(first.numbers().web,'0');
   const hit=await page(403,cache,first.now+1);
@@ -329,7 +408,7 @@ test('counts use a separate cache, expire, retain zero, and cannot change execut
   await hit.refresh(403);
   assert.match(hit.ids['download-status'].textContent,/Last available/);
   for (const n of [-1, 2.5, null, '80', Number.MAX_SAFE_INTEGER+1, '<img>']) {
-    await hit.refresh([counted('0.2.21',false,15,12),counted('0.1.17',true,7,n)]);
+    await hit.refresh([counted('0.2.21',false,15,12),counted('0.1.18',true,7,n)]);
     assert.equal(hit.numbers().setup,'10');
   }
   await hit.refresh(403,86400000);
@@ -345,7 +424,7 @@ test('counts use a separate cache, expire, retain zero, and cannot change execut
 });
 
 test('pagination stays on the fixed feed and never replaces totals with the first page alone',async()=>{
-  const front = [counted('0.2.21',false,17,1),counted('0.1.17',true,1,5)];
+  const front = [counted('0.2.21',false,17,1),counted('0.1.18',true,1,5)];
   const back = [counted('0.2.18',false,50,2)];
   const feed=url=>url.endsWith('&page=2') ? {ok:true,json:async()=>back} :
     {ok:true,headers:{get:()=>'<https://wrong.invalid/>; rel="next"'},json:async()=>front};

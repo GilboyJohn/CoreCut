@@ -15,13 +15,22 @@ test('Android keeps navigation in the editor and requires a direct tap from the 
   const method=read('Editor.java').split('boolean shouldOverrideUrlLoading')[1].split('@Override')[0]
   for(const guard of ['v==view','HOME.equals(v.getUrl())','req.isForMainFrame()','req.hasGesture()',
     '!req.isRedirect()','"GET".equals(req.getMethod())','GitHubLinks.RELEASES','GitHubLinks.report(link,version)',
+    'GitHubLinks.checkUpdate(link,version)',
     'getPackageInfo(getPackageName(),0).versionName','if(target==null)return true;']){
     assert.ok(method.includes(guard),guard)
   }
   assert.match(method,/Intent\.ACTION_VIEW,Uri\.parse\(target\)/)
   assert.match(method,/return true;\s*}\s*$/)
   assert.doesNotMatch(method,/return false|loadUrl\(|addJavascriptInterface/)
-  assert.doesNotMatch(read('AndroidManifest.xml'),/android\.permission\.INTERNET/)
+  const grants=[...read('AndroidManifest.xml').matchAll(/uses-permission android:name="([^"]+)"/g)]
+  assert.deepEqual(grants.map(m=>m[1]),['android.permission.INTERNET'])
+  const source=read('Editor.java')
+  assert.match(source,/if\(LOGIN_ORIGIN\.isEmpty\(\)\)return false/)
+  assert.match(source,/!req\.isForMainFrame\(\) && !req\.isRedirect\(\) && loginRequest/)
+  assert.match(source,/403,"Blocked"/)
+  for(const path of ['/oauth/device/code','/oauth/token','/userinfo']){
+    assert.ok(source.includes('url.equals(LOGIN_ORIGIN+"'+path+'")'))
+  }
 })
 
 test('Android only builds a GitHub draft from a listed code and the package version',t=>{
@@ -34,6 +43,15 @@ test('Android only builds a GitHub draft from a listed code and the package vers
 public final class CheckLinks {
     public static void main(String[] args){
         System.out.println(GitHubLinks.RELEASES);
+        String check="https://appassets.androidplatform.net/check-update";
+        System.out.println(GitHubLinks.checkUpdate(check,args[1]));
+        for(String link:new String[]{check+"/",check+"?version=1.0.0",check+"#x",
+                "https://example.org/check-update","https://corecut.org/",args[0]}){
+            if(GitHubLinks.checkUpdate(link,args[1])!=null)throw new AssertionError(link);
+        }
+        for(String version:new String[]{null,"","01.02.03","1.2","1.2.3?x","1.2.3#x","1.2.3/","1.2.3\\n","1000.0.1"}){
+            if(GitHubLinks.checkUpdate(check,version)!=null)throw new AssertionError(version);
+        }
         for(int i=0;i<args.length;i+=2)System.out.println(GitHubLinks.report(args[i],args[i+1]));
     }
 }`)
@@ -52,6 +70,7 @@ public final class CheckLinks {
     const output=execFileSync('java',['-cp',dir,'io.github.gilboyjohn.corecut.touch.CheckLinks',
       ...input.flat()],opts).trim().split(/\r?\n/)
     assert.equal(output.shift(),'https://github.com/GilboyJohn/CoreCut/releases?q=touch-v')
+    assert.equal(output.shift(),'https://corecut.org/#check-android-'+version)
     for(const {title,body} of drafts){
       const url=new URL(output.shift())
       assert.equal(url.href.split('?')[0],'https://github.com/GilboyJohn/CoreCut/issues/new')

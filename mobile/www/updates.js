@@ -2,7 +2,7 @@
 import {recordFailure} from './diagnostics.js'
 import {$,toast} from './controls.js'
 
-export function watchUpdates({canReload,beforeReload}){
+export function watchUpdates({canReload,beforeReload,syncing}){
   const service=navigator.serviceWorker,dialog=$('update'),now=$('updateNow'),later=$('later')
   const message=$('updateMessage')
   let reg,offered,dismissed,applying,retry,timeout,channel
@@ -47,20 +47,23 @@ export function watchUpdates({canReload,beforeReload}){
   async function check(manual=false){
     await registration
     if(manual)dismissed=null
-    if(reg?.waiting){
+    if(ready(reg?.waiting)){
+      if(manual)return 'ready'
       offer()
-      if(manual)return
     }
-    if(!reg||!navigator.onLine){
-      if(manual)toast('Cannot check for updates. Try again online.')
-      return
-    }
+    if(!navigator.onLine)return 'You’re offline. Reconnect and check again.'
+    if(!reg)return 'Browser updates are unavailable. Reopen the editor online or check the web ZIP.'
     try{
       await reg.update()
-      if(manual)toast(reg.installing?'Downloading update…':'CoreCut is up to date.')
+      if(manual&&ready(reg.waiting))return 'ready'
       offer()
+      if(reg.installing||reg.waiting||!service.controller){
+        return service.controller?'Downloading update…':'Preparing offline access. Check again shortly.'
+      }
+      return 'This editor is up to date on this site.'
     }catch{
-      if(manual){recordFailure('UPDATE');toast('Update check failed. Try again later.')}
+      if(manual)recordFailure('UPDATE')
+      return 'Update check failed. Try again later.'
     }
   }
   window.addEventListener('focus',()=>check())
@@ -115,5 +118,20 @@ export function watchUpdates({canReload,beforeReload}){
     try{beforeReload()}catch{} // Session storage can be unavailable. Drafts are already committed.
     location.reload()
   })
-  return ()=>check(true)
+  // Never apply an update on a manual check. An installed worker still has
+  // to pass the same saved-project and other-window checks as an auto check.
+  return async (showResult)=>{
+    let timer
+    try{
+      const result=await Promise.race([check(true),new Promise(resolve=>{
+        timer=setTimeout(()=>resolve('The check timed out. Check your connection and try again.'),15000)
+      })])
+      if(result==='ready'){
+        if(syncing()){
+          showResult('Update ready. Finish device sync, save incoming files and disconnect before updating.',false)
+        }else showResult('An update is ready.',true)
+        await offer()
+      }else showResult(result,false)
+    }finally{clearTimeout(timer)}
+  }
 }

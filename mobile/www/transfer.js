@@ -57,6 +57,31 @@ export function backUp(model){
     },true)
 }
 
+export async function relink(project,keys,files,pool,loaded,progress){
+  const linked=new Map()
+  for(const [i,key] of keys.entries()){
+    progress(.65+.35*i/keys.length)
+    const asset=await media.load(files[i],media.uid(),pool)
+    loaded(asset.key)
+    linked.set(key,asset)
+  }
+  progress(1)
+  for(const c of project.clips){
+    const asset=linked.get(c.key)
+    if(asset.kind==='audio'||c.end>sourceLimit(c,linked)+.01)
+      throw Error('A clip or pane is shorter than its saved trim. Check the original files.')
+    if(c.tiles)c.tiles=c.tiles.map(key=>linked.get(key).key)
+    c.key=asset.key
+  }
+  for(const [track,kind] of [[project.sound,'audio'],[project.overlay,'img']]){
+    if(!track)continue
+    const asset=linked.get(track.key)
+    if(asset.kind!==kind)throw Error('An audio or overlay track is missing its media.')
+    track.key=asset.key
+  }
+  project.id=media.uid()
+}
+
 export function restoreProject(file,enter,persist){
   request('Restore backup','Open as a copy',
     'Choose your own .cctouch backup. This creates a separate editable project on this device and leaves existing projects alone.',
@@ -64,28 +89,7 @@ export function restoreProject(file,enter,persist){
       const added=[]
       try{
         const {project,keys,media:files}=await unpack(file,password,p=>progress(p*.65))
-        const linked=new Map()
-        for(const [i,key] of keys.entries()){
-          progress(.65+.35*i/keys.length)
-          const asset=await media.load(files[i])
-          added.push(asset.key)
-          linked.set(key,asset)
-        }
-        progress(1)
-        for(const c of project.clips){
-          const asset=linked.get(c.key)
-          if(asset.kind==='audio'||c.end>sourceLimit(c,linked)+.01)
-            throw Error('A clip or pane is shorter than its saved trim. Check the original files.')
-          if(c.tiles)c.tiles=c.tiles.map(key=>linked.get(key).key)
-          c.key=asset.key
-        }
-        for(const [track,kind] of [[project.sound,'audio'],[project.overlay,'img']]){
-          if(!track)continue
-          const asset=linked.get(track.key)
-          if(asset.kind!==kind)throw Error('An audio or overlay track is missing its media.')
-          track.key=asset.key
-        }
-        project.id=media.uid()
+        await relink(project,keys,files,media.assets,key=>added.push(key),progress)
         project.name=('Copy of '+project.name).slice(0,60)
         close()
         enter(project)

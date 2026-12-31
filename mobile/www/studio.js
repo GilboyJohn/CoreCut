@@ -49,16 +49,23 @@ import {createPhotoMode} from './photo-mode.js'
 import {createBrowser,stills} from './browse.js'
 import {applyTemplate} from './presets.js'
 import {reviewMedia} from './media-picker.js'
+import {initDevices} from './device-sync.js'
 
 let desk
 const byTime=(a,b)=>b.time-a.time
-let savedRevision=null,conflict=false
-const manage=(cards,patch)=>run(async()=>{await media.manage(cards,patch);close();await home()},'SAVE')
+let savedRevision=null,conflict=false,openingDraft=null,refreshPending=false
+const manage=(cards,patch)=>run(async()=>{const revisions=await media.manage(cards,patch)
+  if(patch?.name)for(const [id,revision] of revisions)devices.saved(id,revision)
+  close();await home()},'SAVE')
 const library=createLibrary($('library'),{
   open:id=>run(()=>openDraft(id),'STORAGE'),create:()=>start(),rename:(card,name)=>manage([card],{name}),
   update:manage,remove:cards=>manage(cards,null),importDraft:showImport,
 })
 async function openDraft(id,position=null){
+  openingDraft=id
+  try{await readProject(id,position)}finally{openingDraft=null}
+}
+async function readProject(id,position){
   const {draft,revision}=await media.loadDraft(id)
   for(const key of media.keys(draft)){
     const file=await media.read('media',id+'/'+key)
@@ -112,6 +119,7 @@ async function run(fn,code='RUNTIME'){
   }finally{
     loaded?.()
     busy=false
+    if(refreshPending){refreshPending=false;refreshDevices().catch(()=>{})}
     if(editor)editor.inert=false
     for(const action of actions)action.disabled=false
   }
@@ -147,7 +155,7 @@ function persist(){
   const value=snapshot()
   // Resolve the expected version when this save reaches the front of the
   // queue, after any previous local autosave has committed.
-  const pending=serial.then(async()=>{savedRevision=await media.persist(value,savedRevision)}).then(()=>{if(serial===pending){unsaved=false;desk?.saving('Saved locally')}},e=>{
+  const pending=serial.then(async()=>{savedRevision=await media.persist(value,savedRevision)}).then(()=>{if(serial===pending){unsaved=false;desk?.saving('Saved locally');devices.saved(value.id,savedRevision)}},e=>{
     if(serial!==pending)return
     desk?.saving('Not saved')
     if(e instanceof media.DraftConflict){conflict=true;showConflict();return}
@@ -335,14 +343,28 @@ const browse=createBrowser({
 const photoMode=createPhotoMode({state:()=>model,position:()=>sec,change,
   tools:{adjust,transform,filter,retouch,keyColor,crop,enhance,labels,stickers,overlay,effects}})
 const android=location.hostname==='appassets.androidplatform.net'
-const source='https://github.com/GilboyJohn/CoreCut/tree/touch-v0.1.18/mobile'
+const source='https://github.com/GilboyJohn/CoreCut/tree/touch-v0.1.19/mobile'
 function linkTo(text,url){
   const link=el('a',text,'link')
   link.href=url;link.rel='noreferrer'
   if(!android)link.target='_blank'
   return link
 }
-const {showLog}=initProfile({android,source,linkTo,library,quality:()=>media.quality(),updates:()=>checkUpdates})
+async function refreshDevices(){
+  if(busy){refreshPending=true;return}
+  if(model)return
+  const cards=(await media.read('cards')).sort(byTime)
+  if(busy){refreshPending=true;return}
+  if(model)return
+  library.render(cards)
+  const current=cards.filter(c=>!c.trashed)
+  browse.render(current)
+  desk?.home(current)
+}
+const devices=initDevices({
+  android,isOpen:id=>openingDraft===id||model?.id===id,refresh:refreshDevices
+})
+const {showLog,updateAction}=initProfile({android,source,linkTo,library,quality:()=>media.quality(),updates:()=>checkUpdates})
 function enter(m,revision=null){
   document.querySelector('meta[name="theme-color"]').content='#141414'
   savedRevision=revision;conflict=false
@@ -2203,7 +2225,7 @@ function gifControls(settings,limit,summary){
 $('export').onclick=outputSettings
 $('resolution').onclick=outputSettings
 if(!android)desk=workbench({
-  stamp,attachSound,insertStoryboard,execute:perform,
+  stamp,attachSound,insertStoryboard,execute:perform,updateAction,
   model:()=>model,clip,index:()=>index,media,run,halt,change,seek,offset,start,add,choose,title,create,defaultRatio,hideRecents,
   load:id=>run(()=>openDraft(id),'STORAGE'),time:()=>sec,busy:()=>busy||record,align:alignTimeline,
   selectClip:()=>showClipTools(true),
@@ -2241,10 +2263,11 @@ if(!android)desk=workbench({
 desk?.stripTools.sync(snapCuts)
 const resumeKey='corecut-touch-resume:'+new URL('./',location.href).pathname
 const checkUpdates=!android&&'serviceWorker' in navigator&&watchUpdates({
+  syncing:devices.active,
   canReload:async()=>{
     const pending=serial
     await pending
-    return pending===serial&&!busy&&!record&&!sheet.open&&!$('mediaPicker')?.open&&!$('profileSettings').open&&!media.running()&&!(model&&unsaved)
+    return pending===serial&&!devices.active()&&!busy&&!record&&!sheet.open&&!$('mediaPicker')?.open&&!$('profileSettings').open&&!media.running()&&!(model&&unsaved)
   },
   beforeReload(){
     if(model)sessionStorage.setItem(resumeKey,JSON.stringify({id:model.id,position:sec}))
@@ -2261,4 +2284,7 @@ run(async()=>{
     const done=opening('Restoring project…')
     try{await openDraft(draft.id,draft.position)}finally{done()}
   }
-},'STARTUP').finally(started)
+},'STARTUP').finally(()=>{
+  started()
+  if(!android&&location.hash==='#devices')devices.open()
+})

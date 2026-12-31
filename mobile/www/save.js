@@ -66,9 +66,9 @@ async function sendNext(job){
     post(job,'chunk:'+id+':'+data)
   }catch{abort(job,'Could not read this file. Try again.')}
 }
-export function deliver(blob,name,info){
+export function deliver(blob,name,info,received=false){
   const file=new File([blob],name,{type:blob.type})
-  const back=file.type==='application/octet-stream'?'Done':'Back to editor'
+  const back=received||file.type==='application/octet-stream'?'Done':'Back to editor'
   const leave=btn(back,close)
   const share=btn('Share…',async()=>{
     try{await navigator.share({files:[file]})}catch(e){if(e.name!=='AbortError'){recordFailure('SAVE',e);error(e)}}
@@ -104,7 +104,7 @@ export function deliver(blob,name,info){
   const status=note('')
   status.setAttribute('role','status')
   open('Ready to save',status,...summary,note(name+' • '+(file.size/1048576).toFixed(2)+' MB'),save)
-  status.textContent=file.type==='application/octet-stream'?'Encrypted backup ready. Save a copy to keep it.':'Export complete. Save a copy to keep it.'
-  try{if(navigator.share&&navigator.canShare?.({files:[file]}))fields.append(share)}catch{}
+  status.textContent=received?'Transfer complete. Save a copy to keep it.':file.type==='application/octet-stream'?'Encrypted backup ready. Save a copy to keep it.':'Export complete. Save a copy to keep it.'
+  try{if(!received&&navigator.share&&navigator.canShare?.({files:[file]}))fields.append(share)}catch{}
   fields.append(leave)
 }

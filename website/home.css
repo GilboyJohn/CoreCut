@@ -235,6 +235,11 @@ output{padding:3px 6px;font-variant-numeric:tabular-nums;background:var(--darkli
 .local a,.faq a,.credit a{text-decoration:underline;text-underline-offset:.2em}
 .choose{text-align:center}
 .choose h2+p{margin:1rem 0 1.7rem}
+#update-check{display:flex;align-items:center;flex-wrap:wrap;gap:1rem;text-align:left;margin:0 auto 2rem;padding:clamp(1rem,2.4vw,1.75rem);background:var(--wash);border-radius:var(--radius);max-width:56rem;overflow-wrap:anywhere}
+#update-check>div{flex:1 1 26rem}
+#update-title{width:fit-content}
+#update-check p{margin-top:.4rem;font-variant-numeric:tabular-nums}
+#update-check .btn{max-width:100%;min-height:44px;text-align:center}
 .switch{background:#e5eff1;padding:4px;border-radius:14px;width:max-content;margin:0 auto 2.6rem}
 .switch button{border-radius:10px;min-height:42px;padding:.4rem 1.2rem}
 .switch [aria-pressed=true]{background:white;box-shadow:0 2px 8px rgba(0,0,0,.08)}

@@ -811,6 +811,7 @@
   "shapePanel.trimStart": "修剪起点",
   "sharing.address": "Local address",
   "sharing.available": "{0} files · {1} MiB · {2} transfers complete · {3} min left",
+  "sharing.mobileDevices": "在浏览器中与手机同步文件",
   "sharing.clipboardError": "Couldn’t copy the invite. Close other clipboard tools and try again.",
   "sharing.connecting": "Connecting to sender…",
   "sharing.continues": "Closing this panel keeps the session running.",

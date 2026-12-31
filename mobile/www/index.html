@@ -32,6 +32,7 @@
 <link rel="stylesheet" href="library-shelf.css">
 <link rel="stylesheet" href="loading.css">
 <link rel="stylesheet" href="glass.css">
+<link rel="stylesheet" href="device-sync.css">
 <script type="module" src="diagnostics.js"></script>
 <script type="module" src="studio.js"></script>
 </head>
@@ -134,6 +135,7 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v5h5M3 9a9 9 0 1 1 .5 7M12 7v5l3 2"/></svg>
       Recently edited
     </button>
+    <button class="me-row" id="syncHome" data-icon="folder">Devices &amp; sync</button>
     <button class="me-row" id="restoreProject" data-icon="import">Restore backup</button>
     <button class="me-row" id="meHelp">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9a2.8 2.8 0 1 1 4.1 2.5Q12 12 12 13.6M12 17v.25"/></svg>
@@ -148,6 +150,7 @@
       <section>
         <h2>Local profile</h2>
         <button class="me-row" id="editName">Edit profile<bdi id="profileName"></bdi></button>
+        <button class="me-row" id="syncSettings">Devices &amp; sync</button>
         <button class="me-row" id="manageStorage">Manage projects</button>
       </section>
       <section>
@@ -165,7 +168,7 @@
         <button class="me-row" id="settingsPrivacy">Privacy and storage</button>
         <button class="me-row" id="softwareNotice">Credits and licenses</button>
         <div id="profileUpdate"></div>
-        <p class="me-version">Version<span>0.1.18</span></p>
+        <p class="me-version">Version<span>0.1.19</span></p>
       </section>
       <footer>
         <button id="resetPreferences">Reset preferences</button>
@@ -251,6 +254,75 @@
 </div>
 </section>
 </main>
+<dialog id="deviceSync" aria-labelledby="dsHeading">
+  <header>
+    <h1 id="dsHeading">Devices &amp; sync</h1>
+    <form method="dialog"><button autofocus aria-label="Close devices" data-icon="close"></button></form>
+  </header>
+  <div class="ds-body">
+    <p id="dsStatus" role="status">Use the same Wi-Fi or hotspot on both devices. Files go directly between them.</p>
+    <progress id="dsProgress" hidden aria-label="Transfer" max="100"></progress>
+    <section id="dsOffer" hidden>
+      <h2>Incoming transfer</h2>
+      <p id="dsIncoming"></p>
+      <label><input type="checkbox" id="dsAcceptNext">Accept updates to this copy until disconnect</label>
+      <div class="ds-row"><button id="dsDecline">Decline</button><button class="ds-main" id="dsAccept">Receive</button></div>
+    </section>
+    <section id="dsFile" hidden>
+      <h2 id="dsFilename">Received file</h2>
+      <div class="ds-row"><button id="dsDrop">Discard</button><button class="ds-main" id="dsSave">Save received file</button></div>
+    </section>
+    <section id="dsInitial">
+      <h2>Pair a phone or computer</h2>
+      <p>Open Devices &amp; sync on both screens. Create a code on one, then enter it on the other.</p>
+      <div class="ds-row"><button class="ds-main" id="dsCreate">Create code</button><button id="dsJoin">Enter code</button></div>
+    </section>
+    <section id="dsExchange" hidden>
+      <h2 id="dsStep">Pair devices</h2>
+      <p>Share these private codes locally. They expire in 10 minutes.</p>
+      <div id="dsOutgoing" hidden>
+        <label for="dsCode">Your code</label>
+        <textarea id="dsCode" rows="2" readonly spellcheck="false"></textarea>
+        <button id="dsCopy">Copy code</button>
+      </div>
+      <div id="dsInput" hidden>
+        <label for="dsPaste">Code from the other device</label>
+        <textarea id="dsPaste" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" maxlength="36000"></textarea>
+        <details id="dsNetwork">
+          <summary>Having trouble connecting?</summary>
+          <p>If Wi-Fi blocks local discovery, enter the private IPv4 address shown in the other device’s Wi-Fi settings.</p>
+          <label for="dsAddress">Other device’s Wi-Fi address</label>
+          <input id="dsAddress" maxlength="15" autocomplete="off" spellcheck="false" inputmode="decimal">
+        </details>
+        <button class="ds-main" id="dsSubmit">Create reply</button>
+      </div>
+    </section>
+    <section id="dsCompare" hidden>
+      <h2>Check both screens</h2>
+      <output id="dsKey"></output>
+      <p>Confirm only if all three groups match. Otherwise disconnect.</p>
+      <button class="ds-main" id="dsMatch">Codes match</button>
+    </section>
+    <section id="dsConnected" hidden>
+      <h2>Send a saved project</h2>
+      <select id="dsDraft" aria-label="Saved project"></select>
+      <label><input id="dsAuto" type="checkbox">Auto-sync this project</label>
+      <p>Send the full edit and original media on each save while connected. Keep both editors open.</p>
+      <button id="dsNow" class="ds-main">Sync now</button>
+      <h2>Send a file</h2>
+      <p>Choose a photo, video or audio file up to 128 MiB. For Windows timelines, send an export.</p>
+      <input hidden id="dsPicker" type="file" accept="video/mp4,video/webm,image/png,image/jpeg,image/webp,image/gif,audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/x-wav,audio/wave">
+      <button id="dsChoose">Choose file</button>
+    </section>
+    <button id="dsEnd" hidden>Disconnect</button>
+    <section>
+      <h2>Account</h2>
+      <p id="dsAccount"></p>
+      <p id="dsVerify" hidden>Enter <strong id="dsUserCode"></strong> at <a id="dsActivate" target="_blank" rel="noreferrer noopener">the sign-in page</a>.</p>
+      <button id="dsLogin" hidden>Sign in with email or Google</button>
+    </section>
+  </div>
+</dialog>
 <dialog id="sheet" aria-labelledby="heading"><header class="bar"><h2 id="heading"></h2><button id="dismiss" data-icon="close" aria-label="Close"></button></header><div id="fields"></div></dialog>
 <dialog id="update" aria-labelledby="updateTitle" aria-describedby="updateMessage">
   <header><img src="icon.png" width="38" height="38" alt=""><h1 id="updateTitle">CoreCut update ready</h1></header>
