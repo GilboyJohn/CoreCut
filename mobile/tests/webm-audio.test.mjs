@@ -3,6 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {mix} from '../www/encode.js'
 import {photoTrack} from '../www/webm.js'
+import {mp4Track,scale} from '../www/movie.js'
 
 function fixture(){
   const track=photoTrack(320,180,1/24,24)
@@ -24,6 +25,46 @@ function render(file,el={}){
   const assets=new Map([['clip',{kind:'video',el,length:clip.end,file}]])
   return mix({clips:[clip]},assets,2000,new AbortController().signal)
 }
+test('a complete silent MP4 track table survives hundreds of following fragments',async t=>{
+  globalThis.OfflineAudioContext=class{decodeAudioData(){throw Error('unsupported')}}
+  t.after(()=>{delete globalThis.OfflineAudioContext})
+  const movie=()=>{
+    const track=mp4Track(320,180,1/24,24)
+    track.jpeg(new Blob(['photo'],{type:'image/jpeg'}),0)
+    return track
+  }
+  const padding=Array(260).fill(Uint8Array.of(0,0,0,8,102,114,101,101))
+  const silent=movie().finish()
+  assert.equal(await render(new Blob([silent,...padding])),undefined)
+  const withSound=movie().finish({blob:new Blob([new Uint8Array(8000)]),step:1,count:2000})
+  for(const file of [new Blob([withSound,...padding]),silent.slice(0,80),new Blob([...padding,silent])])
+    await assert.rejects(render(file),/Audio could not be decoded/)
+})
+
+test('a long unchanged soundtrack uses one decoded buffer and keeps channel order and limits',async t=>{
+  const duration=445*scale,channels=[Float32Array.of(.25,.5),Float32Array.of(-.25,-.5)]
+  const clip={key:'a',start:0,end:445,rate:1,volume:100}
+  const file=new Blob(['audio'])
+  const asset={el:{audioTracks:{length:1}},length:445,kind:'video',file}
+  const assets=new Map([['a',asset]])
+  let count=1
+  globalThis.OfflineAudioContext=class{
+    constructor(_,len){assert.equal(len,1)}
+    async decodeAudioData(){return {length:duration,numberOfChannels:count,getChannelData:i=>channels[i]}}
+  }
+  t.after(()=>{delete globalThis.OfflineAudioContext})
+  const run=(changes={},direct=true)=>mix({clips:[{...clip,...changes}]},assets,duration,new AbortController().signal,direct)
+  for(count of [1,2]){
+    const result=await run()
+    assert.equal(result.length,duration)
+    assert.equal(result.getChannelData(0).buffer,channels[0].buffer)
+    assert.equal(result.getChannelData(1).buffer,channels[count-1].buffer)
+  }
+  for(const changes of [{rate:2},{start:3},{volume:70}])await assert.rejects(run(changes),/too large/)
+  await assert.rejects(run({},false),/too large/)
+  asset.file={size:257*1024*1024}
+  await assert.rejects(run(),/too large/)
+})
 test('unmuted video-only WebM skips audio decoding only with complete track metadata',async()=>{
   let calls=0
   globalThis.OfflineAudioContext=class{

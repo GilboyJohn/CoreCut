@@ -12,12 +12,44 @@ import {interpolate} from './flow.js'
 const pause=()=>globalThis.scheduler?.yield?scheduler.yield():new Promise(r=>setTimeout(r,0))
 const cancelled=()=>new DOMException('Export cancelled','AbortError')
 function check(signal){if(signal.aborted)throw cancelled()}
-function bounded(task,signal,message,ms=30000){
+// A hidden tab may suspend video seeking and canvas encoding. Stop submitting
+// frames until the page is visible again, without losing the timeline clock.
+function resume(signal){
+  return new Promise((resolve,reject)=>{
+    const abort=()=>finish(cancelled())
+    const visible=()=>{if(!document.hidden)finish()}
+    function finish(error){
+      document.removeEventListener('visibilitychange',visible)
+      signal.removeEventListener('abort',abort)
+      if(error)reject(error)
+      else resolve()
+    }
+    signal.addEventListener('abort',abort,{once:true})
+    document.addEventListener('visibilitychange',visible)
+    if(signal.aborted)abort()
+    else visible()
+  })
+}
+// If a pending operation reaches its deadline in the background, allow it
+// one fresh timeout on return. Abort and real errors still settle immediately.
+function deadline(fail,ms){
+  let timer
+  function start(){
+    if(globalThis.document?.hidden)document.addEventListener('visibilitychange',start,{once:true})
+    else timer=setTimeout(()=>globalThis.document?.hidden?start():fail(),ms)
+  }
+  start()
+  return ()=>{
+    clearTimeout(timer)
+    globalThis.document?.removeEventListener?.('visibilitychange',start)
+  }
+}
+export function bounded(task,signal,message,ms=30000){
   return new Promise((resolve,reject)=>{
     const abort=()=>done(reject,cancelled())
-    const timer=setTimeout(()=>done(reject,Error(message)),ms)
+    const clear=deadline(()=>done(reject,Error(message)),ms)
     function done(cb,value){
-      clearTimeout(timer)
+      clear()
       signal.removeEventListener('abort',abort)
       cb(value)
     }
@@ -33,9 +65,9 @@ function seek(el,time,signal){
     const ready=()=>{if(!el.seeking&&el.readyState>=2)finish()}
     const abort=()=>finish(cancelled())
     const fail=()=>finish(Error('A source video could not seek to the requested frame. Check that it plays, then retry.'))
-    const timer=setTimeout(fail,20000)
+    const clear=deadline(fail,20000)
     function finish(err){
-      clearTimeout(timer)
+      clear()
       signal.removeEventListener('abort',abort)
       el.removeEventListener('seeked',ready)
       el.removeEventListener('loadeddata',ready)
@@ -122,7 +154,8 @@ async function hasAudioTrack(file){
   async function inspect(start,end,depth){
     const kind=['moov','trak','mdia','hdlr'][depth]
     let result
-    for(let off=start;off+8<=end;){
+    let off=start
+    while(off+8<=end){
       if(--remaining<0)return
       const head=new DataView(await file.slice(off,Math.min(end,off+32)).arrayBuffer())
       if(!off&&head.getUint32(0)===0x1a45dfa3)return webmAudio(file)
@@ -134,15 +167,21 @@ async function hasAudioTrack(file){
       }
       if(!Number.isSafeInteger(size)||size<prefix||off+size>end)return
       if(String.fromCharCode(...new Uint8Array(head.buffer,4,4))===kind){
-        if(depth===3&&size>=prefix+12)return head.getUint32(prefix+8)===0x736f756e
+        if(depth===3&&size>=prefix+12){
+          const handler=head.getUint32(prefix+8)
+          if(handler===0x736f756e)return true
+          if(handler===0x76696465)return false
+        }
         if(depth===3)return
         const track=await inspect(off+prefix,off+size,depth+1)
-        if(track===true||track===undefined)return track
+        // A complete moov describes all tracks, including for fragmented
+        // video. Later moof/mdat pairs must not exhaust the metadata budget.
+        if(depth===0||track===true||track===undefined)return track
         result=false
       }
       off+=size
     }
-    return result
+    if(off===end)return result
   }
   return inspect(0,file.size,0)
 }
@@ -203,7 +242,7 @@ export async function stretch(ctx,source,clip,signal){
   return buffer
 }
 
-export async function mix(model,assets,duration,signal){
+export async function mix(model,assets,duration,signal,direct=false){
   const sources=[]
   let start=0
   const tracks=new Map()
@@ -225,11 +264,17 @@ export async function mix(model,assets,duration,signal){
   if(!Offline)throw Error('This browser cannot mix audio. Open CoreCut Mobile in a current browser or mute the audio tracks to export without sound.')
   const unique=new Set(sources.map(s=>s.a))
   const decodedBytes=[...unique].reduce((n,a)=>n+Math.ceil(a.length*scale)*8,0)
-  if(duration*8+decodedBytes>320*1024*1024||[...unique].some(a=>a.file.size>256*1024*1024))
+  // An unchanged single soundtrack can go straight to the audio encoder.
+  // A full-length stereo render target would double peak memory for long clips.
+  const first=sources[0]
+  const passthrough=direct&&sources.length===1&&model.clips.length===1&&first.a.kind==='video'&&
+    first.clip.start===0&&first.clip.rate===1&&first.clip.volume===100&&!first.clip.loop
+  const targetBytes=passthrough?8:duration*8
+  if(targetBytes+decodedBytes>320*1024*1024||duration*8>320*1024*1024||[...unique].some(a=>a.file.size>256*1024*1024))
     throw Error('This soundtrack is too large to mix on this device. Shorten the source files or mute their audio and retry.')
-  const ctx=new Offline(2,duration,scale)
+  let ctx=new Offline(2,passthrough?1:duration,scale)
   const cache=new Map()
-  let allocated=duration*8+decodedBytes
+  let allocated=targetBytes+decodedBytes
   for(const {a,clip,start} of sources){
     if(!cache.has(a)){
       try{
@@ -243,6 +288,17 @@ export async function mix(model,assets,duration,signal){
       const decoded=cache.get(a)
       allocated+=decoded.length*decoded.numberOfChannels*4-Math.ceil(a.length*scale)*8
       if(allocated>320*1024*1024)throw Error('Too much decoded audio. Shorten the edit or mute the affected clips.')
+      if(passthrough&&decoded.numberOfChannels<=2){
+        // Trim any decoder padding. The packet writers pad the final partial
+        // frame with silence when the movie clock extends past the source.
+        const channels=[0,1].map(i=>decoded.getChannelData(Math.min(i,decoded.numberOfChannels-1)).subarray(0,duration))
+        return {length:duration,getChannelData:side=>channels[side]}
+      }
+      if(passthrough){
+        // Retain standard Web Audio downmixing for surround sound.
+        if(allocated+duration*8>320*1024*1024)throw Error('Too much decoded audio. Shorten the edit or mute the affected clips.')
+        ctx=new Offline(2,duration,scale)
+      }
     }
     const input=ctx.createBufferSource(),volume=ctx.createGain()
     const source=cache.get(a),changed=a.kind==='video'&&(clip.rate??1)!==1
@@ -270,8 +326,8 @@ async function pcm(audio,signal){
     check(signal)
     const n=Math.min(scale,audio.length-start),data=new DataView(new ArrayBuffer(n*4))
     for(let i=0;i<n;i++){
-      data.setInt16(i*4,sample(left[start+i]),true)
-      data.setInt16(i*4+2,sample(right[start+i]),true)
+      data.setInt16(i*4,sample(left[start+i]??0),true)
+      data.setInt16(i*4+2,sample(right[start+i]??0),true)
     }
     blocks.push(new Blob([data]))
     if(blocks.length%8===0)await pause()
@@ -392,6 +448,7 @@ export async function renderGIF(canvas,model,assets,fps,events,signal,picture,op
   let hold=-Infinity,yieldAt=0
   for(let i=0;i<track.count;i++){
     check(signal)
+    if(globalThis.document?.hidden)await resume(signal)
     const time=start+i/fps
     const reuse=time<hold
     if(reuse)track.repeat()
@@ -429,7 +486,7 @@ export async function renderMP4(canvas,model,assets,fps,events,signal,picture,op
   if(high&&!config)throw Error('This device cannot encode this resolution. Choose 1080p or lower.')
   check(signal)
   if(!config&&!options.motionJPEG)events.fallback?.()
-  const mixed=await mix(model,assets,track.duration,signal)
+  const mixed=await mix(model,assets,track.duration,signal,!options.reverse)
   if(options.reverse&&mixed){
     for(let side=0;side<mixed.numberOfChannels;side++)mixed.getChannelData(side).reverse()
   }
@@ -449,10 +506,12 @@ export async function renderMP4(canvas,model,assets,fps,events,signal,picture,op
 }
 
 async function renderTrack(canvas,ctx,model,assets,fps,events,signal,picture,track,audio,config,seconds,flow,reverse){
-  let encoder,failure
-  function unavailable(error){
+  let encoder,failure,outputLimit
+  function unavailable(){
     check(signal)
-    if(error?.name==='QuotaExceededError')throw error
+    // A codec may also raise QuotaExceededError for resource pressure.
+    // Only the muxer's byte ceiling rules out a fresh encode.
+    if(outputLimit)throw outputLimit
     throw new DOMException('H.264 encoder unavailable.','EncoderError')
   }
   const close=()=>{if(encoder&&encoder.state!=='closed')encoder.close()}
@@ -461,11 +520,16 @@ async function renderTrack(canvas,ctx,model,assets,fps,events,signal,picture,tra
     if(config){
       try{
         encoder=new VideoEncoder({
-          output(chunk,meta){if(!failure)try{track.avc(chunk,meta)}catch(error){failure=error}},
+          output(chunk,meta){
+            if(!failure)try{track.avc(chunk,meta)}catch(error){
+              if(error.name==='QuotaExceededError')outputLimit=error
+              failure=error
+            }
+          },
           error(error){failure??=error}
         })
         encoder.configure(config)
-      }catch(e){unavailable(e)}
+      }catch{unavailable()}
     }
     function buffer(){
       const tmp=document.createElement('canvas')
@@ -482,6 +546,7 @@ async function renderTrack(canvas,ctx,model,assets,fps,events,signal,picture,tra
     let previous,next,ahead=-1,yieldAt=performance.now()+40
     for(let i=0;i<track.count;i++){
       check(signal)
+      if(globalThis.document?.hidden)await resume(signal)
       const time=(reverse?track.count-1-i:i)/fps
       const redraw=time>=hold
       if(i===ahead)ctx.drawImage(next.canvas,0,0)
@@ -498,14 +563,14 @@ async function renderTrack(canvas,ctx,model,assets,fps,events,signal,picture,tra
         try{
           vf=new VideoFrame(canvas,{timestamp,duration:stamp(i+1,fps)-timestamp})
           encoder.encode(vf,{keyFrame:i%(fps*2)===0})
-        }catch(e){unavailable(e)}finally{vf?.close()}
+        }catch{unavailable()}finally{vf?.close()}
       }else{
         // Every sample keeps its own timestamp. Only independent JPEGs can
         // reuse the compressed payload. H.264 still receives every frame.
         if(redraw)jpeg=await bounded(new Promise(r=>canvas.toBlob(r,'image/jpeg',.9)),signal,'Frame encoding timed out.')
         track.jpeg(jpeg,timestamp)
       }
-      if(failure)unavailable(failure)
+      if(failure)unavailable()
       if(encoder){
         try{
           if(i+1===track.count)await bounded(encoder.flush(),signal,'The video encoder stopped responding.')
@@ -513,9 +578,9 @@ async function renderTrack(canvas,ctx,model,assets,fps,events,signal,picture,tra
             await bounded(new Promise(resolve=>encoder.addEventListener('dequeue',resolve,{once:true})),signal,'The video encoder stalled.',5000)
             if(failure)throw failure
           }
-        }catch(e){unavailable(failure||e)}
+        }catch{unavailable()}
       }
-      if(failure)unavailable(failure)
+      if(failure)unavailable()
       if(performance.now()>=yieldAt||i===0||i+1===track.count){
         events.tick(Math.min(seconds,(i+1)/fps),i+1,track.count)
         await pause()

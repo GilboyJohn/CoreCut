@@ -103,7 +103,7 @@ export function mp4Track(width,height,seconds,fps){
       add(blob,true,timestamp)
     },
     finish(audio){
-      if(sizes.length!==count)throw Error('Incomplete video. No file was saved.')
+      if(sizes.length!==count)throw new DOMException('Incomplete video. No file was saved.','EncoderError')
       if(audio){
         if(!audio.blob.size||audio.count*audio.step-(audio.skip||0)<duration||
            (audio.sizes?audio.sizes.reduce((a,b)=>a+b,0):audio.count*4)!==audio.blob.size)

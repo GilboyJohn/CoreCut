@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import {frameCount} from './movie.js'
+import {bounded} from './encode.js'
 
 // A silent VP8 track can be rendered on the project clock. Pack small clusters
 // as Blobs so JS never needs an array containing the entire movie.
@@ -61,35 +62,53 @@ export function photoTrack(width,height,seconds,fps){
 export async function renderPhotos(canvas,seconds,fps,draw,progress,signal,rate){
   const {width,height}=canvas
   const config={codec:'vp8',width,height,framerate:fps,bitrate:rate??Math.round(width*height*fps*.18)}
-  if(!(await VideoEncoder.isConfigSupported(config)).supported)return null
+  // Return null for codec failures only. The caller can try live recording
+  // on devices with MediaRecorder. Never retry cancelled or oversized jobs.
+  try{
+    const probe=await bounded(VideoEncoder.isConfigSupported(config),signal,'VP8 probe timed out.',5000)
+    if(!probe.supported)return null
+  }catch{signal.throwIfAborted();return null}
   signal.throwIfAborted()
   const track=photoTrack(width,height,seconds,fps)
-  let failure
-  const encoder=new VideoEncoder({
-    output(chunk){
-      if(!failure)try{track.add(chunk)}catch(e){failure=e}
-    },
-    error(e){failure=e}
-  })
-  const close=()=>{if(encoder.state!=='closed')encoder.close()}
+  let encoder,failure,rejected=false
+  const close=()=>{if(encoder&&encoder.state!=='closed')encoder.close()}
   signal.addEventListener('abort',close,{once:true})
   try{
-    encoder.configure(config)
+    try{
+      encoder=new VideoEncoder({
+        output(chunk){
+          if(!failure)try{track.add(chunk)}catch(e){failure=e}
+        },
+        error(){rejected=true}
+      })
+      encoder.configure(config)
+    }catch{signal.throwIfAborted();return null}
     for(let i=0;i<track.count;i++){
       signal.throwIfAborted()
       if(failure)throw failure
+      if(rejected)return null
       draw(i/fps)
-      const frame=new VideoFrame(canvas,{timestamp:Math.round(i*1e6/fps)})
-      try{encoder.encode(frame,{keyFrame:i%(2*fps)===0})}finally{frame.close()}
-      if((i+1)%4===0||i+1===track.count){
-        await encoder.flush()
+      let frame
+      const drain=(i+1)%4===0||i+1===track.count
+      try{
+        frame=new VideoFrame(canvas,{timestamp:Math.round(i*1e6/fps)})
+        try{encoder.encode(frame,{keyFrame:i%(2*fps)===0})}finally{frame.close()}
+        if(drain)await bounded(encoder.flush(),signal,'VP8 encoder stalled.',10000)
+      }catch{
         signal.throwIfAborted()
         if(failure)throw failure
+        return null
+      }
+      if(drain){
+        signal.throwIfAborted()
+        if(failure)throw failure
+        if(rejected)return null
         progress(Math.min(seconds,(i+1)/fps))
         if(globalThis.scheduler?.yield)await scheduler.yield()
         else await new Promise(resolve=>setTimeout(resolve,0))
       }
     }
+    signal.throwIfAborted()
     return track.finish()
   }finally{
     signal.removeEventListener('abort',close)

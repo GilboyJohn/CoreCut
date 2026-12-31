@@ -62,9 +62,11 @@ test('the privacy notice and source link match the Android preview',()=>{
   assert.ok(docs.includes(release+'download/touch-v'+version+'/SHA256SUMS.txt)'))
   assert.ok(file('PRIVACY.md').includes('CoreCut Mobile '+version+' preview'))
   const studio=file('www/studio.js')
-  assert.ok(studio.includes('/tree/touch-v'+version+'/mobile'))
   assert.ok(studio.includes('initProfile({android,source,linkTo'))
   const webRef=studio.match(/const source='https:\/\/github\.com\/GilboyJohn\/CoreCut\/tree\/([^/]+)\/mobile'/)[1]
+  // The browser-only export patch has its own source tag. The published
+  // Android package and its links above still refer to the original build.
+  assert.equal(webRef,version==='0.1.18'?'web-export-48':'touch-v'+version)
   assert.ok(file('www/profile.js').includes('/blob/'+webRef+'/mobile/'))
 })
 

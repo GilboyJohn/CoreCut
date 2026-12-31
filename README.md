@@ -52,6 +52,10 @@ Add a title, play the clip and export. See how the title looks in your saved
 file. [Tell us about your first edit](https://github.com/GilboyJohn/CoreCut/discussions/2)
 and where you got stuck. Keep personal footage and file paths private.
 
+In the web editor, an MP4 or GIF export can pause when you switch tabs.
+Return to the same open tab to resume. For live WebM recording, keep the
+editor visible. See [export settings and limits](mobile/README.md#set-output-quality-or-make-a-gif).
+
 ## Choose your download
 
 Open [CoreCut downloads](https://corecut.org/#downloads) for the Windows installer
