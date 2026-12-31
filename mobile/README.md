@@ -616,6 +616,20 @@ When you return to the editor or reconnect, CoreCut checks for a new release. It
 
 ### Set output quality or make a GIF
 
+In the updated web editor, leave the tab open during export. If you briefly
+switch tabs, MP4 and GIF rendering can resume on the next frame when you
+return. A browser that discards the tab cannot resume an export. WebM can
+record in real time, so keep it visible. These fixes are separate from the
+0.1.18 Android and offline downloads.
+
+To check recovery, choose **Try a sample → Export → 480p → Export MP4**.
+Switch tabs during rendering, return, then select **Save to device**.
+The saved sample should play for four seconds. If H.264 stops producing
+frames, CoreCut can retry once from the start using Motion JPEG up to 1080p.
+It keeps the soundtrack. A single normal-speed video at full volume starting
+at the beginning of the source can reuse decoded audio directly. Audio
+processing still has a 320 MiB budget and a 256 MiB limit per source file.
+
 - Tap **Export** or the resolution above the preview. In **Video**, drag the controls or tap a label for 24, 25, 30, 50 or 60 fps and the resolution you need. CoreCut checks a blank frame at your chosen settings before showing an H.264 file size estimate. Drag **Video bitrate** to set a target from 1 to 60 Mbps, or tap **Auto**. Actual sizes vary.
 - If the encoder cannot start, **Motion JPEG** is available up to 1080p. It compresses each frame separately. There is no reliable size estimate for this MP4, and the 192 MiB limit still applies. In this mode, any bitrate estimate applies only to **WebM** when offered.
 - Choose **4K → 24 → Export** for up to 3840 × 2160, or 2160 × 3840 in portrait. An unsupported H.264 encoder disables high resolutions. Try 1080p or 720p if your device runs short of memory.

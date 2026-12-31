@@ -335,7 +335,7 @@ const browse=createBrowser({
 const photoMode=createPhotoMode({state:()=>model,position:()=>sec,change,
   tools:{adjust,transform,filter,retouch,keyColor,crop,enhance,labels,stickers,overlay,effects}})
 const android=location.hostname==='appassets.androidplatform.net'
-const source='https://github.com/GilboyJohn/CoreCut/tree/touch-v0.1.18/mobile'
+const source='https://github.com/GilboyJohn/CoreCut/tree/web-export-48/mobile'
 function linkTo(text,url){
   const link=el('a',text,'link')
   link.href=url;link.rel='noreferrer'
@@ -365,7 +365,7 @@ function enter(m,revision=null){
 function halt(){
   // Idle tool taps must not pause every loaded file or cancel a pending scrub.
   const play=$('play')
-  if(media.running()||record)media.stop(record)
+  if(media.running()||record)media.stop(!!record)
   record=false
   if(play.getAttribute('aria-label')==='Play')return
   $('level').value=0
@@ -1803,8 +1803,11 @@ sheet.addEventListener('cancel',event=>{
 $('dismiss').onclick=()=>record?confirmStop():close()
 document.addEventListener('visibilitychange',()=>{
   if(!document.hidden)return
-  if(record)outputIssue('Export interrupted','Keep CoreCut visible until the file is ready. Your project is still open.')
-  else if(model)halt()
+  // Only live capture depends on wall time. MP4 and GIF resume at the
+  // next frame, even when a notification temporarily hides the editor.
+  if(record){
+    if(record.startsWith('video/webm'))outputIssue('Export interrupted','Keep CoreCut visible until the file is ready. Your project is still open.')
+  }else if(model)halt()
 })
 
 // Copy one frame before the encoder resizes its canvas. Capturing each
@@ -1866,7 +1869,7 @@ function startOutput(config){
   const dismiss=$('dismiss')
   dismiss.replaceChildren(icon('back'))
   dismiss.setAttribute('aria-label','Cancel')
-  record=true
+  record=config.mime
   open(config.mime==='image/gif'?'Creating GIF…':'Exporting in '+(config.height===2160?'4K':config.height+'p')+'…',status,frame,left,question)
   dismiss.focus()
   const failed=e=>{
@@ -2205,7 +2208,7 @@ $('resolution').onclick=outputSettings
 if(!android)desk=workbench({
   stamp,attachSound,insertStoryboard,execute:perform,
   model:()=>model,clip,index:()=>index,media,run,halt,change,seek,offset,start,add,choose,title,create,defaultRatio,hideRecents,
-  load:id=>run(()=>openDraft(id),'STORAGE'),time:()=>sec,busy:()=>busy||record,align:alignTimeline,
+  load:id=>run(()=>openDraft(id),'STORAGE'),time:()=>sec,busy:()=>busy||!!record,align:alignTimeline,
   selectClip:()=>showClipTools(true),
   scale:value=>{setZoom(value);announceZoom()},
   cutCaption:i=>{

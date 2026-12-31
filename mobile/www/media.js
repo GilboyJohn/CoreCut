@@ -168,7 +168,7 @@ export function photoExport(model,mime){
 }
 export function webmFormat(model){
   if(location.hostname==='appassets.androidplatform.net'&&photoExport(model,'video/webm'))return 'video/webm'
-  if(!window.MediaRecorder||!canvas.captureStream)return null
+  if(!globalThis.MediaRecorder?.isTypeSupported||!canvas.captureStream)return null
   return ['video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))
 }
 export async function play(model,from,events,config){
@@ -226,6 +226,9 @@ export async function play(model,from,events,config){
           throw e
         }finally{if(render===job)render=null}
       }
+      if(!playing||generation!==session)return
+      if(!canvas.captureStream||!globalThis.MediaRecorder?.isTypeSupported?.(config.mime))
+        throw Error('WebM recording is unavailable on this device. Choose MP4 to export this project.')
       const first=at(model.clips,0)
       await Promise.all(paneVideos(first.c,assets).map(a=>{
         a.el.onseeked=null

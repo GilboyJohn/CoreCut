@@ -11,9 +11,10 @@ const out=process.argv[2]
 
 async function check(){
   const engine=process.env.TOUCH_WEBKIT?webkit:chromium
-  const service=await engine.launchServer(engine===webkit?{}:{executablePath:process.env.CHROME,args:['--disable-gpu','--mute-audio','--renderer-process-limit=2']})
-  const browser=await engine.connect(service.wsEndpoint())
-  const watchdog=setTimeout(()=>{console.error('Timed out');service.kill()},180000)
+  // Use the local file chooser for the fixture directory. Remote uploads
+  // in older Playwright releases rely on Node's removed Dirent.path.
+  const browser=await engine.launch(engine===webkit?{}:{executablePath:process.env.CHROME,args:['--disable-gpu','--mute-audio','--renderer-process-limit=2']})
+  const watchdog=setTimeout(()=>{console.error('Timed out');process.exit(1)},180000)
   try{
     const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,
       reducedMotion:'reduce',serviceWorkers:'block',acceptDownloads:true})
@@ -27,6 +28,20 @@ async function check(){
     })
     const button=name=>page.getByRole('button',{name,exact:true})
     const tap=name=>button(name).click()
+    async function exportAndSwitchAway(name){
+      await button(name).evaluate(button=>button.addEventListener('click',()=>{
+        Object.defineProperty(document,'hidden',{configurable:true,value:true})
+        document.dispatchEvent(new Event('visibilitychange'))
+      },{once:true}))
+      await tap(name)
+      assert.ok(await page.evaluate(()=>document.hidden))
+      assert.ok(await page.locator('#sheet.exporting').isVisible(),await page.locator('#sheet').innerText())
+      await page.evaluate(()=>{
+        delete document.hidden
+        document.dispatchEvent(new Event('visibilitychange'))
+      })
+      assert.equal(await button('Error log').isVisible(),false)
+    }
     const waitForCodec=()=>page.waitForFunction(()=>{
       const summary=document.querySelector('.export-summary')
       return summary&&!summary.textContent.includes('Checking')
@@ -133,7 +148,7 @@ async function check(){
       })
     })
     await shot('gif')
-    await tap('Export GIF')
+    await exportAndSwitchAway('Export GIF')
     await tap('Share…')
     assert.ok(await page.evaluate(()=>window.sharedGif>0))
     await shot('export-complete')
@@ -144,7 +159,7 @@ async function check(){
     await tap('Export')
     await tap('480')
     await tap('50')
-    await tap('Export MP4')
+    await exportAndSwitchAway('Export MP4')
     await save('fifty','mp4')
     await tap('Export')
     await tap('25')
@@ -239,9 +254,8 @@ async function check(){
     assert.equal(await page.locator('.export-summary').innerText(),'Unavailable')
     assert.deepEqual(errors,[])
   }finally{
+    await browser.close()
     clearTimeout(watchdog)
-    await Promise.race([service.close().catch(()=>{}),new Promise(r=>setTimeout(r,5000).unref())])
-    if(service.process().exitCode===null)service.process().kill()
   }
 }
 check().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>setTimeout(()=>process.exit(process.exitCode||0),1000).unref())

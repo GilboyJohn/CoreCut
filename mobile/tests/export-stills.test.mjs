@@ -5,6 +5,7 @@ import {renderGIF,renderMP4} from '../www/encode.js'
 import {frame,total} from '../www/timeline.js'
 import {mp4Track,stamp} from '../www/movie.js'
 import {gifTrack} from '../www/gif.js'
+import {renderPhotos} from '../www/webm.js'
 
 const clip={key:'a',start:0,end:1,rate:1,volume:0,zoom:100,toZoom:100,x:0,y:0,toX:0,toY:0,
   angle:0,transition:'Cut',light:100,contrast:100,sat:100,gray:0,sepia:0}
@@ -118,10 +119,12 @@ test('H.264 and offline WebM submit every frame, and a failed encoder restarts a
   class VideoEncoder{
     static async isConfigSupported(){return {supported:true}}
     constructor(callbacks){this.output=callbacks.output}
-    configure(){}
+    configure(){if(fail==='configure')throw new Error('Codec unavailable')}
     encode(f,{keyFrame}){
       frames.push([f.timestamp,f.draws])
-      if(fail&&frames.length===3)throw Error('Encoder rejected input')
+      if(fail==='input'&&frames.length===3)throw Error('Encoder rejected input')
+      if(fail==='resource')throw new DOMException('Codec busy','QuotaExceededError')
+      if(fail==='tail'&&frames.length===30)return
       const packet={type:keyFrame?'key':'delta',timestamp:f.timestamp,byteLength:1,copyTo:b=>{b[0]=f.draws}}
       this.output(packet,{decoderConfig:{description:Uint8Array.of(1,66,0,30,255,225,0)}})
     }
@@ -149,10 +152,63 @@ test('H.264 and offline WebM submit every frame, and a failed encoder restarts a
   assert.equal(file.type,'video/webm')
   assert.deepEqual(frames,expected(2))
   frames.length=0
-  fail=true
+  fail='input'
   const fallback=await renderMP4(canvas,model,photos,30,{tick(){}},signal())
   assert.equal(fallback.info.video,'Motion JPEG')
   assert.equal(fallback.info.frames,30)
   assert.equal(canvas.draws,4)
   assert.equal(canvas.encodes,1)
+  for(fail of ['resource','tail']){
+    frames.length=0
+    let retries=0
+    const events={tick(){},fallback(){retries++}}
+    const result=await renderMP4(canvas,model,photos,30,events,signal())
+    assert.equal(retries,1)
+    assert.equal(result.info.video,'Motion JPEG')
+    assert.equal(result.info.frames,30)
+    assert.ok(result.blob.size>0)
+  }
+  fail='resource'
+  await assert.rejects(renderMP4(canvas,model,photos,30,{tick(){}},signal(),null,{height:2160}),/UHD/)
+  fail='configure'
+  assert.equal(await renderPhotos(canvas,1,30,()=>{},()=>{},signal()),null)
+  const job=new AbortController()
+  job.abort()
+  await assert.rejects(renderPhotos(canvas,1,30,()=>{},()=>{},job.signal),{name:'AbortError'})
+  fail=false
+  // Simulate a large muxed packet without allocating 193 MiB.
+  const RealBlob=Blob
+  globalThis.Blob=class extends RealBlob{get size(){return 193*1024*1024}}
+  try{
+    let retries=0
+    await assert.rejects(renderMP4(canvas,model,photos,30,{tick(){},fallback(){retries++}},signal()),
+      {name:'QuotaExceededError',message:/192 MB/})
+    assert.equal(retries,0)
+  }finally{globalThis.Blob=RealBlob}
+})
+
+test('hidden MP4 and GIF jobs resume exactly or abort without delivering a partial file',async t=>{
+  globalThis.document=new EventTarget()
+  t.after(()=>{delete globalThis.document})
+  for(const [render,fps] of [[renderMP4,30],[renderGIF,10]]){
+    for(const cancel of [false,true]){
+      const job=new AbortController(),ticks=[]
+      let started
+      const first=new Promise(resolve=>{started=resolve})
+      const events={tick(time){
+        ticks.push(time)
+        if(ticks.length===1){document.hidden=true;started()}
+      }}
+      const pending=render(surface(),{clips:[clip],titles:[]},photos,fps,events,job.signal,null,
+        {start:0,seconds:1,motionJPEG:true})
+      await first
+      await new Promise(resolve=>setTimeout(resolve,15))
+      assert.equal(ticks.length,1)
+      if(cancel)job.abort()
+      document.hidden=false
+      document.dispatchEvent(new Event('visibilitychange'))
+      if(cancel)await assert.rejects(pending,{name:'AbortError'})
+      else assert.equal((await pending).info.frames,fps)
+    }
+  }
 })
