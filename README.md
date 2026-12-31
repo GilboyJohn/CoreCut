@@ -384,6 +384,15 @@ The command creates a new project folder with the four-second Harbor edit and an
 
 ### Review imported titles and effects
 
+In the **Windows source build after 0.2.21**, choose **Import from CapCut** and open the [Lettering sample](examples/migration/Lettering). Select the three-second title and edit either word. The second word has a larger italic face and a different fill. The outlines and shadow stay editable.
+
+<p align="center">
+  <a href="assets/migration-lettering.png"><img src="assets/migration-lettering.png" width="800" alt="The earlier Summer nights import has a uniform white title. The updated import has a larger italic turquoise second word, two outlines and a violet shadow." /></a><br />
+  <sub>CoreCut’s native text renderer draws the same draft with the previous and updated importers.</sub>
+</p>
+
+For your own edit, open **Import report.txt** beside the new project. The [review by time](docs/migration.md#find-a-missing-effect-or-sound) lists the timeline, track and position of clips that need attention. Check any silent sound slots before exporting. Reimporting creates a separate project and keeps your previous edit intact.
+
 In the Windows source build after 0.2.21, scrub through a title inside a compound clip. Check its font, outline and first visible frame. A title with a bounce entrance uses editable whole-line motion. When both the foreground and background use the same transition at a cut, they change together. Compare a short export with the original, especially where a blur follows a moving subject.
 
 <p align="center">

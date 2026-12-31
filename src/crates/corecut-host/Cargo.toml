@@ -17,6 +17,8 @@ schema = ["dep:schemars"]
 
 [dependencies]
 tempfile = "3"
+# Reveal whole graphemes in animated text, including combining marks and emoji.
+unicode-segmentation = "1"
 corecut-core.workspace = true
 corecut-worker.workspace = true
 # The run's log: the file, the console, and operations timed step by step.

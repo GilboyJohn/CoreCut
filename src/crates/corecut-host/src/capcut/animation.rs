@@ -162,11 +162,11 @@ fn cached_subtitle_exit(layer: &Layer<'_>, clip: &Clip<'_>) -> bool {
     let exit = layer
         .refs
         .iter()
-        .filter(|m| m.group == "material_animations")
+        .filter(|m| m.group == "material_animations" && treatments::active(m.raw))
         .flat_map(|m| m.raw["animations"].as_array().into_iter().flatten())
         .any(|a| {
-            a["type"] == "out"
-                && a["name"] == "Fade Out"
+            treatments::active(a)
+                && preset(a) == "fade-out"
                 && micros(a.get("duration")).is_some_and(|d| d > 0)
         });
     exit && clip.layers[..clip.layers.len() - 1].iter().any(|parent| {
@@ -339,12 +339,12 @@ fn geometry(
     if let Some(a) = layer
         .refs
         .iter()
-        .filter(|m| m.group == "material_animations")
+        .filter(|m| m.group == "material_animations" && treatments::active(m.raw))
         .flat_map(|m| m.raw["animations"].as_array().into_iter().flatten())
         .find(|a| is_bounce(a))
         && let Some(duration) = micros(a.get("duration")).filter(|n| *n > 0)
     {
-        let direction = if a["name"] == "Bounce Left" {
+        let direction = if preset(a) == "bounce-left" {
             1.0
         } else {
             -1.0
@@ -398,8 +398,290 @@ fn geometry(
     p
 }
 
+// Numeric resource IDs stay the same when an editor localizes its labels.
+// Only the two known animation resources are identified this way. Never
+// interpret a path, arbitrary numeric string, or URL as a motion package.
+fn preset(raw: &Value) -> String {
+    let id = &raw["resource_id"];
+    match id
+        .as_str()
+        .filter(|v| v.len() <= 20)
+        .and_then(|v| v.parse().ok())
+        .or_else(|| id.as_u64())
+    {
+        Some(7314651687149376001) => return "bounce-left".into(),
+        Some(6724919382104871427) => return "fade-out".into(),
+        _ => {}
+    }
+    ["name", "effect_name", "resource_name"]
+        .into_iter()
+        .filter_map(|key| raw[key].as_str())
+        .find(|s| s.len() <= 128 && !s.trim().is_empty())
+        .unwrap_or_default()
+        .split(|c: char| c.is_whitespace() || matches!(c, '_' | '-'))
+        .filter(|part| !part.is_empty())
+        .collect::<Vec<_>>()
+        .join("-")
+        .to_ascii_lowercase()
+}
+
+fn is_exit(a: &Value, name: &str) -> bool {
+    match a["type"].as_str() {
+        Some("out" | "exit") => true,
+        Some("in" | "enter") => false,
+        _ => {
+            matches!(name, "fade-out" | "pop-out" | "rotate-out") || name.starts_with("slide-out-")
+        }
+    }
+}
+
 pub(super) fn is_bounce(raw: &Value) -> bool {
-    matches!(raw["name"].as_str(), Some("Bounce Left" | "Bounce Right")) && raw["type"] != "out"
+    matches!(preset(raw).as_str(), "bounce-left" | "bounce-right")
+        && !matches!(raw["type"].as_str(), Some("out" | "exit" | "loop"))
+        && treatments::active(raw)
+}
+
+// A compound may cut across a fade. Restarting that fade on every child
+// produces flashes. Project the actual ramp onto the child's visible span.
+fn timed_fade(picture: &mut Picture, start: i64, end: i64, clip: &Clip<'_>, out: bool) {
+    let (first, last) = if out { (1., 0.) } else { (0., 1.) };
+    let mut curve = Curve {
+        value: first,
+        keys: vec![
+            Key::linear(Tick::new(start - clip.start), first),
+            Key::linear(Tick::new(end - clip.start), last),
+        ],
+    };
+    fit(&mut curve, clip.end - clip.start);
+    picture.opacity = product(&picture.opacity, &curve);
+}
+
+// Reuse the editor's timed caption renderer. Indices are Unicode scalars
+// while reveal steps are graphemes, so an emoji or an accent stays whole.
+// Limit baked intervals to keep very long pastes cheap to scrub.
+fn reveal_words(
+    title: &mut Title,
+    name: &str,
+    offset: i64,
+    duration: i64,
+    visible: i64,
+    note: &mut impl FnMut(&str),
+) {
+    use corecut_doc::model::{TimedWord, WordLook, WordLooks, WordMotion, WordMotionKind};
+    use unicode_segmentation::UnicodeSegmentation;
+    const LIMIT: usize = 128;
+    if !title.words.is_empty() || title.word_looks.is_some() {
+        note("existing word timing kept instead of adding another text reveal");
+        return;
+    }
+    let each = matches!(
+        name,
+        "typewriter" | "typing" | "type-writer" | "letter-by-letter"
+    );
+    let mut ranges = Vec::<(u32, u32)>::new();
+    let mut pos = 0;
+    for glyph in title.content.graphemes(true) {
+        let from = pos;
+        pos += glyph.chars().count() as u32;
+        if glyph.trim().is_empty() {
+            continue;
+        }
+        if !each
+            && let Some(last) = ranges.last_mut()
+            && last.1 == from
+        {
+            last.1 = pos;
+        } else {
+            if ranges.len() == LIMIT {
+                note("text reveal over 128 steps kept as a static title");
+                return;
+            }
+            ranges.push((from, pos));
+        }
+    }
+    if ranges.is_empty() {
+        return;
+    }
+    let time = |i| {
+        let seconds = (offset as f64 + duration as f64 * (i as f64 / ranges.len() as f64))
+            .clamp(0., visible as f64);
+        seconds / corecut_doc::TICKS_PER_SECOND as f64
+    };
+    let motion = match name {
+        "word-pop" | "pop-by-word" => Some(WordMotionKind::Pop),
+        "bounce-by-word" => Some(WordMotionKind::Bounce),
+        "word-fade" => Some(WordMotionKind::Fade),
+        _ => None,
+    };
+    title.words = ranges
+        .iter()
+        .enumerate()
+        .map(|(i, &(from, to))| TimedWord {
+            from,
+            to,
+            start: time(i),
+            end: time(i + 1),
+            keyword: false,
+        })
+        .collect();
+    title.word_looks = Some(Box::new(WordLooks {
+        upcoming: WordLook {
+            opacity: Some(0.),
+            ..Default::default()
+        },
+        motion: motion.map(|kind| WordMotion {
+            kind,
+            seconds: (duration as f64 / corecut_doc::TICKS_PER_SECOND as f64 / ranges.len() as f64)
+                .min(0.25),
+        }),
+        ..Default::default()
+    }));
+    note("text reveal uses editable, evenly spaced caption timing");
+}
+
+pub(super) fn apply_preset(
+    item: &mut Item,
+    a: &Value,
+    len: TickLen,
+    layer: &Layer<'_>,
+    clip: &Clip<'_>,
+    note: &mut impl FnMut(&str),
+) {
+    use corecut_core::motion::{Cycle, Move};
+    use corecut_doc::model;
+    let name = preset(a);
+    let Some(span) = layer
+        .at(len.get())
+        .and_then(|v| v.checked_sub(layer.anchor))
+        .and_then(|d| TickLen::new(d.min(layer.end - layer.anchor)))
+    else {
+        note("out-of-range animation timing");
+        return;
+    };
+    if matches!(a["type"].as_str(), Some("loop" | "cycle")) {
+        let repeat = match name.as_str() {
+            "shake" | "shake-loop" => "jitter",
+            "breathing" => "breathe",
+            "blink" | "flash" => "flicker",
+            "swing" => "sway",
+            _ => &name,
+        };
+        let Some(cycle) = Cycle::parse(repeat) else {
+            note("unsupported looping animation");
+            return;
+        };
+        if item.picture.motion.repeat.is_some() {
+            note("additional looping animation needs review");
+            return;
+        }
+        item.picture.motion.repeat = Some(model::Loop {
+            name: cycle.name().into(),
+            lap: span,
+            amount: 1.,
+        });
+        note("loop approximated by local motion");
+        return;
+    }
+    let out = is_exit(a, &name);
+    if !out
+        && matches!(
+            name.as_str(),
+            "typewriter"
+                | "typing"
+                | "type-writer"
+                | "letter-by-letter"
+                | "word-by-word"
+                | "word-pop"
+                | "pop-by-word"
+                | "bounce-by-word"
+                | "word-fade"
+        )
+        && std::ptr::eq(layer, clip.leaf())
+        && let Content::Title(title) = &mut item.content
+    {
+        let start = micros(a.get("start"))
+            .filter(|&x| x > 0)
+            .and_then(|x| layer.at(x))
+            .filter(|&x| x < layer.end)
+            .unwrap_or(layer.anchor)
+            - clip.start;
+        reveal_words(title, &name, start, span.get(), item.len.get(), note);
+        if start > 0 {
+            timed_fade(
+                &mut item.picture,
+                clip.start + start - 1,
+                clip.start + start,
+                clip,
+                false,
+            );
+        }
+        return;
+    }
+    let slug = match name.as_str() {
+        "fade-in" | "fade-out" => "fade",
+        "pop-up" | "pop-in" | "pop-out" | "bounce-in" => "pop",
+        "zoom-1" => "zoom-in",
+        "zoom-2" => "zoom-out",
+        "float-up" | "rise-up" => "rise",
+        "rotate" | "rotate-in" | "rotate-out" => "spin",
+        "flip-horizontal" => "flip",
+        "fall" | "drop-in" => "drop",
+        other => other
+            .strip_prefix("slide-in-")
+            .or_else(|| other.strip_prefix("slide-out-"))
+            .map_or(other, |dir| match dir {
+                "left" => "slide-left",
+                "right" => "slide-right",
+                "up" => "slide-up",
+                "down" => "slide-down",
+                _ => other,
+            }),
+    };
+    let Some(motion) = Move::parse(slug) else {
+        note("unsupported material animation");
+        return;
+    };
+    // Some drafts use zero as an exit sentinel. A positive start is a
+    // genuine offset from the untrimmed layer, including nested retiming.
+    let default_start = if out {
+        layer.end - span.get()
+    } else {
+        layer.anchor
+    };
+    let start = micros(a.get("start"))
+        .filter(|&v| v > 0)
+        .and_then(|d| layer.at(d))
+        .filter(|&v| v < layer.end && v.abs_diff(default_start) > 2 * 706)
+        .unwrap_or(default_start);
+    let end = start.saturating_add(span.get()).min(layer.end);
+    if (!out && end <= clip.start) || (out && start >= clip.end) {
+        return;
+    }
+    let slot = if out {
+        &mut item.picture.motion.exit
+    } else {
+        &mut item.picture.motion.enter
+    };
+    if motion == Move::Fade
+        && (slot.is_some()
+            || (out && end != clip.end)
+            || (!out && start != clip.start)
+            || start < clip.start
+            || end > clip.end)
+    {
+        timed_fade(&mut item.picture, start, end, clip, out);
+        note("timed fade converted to editable opacity keys");
+        return;
+    }
+    if slot.is_some() {
+        note("additional entrance or exit animation needs review");
+        return;
+    }
+    *slot = Some(model::Move {
+        name: motion.name().into(),
+        len: span.min(item.len),
+    });
+    note("material animation approximated by local motion");
 }
 
 fn inherit(p: &mut Picture, parent: Picture, aspect: f64) {
@@ -444,7 +726,14 @@ pub(super) fn apply(item: &mut Item, clip: &Clip<'_>, frame: &Frame, note: &mut 
             inherit(&mut item.picture, picture, aspect);
         }
         item.sound.muted |= s["is_muted"].as_bool().unwrap_or(false);
-        for fade in layer.refs.iter().filter(|m| m.group == "audio_fades") {
+        if s["is_tone_modify"] == true || s["preserve_pitch"] == false {
+            item.sound.keep_pitch = false;
+        }
+        for fade in layer
+            .refs
+            .iter()
+            .filter(|m| m.group == "audio_fades" && treatments::active(m.raw))
+        {
             for (name, inward) in [("fade_in_duration", true), ("fade_out_duration", false)] {
                 let Some(d) = micros(fade.raw.get(name))
                     .filter(|d| *d > 0)

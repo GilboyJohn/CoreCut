@@ -21,6 +21,7 @@ const LIMIT: i64 = corecut_doc::model::TICK_LIMIT;
 #[derive(Default)]
 pub(super) struct Budget {
     visits: usize,
+    pub unresolved: usize,
     lanes: usize,
     work: usize,
     bytes: usize,
@@ -56,15 +57,20 @@ impl Budget {
                 };
                 self.spend(count.saturating_mul(points + 1))?;
                 self.spend(m.raw["animations"].as_array().map_or(0, Vec::len))?;
+                self.spend(m.raw["adjust_params"].as_array().map_or(0, Vec::len))?;
                 for key in [
                     "content",
                     "text",
                     "path",
+                    "file_Path",
+                    "local_path",
+                    "file_path",
                     "font_name",
                     "font_title",
                     "name",
                     "effect_name",
                     "resource_name",
+                    "report_name",
                 ] {
                     self.bytes = self
                         .bytes
@@ -150,6 +156,7 @@ fn compose(a: Speed, b: Speed, note: &mut impl FnMut(&str)) -> Option<Speed> {
 pub(super) struct Layer<'a> {
     pub segment: &'a Value,
     pub refs: Vec<Material<'a>>,
+    pub missing_refs: bool,
     pub rate: Rate,
     // Absolute tick of the untrimmed target start on the top-level edit.
     pub anchor: i64,
@@ -275,6 +282,7 @@ fn layer<'a>(
     Some(Layer {
         segment: s,
         refs: Vec::new(),
+        missing_refs: false,
         rate,
         anchor,
         end,
@@ -304,6 +312,7 @@ impl<'a> Walk<'a> {
         note: &mut impl FnMut(&str),
     ) -> Result<(), String> {
         if self.path.len() >= DEPTH || self.path.iter().any(|e| std::ptr::eq(*e, edit)) {
+            budget.unresolved += 1;
             note("cyclic or excessively deep compound clips were skipped");
             return Ok(());
         }
@@ -335,6 +344,7 @@ impl<'a> Walk<'a> {
                 }
                 let Some(mut layer) = layer(s, rate, self.stack.last().map(Rc::as_ref), note)
                 else {
+                    budget.unresolved += 1;
                     note("invalid clip timing or unsupported playback rate");
                     continue;
                 };
@@ -345,14 +355,25 @@ impl<'a> Walk<'a> {
                 }
                 let material = s["material_id"].as_str().and_then(|id| self.lookup(id));
                 budget.spend(s["extra_material_refs"].as_array().map_or(0, Vec::len))?;
-                for id in s["extra_material_refs"]
-                    .as_array()
-                    .into_iter()
-                    .flatten()
-                    .filter_map(Value::as_str)
-                {
+                // Treat repeated links to the same row as one attachment.
+                // Different IDs with the same preset may be intentional stacks.
+                let mut seen = HashSet::new();
+                for link in s["extra_material_refs"].as_array().into_iter().flatten() {
+                    let id = link
+                        .as_str()
+                        .or_else(|| link["material_id"].as_str())
+                        .or_else(|| link["id"].as_str());
+                    let Some(id) = id.filter(|id| !id.is_empty()) else {
+                        layer.missing_refs |= !link.is_null() && link != "";
+                        continue;
+                    };
+                    if !seen.insert(id) {
+                        continue;
+                    }
                     if let Some(m) = self.lookup(id) {
                         layer.refs.push(m);
+                    } else {
+                        layer.missing_refs = true;
                     }
                 }
                 let child = layer.refs.iter().copied().chain(material).find_map(|m| {
@@ -376,6 +397,7 @@ impl<'a> Walk<'a> {
                         material,
                     });
                 } else {
+                    budget.unresolved += 1;
                     note("missing material or unresolved compound clip");
                 }
                 self.stack.pop();

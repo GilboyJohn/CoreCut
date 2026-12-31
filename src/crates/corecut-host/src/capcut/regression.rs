@@ -43,6 +43,203 @@ fn grade_segment(start: i64) -> Value {
 }
 
 #[test]
+fn missing_sound_slots_are_separate_reusable_and_do_not_hide_skipped_clips() {
+    let mut cut = segment("one", 0, 500_000);
+    cut["volume"] = json!(0.25);
+    cut["extra_material_refs"] = json!(["fade"]);
+    let edit = json!({"materials":{
+        "audios":[{"id":"one","type":"sound","name":"Wind"},
+                  {"id":"two","type":"sound","name":"Wind"}],
+        "audio_fades":[{"id":"fade","fade_in_duration":120_000}]
+    },"tracks":[{"type":"audio","segments":[cut,segment("one",500_000,500_000),
+      segment("two",1_000_000,500_000),segment("missing",1_500_000,500_000)]}]});
+    let converted = imported(vec![edit]);
+    let tmp = tempfile::tempdir().unwrap();
+    let path = tmp.path().join("slots.corecut");
+    corecut_doc::save::save_document(&path, &converted.document).unwrap();
+    let doc = corecut_doc::save::open(&path).unwrap().document;
+    assert_eq!(doc.items.len(), 3, "{:?}", converted.notes);
+    assert_eq!(doc.media.len(), 2);
+    assert!(
+        doc.media
+            .iter()
+            .all(|(_, m)| m.placeholder && m.path.is_empty() && m.name == "Wind")
+    );
+    let first = doc
+        .items
+        .iter()
+        .find(|(_, i)| i.start == Tick::ZERO)
+        .unwrap()
+        .1;
+    assert_eq!(first.sound.volume.value, 0.25);
+    assert_eq!(first.sound.fade_in.get(), SECOND * 12 / 100);
+    assert!(converted.details.contains("3 silent sound placements"));
+    assert!(converted.details.contains("skipped placements 1"));
+    assert!(!converted.details.contains("Wind"));
+}
+
+#[test]
+fn updated_lettering_fixture_stays_editable_after_reopen() {
+    let example = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .ancestors()
+        .nth(3)
+        .unwrap()
+        .join("examples/migration/Lettering");
+    let output = tempfile::tempdir().unwrap();
+    let result = import(&example, output.path().to_str().unwrap()).unwrap();
+    let root = Path::new(&result.project.path);
+    let doc = corecut_doc::save::open(&crate::session::document_path(root))
+        .unwrap()
+        .document;
+    let (_, item) = doc.items.iter().next().unwrap();
+    let Content::Title(title) = &item.content else {
+        panic!("expected editable lettering")
+    };
+    assert_eq!(title.content, "Summer nights");
+    assert_eq!(item.len.get(), 3 * SECOND);
+    assert_eq!(title.runs.len(), 1);
+    assert_eq!(title.runs[0].italic, Some(true));
+    assert!(title.runs[0].font_scale.is_some_and(|s| s > 1.));
+    assert!(title.finish.is_some());
+    let report = std::fs::read_to_string(root.join("Import report.txt")).unwrap();
+    assert!(report.contains("Titles and captions 1 | audio clips 0"));
+    assert!(!report.contains(&title.content));
+}
+
+#[test]
+fn localized_title_moves_loops_and_reveal_steps_survive_reopen() {
+    let caption = |id: &str, start| {
+        let mut cut = segment("txt", start, 2_000_000);
+        cut["extra_material_refs"] = json!([{"material_id":id}]);
+        cut
+    };
+    let text = "A\u{301} 👩‍💻 Go";
+    let edit = json!({"materials":{
+        "texts":[{"id":"txt","text":text}],
+        "material_animations":[
+            {"id":"translated","animations":[
+                {"resource_id":"7314651687149376001","name":"Local","type":"in","duration":400_000},
+                {"resource_id":6724919382104871427_i64,"type":"out","duration":200_000},
+                {"type":"loop","name":"Breathe","duration":500_000}]},
+            {"id":"chars","animations":[{"type":"in","name":"Typewriter","duration":800_000}]},
+            {"id":"words","animations":[{"type":"in","name":"Word by word","duration":900_000}]},
+            {"id":"off","enabled":false,"animations":[{"type":"in","name":"Bounce Left","duration":200_000}]}
+        ]},"tracks":[{"type":"text","segments":[caption("translated",0),caption("chars",2_000_000),
+            caption("words",4_000_000),caption("off",6_000_000)]}]});
+    let result = imported(vec![edit]);
+    let tmp = tempfile::tempdir().unwrap();
+    let path = tmp.path().join("sample.corecut");
+    corecut_doc::save::save_document(&path, &result.document).unwrap();
+    let doc = corecut_doc::save::open(&path).unwrap().document;
+    assert_eq!(doc.items.len(), 4, "{:?}", result.notes);
+    for (_, item) in doc.items.iter() {
+        let Content::Title(t) = &item.content else {
+            panic!("expected text")
+        };
+        assert_eq!(t.content, text);
+        match item.start.get() / SECOND {
+            0 => {
+                assert!(!item.picture.offset_x.keys.is_empty());
+                assert_eq!(item.picture.motion.exit.as_ref().unwrap().name, "fade");
+                assert_eq!(
+                    item.picture.motion.repeat.as_ref().unwrap().lap.get(),
+                    SECOND / 2
+                );
+                assert_eq!(item.masks.len(), 1);
+            }
+            2 => {
+                assert_eq!(
+                    t.words.iter().map(|w| (w.from, w.to)).collect::<Vec<_>>(),
+                    [(0, 2), (3, 6), (7, 8), (8, 9)]
+                );
+                assert_eq!(t.words[1].start, 0.2);
+                assert_eq!(t.word_looks.as_ref().unwrap().upcoming.opacity, Some(0.));
+            }
+            4 => {
+                assert_eq!(t.words.len(), 3);
+                assert_eq!(t.words[2].start, 0.6);
+                assert_eq!(t.words[2].to, 9);
+            }
+            6 => {
+                assert!(item.picture.scale.keys.is_empty());
+                assert!(item.masks.is_empty());
+            }
+            _ => panic!("unexpected start"),
+        }
+    }
+}
+
+#[test]
+fn parent_fade_does_not_restart_on_the_second_child() {
+    let child = json!({"materials":{"texts":[{"id":"line","text":"Sample"}]},
+        "tracks":[{"type":"text","segments":[segment("line",0,500_000),segment("line",500_000,1_500_000)]}]});
+    let mut group = segment("group", 0, 2_000_000);
+    group["extra_material_refs"] = json!(["nested", "fade"]);
+    let imported = imported(vec![
+        json!({"materials":{"drafts":[{"id":"nested","draft":child}],
+        "material_animations":[{"id":"fade","animations":[{"type":"in","name":"Fade In","duration":1_000_000}]}]},
+        "tracks":[{"segments":[group]}]}),
+    ]);
+    let mut items: Vec<_> = imported
+        .document
+        .items
+        .iter()
+        .map(|(_, item)| item)
+        .collect();
+    items.sort_by_key(|i| i.start);
+    assert_eq!(items.len(), 2);
+    assert!(items.iter().all(|i| i.picture.motion.enter.is_none()));
+    let a = &items[0].picture.opacity.keys;
+    let b = &items[1].picture.opacity.keys;
+    assert_eq!(a.last().unwrap().value, 0.5);
+    assert_eq!(b[0].value, 0.5);
+    assert_eq!(b[1].at.get(), SECOND / 2);
+    assert_eq!(b[1].value, 1.);
+}
+
+#[test]
+fn sound_aliases_share_a_file_and_report_points_to_failed_attachments() {
+    let mut missing = segment("bad", 1_250_000, 250_000);
+    missing["extra_material_refs"] = json!(["private-ref"]);
+    let mut sound = segment("one", 0, 500_000);
+    sound["volume"] = json!(0.42);
+    sound["extra_material_refs"] = json!(["off", "on", "on"]);
+    let edit = json!({"materials":{
+        "audios":[{"id":"one","name":"High chime","type":"sound","path":"local.wav"},
+            {"id":"two","name":"Short chime","type":"sound","path":"local.wav"},
+            {"id":"bad","type":"sound","path":"https://not-used.invalid/private"}],
+        "audio_fades":[{"id":"off","enable":false,"fade_out_duration":250_000},
+            {"id":"on","fade_in_duration":100_000}]
+        },"tracks":[{"type":"audio","segments":[sound,segment("two",500_000,500_000),missing]}]});
+    let result = imported(vec![edit]);
+    assert_eq!(result.document.media.len(), 1);
+    assert_eq!(result.document.items.len(), 2);
+    for (_, item) in result.document.items.iter() {
+        if item.start == Tick::ZERO {
+            assert_eq!(item.name, "High chime");
+            assert_eq!(item.sound.volume.value, 0.42);
+            assert_eq!(item.sound.fade_out.get(), 0);
+            assert_eq!(item.sound.fade_in.get(), SECOND / 10);
+        } else {
+            assert_eq!(item.name, "Short chime");
+        }
+    }
+    assert!(
+        result
+            .details
+            .contains("audio clips 2 (marked as sounds 2)")
+    );
+    assert!(
+        result
+            .details
+            .contains("Timeline 1 | track 1 | 00:00:01.250 | Skipped | missing material reference")
+    );
+    for word in ["High chime", "local.wav", "private-ref", "https:"] {
+        assert!(!result.details.contains(word));
+    }
+}
+
+#[test]
 fn source_grade_after_the_key_and_before_other_filters_survives_reopen() {
     let mut cut = grade_segment(0);
     cut["extra_material_refs"] = json!(["light", "mono", "yellow", "neutral", "key", "wheel"]);

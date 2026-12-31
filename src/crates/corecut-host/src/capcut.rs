@@ -12,8 +12,8 @@ use std::path::{Path, PathBuf};
 
 use corecut_doc::commands::{self, Applied, Command};
 use corecut_doc::model::{
-    Animated, Content, Frame, Item, ItemId, LaneId, Media, MediaCut, MediaId, MediaKind, Model,
-    SequenceId, TimeMap, Title,
+    Animated, Content, Frame, Item, ItemId, LaneId, Media, MediaCut, MediaKind, Model, SequenceId,
+    TimeMap, Title,
 };
 use corecut_doc::model::{CaptionLook, Color, ColorSpace, CutIn, Effect, EffectId, Entry};
 use corecut_doc::{Document, Tick, TickDur, TickLen};
@@ -30,6 +30,7 @@ pub mod onboarding;
 pub(crate) mod presets;
 #[cfg(test)]
 mod regression;
+mod review;
 pub mod shortcuts;
 mod source_grade;
 mod titles;
@@ -65,6 +66,7 @@ struct Imported {
     name: String,
     frame: Frame,
     notes: Vec<String>,
+    details: String,
 }
 
 /// Microseconds, CapCut's unit of time, as ticks.
@@ -117,41 +119,7 @@ fn file_path(path: &str, folder: &str) -> Option<String> {
     )
 }
 
-/// Match only installed, local packages by name and media kind. Never read
-/// shader code, remote URLs, account libraries or arbitrary package paths.
-fn match_package(material: &Value, kind: Kind) -> Option<&'static str> {
-    let name = ["name", "effect_name", "resource_name", "type"]
-        .into_iter()
-        .filter_map(|k| material[k].as_str())
-        .find(|s| !s.trim().is_empty())?;
-    let normalized = name.trim().to_lowercase().replace(['_', '-'], " ");
-    let alias = match (kind, normalized.as_str()) {
-        (Kind::Transition, "balloon party") => "party rise",
-        (Kind::Transition, "balloon wipe") => "rising balloons",
-        (Kind::Transition, "crossfade" | "cross fade" | "mix") => "dissolve",
-        (Kind::Transition, "fade to black" | "black fade") => "fade black",
-        (Kind::Transition, "fade to white" | "white fade") => "fade white",
-        (Kind::Filter, "black and white" | "black & white" | "b&w" | "grayscale") => "mono",
-        (Kind::Effect, "blur") => "gaussian blur",
-        (_, name) => name,
-    };
-    Catalogue::builtin()
-        .packages()
-        .find(|p| {
-            p.kind() == kind
-                && (p
-                    .id()
-                    .strip_prefix("corecut.")
-                    .is_some_and(|id| id.replace('-', " ") == alias)
-                    || p.manifest
-                        .effect
-                        .name
-                        .to_lowercase()
-                        .replace(['_', '-'], " ")
-                        == alias)
-        })
-        .map(|p| p.id())
-}
+use treatments::match_package;
 
 fn adjustment(material: &Value) -> Option<(&'static str, f64)> {
     let key = material["type"].as_str()?;
@@ -164,6 +132,8 @@ fn adjustment(material: &Value) -> Option<(&'static str, f64)> {
         "saturation" => "saturation",
         "highlight" | "highlights" => "highlights",
         "shadow" | "shadows" => "shadows",
+        "white" | "whites" => "whites",
+        "black" | "blacks" => "blacks",
         "tint" => "tint",
         "sharpen" => "sharpen",
         "fade" => "fade",
@@ -220,7 +190,8 @@ fn import_with_probe(
     let frame = timeline_frame(first, &Frame::hd())?;
     let mut document = Document::<Model>::new();
     let mut notes: Vec<String> = Vec::new();
-    let mut note = |what: &str| {
+    let mut review = review::Report::default();
+    let mut summary = |what: &str| {
         if !notes.iter().any(|kept| kept == what) {
             notes.push(what.to_owned());
         }
@@ -231,12 +202,13 @@ fn import_with_probe(
         Ok(applied)
     };
 
-    let mut files = HashMap::<(String, MediaKind), MediaId>::new();
+    let mut files = HashMap::new();
+    let mut offline = HashSet::new();
     let mut probes = HashMap::new();
     let mut resolved = HashMap::<String, String>::new();
     let mut budget = expand::Budget::default();
     let mut links = links::Resolver::new(Path::new(&draft.folder));
-    for timeline in &draft.timelines {
+    for (tab, timeline) in draft.timelines.iter().enumerate() {
         let frame = timeline_frame(&timeline.edit, &frame)?;
         let applied = made(&mut document, Command::AddSingleLaneTimeline)?;
         let sequence: SequenceId = applied
@@ -259,7 +231,7 @@ fn import_with_probe(
                 },
             )?;
         }
-        let tracks = expand::tracks(&timeline.edit, frame.rate, &mut budget, &mut note)?;
+        let tracks = expand::tracks(&timeline.edit, frame.rate, &mut budget, &mut summary)?;
         for (place, clips) in tracks.into_iter().enumerate() {
             let existing = document
                 .lanes
@@ -279,8 +251,16 @@ fn import_with_probe(
                     .ok_or("no track was made")?
                     .0
             };
-            let mut pending: Option<(Tick, &str, TickLen)> = None;
+            let mut pending: Option<(Tick, &'static str, TickLen, &Value)> = None;
             for clip in clips {
+                review.start(tab, place, clip.start);
+                let mut note = |what: &str| {
+                    summary(what);
+                    review.issue(what);
+                };
+                if clip.layers.iter().any(|layer| layer.missing_refs) {
+                    note("missing material reference on this clip or its parent");
+                }
                 let Some(len) = TickLen::new(clip.end - clip.start) else {
                     note("invalid clip timing");
                     continue;
@@ -290,16 +270,30 @@ fn import_with_probe(
                 let group = clip.material.group;
                 let media = match group {
                     "videos" | "audios" | "stickers" => {
-                        let Some(path) = material["path"]
-                            .as_str()
-                            .and_then(|path| file_path(path, &draft.folder))
-                        else {
-                            note("cloud or missing media");
-                            continue;
+                        let path = match links.source_path(group, material, &mut note) {
+                            Some(path) => path,
+                            None if group == "audios"
+                                && material["type"] == "sound"
+                                && material["path"].as_str().unwrap_or("").trim().is_empty() =>
+                            {
+                                // A sound ID without local bytes is still an edit.
+                                // Keep its cuts, fades and gain in a replaceable
+                                // slot. Never substitute a sound by display name.
+                                note(
+                                    "sound recording unavailable, replace the silent sound slot before export",
+                                );
+                                String::new()
+                            }
+                            None => {
+                                note("cloud or missing media");
+                                continue;
+                            }
                         };
                         // Repeated placements reuse the resolved path and media
                         // entry, including any inferred audio stream flag.
-                        let path = if let Some(previous) = resolved.get(&path) {
+                        let path = if path.is_empty() {
+                            path
+                        } else if let Some(previous) = resolved.get(&path) {
                             previous.clone()
                         } else {
                             if !direct_path(Path::new(&path), false) {
@@ -330,7 +324,10 @@ fn import_with_probe(
                             _ if material["type"] == "photo" => MediaKind::Image,
                             _ => MediaKind::Video,
                         };
-                        let key = (path.clone(), kind.clone());
+                        // Only repeated placements of this specific missing
+                        // source may share its replacement slot.
+                        let slot = path.is_empty().then(|| std::ptr::from_ref(material));
+                        let key = (path.clone(), kind.clone(), slot);
                         // A later cut can be the first one to request HDR
                         // conversion. Share the header check with legacy
                         // audio discovery and cache failures as well.
@@ -351,11 +348,8 @@ fn import_with_probe(
                         let id = if let Some(&id) = files.get(&key) {
                             id
                         } else {
-                            if !local(Path::new(&path)).is_some_and(|m| m.is_file()) {
-                                note(
-                                    "missing or unavailable local media retained for manual relinking",
-                                );
-                            }
+                            let missing = slot.is_none()
+                                && !local(Path::new(&path)).is_some_and(|m| m.is_file());
                             let size = corecut_doc::model::Size::new(
                                 number(material, &["width"]).unwrap_or(0.) as u32,
                                 number(material, &["height"]).unwrap_or(0.) as u32,
@@ -364,10 +358,7 @@ fn import_with_probe(
                                 || (kind == MediaKind::Video
                                     && audio.or_else(|| info.map(|v| v.audio)).unwrap_or(true));
                             let media = Media {
-                                name: Path::new(&path)
-                                    .file_name()
-                                    .map(|n| n.to_string_lossy().into_owned())
-                                    .unwrap_or_else(|| path.clone()),
+                                name: links::media_name(&path, group, material),
                                 path,
                                 length: if kind == MediaKind::Image {
                                     None
@@ -380,7 +371,8 @@ fn import_with_probe(
                                 has_sound,
                                 size: if kind == MediaKind::Audio { None } else { size },
                                 kind: kind.clone(),
-                                placeholder: material["is_replaceable"] == true
+                                placeholder: slot.is_some()
+                                    || material["is_replaceable"] == true
                                     || material["is_placeholder"] == true,
                                 ..Media::default()
                             };
@@ -389,8 +381,16 @@ fn import_with_probe(
                                 .and_then(|id| id.typed())
                                 .ok_or("no media entry was made")?;
                             files.insert(key, id);
+                            if missing {
+                                offline.insert(id);
+                            }
                             id
                         };
+                        if offline.contains(&id) {
+                            note(
+                                "missing or unavailable local media retained for manual relinking",
+                            );
+                        }
                         Some((id, kind, hdr && info.is_some_and(|v| v.hlg)))
                     }
                     _ => None,
@@ -443,18 +443,24 @@ fn import_with_probe(
                     Content::Media(cut)
                 } else if matches!(group, "texts" | "captions") {
                     note("text styling and font layout may differ");
-                    let (title, lift) = titles::parse(material, &frame);
+                    let (title, lift) = titles::parse(material, &frame, &mut note);
                     title_lift = lift;
                     Content::Title(title)
                 } else if let Some(kind) = clip.material.kind() {
                     if kind == Kind::Transition {
+                        if !treatments::active(material) {
+                            note("disabled standalone transition");
+                            continue;
+                        }
                         let Some(package) = match_package(material, kind) else {
                             note("unmatched transitions");
                             continue;
                         };
-                        Content::Transition(Effect::new(
+                        Content::Transition(treatments::effect(
                             draft_doc.mint::<EffectId>().map_err(|e| e.to_string())?,
+                            material,
                             package,
+                            &mut note,
                         ))
                     } else if kind == Kind::Audio {
                         Content::SoundLayer
@@ -466,12 +472,21 @@ fn import_with_probe(
                     continue;
                 };
                 let mut item = Item::new(lane, Tick::new(clip.start), len, content);
-                if let Some((edge, package, duration)) = pending.take() {
+                // Reused media may have different sound labels at each placement.
+                if group == "audios"
+                    && let Content::Media(cut) = &item.content
+                    && let Some(source) = draft_doc.media.get(cut.media)
+                {
+                    item.name = links::media_name(&source.path, group, material);
+                }
+                if let Some((edge, package, duration, transition)) = pending.take() {
                     if edge == item.start {
                         item.cut_in = Some(CutIn {
-                            effect: Effect::new(
+                            effect: treatments::effect(
                                 draft_doc.mint::<EffectId>().map_err(|e| e.to_string())?,
+                                transition,
                                 package,
+                                &mut note,
                             ),
                             len: duration.min(len),
                         });
@@ -511,13 +526,24 @@ fn import_with_probe(
                 match draft_doc.commit() {
                     Ok(commit) => {
                         document = commit.into_document();
+                        if let Some(saved) = document.items.get(id) {
+                            let silent = group == "audios"
+                                && saved.media().any(|source| {
+                                    document
+                                        .media
+                                        .get(source)
+                                        .is_some_and(|m| m.path.is_empty())
+                                });
+                            review.saved(saved, group, material, silent);
+                        }
                         pending = next;
                     }
                     Err(_) => note("clips that do not fit where CapCut had them"),
                 }
             }
-            if pending.is_some() {
-                note("transitions without an incoming clip");
+            if let Some((edge, ..)) = pending {
+                summary("transitions without an incoming clip");
+                review.missing_cut(tab, place, edge);
             }
         }
     }
@@ -529,6 +555,7 @@ fn import_with_probe(
         name: draft.name.clone(),
         frame,
         notes,
+        details: review.finish(budget.unresolved),
     })
 }
 
@@ -1031,7 +1058,7 @@ fn save_import(
         log::info!("capcut: review: {note}");
     }
     let report = format!(
-        "CoreCut migration report\n{} timeline(s), {} linked media, {} timeline items.\nOriginal files stay in place. Check media links and compare the preview with the source.\n{}\n",
+        "CoreCut migration report\n{} timeline(s), {} linked media, {} timeline items.\nOriginal files stay in place. Check media links and compare the preview with the source.\n{}\n\n{}",
         imported.document.sequences.len(),
         imported.document.media.len(),
         imported.document.items.len(),
@@ -1040,7 +1067,8 @@ fn save_import(
             .iter()
             .map(|note| format!("- {note}"))
             .collect::<Vec<_>>()
-            .join("\n")
+            .join("\n"),
+        imported.details,
     );
     if let Err(error) = std::fs::write(Path::new(&project.path).join("Import report.txt"), report) {
         log::warn!("capcut: could not save migration notes: {error}");

@@ -9,6 +9,19 @@ The title and transition improvements below are in the Windows source build. Old
 3. For a particular version, choose **Import from CapCut** and select the original draft folder. No upload is needed. For a practice run, choose [Harbor](../examples/migration/Harbor). Expect a four-second 1280 × 720 project with a title and a caption from one to three seconds.
 4. Open **Import report.txt** beside the new project. If a project with the same name already exists, the new copy gets a number. Check each tab against its original, then transfer any edits made since your previous import. Keep the older copy until you have checked the result.
 
+## Find a missing effect or sound
+
+The Windows source build lists saved placements and review notes in **Import report.txt**. Count tracks from the bottom of the imported timeline. The last three time digits are milliseconds. A time marks the start of the clip, so check both ends for transitions. Some clips can fail before CoreCut knows where to put them. Check the summary for those too. A long report keeps the first 4,096 review lines or about 1 MiB and shows how many more were omitted.
+
+| What to check | What CoreCut keeps | What to do |
+| --- | --- | --- |
+| Sound effects | Local recordings, placement names, gain, trims, speed and fades. The importer checks draft sound references and matching archive copies when available. | Keep linked media accessible. If a sound has no local recording, a silent slot can preserve the timing. Supply an authorized recording before export. |
+| Titles | Supported fill, emphasis, size and outline colors for individual ranges. Extra outlines and shadows apply to the whole title. | Open the [three-second example](../examples/migration/Lettering) and compare it with the [rendered sample](../assets/migration-lettering.png). Check any mixed font faces and background alignment. |
+| Animation | Compatible moves and loops, timed fades and evenly spaced typewriter or word reveals up to 128 steps. | Check the first and last visible frame. The reveal keeps combined characters together. Source easing and individual letter trajectories may differ. |
+| Effects and transitions | Matching local packages, supported sliders, direction and duration. Some resources can be recognized even with translated names. | Check the incoming clip at each cut. If a package or control was unavailable, adjust the local substitute or use an authorized render of that section. |
+
+The report describes the conversion. It does not verify visual or audio identity. Keep the original draft, recordings and a reference export until you have compared the final output. CoreCut does not fetch a vendor catalogue or run code from a draft.
+
 CoreCut links local media. Moving the originals or clearing CapCut's cache can break those links. Cloud-only and encrypted projects need a readable local copy or a rendered reference from their original editor.
 
 For a generated online video cache entry that has no recognizable MP4 header, the Windows source build can link a same-key MP4 from the selected draft’s material folders. Multiple copies must agree byte for byte. CoreCut leaves the cache untouched. Check the import report and play the recovered clip. A file header alone cannot confirm that every frame decodes.
@@ -21,7 +34,7 @@ For a generated online video cache entry that has no recognizable MP4 header, th
 </p>
 
 - **Timelines.** Check the canvas, frame rate and last visible frame of each tab. Compounds expand into editable tracks, so the number of rows may change.
-- **Titles.** Compare the words, timing, size, weight, outline and baseline. Install the original font locally if available. The importer uses the first supported style in a text block. Mixed styles, font substitution and line breaks can change the result.
+- **Titles.** Compare the words, timing, size, weight, outline and baseline. Install the original font locally if available. A title shares one font family, outline width and shadow design across its styled ranges. Font substitution and line breaks can change the result.
 - **Motion.** Scrub through a nested caption, including its entrance and exit. Compatible Bounce Left entrances use an editable whole-line reveal and motion. The timing of individual letters can differ. Check parent fades and clip opacity together.
 - **Transitions.** Balloon Party maps to **Party Rise**. Balloon Wipe maps to **Rising Balloons**. These original animations approximate the source. Matching simultaneous transitions across tracks share one cut. A renderer without the shader may show a crossfade.
 - **Masks.** Scrub each masked adjustment from beginning to end. Export a test, then inspect every frame where a subject must be obscured. Correct the geometry or cover the area before sharing if any frame exposes the subject.
