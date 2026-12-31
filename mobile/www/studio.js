@@ -74,7 +74,7 @@ async function home(){
   finishRemix(false)
   $('notice').hidden=true
   closeReview();exitPortrait();closeCue();media.clear();model=null;photoMode.sync();past.length=future.length=0;unsaved=conflict=false
-  cueRows.length=0;cueLane.replaceChildren()
+  cueRows.clear();cueIndices=[];cueLane.replaceChildren()
   document.querySelector('meta[name="theme-color"]').content='#ffffff'
   $('editor').hidden=true;$('home').hidden=false
   const finish=[
@@ -140,14 +140,14 @@ function showConflict(){
     btn('Discard unsaved edits',()=>{close();run(home)},null,'danger'))
   save.focus()
 }
-function persist(){
+function persist(cover){
   unsaved=true
   if(conflict){desk?.saving('Not saved');return serial}
   desk?.saving('Saving…')
   const value=snapshot()
   // Resolve the expected version when this save reaches the front of the
   // queue, after any previous local autosave has committed.
-  const pending=serial.then(async()=>{savedRevision=await media.persist(value,savedRevision)}).then(()=>{if(serial===pending){unsaved=false;desk?.saving('Saved locally')}},e=>{
+  const pending=serial.then(async()=>{savedRevision=await media.persist(value,savedRevision,cover)}).then(()=>{if(serial===pending){unsaved=false;desk?.saving('Saved locally')}},e=>{
     if(serial!==pending)return
     desk?.saving('Not saved')
     if(e instanceof media.DraftConflict){conflict=true;showConflict();return}
@@ -335,7 +335,7 @@ const browse=createBrowser({
 const photoMode=createPhotoMode({state:()=>model,position:()=>sec,change,
   tools:{adjust,transform,filter,retouch,keyColor,crop,enhance,labels,stickers,overlay,effects}})
 const android=location.hostname==='appassets.androidplatform.net'
-const source='https://github.com/GilboyJohn/CoreCut/tree/web-export-48/mobile'
+const source='https://github.com/GilboyJohn/CoreCut/tree/touch-v0.1.19/mobile'
 function linkTo(text,url){
   const link=el('a',text,'link')
   link.href=url;link.rel='noreferrer'
@@ -435,9 +435,16 @@ function alignTimeline(){
   ruler()
   if(desk?.tick(sec,duration(),true)){
     span=$('strip').offsetWidth
+    layoutCues(Infinity)
     return
   }
-  span=view.scrollWidth-view.clientWidth
+  const width=view.clientWidth
+  span=view.scrollWidth-width
+  layoutCues(width)
+  // At low zoom leave room to tap short clips and both adjacent handles.
+  for(const [i,b] of [...$('joins').children].entries()){
+    b.hidden=Math.min(length(model.clips[i]),length(model.clips[i+1]))*span/duration()<64
+  }
   view.scrollLeft=span*sec/duration()
 }
 new ResizeObserver(alignTimeline).observe($('scroll'))
@@ -459,9 +466,13 @@ function updateClip(){
 // Fill filmstrip tiles from frames the player has already decoded. Never
 // start a second decoder or scan an entire long video to build thumbnails.
 const tiles=new Set()
+let sampleAfter=0
 function sampleTile(pos){
   const asset=media.assets.get(pos.c.key),video=asset.el
   if(pos.c.tiles||asset.kind!=='video'||!media.running()||tiles.size>=96||video.seeking||video.readyState<2)return
+  // Copying a decoded video into a second surface can block the first
+  // visible frame on Android. Start enriching the filmstrip once playing.
+  if(performance.now()<sampleAfter)return
   const x=Math.floor(span*pos.elapsed/duration()/52)*52
   const tag=pos.i+':'+x
   if(tiles.has(tag))return
@@ -486,6 +497,8 @@ function render(){
   $('seek').max=duration()
   ruler()
   $('clips').replaceChildren()
+  $('joins').replaceChildren()
+  $('joins').hidden=model.clips.length<2
   $('effectTrack').replaceChildren(icon('fx'))
   tiles.clear()
   model.clips.forEach((c,i)=>{
@@ -511,6 +524,15 @@ function render(){
     tileLabel.dataset.name=media.assets.get(c.key).file.name
     b.title=tileLabel.dataset.name+' · '+tileLabel.textContent
     b.append(tileLabel);$('clips').append(b)
+    if(i){
+      const join=btn('',()=>{
+        halt();seek(offset(i));showClipTools(false);transitions()
+      },'transition')
+      join.style.left=offset(i)/duration()*100+'%'
+      join.setAttribute('aria-label','Transition into clip '+(i+1)+' · '+c.transition)
+      if(c.transition!=='Cut')join.className='applied'
+      $('joins').append(join)
+    }
     const active=c.effect&&c.effect!=='None'
     const action=btn('',()=>{halt();if(index!==i)seek(offset(i));effects()})
     action.style.width=b.style.width
@@ -539,6 +561,7 @@ function tick(t,scroll=true){
   const d=duration()
   $('level').value=media.peak()
   sec=t;$('seek').value=t
+  if(Math.abs(t-cueCenter)>cueRadius/2)showCues(t)
   cueGuide()
   const label=clock(t)+' / '+clock(d)
   if($('clock').value!==label){
@@ -571,7 +594,20 @@ reel.addEventListener('scroll',()=>{
   if(desk?.active()&&!$('editor').classList.contains('tl-center'))return
   // Browsers round scrollLeft to device pixels. Never feed a playback
   // scroll or a sub-pixel rounding error back into the video decoder.
-  if(Math.abs(reel.scrollLeft-span*sec/duration())>1)seek(duration()*reel.scrollLeft/span,false)
+  if(Math.abs(reel.scrollLeft-span*sec/duration())>1){
+    seek(duration()*reel.scrollLeft/span,false)
+    if(snapCuts&&!desk?.active()){
+      clearTimeout(snapTimer)
+      const position=sec,current=model
+      // Let the fling settle before moving the playhead onto a nearby cut.
+      snapTimer=setTimeout(()=>{
+        if(!snapCuts||model!==current||sec!==position||!span||pinch||trimming||grip||
+            media.running()||sheet.open||record||desk?.active())return
+        const snap=nearestCut(model,sec,span)
+        if(snap!==sec)seek(snap)
+      },150)
+    }
+  }
 })
 // Keep native one-finger momentum. Only consume a second touch on the
 // timeline, leaving page magnification available everywhere else.
@@ -760,13 +796,34 @@ $('undo').onclick=()=>restore(past,future)
 $('redo').onclick=()=>restore(future,past)
 $('minus').onclick=()=>{setZoom(zoom/2);announceZoom()}
 $('zoom').onclick=()=>{setZoom(zoom*2);announceZoom()}
-let snapCuts=false
+let snapCuts=false,snapTimer
 $('seek').oninput=e=>{
   halt()
   const t=Number(e.target.value)
   seek(snapCuts&&e.isTrusted?nearestCut(model,t,span):t)
 }
 $('append').onclick=()=>{halt();start()}
+$('snapQuick').onclick=()=>perform('snap')
+$('quickCaptions').onclick=()=>{halt();autoCaptions()}
+$('coverFrame').onclick=()=>{
+  halt()
+  if(paneVideos(clip(),media.assets).some(a=>a.el.seeking||a.el.readyState<2)){
+    return toast('Wait for the preview frame to load.')
+  }
+  const image=$('screen'),poster=el('canvas')
+  const scale=320/Math.max(image.width,image.height)
+  poster.width=Math.round(image.width*scale);poster.height=Math.round(image.height*scale)
+  poster.getContext('2d').drawImage(image,0,0,poster.width,poster.height)
+  poster.className='frame-cover'
+  poster.setAttribute('aria-label','Project cover at '+clock(sec))
+  function use(cover){
+    close()
+    persist(cover).then(()=>{if(!unsaved&&model)toast('Library cover saved')})
+  }
+  open('Project cover',poster,note('Move the playhead to pick another frame. This cover appears in your local Library.'),
+    primary('Use this frame',()=>use(poster.toDataURL('image/jpeg',.86))),
+    btn('Use first clip',()=>use(null)))
+}
 $('photoTime').onclick=()=>{halt();trim()}
 $('mute').onclick=()=>change(()=>{
   const c=clip()
@@ -793,6 +850,7 @@ $('play').onclick=()=>{
   showClipTools(false)
   if(samplePoster)seek(0)
   $('play').replaceChildren(icon('pause'));$('play').setAttribute('aria-label','Pause')
+  sampleAfter=performance.now()+750
   media.play(stylePreview||model,sec,{tick,end:halt,error:e=>{recordFailure('PLAYBACK',e);halt();error(e)}})
 }
 function freezeFrame(){
@@ -872,6 +930,7 @@ function execute(action){
   if(action==='snap'){
     snapCuts=!snapCuts
     snapButton.setAttribute('aria-pressed',String(snapCuts))
+    $('snapQuick').setAttribute('aria-pressed',String(snapCuts))
     desk?.stripTools.sync(snapCuts)
     toast(snapCuts?'Snap to edits on':'Snap to edits off')
     return
@@ -1332,7 +1391,8 @@ function styleRibbon(draft,preview=()=>{}){
   return row
 }
 const cueBar=$('cueTools'),cueLane=$('cueLane'),guide=$('cueGuide')
-const cueRows=[]
+const cueRows=new Map()
+let cueIndices=[],cueRadius=Infinity,cueCenter=0,cueVersion=0
 let selection=null
 function closeCue(focus=false){
   if(cueBar.hidden)return
@@ -1359,50 +1419,81 @@ function positionGuide(){
   guide.style.height=Math.max(34,(selection.value.split('\n').length+.55)*Math.min(w,h)*scale*selection.size/100)+'px'
 }
 new ResizeObserver(positionGuide).observe(guide.parentNode)
-function makeCueRow(){
-  // Read the current title index at click time. Undo, transcript cuts and
-  // non-caption titles can all change which title occupies this slot.
-  const row={index:-1}
+function makeCueRow(index){
   const b=btn('',e=>{
     const {left,width}=b.getBoundingClientRect()
     const atPointer=e.detail&&width?clamp((e.clientX-left)/width,0,.99):.5
-    selectCue(row.index,b,atPointer)
+    selectCue(index,b,atPointer)
   })
   b.setAttribute('aria-controls','cueTools');b.setAttribute('aria-pressed',false)
-  row.button=b
-  return row
+  return {button:b}
 }
 function renderCues(){
   closeCue()
   const d=duration()
-  let count=0,added
+  cueIndices=[]
   if(!photoMode.active())model.titles.forEach((cue,i)=>{
-    if(!cue.caption||cue.start>=d)return
-    if(count===cueRows.length){
-      const row=makeCueRow()
-      cueRows.push(row)
-      added??=document.createDocumentFragment()
-      added.append(row.button)
+    if(cue.caption&&cue.start<d)cueIndices.push(i)
+  })
+  cueLane.hidden=!cueIndices.length
+  $('strip').classList.toggle('has-cues',!cueLane.hidden)
+  // The timeline can be hidden in expanded view. Reconcile on realignment.
+  cueRadius=Infinity
+  cueCenter=NaN
+  if(!cueIndices.length){cueRows.clear();cueLane.replaceChildren()}
+}
+function layoutCues(width){
+  if(!cueIndices.length)return
+  const radius=cueIndices.length>128&&width>0&&span>width*3?duration()*width/span:Infinity
+  if(radius===cueRadius&&Number.isFinite(cueCenter)&&Math.abs(sec-cueCenter)<=radius/2)return
+  cueRadius=radius
+  showCues(sec)
+}
+// Keep a screen of segments either side of the playhead. The inner half
+// covers ordinary playback without measuring layout or touching any rows.
+// Iterate in project order, even for overlapping or out-of-order subtitles.
+function showCues(time,extra=-1){
+  cueCenter=time
+  const d=duration(),version=++cueVersion,focus=document.activeElement
+  let before=null
+  for(let slot=cueIndices.length-1;slot>=0;slot--){
+    const i=cueIndices[slot],cue=model.titles[i]
+    let row=cueRows.get(i)
+    if(slot!==0&&slot!==cueIndices.length-1&&i!==extra&&cue!==selection&&row?.button!==focus&&
+        (cue.end<time-cueRadius||cue.start>time+cueRadius))continue
+    if(!row){
+      row=makeCueRow(i)
+      cueRows.set(i,row)
+      cueLane.insertBefore(row.button,before)
     }
-    // Keep scalar snapshots, not references to titles mutated in place.
-    const row=cueRows[count++],b=row.button
+    const b=row.button
+    before=b;row.version=version;row.slot=slot
     if(row.value!==cue.value)b.textContent=cue.value
-    if(row.index!==i||row.value!==cue.value||row.start!==cue.start){
+    if(row.value!==cue.value||row.start!==cue.start){
       b.setAttribute('aria-label','Caption '+(i+1)+' · '+clock(cue.start)+' · '+cue.value)
-      row.index=i;row.value=cue.value
+      row.value=cue.value
     }
     if(row.duration!==d||row.start!==cue.start||row.end!==cue.end){
       b.style.left=100*cue.start/d+'%'
       b.style.width=100*(Math.min(cue.end,d)-cue.start)/d+'%'
       row.start=cue.start;row.end=cue.end;row.duration=d
     }
-  })
-  if(added)cueLane.append(added)
-  if(!count&&cueRows.length){cueLane.replaceChildren();cueRows.length=0}
-  while(cueRows.length>count)cueRows.pop().button.remove()
-  cueLane.hidden=!count
-  $('strip').classList.toggle('has-cues',!cueLane.hidden)
+  }
+  for(const [i,row] of cueRows){
+    if(row.version!==version){row.button.remove();cueRows.delete(i)}
+  }
 }
+// Preserve native Tab and Shift+Tab order through unmounted segments.
+// The first and last buttons stay in the lane for entry from either side.
+cueLane.addEventListener('keydown',e=>{
+  if(e.key!=='Tab'||cueRadius===Infinity)return
+  for(const row of cueRows.values()){
+    if(row.button!==e.target)continue
+    const next=cueIndices[row.slot+(e.shiftKey?-1:1)]
+    if(next!==undefined&&!cueRows.has(next))showCues(sec,next)
+    break
+  }
+})
 function selectCue(i,b,part=.5){
   exitPortrait();halt();showClipTools(false);closeCue()
   const cue=model.titles[i]
@@ -1519,8 +1610,21 @@ function autoCaptions(options={}){
         area.oninput=()=>{cue.value=area.value.trim()}
         return row
       })
+      // Start the decoder while the review is visible, before Play and the
+      // first caption compete for the same frame. Don't edit the saved draft
+      // or move the playhead when the review is cancelled.
+      const original=model,first=cues[0]
+      let applied=false
       open('Review captions',note('Check the wording and timing. Clear a line to leave it out.'),
-        ...review,primary('Add captions',()=>addCues(cues.filter(cue=>cue.value),draft.style)))
+        ...review,primary('Add captions',()=>{
+          const keep=cues.filter(cue=>cue.value)
+          if(keep.length&&model.titles.length+keep.length<=4000)applied=true
+          addCues(keep,draft.style)
+        }))
+      sheet.addEventListener('close',()=>{
+        if(!applied&&model===original&&!media.running())media.paint(model,sec,true)
+      },{once:true})
+      if(first)media.paint({...model,titles:[...model.titles,styled(first,draft.style)]},first.start,true)
     }catch(e){
       if(stillOpen()){
         recordFailure('CAPTIONS',e)

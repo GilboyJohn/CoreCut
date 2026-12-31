@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {styled,wordAt,splitCue,captionMix,cleanHesitations} from '../www/caption-timing.js'
 import {pack,unpack} from '../www/backup.js'
-import {at,holdUntil,frame} from '../www/timeline.js'
+import {at,holdUntil,frame,previewTitles} from '../www/timeline.js'
 
 const cue=styled({start:.4,end:2.2,value:'Bay walk today',y:80},'Spotlight')
 const clip={key:'photo',start:0,end:3,rate:1,volume:100,angle:0,flip:false,fit:'Fill',
@@ -75,5 +75,41 @@ test('manual retouch regions round-trip and reject invalid geometry or extra fie
   for(const invalid of [{width:0},{amount:101},{x:-1},{height:101},{y:'12'},{extra:true}]){
     m.clips[0].portrait.Face={...p,...invalid}
     await assert.rejects(pack(m,assets,secret))
+  }
+})
+
+test('playback keeps original layer order through gaps, overlaps, ties and backward seeks',()=>{
+  assert.equal(previewTitles([]),null)
+  const cues=[[8,12],[1,3],[0,3],[3,5],[3,4],[1,1.5],[8,9]].map(([start,end],id)=>({start,end,id}))
+  const view=previewTitles(cues)
+  for(const time of [0,.9,1,1.5,3,3,3.9,4,5,7,8,9,11,12,2.4,0,11,3]){
+    assert.deepEqual(view.visible(time),cues.filter(c=>c.start<=time&&time<c.end))
+  }
+})
+
+test('4,000 captions do not trigger a full title scan every preview frame',()=>{
+  let reads=0
+  const cues=Array.from({length:4000},(_,i)=>({get start(){reads++;return i},end:i+1}))
+  const view=previewTitles(cues)
+  reads=0
+  for(let i=0;i<300;i++){
+    const before=reads
+    const current=view.visible(i/30)
+    assert.equal(current.length,1)
+    assert.equal(current[0],cues[Math.floor(i/30)])
+    if(i%30)assert.equal(reads,before,'no offscreen reads between boundaries')
+  }
+  assert.ok(reads<40,'do not scan thousands of future captions')
+  assert.deepEqual(view.visible(3999.5),[cues[3999]])
+  assert.deepEqual(view.visible(4000),[])
+})
+
+test('fades, overlapping titles, entrances and direct output bypass the preview bitmap',()=>{
+  for(const [titles,preview] of [[[cue],false],[[{...cue,fade:.2}],true],[[{...cue,motion:'Lift'}],true],[[cue,cue],true]]){
+    const text=[]
+    const ctx=new Proxy({canvas:{width:360,height:640},filter:'none',fillText:v=>text.push(v)},
+      {get:(o,k)=>k in o?o[k]:()=>{}})
+    frame(ctx,{naturalWidth:360,naturalHeight:640},null,{...model,titles},1,false,preview?previewTitles(titles):null)
+    assert.deepEqual(text,titles.map(()=>'WALK'))
   }
 })

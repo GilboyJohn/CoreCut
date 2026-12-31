@@ -3,7 +3,7 @@
 <h1 align="center">CoreCut Mobile</h1>
 
 <p align="center"><strong>Edit a short video on your phone and move the editable draft to another device.</strong></p>
-<p align="center"><a href="https://gilboyjohn.github.io/CoreCut/">Open the editor</a> · <a href="https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.18">0.1.18 preview downloads</a> · <a href="#move-an-edit-between-devices">Move a project</a> · <a href="#try-a-four-second-edit">Try a sample</a> · <a href="#run-locally">Run locally</a> · <a href="../CONTRIBUTING.md">Contribute</a></p>
+<p align="center"><a href="https://gilboyjohn.github.io/CoreCut/">Open the editor</a> · <a href="https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.19">0.1.19 preview downloads</a> · <a href="#move-an-edit-between-devices">Move a project</a> · <a href="#try-a-four-second-edit">Try a sample</a> · <a href="#run-locally">Run locally</a> · <a href="../CONTRIBUTING.md">Contribute</a></p>
 
 <p align="center">
   <a href="../assets/touch-home.png"><img src="../assets/touch-home.png" width="300" alt="The Edit tab shows a winter portrait, Try a sample, New video, Edit photo and four starter templates." /></a>
@@ -11,7 +11,7 @@
   <sub>Start with your footage or open Sunset drive from Templates. Add a vignette and scrub the timeline to see it on the moving image.</sub>
 </p>
 
-> **0.1.18 preview candidate.** The 0.1.18 links below activate on publication. Until then use [the published 0.1.17 files](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.17). In the source build, choose **Captions → Auto captions → Whisper Base** to transcribe locally. The wide toolbar now keeps its controls centered at fractional display scaling.
+> **0.1.19 preview candidate.** The download links for this build activate on publication. Until then use [the published 0.1.18 files](https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.18). This update brings the editor background behind the Android status bar, keeps the controls clear of the camera cutout and prepares the first captioned frame during review.
 
 > **In the editor.** Browse 1,124 templates and preview 1,664 original sounds. Use a wide browser to edit a transcript or arrange your footage on the timeline. Export video-only WebM clips to MP4 at normal volume. Review recent failures in [Me → Settings → Error log](#review-an-error-report) before deciding whether to share a report. Higher video resolutions and on-device captions depend on your browser and device. Keep an encrypted backup of important drafts before you update.
 
@@ -30,7 +30,7 @@ Floating tools, menus and sheets use translucent edges in supported browsers. Tu
 
 ### Make a four-second title card
 
-Use the hosted editor or [run the same build locally](#run-locally). The 0.1.18 ZIP includes the wide layout. The Android app uses touch controls.
+Use the hosted editor or [run the same build locally](#run-locally). The 0.1.19 ZIP includes the wide layout. The Android app uses touch controls.
 
 <p align="center">
   <a href="assets/web-dashboard.png"><img src="assets/web-dashboard.png" width="800" alt="The wide dashboard shows Create new, Try a sample and a grid of starter projects." /></a><br />
@@ -71,7 +71,7 @@ The gallery has 1,124 layouts including variations. It combines 600 shared templ
 Choose **Import CapCut layout** in Templates to bring in a compatible, unencrypted local layout. Review its placeholder titles and supply your own pictures. CoreCut keeps supported timing and framing, strips the source words and file paths and omits unsupported fonts, masks and effects. Removing a saved layout leaves the projects made from it intact.
 
 <p align="center">
-  <a href="assets/storyboard-compact.png"><img src="assets/storyboard-compact.png" width="268" alt="A portrait gallery of storyboard templates on a phone." /></a>
+  <a href="assets/storyboard-compact.png"><img src="assets/storyboard-compact.png" width="268" alt="Night train diary previews After Hours above Use template and Try template on a phone." /></a>
   <a href="assets/storyboard-phone-edit.png"><img src="assets/storyboard-phone-edit.png" width="268" alt="The compact timeline shows the four-shot edit with a rain effect and two titles." /></a><br />
   <sub>On a phone, open the preview and choose Use template to edit the individual shots.</sub>
 </p>
@@ -281,7 +281,7 @@ Mobile 0.1.18 has 1,124 editable templates. The Windows source build shares 600 
 Choose **Templates → Recap → Creator week in review**. Play the preview and watch for the Midweek title. Choose **Try template** for a 9.4-second project with seven shots, three editable titles and the Sunroom look. To supply your own shots, choose **Use template**. Check title positions after replacing a shot with a shorter clip.
 
 <p align="center">
-  <a href="assets/creator-week-gallery.png"><img src="assets/creator-week-gallery.png" width="260" alt="Recap templates with Creator week in review selected." /></a>
+  <a href="assets/creator-week-gallery.png"><img src="assets/creator-week-gallery.png" width="260" alt="Recap is selected and Creator week in review appears first in the gallery." /></a>
   <a href="assets/creator-week-midweek.png"><img src="assets/creator-week-midweek.png" width="260" alt="Preview of the Midweek title over the bundled mountain scene." /></a>
   <a href="assets/creator-week-editor.png"><img src="assets/creator-week-editor.png" width="260" alt="Editable portrait project with the My week, Midweek and The weekend titles." /></a><br />
   <sub>Find the template, preview the Midweek cue, then edit the seven shots and three titles.</sub>
@@ -381,6 +381,15 @@ The shared templates are generated from the [desktop definitions](../src/crates/
 </p>
 
 ### Edit one clip
+
+<p align="center">
+  <a href="assets/phone-timeline.png"><img src="assets/phone-timeline.png" width="300" alt="A portrait preview above the fixed playhead, Cover, Auto CC and a transition button between two shots." /></a><br />
+  <sub>Tap a cut to change the incoming clip’s entrance. Pinch outward to reveal transitions on short clips.</sub>
+</p>
+
+In the 0.1.19 source build, move the playhead to a frame and choose **Cover → Use this frame**. The Library keeps that picture through later edits. Choose **Use first clip** to reset it. The cover stays on this device and does not change the movie or backup.
+
+Tap the magnet to snap to nearby cuts when scrolling settles. On smaller screens use **Snap** in the scrolling toolbar. **Auto CC** opens the same review as **Captions → Auto captions**. When trim handles are active, tap **Back** before choosing a transition between clips. The entrance animates the incoming clip and does not overlap two videos.
 
 Tap a clip in the filmstrip to open its editing tools. The rest of the timeline stays visible.
 
@@ -563,7 +572,7 @@ Open **Me** for Favorites, recent edits and backups. **Edit profile** changes a 
 | iPhone and iPad | Open [CoreCut Mobile](https://gilboyjohn.github.io/CoreCut/) in Safari, tap Share and choose **Add to Home Screen**. Enable **Open as Web App** if offered. |
 | Mac | Open the same link. In a supported Safari version use **File → Add to Dock**, or install from Chrome. |
 | Linux | Open the same link in a current browser. Chrome and Chromium can install it through their app menu on supported distributions. |
-| Android | Install from Chrome, or get the [signed Android preview](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.18/CoreCut-Mobile-0.1.18-Android.apk) for Android 10 or later. Use an up-to-date Android System WebView. |
+| Android | Install from Chrome, or get the [signed Android preview](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.19/CoreCut-Mobile-0.1.19-Android.apk) for Android 10 or later. Use an up-to-date Android System WebView. |
 | Windows | Open the web editor or build the [Rust desktop editor](../README.md#build-on-windows). |
 
 Install before importing important footage. Browsers, installed web apps and the Android package can use separate storage. The Android app uses the system file picker and requests no Internet, camera, microphone or broad media-library permissions. **Save to device** writes completed exports and backups to **Downloads → CoreCut**. Wait for the saved message before closing the app. If a save times out, check Downloads before trying again.
@@ -575,18 +584,18 @@ The APK signature identifies Android updates. Windows checks publisher identity 
 ### Update CoreCut Mobile
 
 <p align="center">
-  <a href="assets/android-home.png"><img src="assets/android-home.png" width="245" alt="The Android preview shows the winter scene on Edit and the creation buttons above the tool grid." /></a>
+  <a href="assets/android-home.png"><img src="assets/android-home.png" width="245" alt="The earlier Android preview shows the winter scene on Edit and the creation buttons above the tool grid." /></a>
   <a href="assets/android-grid.png"><img src="assets/android-grid.png" width="245" alt="Android 0.1.8 editing a four-photo grid with a four-second timeline." /></a><br />
   <sub>On Android, open Templates and try Split screen · 4. The Edit screen shows a sample project retained after upgrading on Android 13. The grid example was captured on 0.1.8.</sub>
 </p>
 
-For an Android upgrade, install **0.1.18** directly over the previous CoreCut Mobile preview. Keep the app installed and avoid clearing storage. Open **Library** to check your saved projects. The [checksums](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.18/SHA256SUMS.txt) cover the Android APK and offline web ZIP.
+For an Android upgrade, install **0.1.19** directly over the previous CoreCut Mobile preview. Keep the app installed and avoid clearing storage. Open **Library** to check your saved projects. The [checksums](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.19/SHA256SUMS.txt) cover the Android APK and offline web ZIP.
 
-CoreCut Touch became CoreCut Mobile in 0.1.6. The Android package and browser storage identifiers stay the same in 0.1.18. Keep the app installed and use the same browser profile and site address to access existing drafts. Your `.cctouch` backups still work.
+CoreCut Touch became CoreCut Mobile in 0.1.6. The Android package and browser storage identifiers stay the same in 0.1.19. Keep the app installed and use the same browser profile and site address to access existing drafts. Your `.cctouch` backups still work.
 
 The hosted editor works offline after its first successful download. **Coming from 0.1.1 or earlier?** Open CoreCut online, allow the update to download, then close all its windows and reopen it once. The prompt is available from 0.1.2 onward.
 
-When you return to the editor or reconnect, CoreCut checks for a new release. It waits for the complete download, a saved draft and an idle editor before showing the prompt. Finish playback or export and close any open tool first. Save your work and close older tabs before opening the same project in 0.1.18. Tabs running builds older than 0.1.5 lack conflict checks.
+When you return to the editor or reconnect, CoreCut checks for a new release. It waits for the complete download, a saved draft and an idle editor before showing the prompt. Finish playback or export and close any open tool first. Save your work and close older tabs before opening the same project in 0.1.19. Tabs running builds older than 0.1.5 lack conflict checks.
 
 - **Update now** reloads the editor. Close other CoreCut windows if prompted, then try again. CoreCut reopens your saved project when session storage is available. Undo history resets on reload.
 - **Later** or Escape lets you keep editing. To bring the prompt back, choose **Me → Settings → Check for updates**. The browser can also apply a waiting release after all CoreCut windows close.
@@ -619,8 +628,8 @@ When you return to the editor or reconnect, CoreCut checks for a new release. It
 In the updated web editor, leave the tab open during export. If you briefly
 switch tabs, MP4 and GIF rendering can resume on the next frame when you
 return. A browser that discards the tab cannot resume an export. WebM can
-record in real time, so keep it visible. These fixes are separate from the
-0.1.18 Android and offline downloads.
+record in real time, so keep it visible. The 0.1.19 Android and offline builds
+include the web export recovery fixes.
 
 To check recovery, choose **Try a sample → Export → 480p → Export MP4**.
 Switch tabs during rendering, return, then select **Save to device**.
@@ -674,15 +683,26 @@ duration=4.000000
 
 ### Preview performance
 
+**Try the 0.1.19 source build.** Open a short video with speech. Choose **Captions → Auto captions**, select **Whisper Base** or **Vosk** for English and tap **Generate captions**. Check the first line, tap **Add captions**, then **Play** immediately. The preview prepares the opening frame while you review the text. Cancelling the review restores the previous picture.
+
+On a long timeline, scroll to a later line and tap its segment. Only nearby caption controls need to be on screen. You can still edit, undo and reopen all the lines. During playback a static line can reuse its rendered pixels. The export draws the original text at the output resolution.
+
 Dragging the timeline while a video is still seeking queues the latest position for each pane. The grid redraws when all its videos are ready. During playback, a still image can stay on screen between changes while the playhead keeps moving.
 
 Try a photo with no motion and add a caption that starts halfway through the clip. Play it from the beginning. The caption should appear on cue while the time advances. You can choose the export resolution independently.
 
 For a repeatable check using synthetic clips, run `node --test mobile/tests/model.test.mjs` from the repository root. The scrubbing test sends 100 positions to two busy video panes and checks that each seeks to only the first and last targets.
 
+Run the following with the [browser test setup](#tests-and-android-builds) and a synthetic English video of at least eight seconds that starts with “Good morning”. The browser test measures the first playback after generation and checks that the speech worker stopped and the preview stays in sync.
+
+~~~sh
+node mobile/tests/caption-playback.cjs sample.mp4 whisper
+node mobile/tests/caption-playback.cjs sample.mp4 vosk
+~~~
+
 ### Large libraries, captions and photo exports
 
-These improvements are in the 0.1.18 candidate.
+These improvements first shipped in 0.1.18.
 
 - Open **Library** with more than 24 projects. The first 24 appear while the rest load in batches. Search and **Select all** cover every matching project, including rows still loading.
 - Rename a project with a long transcript. Existing caption buttons stay in place during rename, undo and redo. Editing a cue updates its label and position.
@@ -696,7 +716,7 @@ node mobile/tests/editor-performance.cjs
 node --test mobile/tests/export-stills.test.mjs mobile/tests/offline-reuse.test.mjs
 ~~~
 
-Expect both browser checks to pass with 1,000 captions and 400 projects. The Node tests cover export timing, cancellation, cache integrity and recovery from an interrupted update.
+The browser checks exercise 1,000 captions, a 4,000-segment timeline and 400 projects. The Node tests cover export timing, cancellation, cache integrity and recovery from an interrupted update.
 
 ## Scope and privacy
 
@@ -715,7 +735,7 @@ python -I -B mobile/version.py --check
 python -I -B -m http.server 49627 --directory mobile/www --bind 127.0.0.1
 ```
 
-Open [the local editor](http://127.0.0.1:49627/) in a current browser. Use HTTPS for any non-loopback host. For the [offline ZIP](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.18/CoreCut-Mobile-0.1.18-Web.zip), extract it, open a terminal in the folder containing `www` and run the server command with `--directory www`.
+Open [the local editor](http://127.0.0.1:49627/) in a current browser. Use HTTPS for any non-loopback host. For the [offline ZIP](https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.19/CoreCut-Mobile-0.1.19-Web.zip), extract it, open a terminal in the folder containing `www` and run the server command with `--directory www`.
 
 ### Tests and Android builds
 
@@ -782,7 +802,7 @@ For a signed build, provide `--key /private/path/keystore.p12` with a `touch` al
 
 ## Help, attribution and licensing
 
-**[Gilbert John Maskarino](https://github.com/GilboyJohn)** maintains CoreCut. In 0.1.18, open **Me → Settings → Credits and licenses** to see the maintainer, the original Concat authors and the sample photo credit. In a browser, choose the name to open the GitHub profile or **Source and license** to inspect the code. The previous 0.1.14 APK and offline ZIP call this menu **Open source software**.
+**[Gilbert John Maskarino](https://github.com/GilboyJohn)** maintains CoreCut. In 0.1.19, open **Me → Settings → Credits and licenses** to see the maintainer, the original Concat authors and the sample photo credit. In a browser, choose the name to open the GitHub profile or **Source and license** to inspect the code. The previous 0.1.14 APK and offline ZIP call this menu **Open source software**.
 
 <p align="center">
   <a href="assets/credits.png"><img src="assets/credits.png" width="300" alt="Credits and licenses names Gilbert John Maskarino as CoreCut project maintainer above the original author and photo credits." /></a><br />

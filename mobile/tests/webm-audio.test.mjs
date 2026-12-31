@@ -2,6 +2,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {mix} from '../www/encode.js'
+import {captionAudio,phrases} from '../www/auto-captions.js'
+import {pcm} from '../www/local-speech.js'
 import {photoTrack} from '../www/webm.js'
 import {mp4Track,scale} from '../www/movie.js'
 
@@ -65,6 +67,45 @@ test('a long unchanged soundtrack uses one decoded buffer and keeps channel orde
   asset.file={size:257*1024*1024}
   await assert.rejects(run(),/too large/)
 })
+test('local captions reuse mono and stereo samples while honoring padding and edited audio',async t=>{
+  const clip={key:'a',start:0,end:1,rate:1,volume:100}
+  const asset={el:{audioTracks:{length:1}},length:1,kind:'video',file:new Blob(['sound'])}
+  const assets=new Map([['a',asset]]),signal=new AbortController().signal
+  let channels,rendered=0
+  const mixed={sampleRate:scale,numberOfChannels:2,length:scale}
+  globalThis.OfflineAudioContext=class{
+    constructor(_,frames){this.frames=frames}
+    async decodeAudioData(){
+      return {length:channels[0].length,numberOfChannels:channels.length,getChannelData:i=>channels[i]}
+    }
+    createBufferSource(){return {connect(){},start(){},stop(){},playbackRate:{}}}
+    createGain(){return {connect(){},gain:{}}}
+    async startRendering(){assert.equal(this.frames,scale);rendered++;return mixed}
+  }
+  t.after(()=>{delete globalThis.OfflineAudioContext})
+  const run=(changes={},builtin=true)=>captionAudio({clips:[{...clip,...changes}]},assets,1,signal,builtin)
+  for(const count of [1,2]){
+    for(const frames of [scale-128,scale,scale+128]){
+      channels=Array.from({length:count},()=>new Float32Array(frames).fill(.25))
+      const audio=await run()
+      assert.equal(audio.length,Math.min(frames,scale))
+      assert.equal(audio.duration,audio.length/scale)
+      assert.equal(audio.getChannelData(1).buffer,channels[count-1].buffer)
+      const spans=phrases(audio)
+      assert.deepEqual(spans,[{start:0,end:audio.duration}])
+      assert.ok(pcm(audio,spans[0]).every(s=>s===8192))
+    }
+  }
+  assert.equal(rendered,0)
+  assert.equal(await run({volume:0}),undefined)
+  assert.equal(await run({volume:55}),mixed)
+  assert.equal(await run({start:.1}),mixed)
+  assert.equal(await run({},false),mixed)
+  channels.push(channels[0])
+  assert.equal(await run(),mixed)
+  assert.equal(rendered,4)
+})
+
 test('unmuted video-only WebM skips audio decoding only with complete track metadata',async()=>{
   let calls=0
   globalThis.OfflineAudioContext=class{
