@@ -4,7 +4,7 @@ import {renderGIF,renderMP4,nativeVideo,photoHold} from './encode.js'
 export {nativeVideo}
 import {mosaic,mediaKeys,paneKeys,paneVideos,seekPreview} from './layouts.js'
 import {fitPhotoClock,renderPhotos} from './webm.js'
-import {frame,at,total,preview,previewSide,playbackClock,holdUntil,size,clamp} from './timeline.js'
+import {frame,at,total,preview,previewSide,playbackClock,holdUntil,size,clamp,previewTitles} from './timeline.js'
 
 export const uid=()=>crypto.randomUUID()
 export const assets=new Map()
@@ -106,9 +106,9 @@ export function picture(c,w=canvas.width,h=canvas.height){
 }
 let paintId=0
 const videoTime=(a,time)=>Math.min(a.length-.001,time)
-export function paint(model,time,seek=false){
+export function paint(model,time,seek=false,titles=null){
   const pos=at(model.clips,time),id=++paintId
-  const draw=()=>frame(ctx,picture(pos.c),assets.get(model.overlay?.key)?.el,model,time)
+  const draw=()=>frame(ctx,picture(pos.c),assets.get(model.overlay?.key)?.el,model,time,false,titles)
   if(!seek){draw();return}
   const videos=paneVideos(pos.c,assets)
   const current=()=>!playing&&paintId===id&&assets.has(pos.c.key)
@@ -313,6 +313,7 @@ export async function play(model,from,events,config){
     }
     await activate(at(model.clips,startAt))
     if(!playing||generation!==session)return
+    const titles=config?null:previewTitles(model.titles)
     const auto=!config&&quality()==='Auto'
     const [w,h]=size(model.ratio,full),next=playbackClock(fps,auto)
     let position=startAt,hold=startAt,painted=-1
@@ -359,7 +360,7 @@ export async function play(model,from,events,config){
           }
           position=time
           if(config||active.length||painted!==paintId||time>=hold){
-            paint(model,time)
+            paint(model,time,false,titles)
             painted=paintId
             hold=config||active.length?time:holdUntil(model,pos,time)
           }
@@ -444,9 +445,9 @@ export async function manage(selection,patch){
 // Some private WebKit stores accept structured data but refuse Blob objects.
 // Only materialize small, newly imported files on that fallback path.
 let bytesOnly=false
-export async function persist(m,expected=null){
+export async function persist(m,expected=null,cover){
   if(!bytesOnly){
-    try{return await writeDraft(m,expected,null)}
+    try{return await writeDraft(m,expected,null,cover)}
     catch(e){if(e instanceof DraftConflict||e?.name==='QuotaExceededError')throw e}
   }
   const old=expected===null?null:await loadDraft(m.id)
@@ -460,11 +461,11 @@ export async function persist(m,expected=null){
     const file=assets.get(id).file
     bytes.set(id,{name:file.name,type:file.type,bytes:await file.arrayBuffer()})
   }
-  const revision=await writeDraft(m,expected,bytes)
+  const revision=await writeDraft(m,expected,bytes,cover)
   bytesOnly=true
   return revision
 }
-async function writeDraft(m,expected,bytes){
+async function writeDraft(m,expected,bytes,cover){
   const d=await db(),ids=keys(m),revision=uid()
   return new Promise((resolve,reject)=>{
     const tx=d.transaction(['cards','edits','media'],'readwrite')
@@ -488,6 +489,10 @@ async function writeDraft(m,expected,bytes){
           duration:total(m.clips),bytes:refs.reduce((sum,a)=>sum+a.file.size,0),
           kind:m.clips.some(c=>paneVideos(c,assets).length)?'video':'photo',
           count:m.clips.length,ratio:m.ratio,favorite:!!row?.favorite,trashed:false}
+        // A chosen poster belongs to this device's library, never to the
+        // movie, a media source, or a portable project backup.
+        if(cover===undefined&&row?.customCover)cover=row.cover
+        if(cover){card.cover=cover;card.customCover=true}
         cards.put(card,m.id)
         edits.put(m,m.id)
       }catch(e){tx.abort();reject(e)}

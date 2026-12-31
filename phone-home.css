@@ -1,0 +1,189 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* Compact browsing only. Keep the editor, sheets and desktop workspace on
+   their own palettes. The WebView and PWA share --top and --safe. */
+:root:not(.wide) #home {
+  --copy:#111216;
+  --muted:#5c6068;
+  --tile:#f3f4f6;
+  --hairline:#ededef;
+  --phone-label:.8125rem;
+  --phone-caption:.75rem;
+  --phone-radius:.75rem;
+  --phone-hit:44px;
+  --phone-cover:clamp(66px,19.2vw,84px);
+  --dock:calc(max(64px,32px + 1.4rem) + var(--safe));
+  --reel-tint:#225989;
+  --reel-card:rgb(255 255 255 / .53);
+  --reel-action:#9cbfdc;
+  border-block-start-color:var(--paper);
+  caret-color:var(--focus);
+}
+
+/* A full-width tab bar. Leave the safe bottom strip white even in landscape. */
+:root:not(.wide) #home #dock {
+  inset-inline:0;
+  grid-template-columns:1fr minmax(min(5rem,32%),1fr) 1fr minmax(min(3.5rem,22%),1fr) 1fr;
+  padding-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px);
+  border-radius:0;
+  border-block-start:1px solid var(--hairline);
+  box-shadow:none;
+  background:var(--glass-reflection),var(--paper);
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+}
+:root:not(.wide) #home #dock::after {content:none}
+:root:not(.wide) #home #dock button {
+  border-radius:0;
+  gap:.125rem;
+  padding-block:.3125em;
+  font-size:min(.6875rem,5.1vw);
+  font-weight:450;
+  color:var(--muted);
+}
+:root:not(.wide) #home #dock button[aria-current] {
+  color:var(--copy);
+  background:transparent;
+  font-weight:650;
+}
+:root:not(.wide) #home #dock button:enabled:active {background:var(--tile)}
+:root:not(.wide) #dock button:not([aria-current]) svg {stroke-width:1.6}
+
+/* Keep the scroll-linked header's measured footprint and full-height touch
+   targets. The moving artwork continues behind the creation buttons. */
+:root:not(.wide) #home #heroReel h1 {
+  background:rgb(7 27 47 / .58);
+  box-shadow:none;
+  font-size:.875rem;
+  padding:.25rem .625rem .25rem .375rem;
+}
+:root:not(.wide) #heroReel h1 img {border-radius:0}
+:root:not(.wide) #heroReel header {flex-wrap:wrap}
+:root:not(.wide) #heroReel .portrait {inset-block-start:0;mask-image:none;-webkit-mask-image:none}
+:root:not(.wide) #heroReel .hero-art::after {
+  background:
+    linear-gradient(to top,var(--paper) 0 17px,transparent calc(var(--card) + 16px)),
+    linear-gradient(to top,var(--reel-tint) calc(var(--card) + 1rem),transparent calc(var(--card) + 10rem)),
+    linear-gradient(25deg,rgb(0 28 54 / .86) 30%,transparent 68%);
+}
+:root:not(.wide) #heroReel .hero-copy {margin-block-end:.25rem}
+:root:not(.wide) #heroReel .hero-copy strong {font-weight:650;letter-spacing:normal}
+:root:not(.wide) #home .starters button {
+  background:transparent;
+  border-radius:var(--phone-radius);
+  box-shadow:none;
+  font-size:1rem;
+}
+:root:not(.wide) #home .starters button::before {
+  background:linear-gradient(var(--reel-card),rgb(247 250 254 / .91));
+}
+:root:not(.wide) #home .starters button::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  background:var(--reel-action);
+  opacity:var(--fold);
+}
+:root:not(.wide) #home .starter-slot {container:starters / inline-size}
+@container starters (inline-size < 21rem) {
+  :root:not(.wide) #home #photo small {display:none}
+}
+:root:not(.wide) #home .starters button:enabled:active {filter:brightness(.9)}
+:root:not(.wide) #home #photo small {background:var(--reel-card);font-weight:450}
+:root:not(.wide) #recents {
+  gap:clamp(4px,1.9vw,8px);
+  padding-inline:calc(var(--gutter) + 2px);
+}
+:root:not(.wide) #recents button {border-radius:var(--phone-radius)}
+:root:not(.wide) #recents .recent-label {font-size:.6875rem;font-weight:450}
+:root:not(.wide) #quick {padding-block-start:1.5rem}
+:root:not(.wide) #quick button {
+  font-size:var(--phone-label);
+  font-weight:500;
+  gap:.75rem;
+  text-wrap:balance;
+  min-block-size:clamp(88px,23.6vw,106px);
+}
+:root:not(.wide) #quick svg {stroke-width:1.65}
+
+/* The search field and category strips stay reachable at either text size.
+   Only the scrolling axis is contained, leaving vertical page swipes free. */
+:root:not(.wide) #templates {--catalog-gutter:clamp(10px,3vw,20px)}
+:root:not(.wide) #templates :is(#topics,#filters) {
+  overscroll-behavior-x:contain;
+  padding-block:0;
+  margin-block-start:.5rem;
+  scroll-padding-inline:var(--catalog-gutter);
+}
+:root:not(.wide) #templates :is(#topics,#filters) :is(button,select) {
+  min-block-size:var(--phone-hit);
+  font-size:var(--phone-label);
+  border-radius:.5rem;
+}
+:root:not(.wide) #templates #filters select {font-size:1rem}
+:root:not(.wide) #gallery {
+  gap:1rem .5rem;
+  margin-block-start:.625rem;
+}
+:root:not(.wide) #gallery strong {font-size:.875rem;font-weight:550}
+:root:not(.wide) #gallery small {font-size:var(--phone-caption)}
+
+/* Align saved projects on one shared cover edge. Don't resize the alternate
+   grid view or change the row's selection and disclosure hit targets. */
+:root:not(.wide) #library {
+  --lib-cover:var(--phone-cover);
+  --lib-meta:var(--muted);
+  --lib-hair:var(--hairline);
+  --lib-fill:var(--tile);
+}
+:root:not(.wide) #library .lib-filters button {font-size:var(--phone-label)}
+:root:not(.wide) #library .lib-label {gap:.3125rem}
+:root:not(.wide) #library .lib-label strong {font-weight:500}
+:root:not(.wide) #library :is(time,small) {font-size:var(--phone-label)}
+:root:not(.wide) #library .lib-create {box-shadow:none}
+@media (max-height:720px) {
+  :root:not(.wide) #library .empty {padding-block:1rem}
+  :root:not(.wide) #library:has(.empty) .lib-create {
+    position:static;
+    display:flex;
+    margin-inline:auto;
+  }
+}
+:root:not(.wide) #library .grid-view article button+button {
+  min-height:var(--phone-hit);
+  min-width:var(--phone-hit);
+}
+
+/* Keep the light profile header continuous through the top inset. */
+:root:not(.wide) #home:has(#profile:not([hidden])) {border-block-start:0}
+:root:not(.wide) #profile {
+  --profile-tint:#e9efff;
+  --profile-summary:#e0e9ff;
+  padding-block-start:var(--top);
+  background:linear-gradient(var(--profile-tint),var(--paper) calc(var(--top) + 9rem));
+}
+:root:not(.wide) #profile .identity {gap:.75rem}
+:root:not(.wide) #profile .identity strong {font-size:1.125rem;font-weight:600}
+:root:not(.wide) #profile .identity span span {font-size:.875rem}
+:root:not(.wide) #profile .me-summary {
+  background:var(--profile-summary);
+  border-radius:var(--phone-radius);
+}
+:root:not(.wide) #profile .me-summary dl {
+  grid-template-columns:repeat(auto-fit,minmax(min(4.2rem,100%),1fr));
+  row-gap:1rem;
+}
+:root:not(.wide) #profile .me-summary dt {font-size:var(--phone-caption)}
+:root:not(.wide) #profile .me-summary dd {font-size:1.25rem}
+:root:not(.wide) #profile #myProjects {font-size:.875rem;min-height:var(--phone-hit)}
+:root:not(.wide) #profile>.me-row {font-size:1rem;gap:1rem}
+
+@media (prefers-reduced-transparency:reduce) {
+  :root:not(.wide) #home {--reel-card:var(--paper)}
+}
+@media (min-width:640px) {
+  :root:not(.wide) #heroReel .portrait {inset-block-start:-5%}
+}
+@media (max-height:460px) and (orientation:landscape) {
+  :root:not(.wide) #heroReel .portrait {inset-block-start:-19%}
+}

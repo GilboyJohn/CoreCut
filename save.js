@@ -10,7 +10,28 @@ window.addEventListener('message',event=>{
   if(!android||port||event.source!=null||!['','null',origin].includes(event.origin)
       ||event.data!=='corecut-save'||event.ports.length!==1)return
   port=event.ports[0]
+  const theme=document.querySelector('meta[name="theme-color"]')
+  const splash=document.getElementById('splash')
+  const contrast=()=>{
+    const light=!splash?.isConnected&&theme.content==='#ffffff'
+    try{port.postMessage(light?'bars:light':'bars:dark')}catch{}
+  }
+  new MutationObserver(contrast).observe(theme,{attributes:true,attributeFilter:['content']})
+  if(splash){
+    const launch=new MutationObserver(()=>{
+      if(!splash.isConnected){launch.disconnect();contrast()}
+    })
+    launch.observe(splash.parentNode,{childList:true})
+  }
+  contrast()
   port.onmessage=({data})=>{
+    // Only the native port can set the inset. Never add it to the CSS env()
+    // value, since newer versions of WebView can report the same pixels.
+    if(typeof data==='string'&&/^inset:[0-9]{1,4}$/.test(data)){
+      const top=Number(data.slice(6))/devicePixelRatio
+      if(top<=innerHeight/2)document.documentElement.style.setProperty('--android-top',top+'px')
+      return
+    }
     const job=pending
     if(!job||typeof data!=='string')return
     const [kind,id,value]=data.split(':',3)
