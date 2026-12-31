@@ -14,6 +14,13 @@ class Element extends EventTarget{
 }
 const ui=Object.fromEntries(['heading','fields','dismiss','sheet','notice'].map(id=>[id,new Element()]))
 globalThis.document={body:new Element(),querySelectorAll:()=>[],createElement:()=>new Element(),getElementById:id=>ui[id]}
+const theme={content:'#ffffff'},insets=[]
+globalThis.devicePixelRatio=2.5
+globalThis.innerHeight=800
+globalThis.document.querySelector=()=>theme
+globalThis.document.documentElement={style:{setProperty:(name,value)=>insets.push([name,value])}}
+let changeTheme
+globalThis.MutationObserver=class{constructor(fn){changeTheme=fn}observe(){}}
 globalThis.location=new URL('https://appassets.androidplatform.net/index.html')
 let connect
 globalThis.window={addEventListener:(type,fn)=>{if(type==='message')connect=fn}}
@@ -24,6 +31,7 @@ connect({...bridge,origin:'https://example.com'})
 connect({...bridge,source:window})
 assert.equal(port.onmessage,undefined)
 connect(bridge)
+assert.deepEqual(messages,['bars:light'])
 const replacement={}
 connect({...bridge,ports:[replacement]})
 assert.equal(replacement.onmessage,undefined)
@@ -38,6 +46,19 @@ const movie=()=>new Blob(['test'],{type:'video/mp4'})
 beforeEach(t=>{
   messages.length=0
   t.mock.timers.enable({apis:['setTimeout']})
+})
+
+test('status bar messages cannot complete a file save or inject CSS',async()=>{
+  theme.content='#141414'
+  changeTheme()
+  assert.deepEqual(messages,['bars:dark'])
+  const id=start(movie)
+  for(const invalid of ['inset:9999','inset:-2','inset:2;color:red','inset:1.5',null])await reply(invalid)
+  assert.deepEqual(insets,[])
+  await reply('inset:121')
+  assert.deepEqual(insets,[['--android-top','48.4px']])
+  assert.equal(messages.length,2)
+  await reply('done:'+id+':Save cancelled.')
 })
 
 test('Android save waits for each matching receipt and preserves every binary byte',async()=>{

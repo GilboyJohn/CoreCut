@@ -137,7 +137,7 @@ export function styleSample(clip,title,{effect,transition,motion}){
   Object.assign(title,{motion,start:transition==='Cut'?0:.55})
 }
 
-export function frame(ctx,source,stamp,model,sec,transparent=false){
+export function frame(ctx,source,stamp,model,sec,transparent=false,preview=null){
   const {width:w,height:h}=ctx.canvas
   const {c,duration,elapsed}=at(model.clips,sec)
   const p=ease(c,elapsed/duration)
@@ -245,8 +245,12 @@ export function frame(ctx,source,stamp,model,sec,transparent=false){
     ctx.save();ctx.globalAlpha=o.opacity/100
     ctx.drawImage(stamp,w*o.x/100-width/2,h*o.y/100-height/2,width,height);ctx.restore()
   }
-  for(const a of model.titles){
+  const titles=preview?preview.visible(sec):model.titles
+  for(const a of titles){
     if(sec<a.start||sec>=a.end)continue
+    const text=wordAt(a,sec).value
+    if(preview&&titles.length===1&&a.caption&&a.end-a.start>=.1&&!a.fade&&(!a.motion||a.motion==='Still')
+        &&preview.draw(ctx,a,text))continue
     ctx.save()
     if(a.fade)ctx.globalAlpha=clamp(Math.min(sec-a.start,a.end-sec)/Math.min(a.fade,(a.end-a.start)/2),0,1)
     const x=w*(a.x??50)/100,center=h*a.y/100
@@ -264,14 +268,78 @@ export function frame(ctx,source,stamp,model,sec,transparent=false){
         ctx.beginPath();ctx.rect(0,0,w*progress,h);ctx.clip()
       }
     }
-    ctx.font=canvasFont(a.font,fs)
-    ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round'
-    ctx.fillStyle=a.color;ctx.strokeStyle='rgba(0,0,0,.8)';ctx.lineWidth=fs*.105
-    const lines=wordAt(a,sec).value.split('\n').slice(0,6)
-    lines.forEach((line,i)=>{
-      const y=center+fs*1.12*(i-(lines.length-1)/2)
-      ctx.strokeText(line,x,y,w*.94);ctx.fillText(line,x,y,w*.94)
-    })
+    lettering(ctx,a,fs)
+    writeLines(ctx,text.split('\n').slice(0,6),fs,w,x,center)
     ctx.restore()
   }
+}
+
+function lettering(ctx,a,fs){
+  ctx.font=canvasFont(a.font,fs)
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round'
+  ctx.fillStyle=a.color;ctx.strokeStyle='rgba(0,0,0,.8)';ctx.lineWidth=fs*.105
+}
+function writeLines(ctx,lines,fs,w,x,center){
+  lines.forEach((line,i)=>{
+    const y=center+fs*1.12*(i-(lines.length-1)/2)
+    ctx.strokeText(line,x,y,w*.94);ctx.fillText(line,x,y,w*.94)
+  })
+}
+
+// One playback session only. Edits, seeks, still exports and recordings use
+// the uncached painter. Original title order determines overlapping layers.
+export function previewTitles(titles){
+  if(!titles.length)return null
+  const starts=titles.map((_,i)=>i).sort((a,b)=>titles[a].start-titles[b].start)
+  let cursor=0,previous=-Infinity,next=-Infinity,indices=[],active=[]
+  function visible(t){
+    if(t<previous){cursor=0;indices=[];next=-Infinity}
+    previous=t
+    if(t<next)return active
+    indices=indices.filter(i=>titles[i].end>t)
+    while(cursor<starts.length&&titles[starts[cursor]].start<=t){
+      const i=starts[cursor++]
+      if(titles[i].end>t)indices.push(i)
+    }
+    active=indices.sort((a,b)=>a-b).map(i=>titles[i])
+    next=cursor===starts.length?Infinity:titles[starts[cursor]].start
+    for(const a of active)next=Math.min(next,a.end)
+    return active
+  }
+
+  // Keep one transparent band, at most 1 MiB of RGBA. Use actual ink
+  // bounds for accents and descenders, and integral offsets for sharp text.
+  let band,cache,first=true
+  function draw(ctx,a,text){
+    // Do not allocate an extra graphics surface on the first video frame.
+    if(first){first=false;return false}
+    const {width:w,height:h}=ctx.canvas
+    if(cache?.cue!==a||cache.text!==text||cache.w!==w||cache.h!==h){
+      cache={cue:a,text,w,h,y:null}
+      band??=document.createElement('canvas')
+      const ink=band.getContext('2d')
+      if(!ink)return false
+      const fs=Math.min(w,h)*a.size/100,center=h*a.y/100
+      const lines=text.split('\n').slice(0,6)
+      lettering(ink,a,fs)
+      let extent=0
+      for(const line of lines){
+        const m=ink.measureText(line)
+        extent=Math.max(extent,m.actualBoundingBoxAscent,m.actualBoundingBoxDescent)
+      }
+      extent+=fs*.56*(lines.length-1)+ink.lineWidth+2
+      const y=Math.max(0,Math.floor(center-extent)),height=Math.min(h,Math.ceil(center+extent))-y
+      if(!(height>0&&height*w<=262144))return false
+      if(band.width!==w)band.width=w
+      if(band.height!==height)band.height=height
+      else ink.clearRect(0,0,w,height)
+      lettering(ink,a,fs)
+      writeLines(ink,lines,fs,w,w*(a.x??50)/100,center-y)
+      cache.y=y
+    }
+    if(cache.y===null)return false
+    ctx.drawImage(band,0,cache.y)
+    return true
+  }
+  return {visible,draw}
 }

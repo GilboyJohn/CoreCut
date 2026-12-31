@@ -11,7 +11,12 @@ import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.DisplayCutout;
+import android.view.View;
+import android.view.Window;
 import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
 import android.webkit.*;
 import java.io.*;
 import java.util.concurrent.ScheduledFuture;
@@ -29,6 +34,7 @@ public final class Editor extends Activity {
     private WebView view;
     private ValueCallback<Uri[]> chooser;
     private WebMessagePort port;
+    private int topInset=-1;
     private AlertDialog recovery;
     // The same worker owns all transfer state, including cleanup and timeouts.
     private final ScheduledThreadPoolExecutor io=new ScheduledThreadPoolExecutor(1);
@@ -40,24 +46,69 @@ public final class Editor extends Activity {
     private long remaining;
     private static final int OPEN=11;
 
+    @SuppressWarnings("deprecation") // Platform equivalents for Android 10 to 14.
+    private void configureWindow(FrameLayout frame){
+        Window window=getWindow();
+        WindowManager.LayoutParams params=window.getAttributes();
+        params.layoutInDisplayCutoutMode=Build.VERSION.SDK_INT>=30
+            ?WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+            :WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        window.setAttributes(params);
+        if(Build.VERSION.SDK_INT<35){
+            window.setStatusBarColor(android.graphics.Color.TRANSPARENT);
+            window.setStatusBarContrastEnforced(false);
+        }
+        if(Build.VERSION.SDK_INT>=30){
+            window.setDecorFitsSystemWindows(false);
+        }else{
+            View decor=window.getDecorView();
+            decor.setSystemUiVisibility(decor.getSystemUiVisibility()|View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                |View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        }
+        frame.setOnApplyWindowInsetsListener((v,in)->{
+            Insets i;
+            if(Build.VERSION.SDK_INT>=30){
+                i=in.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
+            }else{
+                // On Android 10 adjustResize includes the keyboard in the system window insets.
+                i=in.getSystemWindowInsets();
+                DisplayCutout cutout=in.getDisplayCutout();
+                if(cutout!=null)i=Insets.max(i,Insets.of(cutout.getSafeInsetLeft(),cutout.getSafeInsetTop(),
+                    cutout.getSafeInsetRight(),cutout.getSafeInsetBottom()));
+            }
+            // Paint the page behind the status bar. Only its controls need top clearance.
+            // Leave the real top inset available to CSS env() until the port is ready.
+            v.setPadding(i.left,0,i.right,i.bottom);
+            if(topInset!=i.top){
+                topInset=i.top;
+                send("inset:"+topInset);
+            }
+            return in.inset(i.left,0,i.right,i.bottom);
+        });
+    }
+
+    @SuppressWarnings("deprecation") // Android 10 has no WindowInsetsController.
+    private void lightStatusBar(boolean lightSurface){
+        if(Build.VERSION.SDK_INT>=30){
+            WindowInsetsController controller=getWindow().getInsetsController();
+            int mask=WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS;
+            if(controller!=null)controller.setSystemBarsAppearance(lightSurface?mask:0,mask);
+        }else{
+            View decor=getWindow().getDecorView();
+            int flags=decor.getSystemUiVisibility(),mask=View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            decor.setSystemUiVisibility(lightSurface?flags|mask:flags&~mask);
+        }
+    }
+
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         io.setRemoveOnCancelPolicy(true);
         view=new WebView(this);
         FrameLayout frame=new FrameLayout(this);
         frame.setBackgroundColor(0xff0e1014);
+        configureWindow(frame);
         frame.addView(view);
         setContentView(frame);
-        if(Build.VERSION.SDK_INT>=30){
-            getWindow().setDecorFitsSystemWindows(false);
-            frame.setOnApplyWindowInsetsListener((v,in)->{
-                Insets i=in.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
-                v.setPadding(i.left,i.top,i.right,i.bottom);
-                // The WebView is already inside this padding. Only forward the
-                // remaining insets so its CSS does not reserve the bars twice.
-                return in.inset(i.left,i.top,i.right,i.bottom);
-            });
-        }
         WebSettings settings=view.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -132,6 +183,7 @@ public final class Editor extends Activity {
                     }
                 });
                 v.postWebMessage(new WebMessage("corecut-save",new WebMessagePort[]{ports[1]}),Uri.parse(ORIGIN));
+                if(topInset>=0)send("inset:"+topInset);
             }
         });
         view.setWebChromeClient(new WebChromeClient(){
@@ -217,6 +269,10 @@ public final class Editor extends Activity {
     }
     private void receive(String msg){
         if(msg==null||msg.length()>66000||!HOME.equals(view.getUrl()))return;
+        if(msg.equals("bars:light")||msg.equals("bars:dark")){
+            lightStatusBar(msg.equals("bars:light"));
+            return;
+        }
         io.execute(()->writeMessage(msg));
     }
     private void writeMessage(String msg){

@@ -9,8 +9,8 @@ const folder=path.join(__dirname,'../www')
 const files=new Set(fs.readdirSync(folder))
 const base='http://localhost:49341/touch/'
 
-async function editFixture(page,store){
-  await page.evaluate(async store=>{
+async function editFixture(page,store,long=false){
+  await page.evaluate(async ({store,long})=>{
     const db=await new Promise((resolve,reject)=>{
       const req=indexedDB.open('corecut-touch-1')
       req.onsuccess=()=>resolve(req.result)
@@ -32,15 +32,70 @@ async function editFixture(page,store){
         const read=table.getAll()
         read.onsuccess=()=>{
           const [draft]=read.result
-          draft.titles=Array.from({length:1000},(_,i)=>({
-            caption:true,start:i*.004,end:(i+1)*.004,value:'Line '+i,size:6,font:'sans',color:'#fff',y:76,
+          if(long)draft.clips[0].end=800
+          const step=long?.2:.004
+          draft.titles=Array.from({length:long?4000:1000},(_,i)=>({
+            caption:'Classic',start:i*step,end:(i+1)*step,value:'Line '+i,size:6,font:'sans-serif',color:'#fff',y:76,
           }))
           table.put(draft,draft.id)
         }
       }
       await done
     }finally{db.close()}
-  },store)
+  },{store,long})
+}
+
+async function previewPixels(page){
+  const results=await page.evaluate(async()=>{
+    const {frame,previewTitles}=await import('./timeline.js')
+    const {styled}=await import('./caption-timing.js')
+    const clips=[{key:'a',start:0,end:6,volume:100,rate:1,x:0,y:0,zoom:100,toZoom:100,
+      angle:0,fit:'Fill',transition:'Cut',light:100,sat:100,contrast:100,gray:0,sepia:0,blur:0}]
+    const make=alpha=>document.createElement('canvas').getContext('2d',{alpha,willReadFrequently:true})
+    const source=make(false)
+    source.fillStyle='#39748f';source.fillRect(0,0,300,150)
+    const cue=styled({value:'Été at the bay\nÀ bientôt!',start:.2,end:2,y:80},'Classic')
+    const titles=[cue,styled({...cue,start:2.2,end:5,value:'look for words'},'Spotlight'),
+      {...cue,start:4.5,end:5.5,y:42,motion:'Lift'}]
+    const view=previewTitles(titles)
+    let largest=0,average=0,compared=0
+    let clearError=0,boundsError=0
+    function bounds(pixels,w,h){
+      let left=w,right=0,top=h,bottom=0
+      for(let i=0;i<pixels.length;i+=4){
+        if(pixels[i]<190)continue
+        const x=i/4%w,y=Math.floor(i/4/w)
+        left=Math.min(left,x);right=Math.max(right,x)
+        top=Math.min(top,y);bottom=Math.max(bottom,y)
+      }
+      return [left,right,top,bottom]
+    }
+    for(const alpha of [true,false])for(const [w,h] of [[360,640],[640,360]]){
+      const direct=make(alpha),cached=make(alpha)
+      for(const ctx of [direct,cached]){ctx.canvas.width=w;ctx.canvas.height=h}
+      for(const t of [0,.2,.3,1.9,2,2.2,3.2,4.25,4.52,5,5.8,1]){
+        frame(direct,source.canvas,null,{clips,titles},t)
+        frame(cached,source.canvas,null,{clips,titles},t,false,view)
+        const a=direct.getImageData(0,0,w,h).data,b=cached.getImageData(0,0,w,h).data
+        let total=0
+        for(let i=0;i<a.length;i++){
+          const delta=Math.abs(a[i]-b[i])
+          total+=delta;largest=Math.max(largest,delta)
+        }
+        const left=bounds(a,w,h),right=bounds(b,w,h)
+        boundsError=Math.max(boundsError,...left.map((v,i)=>Math.abs(right[i]-v)))
+        if(alpha)clearError=Math.max(clearError,total/a.length)
+        average=Math.max(average,total/a.length);compared++
+      }
+    }
+    return {largest,average,compared,clearError,boundsError}
+  })
+  console.log('Preview / output comparison',results)
+  // Opaque Chromium surfaces can apply subpixel text antialiasing. Check
+  // the ink bounds separately and compare like-for-like alpha surfaces.
+  assert.ok(results.boundsError<=1)
+  assert.ok(results.clearError<.05)
+  assert.ok(results.average<.3)
 }
 
 async function captions(page){
@@ -85,6 +140,47 @@ async function captions(page){
   await page.click('#leave')
   await page.waitForSelector(recent)
   console.log('PASS 1,000 captions, no row changes during rename/undo/redo, delete, restore and reopen')
+}
+
+async function longCaptions(page){
+  const recent='#recents button:not(.all-projects)'
+  await editFixture(page,'edits',true)
+  await page.click(recent)
+  const buttons=page.locator('#cueLane button')
+  const jump=t=>page.locator('#seek').evaluate((s,t)=>{
+    s.value=t;s.dispatchEvent(new Event('input'))
+  },t)
+  await buttons.first().waitFor()
+  for(const t of [600.1,200.1,5.3,799.9,400.1]){
+    await jump(t)
+    assert.ok(await buttons.count()<100,'bounded row count')
+    assert.ok(await page.locator('#cueLane').getByText('Line '+Math.floor(t*5),{exact:true}).isVisible())
+  }
+  await page.click('#zoom')
+  assert.ok(await buttons.count()<60)
+  // The first and last anchors remain focusable across a virtual gap.
+  await buttons.first().focus()
+  await page.keyboard.press('Tab')
+  assert.equal(await page.evaluate(()=>document.activeElement.textContent),'Line 1')
+  await page.keyboard.press('Shift+Tab')
+  assert.equal(await page.evaluate(()=>document.activeElement.textContent),'Line 0')
+  await jump(400.1)
+  const middle=page.locator('#cueLane').getByText('Line 2000',{exact:true})
+  await middle.click()
+  await jump(750.1)
+  assert.equal(await middle.getAttribute('aria-pressed'),'true')
+  await page.locator('#cueTools').getByRole('button',{name:'Delete',exact:true}).click()
+  await jump(400.1)
+  assert.equal(await middle.count(),0)
+  await page.click('#undo')
+  await page.click('#leave')
+  await page.click(recent)
+  await buttons.first().waitFor()
+  await jump(400.1)
+  assert.ok(await middle.isVisible())
+  await page.click('#leave')
+  await page.waitForSelector(recent)
+  console.log('PASS 4,000 captions, windowed seeks, keyboard, zoom, selection, delete, undo and reopen')
 }
 
 async function library(page){
@@ -150,7 +246,9 @@ async function run(){
     await page.goto(base,{waitUntil:'domcontentloaded',timeout:90000})
     await page.waitForSelector('#recents .all-projects')
     console.log('Home ready')
+    await previewPixels(page)
     await captions(page)
+    await longCaptions(page)
     await library(page)
     assert.deepEqual(errors,[])
   }finally{

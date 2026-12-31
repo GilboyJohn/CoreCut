@@ -91,6 +91,20 @@ function listen(engine,lang,ctx,audio,span,signal){
   })
 }
 
+// Built-in recognizers only read samples. Reuse the decoder's channels for
+// an unchanged video instead of rendering a second full stereo buffer.
+// The installed speech API needs a real AudioBuffer for its source node.
+export async function captionAudio(model,assets,duration,signal,builtin){
+  const frames=Math.ceil(duration*scale)
+  const audio=await mix(model,assets,frames,signal,builtin)
+  if(!audio||audio.sampleRate)return audio
+  // A decoder may return fewer frames than the movie clock. The encoder
+  // pads the difference, but speech detection must stay within the samples.
+  const length=Math.min(frames,audio.getChannelData(0).length)
+  return {length,duration:length/scale,sampleRate:scale,numberOfChannels:2,
+    getChannelData:audio.getChannelData}
+}
+
 export async function transcribe(model,assets,duration,lang,signal,progress,mode='auto'){
   if(duration>300)throw Error('Use up to five minutes for on-device captions.')
   const useWhisper=mode==='whisper'||(mode==='auto'&&canWhisper())
@@ -102,7 +116,7 @@ export async function transcribe(model,assets,duration,lang,signal,progress,mode
     if(ctx)await ctx.resume()
     const engine=ctx?await localEngine(lang):true
     if(!engine)throw Error('On-device transcription needs a supported browser and an installed language. You can still import subtitles.')
-    const audio=await mix(model,assets,Math.ceil(duration*scale),signal)
+    const audio=await captionAudio(model,assets,duration,signal,useWhisper||bundled)
     if(!audio)throw Error('Add sound or unmute a clip first.')
     const spans=phrases(audio),titles=[]
     if(useWhisper){

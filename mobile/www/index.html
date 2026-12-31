@@ -32,6 +32,7 @@
 <link rel="stylesheet" href="library-shelf.css">
 <link rel="stylesheet" href="loading.css">
 <link rel="stylesheet" href="glass.css">
+<link rel="stylesheet" href="phone-home.css">
 <script type="module" src="diagnostics.js"></script>
 <script type="module" src="studio.js"></script>
 </head>
@@ -165,7 +166,7 @@
         <button class="me-row" id="settingsPrivacy">Privacy and storage</button>
         <button class="me-row" id="softwareNotice">Credits and licenses</button>
         <div id="profileUpdate"></div>
-        <p class="me-version">Version<span>0.1.18</span></p>
+        <p class="me-version">Version<span>0.1.19</span></p>
       </section>
       <footer>
         <button id="resetPreferences">Reset preferences</button>
@@ -196,6 +197,9 @@
 <div class="transport">
   <button id="expand" aria-label="Full screen preview" aria-pressed="false">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6m4 16h6v-6m-10 6H4v-6m10-10h6v6M4 20l6-6m4-4 6-6"/></svg>
+  </button>
+  <button id="snapQuick" aria-label="Snap to edits" aria-pressed="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v9a8 8 0 1 0 16 0V4h-5v9a3 3 0 0 1-6 0V4zM4 9h5m6 0h5"/></svg>
   </button>
   <button id="play" aria-label="Play" data-icon="play"></button>
   <div class="compact-actions">
@@ -229,8 +233,11 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>
           Duration
         </button>
+        <button id="quickCaptions" data-icon="title" aria-label="Generate auto captions">Auto CC</button>
+        <button id="coverFrame" data-icon="pencil" aria-label="Choose project cover">Cover</button>
       </div>
       <div id="clips"></div>
+      <div id="joins" role="group" aria-label="Clip transitions" hidden></div>
       <div id="trimEdges" hidden>
         <button type="button" data-edge="start" aria-label="Trim start" aria-describedby="trimHint"></button>
         <button type="button" data-edge="end" aria-label="Trim end" aria-describedby="trimHint"></button>

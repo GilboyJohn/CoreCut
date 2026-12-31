@@ -40,6 +40,47 @@ async function check(){
     await button('Try template').tap()
     await clips.nth(1).waitFor()
     assert.equal(await bar.isVisible(),false)
+    // Android sends an inset in physical pixels, converted by the local
+    // bridge. A top inset must move controls but never the surface itself.
+    await page.evaluate(()=>document.documentElement.style.setProperty('--android-top','37px'))
+    for(const width of [320,375,390,430]){
+      await page.setViewportSize({width,height:844})
+      const [surface,bar,exit,save]=await page.evaluate(()=>['#editor','#editor>.bar','#leave','#export']
+        .map(s=>{const {x,y,width,height}=document.querySelector(s).getBoundingClientRect();return {x,y,width,height}}))
+      assert.equal(surface.y,0)
+      assert.equal(bar.y,37)
+      assert.ok(exit.y>=37&&save.y>=37&&save.x+save.width<=width)
+    }
+    await page.setViewportSize({width:390,height:844})
+    await page.evaluate(()=>document.documentElement.style.removeProperty('--android-top'))
+    await shot('phone-timeline')
+    await page.locator('#quickCaptions').tap()
+    assert.equal(await page.textContent('#heading'),'Auto captions')
+    await page.click('#dismiss')
+    await page.locator('#snapQuick').tap()
+    assert.equal(await button('Snap').getAttribute('aria-pressed'),'true')
+    await page.locator('#snapQuick').tap()
+    await page.locator('#joins button').first().tap()
+    assert.equal(await page.textContent('#heading'),'Clip entrance')
+    await page.click('#dismiss')
+    await seek(2.88)
+    // Cover is a local Library preference, and must survive editing and undo.
+    await page.locator('#coverFrame').tap()
+    await button('Use this frame').tap()
+    await page.getByText('Library cover saved',{exact:true}).waitFor()
+    const cover=()=>page.evaluate(async()=>{
+      const db=await new Promise((ok,fail)=>{
+        const req=indexedDB.open('corecut-touch-1')
+        req.onsuccess=()=>ok(req.result);req.onerror=()=>fail(req.error)
+      })
+      try{return await new Promise((ok,fail)=>{
+        const req=db.transaction('cards').objectStore('cards').getAll()
+        req.onsuccess=()=>ok(req.result.find(c=>c.customCover)?.cover)
+        req.onerror=()=>fail(req.error)
+      })}finally{db.close()}
+    })
+    const poster=await cover()
+    assert.match(poster,/^data:image\/jpeg;base64,/)
     await seek(2.88)
     await clips.nth(1).tap()
     assert.equal(await active(),'Clip 2')
@@ -95,6 +136,7 @@ async function check(){
     await clips.first().waitFor()
     assert.deepEqual(await lengths(),['2s','1.5s','2s'])
     assert.equal(await bar.isVisible(),false)
+    assert.equal(await cover(),poster)
     await clips.first().tap()
     // Inject equivalent insets at the CSS variable boundary. A platform
     // that already insets the window reports zero additional space.

@@ -1,6 +1,12 @@
 # CoreCut Mobile privacy policy
 
-CoreCut Mobile 0.1.18 preview.
+CoreCut Mobile 0.1.19 preview.
+
+A chosen cover is a small local JPEG in the Library. It stays on this device
+and is excluded from exported videos and project backups. Revert to the first
+clip under **Cover** or delete the local project to remove the custom cover.
+Android sends only the height of the top system inset to the offline page.
+It uses the page theme to choose readable status icons.
 
 The editor ships its own offline title fonts and original sound generators. Choosing a font or editing a title never sends the text to a font service. The offline editor caches the complete font pack and opens individual typefaces as needed.
 
