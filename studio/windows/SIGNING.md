@@ -1,5 +1,9 @@
 # Sign a Windows release
 
+For a [Microsoft Store MSIX preview](STORE.md), use the separate Store build.
+Microsoft handles the package signature after certification. The Windows
+executable and installer distributed on GitHub have their own signing requirements.
+
 For **Windows 0.2.21 only**, follow the [manual packaging and checksum checks](README.md#manual-unsigned-0221-release) for the unsigned distribution. Users can download setup directly and must start it manually. Automatic installation and updater launch still require a trusted signature. Development packages remain private. The instructions below apply to signed releases.
 
 Windows shows the identity on a trusted code signing certificate. The name in a version resource or a GitHub profile does not establish that identity. Review the [Microsoft signing guidance](https://learn.microsoft.com/en-us/windows/apps/develop/smart-app-control/code-signing-for-smart-app-control) and the [SignTool reference](https://learn.microsoft.com/en-us/windows/win32/seccrypto/signtool).

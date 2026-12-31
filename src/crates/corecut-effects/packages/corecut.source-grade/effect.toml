@@ -1,0 +1,87 @@
+format = 2
+
+[effect]
+id = "corecut.source-grade"
+name = "Source Grade"
+kind = "effect"
+category = "Color"
+order = 15
+description = "Match an imported HLG clip to an SDR edit, tune one color range and balance the highlights."
+
+[[param]]
+key = "hlg"
+label = "HLG to SDR match"
+min = 0
+max = 1
+default = 0
+step = 0.01
+
+[[param]]
+key = "hue_center"
+group = "Color range"
+label = "Center hue"
+min = 0
+max = 360
+default = 60
+step = 1
+
+[[param]]
+key = "hue_shift"
+group = "Color range"
+label = "Hue shift"
+min = -100
+max = 100
+default = 0
+step = 1
+
+[[param]]
+key = "saturation"
+group = "Color range"
+label = "Saturation"
+min = -100
+max = 100
+default = 0
+step = 1
+
+[[param]]
+key = "lightness"
+group = "Color range"
+label = "Lightness"
+min = -100
+max = 100
+default = 0
+step = 1
+
+[[param]]
+key = "red"
+group = "Highlights"
+label = "Red"
+min = -1
+max = 1
+default = 0
+step = 0.001
+
+[[param]]
+key = "green"
+group = "Highlights"
+label = "Green"
+min = -1
+max = 1
+default = 0
+step = 0.001
+
+[[param]]
+key = "blue"
+group = "Highlights"
+label = "Blue"
+min = -1
+max = 1
+default = 0
+step = 0.001
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"
+
+[card]
+params = { hlg = 0.6, hue_center = 30, saturation = 40 }

@@ -264,7 +264,7 @@ Windows 0.2.21 includes Whisper Tiny English for offline captions. Additional sp
 - **Bring your shortcuts.** Preview compatible local CapCut bindings in **Settings → General → Shortcuts** before applying them.
 
 - **Reopen a shared edit.** Follow now checks for missing linked media and requests a fresh copy. To include an external change that preserves a file's date and size, allow time for the background check or restart sharing.
-- **Review an imported draft.** Check motion inside compound clips, masks and local transition replacements before sharing. Rising Balloons is an original approximation.
+- **Review an imported draft.** In the Windows source build, use **Import from CapCut** on a saved local draft. Open each timeline and check the first, middle and last frames of a title. You can edit the lettering, outline, motion and fades. [Check masks and transitions](docs/migration.md#check-the-result) against an export from the original editor before sharing.
 - **Try the timeline.** Right-click a clip or track, check the stereo meters beside the player clock and scroll around the main picture row. Hover over a storyboard to preview it.
 
 - **Resize during playback.** CoreCut groups timeline redraws while you drag a window edge and applies the final size when you stop. It defers missing effect previews during playback. Large projects and high-resolution clips can still drop frames.
@@ -382,6 +382,38 @@ CoreCut.exe --smoke-import .\examples\migration\Harbor "$env:TEMP\CoreCutProject
 
 The command creates a new project folder with the four-second Harbor edit and an import report. An existing project of the same name stays in place.
 
+### Review imported titles and effects
+
+In the **Windows source build after 0.2.21**, choose **Import from CapCut** and open the [Lettering sample](examples/migration/Lettering). Select the three-second title and edit either word. The second word has a larger italic face and a different fill. The outlines and shadow stay editable.
+
+<p align="center">
+  <a href="assets/migration-lettering.png"><img src="assets/migration-lettering.png" width="800" alt="The earlier Summer nights import has a uniform white title. The updated import has a larger italic turquoise second word, two outlines and a violet shadow." /></a><br />
+  <sub>CoreCut’s native text renderer draws the same draft with the previous and updated importers.</sub>
+</p>
+
+For your own edit, open **Import report.txt** beside the new project. The [review by time](docs/migration.md#find-a-missing-effect-or-sound) lists the timeline, track and position of clips that need attention. Check any silent sound slots before exporting. Reimporting creates a separate project and keeps your previous edit intact.
+
+In the Windows source build after 0.2.21, scrub through a title inside a compound clip. Check its font, outline and first visible frame. A title with a bounce entrance uses editable whole-line motion. When both the foreground and background use the same transition at a cut, they change together. Compare a short export with the original, especially where a blur follows a moving subject.
+
+<p align="center">
+  <a href="assets/migration-party-rise.png"><img src="assets/migration-party-rise.png" width="800" alt="A blue title with a white outline above three groups of colorful balloons in the CoreCut renderer." /></a><br />
+  <sub>Party Rise halfway through a cut. The separate title stays visible while the pictures change. This example uses the Windows source build.</sub>
+</p>
+
+### Check color after importing phone footage
+
+In the **Windows source build after 0.2.21**, import into a new folder and pause on a frame with faces and bright details. Select the clip and compare **Source Grade** on and off. For compatible 1,000-nit HLG video in an SDR edit, **HLG to SDR match** lowers bright midtones on that clip. Move it toward zero to return to CoreCut’s standard conversion. Leave it at zero if you replace the shot with SDR media or switch the timeline to HDR.
+
+<p align="center">
+  <a href="assets/source-grade-before.png"><img src="assets/source-grade-before.png" width="400" alt="A camera and citrus fruit under bright light with CoreCut’s standard HLG conversion." /></a>
+  <a href="assets/source-grade-after.png"><img src="assets/source-grade-after.png" width="400" alt="The same frame with darker midtones and stronger orange tones after enabling HLG to SDR match." /></a><br />
+  <sub>One frame from a synthetic HLG clip, rendered in CoreCut with the standard conversion first and Source Grade second.</sub>
+</p>
+
+CoreCut also reads enabled hue, saturation and lightness adjustments for eight color ranges and RGB highlight offsets from log color wheels. The match is approximate. Review the import report and compare a short export with the original. Existing project folders stay unchanged.
+
+For a [frame-by-frame comparison](docs/migration.md#compare-a-camera-shot), use **Full** preview quality. On phone footage with irregular timestamps, the Windows source build holds the current picture until the next one is due. This keeps a late camera frame from appearing early in preview.
+
 ### Organize and preview
 
 In the **Windows source build**, open **Home → Projects**. Each square cover shows the project name with its folder size and running time underneath. Hover over a shortened name to see it in full. Select the magnifying glass to search by name or folder. Press **Esc** to clear the search. Use the menu beside it to switch between **Grid view** and **List view** or sort by **Recent** or **Name**.
@@ -418,7 +450,7 @@ In the **Windows source build**, type a title on two lines and zoom in. The [tim
   <sub>Scroll past the start of a title. Its words stay beside the track controls while there is room to read them.</sub>
 </p>
 
-[Watch the title stay in view while you zoom and scroll](docs/assets/timeline-zoom.gif) · 7 seconds, 2.4 MiB
+[Watch the title stay in view while you zoom and scroll](docs/assets/timeline-zoom.gif) · 7 seconds, 2.7 MiB
 
 ### Edit from the timeline toolbar
 
@@ -427,11 +459,15 @@ In the Windows source build, the first timeline opens in a tab above the toolbar
 Select a video and move the playhead inside it. The left group puts Split, Delete left, Delete right and Delete beside Freeze, Reverse, Mirror, Rotate and Crop. Use the arrow beside the pointer to change tools, add a track or find Merge. On narrow panes, **More** holds commands that no longer fit.
 
 <p align="center">
-  <a href="assets/timeline-tools.png"><img src="assets/timeline-tools.png" width="1000" alt="Timeline 01 and the add button above the toolbar, with two captions, a selected video overlay, the main picture and a blue audio waveform." /></a><br />
+  <a href="assets/timeline-tools.png"><img src="assets/timeline-tools.png" width="1000" alt="Timeline 01 and the add button above the toolbar, with two titles, two overlays, the taller main picture and two compact audio tracks." /></a><br />
   <sub>The brighter row marks the main picture in dark mode. Select an overlay to edit it or use the slider on the right to zoom.</sub>
 </p>
 
-Use the padlock to protect a track from edits, the eye to hide picture and the speaker to mute sound. Select the track type icon for **Row height** and track management. Drag the lower edge to resize a row for this session or double-click it to reset. In this source build, **Auto** uses 26 logical pixels for text, 54 for overlays, 60 for audio and 90 for the main picture track. Changing the height leaves export dimensions unchanged.
+Use the padlock to protect a track from edits, the eye to hide picture and the speaker to mute sound.
+
+**Adjust one track at a time.** Drag the bottom edge of its header to give a waveform or thumbnail more room. Double-click the edge to reset that track, or right-click its header and choose **Auto**. Manual sizes apply for the current session.
+
+In the Windows source build after 0.2.21, **Auto** keeps the main picture at 78 logical pixels, overlays at 54, audio at 52 and text at 26. This leaves more room for sound tracks while keeping the main picture strip the same height. Track sizing leaves your edit and export dimensions unchanged.
 
 Choose **Full**, **Half** or **Quarter** in the player to adjust preview resolution. Narrow panes show **100%**, **50%** and **25%** in the header. Use **Tab** to focus the menu, **Space** to open it, the arrow keys to move, and **Enter** to select. Press **Esc** to cancel. This setting leaves export dimensions unchanged.
 
@@ -592,6 +628,20 @@ AVX2 on the release machine. Supply `--licenses` with a directory
 of reviewed `.txt` notices including `README.txt` for the exact libraries you
 ship. Follow the [installer build and verification steps](studio/windows/README.md)
 before distributing a package.
+
+### Microsoft Store build preview
+
+Developers can [build and check a private MSIX](studio/windows/STORE.md) on
+Windows x64. The preview keeps a separate profile and directs updates to
+Microsoft Store → Library. The current GitHub download still uses manual setup.
+The preview is unsigned and has no public Store listing.
+See the [Windows privacy policy](studio/windows/PRIVACY.md) for local storage,
+voice samples, optional downloads and how to stop sharing a project.
+
+<p align="center">
+  <a href="assets/store-updates.png"><img src="assets/store-updates.png" width="800" alt="CoreCut Version panel directing Store users to Microsoft Store Library"></a><br>
+  <em>In the Store preview, open Settings → General → Version to see which app manages updates.</em>
+</p>
 
 ### Check performance on long edits
 

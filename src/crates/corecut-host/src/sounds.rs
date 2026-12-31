@@ -91,13 +91,33 @@ fn local_entry(path: &Path) -> Option<std::fs::Metadata> {
     (!meta.is_symlink()).then_some(meta)
 }
 
+fn bundled(dirs: &AppDirs) -> Option<PathBuf> {
+    if crate::dirs::store_managed()
+        && crate::dirs::store::profile_path().as_ref() == Some(&dirs.data)
+    {
+        Some(crate::dirs::store::factory()?.join("sound-effects"))
+    } else {
+        Some(dirs.data.join("sound-effects"))
+    }
+}
+
 impl Effect {
     /// Resolve again at use time. A pack can have moved since the Audio
     /// page opened. A missing effect is never fetched from the network.
     pub fn path(&self, dirs: &AppDirs) -> Option<PathBuf> {
-        let dir = dirs.data.join("sound-effects");
+        let dir = bundled(dirs)?;
+        let src = self.bundled_file(&dir)?;
+        if dir != dirs.data.join("sound-effects") {
+            // A Store update moves the install root. A project must keep a
+            // usable link to the sound even after the old version is removed.
+            return crate::dirs::store::provision(&src, &dirs.data.join("sound-effects")).ok();
+        }
+        Some(src)
+    }
+
+    fn bundled_file(&self, dir: &Path) -> Option<PathBuf> {
         let name = &self.sound.file;
-        if !is_plain_name(name) || !is_sound(Path::new(name)) || !local_entry(&dir)?.is_dir() {
+        if !is_plain_name(name) || !is_sound(Path::new(name)) || !local_entry(dir)?.is_dir() {
             return None;
         }
         let path = dir.join(name);
@@ -115,7 +135,7 @@ pub fn effects(dirs: &AppDirs) -> Result<Vec<Effect>, String> {
         version: u32,
         sounds: Vec<Effect>,
     }
-    let dir = dirs.data.join("sound-effects");
+    let dir = bundled(dirs).ok_or("Could not locate the bundled sounds")?;
     let index = dir.join("library.json");
     if !local_entry(&dir).is_some_and(|meta| meta.is_dir())
         || !local_entry(&index).is_some_and(|meta| meta.is_file())
@@ -148,7 +168,7 @@ pub fn effects(dirs: &AppDirs) -> Result<Vec<Effect>, String> {
             && (sound.bars.is_empty()
                 || (sound.bars.len() == BARS
                     && sound.bars.iter().all(|peak| (0.0..=1.0).contains(peak))))
-            && effect.path(dirs).is_some()
+            && effect.bundled_file(&dir).is_some()
             && ids.insert(sound.id.clone())
     });
     Ok(pack.sounds)

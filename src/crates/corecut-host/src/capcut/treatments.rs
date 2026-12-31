@@ -2,28 +2,18 @@
 
 use super::expand::{Clip, Layer, Material};
 use super::*;
-use corecut_doc::model::{Blend, Crop, Mask, MaskId, MaskShape, MaskSource, Move};
+use corecut_doc::model::{Blend, Crop, Mask, MaskId, MaskShape, MaskSource};
 
-fn color(input: &Value) -> Option<u32> {
-    let raw = input.as_str()?.trim_start_matches('#');
-    if raw.len() != 6 && raw.len() != 8 {
+mod packages;
+pub(super) use packages::{active, effect, match_package};
+
+pub(super) fn color(input: &Value) -> Option<u32> {
+    let raw = input.as_str()?;
+    let raw = raw.strip_prefix('#').unwrap_or(raw);
+    if !matches!(raw.len(), 6 | 8) || !raw.bytes().all(|b| b.is_ascii_hexdigit()) {
         return None;
     }
     u32::from_str_radix(raw.get(..6)?, 16).ok()
-}
-
-pub(super) fn title(material: &Value, frame: &Frame) -> Title {
-    let mut title = text(material);
-    if let Some(size) = material["text_size"].as_f64().filter(|v| *v > 0.) {
-        title.font_size = size / frame.height.get() as f64;
-    }
-    if let Some(width) = material["border_width"].as_f64() {
-        title.stroke_width = width.max(0.) * title.font_size;
-    }
-    if let Some(rgb) = color(&material["border_color"]) {
-        title.stroke_color = Color::rgb((rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8);
-    }
-    title
 }
 
 fn crop(raw: &Value) -> Option<Crop> {
@@ -49,6 +39,7 @@ fn crop(raw: &Value) -> Option<Crop> {
 fn mask(
     id: MaskId,
     raw: &Value,
+    effect_mask: bool,
     layer: &Layer<'_>,
     clip: &Clip<'_>,
     frame: &Frame,
@@ -75,8 +66,12 @@ fn mask(
         height: Animated::fixed(c["height"].as_f64()?.max(0.) / aspect.min(1.)),
         roundness: Animated::fixed(c["roundCorner"].as_f64().unwrap_or_default().clamp(0., 1.)),
     };
-    mask.x.value = c["centerX"].as_f64().unwrap_or_default();
-    mask.y.value = -c["centerY"].as_f64().unwrap_or_default();
+    // Effect centres are in half-frame units: -1 and +1 are the edges.
+    // CoreCut uses full-frame fractions. Keep shape extents and ordinary
+    // clip-local masks in their original units, also during animation.
+    let unit = if effect_mask { 0.5 } else { 1. };
+    mask.x.value = c["centerX"].as_f64().unwrap_or_default() * unit;
+    mask.y.value = -c["centerY"].as_f64().unwrap_or_default() * unit;
     mask.rotation.value = c["rotation"].as_f64().unwrap_or_default();
     mask.opacity.value = c["opacity"].as_f64().unwrap_or(1.).clamp(0., 1.);
     mask.invert = c["invert"].as_bool().unwrap_or(false);
@@ -127,7 +122,8 @@ fn mask(
             layer,
             clip,
             |v| match property {
-                "PositionY" => -v,
+                "PositionX" => v * unit,
+                "PositionY" => -v * unit,
                 "Width" => v.max(0.) * aspect.max(1.),
                 "Height" => v.max(0.) / aspect.min(1.),
                 "Feather" | "Opacity" | "RoundCorner" => v.clamp(0., 1.),
@@ -136,26 +132,74 @@ fn mask(
             note,
         );
     }
+    // The soft edge of a circular effect follows its diameter. A full
+    // frame feather of the same numeric amount can exceed a small mask's
+    // entire diameter and leave even its centre only partly treated.
+    if effect_mask
+        && let MaskSource::Shape {
+            shape: MaskShape::Circle,
+            width,
+            height,
+            ..
+        } = &mask.source
+    {
+        let diameter = animation::combine(width, height, f64::min);
+        mask.feather = animation::combine(&mask.feather, &diameter, |v, d| v * (3.5 * d).min(1.));
+    }
     Some(mask)
 }
 
-type Pending = (Tick, &'static str, TickLen);
+type Pending<'a> = (Tick, &'static str, TickLen, &'a Value);
 
-pub(super) fn apply(
+pub(super) fn apply<'a>(
     doc: &mut corecut_doc::Draft<Model>,
     item: &mut Item,
-    clip: &Clip<'_>,
+    clip: &Clip<'a>,
     frame: &Frame,
     note: &mut impl FnMut(&str),
-) -> Result<Option<Pending>, String> {
+) -> Result<Option<Pending<'a>>, String> {
     item.picture.crop = crop(clip.material.raw);
     let mut pending = None;
-    let mut adjusted = None;
+    let mut reveal = None;
+    let mut grades = source_grade::for_clip(doc, item, clip, frame, note)?;
+    let mut keys = Vec::new();
     for (depth, l) in clip.layers.iter().rev().enumerate() {
         let main = (depth == 0).then_some(clip.material);
+        // One settings panel per source layer. A compound's adjustment
+        // must not overwrite a differently graded clip inside it.
+        let mut adjusted = None;
+        let mut seen = HashSet::new();
         for Material { group, raw } in l.refs.iter().copied().chain(main) {
-            if group == "common_mask" || group == "masks" || raw["enable_mask"] == true {
-                let configs = if group == "common_mask" || group == "masks" {
+            // Two references to the same table row describe one treatment.
+            // Separate rows with the same name may intentionally be stacked.
+            if !seen.insert(std::ptr::from_ref(raw)) {
+                continue;
+            }
+            if !active(raw) {
+                continue;
+            }
+            let kind = (Material { group, raw }).kind();
+            let control = match kind {
+                Some(Kind::Effect | Kind::Filter) => adjustment(raw),
+                _ => None,
+            };
+            if control.is_some() && !source_grade::enabled(l.segment, "enable_adjust") {
+                continue;
+            }
+            let clip_mask = matches!(group, "common_mask" | "masks");
+            if clip_mask || raw["enable_mask"] == true {
+                // A mask belonging to an unavailable treatment is not a
+                // request to cut a hole in the underlying media itself.
+                if let Some(kind @ (Kind::Effect | Kind::Filter)) = kind
+                    && control.is_none()
+                    && match_package(raw, kind).is_none()
+                {
+                    note(
+                        "unmatched masked effect skipped with its mask; check privacy before sharing",
+                    );
+                    continue;
+                }
+                let configs = if clip_mask {
                     std::slice::from_ref(raw)
                 } else {
                     raw["effect_mask"].as_array().map_or(&[][..], Vec::as_slice)
@@ -165,12 +209,16 @@ pub(super) fn apply(
                 }
                 for c in configs {
                     let id = doc.mint::<MaskId>().map_err(|e| e.to_string())?;
-                    if let Some(mask) = mask(id, c, l, clip, frame, note) {
+                    if let Some(mask) = mask(id, c, !clip_mask, l, clip, frame, note) {
                         item.masks.push(Entry::Known(mask));
                         note("editable mask geometry and feathering may differ");
                         if matches!(item.content, Content::Layer) {
                             note(
                                 "review masked effects frame by frame before sharing, especially privacy blurs",
+                            );
+                        } else if !clip_mask {
+                            note(
+                                "attached effect masks apply to the whole clip; review the composite before sharing",
                             );
                         }
                     } else {
@@ -180,46 +228,48 @@ pub(super) fn apply(
             }
             if group == "material_animations" {
                 for a in raw["animations"].as_array().into_iter().flatten() {
+                    if !active(a) {
+                        continue;
+                    }
                     let Some(len) = micros(a.get("duration")).and_then(TickLen::new) else {
                         note("missing animation duration");
                         continue;
                     };
                     if animation::is_bounce(a) {
-                        continue; // Converted to position keys by animation::geometry.
-                    }
-                    let name = match a["name"].as_str() {
-                        Some("Slide Left") => "slide-left",
-                        Some("Slide Right") => "slide-right",
-                        Some("Slide Up") => "slide-up",
-                        Some("Slide Down") => "slide-down",
-                        Some("Zoom In") => "zoom-in",
-                        Some("Zoom Out") => "zoom-out",
-                        Some("Pop" | "Pop Up") => "pop",
-                        Some("Swing") => "swing",
-                        Some("Spin") => "spin",
-                        Some("Flip") => "flip",
-                        Some("Fade In" | "Fade Out" | "Fade") => "fade",
-                        _ => {
-                            note("unsupported material animation");
-                            continue;
+                        if depth == 0
+                            && reveal.is_none()
+                            && let Content::Title(title) = &item.content
+                        {
+                            let aspect =
+                                f64::from(frame.width.get()) / f64::from(frame.height.get());
+                            let width = animation::text_reveal(title, clip, a, len.get(), aspect);
+                            if width.keys.iter().any(|key| key.value < aspect.max(1.)) {
+                                reveal = Some(MaskSource::Shape {
+                                    shape: MaskShape::Rectangle,
+                                    width,
+                                    height: Animated::fixed(1.1 / aspect.min(1.)),
+                                    roundness: Animated::fixed(0.),
+                                });
+                            }
                         }
-                    };
-                    let slot = if a["type"] == "out" || a["name"] == "Fade Out" {
-                        &mut item.picture.motion.exit
-                    } else {
-                        &mut item.picture.motion.enter
-                    };
-                    *slot = Some(Move {
-                        name: name.into(),
-                        len: len.min(item.len),
-                    });
-                    note("material animation approximated by local motion");
+                        continue; // Position, scale and opacity are handled by geometry.
+                    }
+                    animation::apply_preset(item, a, len, l, clip, note);
                 }
                 continue;
             }
-            if group == "effects" && raw["name"] == "Screen" {
-                item.picture.blend = Blend::Screen;
-                continue;
+            if group == "effects" {
+                if let Some(blend) = packages::blend(raw) {
+                    item.picture.blend = blend;
+                    if raw["value"].as_f64().is_some_and(|v| v != 1.) {
+                        note("partial blend strength needs manual adjustment");
+                    }
+                    continue;
+                }
+                if raw["type"] == "mix_mode" {
+                    note("unsupported blend mode");
+                    continue;
+                }
             }
             if group == "chromas" {
                 let Some(color) = color(&raw["color"]) else {
@@ -232,30 +282,44 @@ pub(super) fn apply(
                 );
                 let amount = |key: &str| raw[key].as_f64().unwrap_or_default().clamp(0., 1.);
                 for (name, v) in [
-                    ("color", color as f64),
+                    // A key is an explicit RGB sample. The shader expects
+                    // RRGGBBAA and reserves zero alpha for auto detection.
+                    ("color", f64::from((color << 8) | 0xff)),
                     ("strength", 100. + 50. * amount("intensity_value")),
                     ("feather", 8. * amount("edge_smooth_value")),
                     ("spill", 100. * amount("spill_value")),
                 ] {
                     fx.params.insert(name.into(), Animated::fixed(Some(v)));
                 }
-                item.effects.push(Entry::Known(fx));
+                keys.push(Entry::Known(fx));
                 note("chroma key approximated by local controls");
                 continue;
             }
-            if matches!(
-                group,
-                "video_trackings" | "vocal_beautifys" | "log_color_wheels" | "hsl"
-            ) {
-                note("tracking, voice and color metadata may need manual adjustment");
+            if group == "video_trackings" && source_grade::enabled(raw, "enable_video_tracking") {
+                note("video tracking may need manual adjustment");
             }
-            let Some(kind) = (Material { group, raw }).kind() else {
+            if matches!(group, "vocal_beautifys" | "loudnesses") {
+                if let Content::Media(cut) = &item.content
+                    && doc.media.get(cut.media).is_some_and(|m| m.has_sound)
+                    && let Some((package, target)) =
+                        packages::audio_control(group, raw, l, clip, note)
+                {
+                    let mut fx =
+                        Effect::new(doc.mint::<EffectId>().map_err(|e| e.to_string())?, package);
+                    if let Some(db) = target {
+                        fx.params.insert("target".into(), Animated::fixed(Some(db)));
+                    }
+                    item.filters.push(Entry::Known(fx));
+                }
+                continue;
+            }
+            let Some(kind) = kind else {
                 continue;
             };
             if kind == Kind::Transition && std::ptr::eq(raw, clip.material.raw) {
                 continue;
             }
-            if let Some((key, value)) = adjustment(raw) {
+            if let Some((key, value)) = control {
                 if adjusted.is_none() {
                     adjusted = Some(Effect::new(
                         doc.mint::<EffectId>().map_err(|e| e.to_string())?,
@@ -282,25 +346,35 @@ pub(super) fn apply(
                 if l.end != clip.end || clip.material.group == "audios" {
                     continue;
                 }
-                if package == "corecut.rising-balloons" && raw["name"] != "Rising Balloons" {
+                if package == "corecut.party-rise" && raw["name"] != "Party Rise" {
+                    note("Balloon Party uses the original CoreCut Party Rise animation");
+                } else if package == "corecut.rising-balloons" && raw["name"] != "Rising Balloons" {
                     note("balloon transitions use CoreCut’s original Rising Balloons animation");
                 }
-                if let Some(len) = micros(raw.get("duration")).and_then(TickLen::new) {
-                    pending = Some((Tick::new(clip.end), package, len.min(item.len)));
+                // A transition on a retimed child timeline uses that
+                // timeline's clock, not the speed of its outgoing media.
+                if let Some(len) = micros(raw.get("duration"))
+                    .and_then(|duration| l.at(duration))
+                    .and_then(|end| end.checked_sub(l.anchor))
+                    .and_then(TickLen::new)
+                {
+                    if pending.is_some() {
+                        note("only one transition can be applied at the same cut");
+                    }
+                    if raw["is_overlap"] == false {
+                        note("non-overlapping transitions use the local cut timing");
+                    }
+                    pending = Some((Tick::new(clip.end), package, len.min(item.len), raw));
                 } else {
                     note("missing transition duration");
                 }
             } else {
-                let mut fx =
-                    Effect::new(doc.mint::<EffectId>().map_err(|e| e.to_string())?, package);
-                if package == "corecut.gaussian-blur"
-                    && let Some(v) = raw["adjust_params"][0]["value"].as_f64()
-                {
-                    fx.params.insert(
-                        "radius".into(),
-                        Animated::fixed(Some((v.clamp(0., 1.) * 50.).round())),
-                    );
-                }
+                let fx = effect(
+                    doc.mint::<EffectId>().map_err(|e| e.to_string())?,
+                    raw,
+                    package,
+                    note,
+                );
                 if kind == Kind::Audio {
                     item.filters.push(Entry::Known(fx));
                 } else {
@@ -308,9 +382,26 @@ pub(super) fn apply(
                 }
             }
         }
+        if let Some(fx) = adjusted {
+            item.effects.push(Entry::Known(fx));
+        }
     }
-    if let Some(fx) = adjusted {
-        item.effects.push(Entry::Known(fx));
+    // Adding a reveal to an authored mask stack could expose hidden areas.
+    // In that case retain only the bounce's position, scale and opacity.
+    if item.masks.is_empty()
+        && let Some(source) = reveal
+    {
+        let mut mask = Mask::circle(doc.mint::<MaskId>().map_err(|e| e.to_string())?);
+        mask.name = "Text reveal".into();
+        mask.source = source;
+        item.masks.push(Entry::Known(mask));
+    }
+    // A picked screen color refers to ungraded pixels, irrespective of
+    // the order of material IDs in the draft.
+    if !grades.is_empty() || !keys.is_empty() {
+        keys.append(&mut grades);
+        keys.append(&mut item.effects);
+        item.effects = keys;
     }
     if pending.is_some()
         || !item.effects.is_empty()
@@ -320,4 +411,273 @@ pub(super) fn apply(
         note("local preset substitutions (review appearance and timing)");
     }
     Ok(pending)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use corecut_doc::TICKS_PER_SECOND as SECOND;
+    use serde_json::json;
+
+    fn convert(edit: Value) -> Imported {
+        import_with_probe(
+            &Draft {
+                name: "Treatment samples".into(),
+                folder: ".".into(),
+                timelines: vec![DraftTimeline {
+                    name: "Cut".into(),
+                    edit,
+                }],
+            },
+            |_| None,
+        )
+        .unwrap()
+    }
+
+    // Exercise the same labels on the right kind of track. For example,
+    // "Flash" must resolve to a different package on a cut than on a clip.
+    #[test]
+    fn all_local_treatment_labels_survive_import_and_reopen() {
+        let mut materials = json!({
+            "videos":[{"id":"photo","type":"photo","path":"sample.png"}],
+            "audios":[{"id":"tone","type":"sound","path":"tone.wav"}],
+            "filters":[], "audio_effects":[], "transitions":[], "video_effects":[]
+        });
+        let mut video = Vec::new();
+        let mut sound = Vec::new();
+        let mut expected = Vec::new();
+        for p in Catalogue::builtin().packages() {
+            let group = match p.kind() {
+                Kind::Effect => "video_effects",
+                Kind::Filter => "filters",
+                Kind::Transition => "transitions",
+                Kind::Audio => "audio_effects",
+                Kind::Generator => continue,
+            };
+            let id = format!("t{}", expected.len());
+            materials[group].as_array_mut().unwrap().push(json!({
+                "id":id, "name":p.manifest.effect.name, "duration":200_000
+            }));
+            let (track, source) = if p.kind() == Kind::Audio {
+                (&mut sound, "tone")
+            } else {
+                (&mut video, "photo")
+            };
+            let start = track.len();
+            track.push(json!({
+                "material_id":source, "extra_material_refs":[id],
+                "target_timerange":{"start":start * 1_000_000, "duration":1_000_000}
+            }));
+            // A transition is stored on the next clip.
+            let offset = start + usize::from(p.kind() == Kind::Transition);
+            expected.push((offset as i64 * SECOND, p.id()));
+        }
+        assert!(!expected.is_empty());
+        video.push(json!({"material_id":"photo","target_timerange":{
+            "start":video.len() * 1_000_000, "duration":1_000_000
+        }}));
+        let result = convert(json!({"fps":30, "materials":materials,"tracks":[
+            {"type":"video","segments":video}, {"type":"audio","segments":sound}
+        ]}));
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join("catalogue.corecut");
+        corecut_doc::save::save_document(&path, &result.document).unwrap();
+        let reopened = corecut_doc::save::open(&path).unwrap().document;
+        let mut actual = Vec::new();
+        for (_, item) in reopened.items.iter() {
+            actual.extend(item.packages().map(|key| (item.start.get(), key)));
+        }
+        expected.sort_unstable();
+        actual.sort_unstable();
+        assert_eq!(actual, expected);
+    }
+
+    #[test]
+    fn treatment_names_and_resource_ids_are_exact_and_kind_scoped() {
+        for (kind, raw, package) in [
+            (
+                Kind::Transition,
+                json!({"name":"Local title", "resource_id":"7613408063109827848"}),
+                "corecut.party-rise",
+            ),
+            (
+                Kind::Effect,
+                json!({"effect_id":7399464929830423813_u64}),
+                "corecut.gaussian-blur",
+            ),
+            (Kind::Effect, json!({"name":"Mosaic"}), "corecut.pixelate"),
+            (Kind::Transition, json!({"name":"Mosaic"}), "corecut.mosaic"),
+            (
+                Kind::Transition,
+                json!({"name":"Flash"}),
+                "corecut.flash-transition",
+            ),
+            (Kind::Effect, json!({"name":"Flash"}), "corecut.flash"),
+            (Kind::Audio, json!({"name":"Bullhorn"}), "corecut.megaphone"),
+            (
+                Kind::Effect,
+                json!({"name":"Unavailable", "effect_name":"Camera__SHAKE"}),
+                "corecut.shake",
+            ),
+            (
+                Kind::Filter,
+                json!({"resource_name":" black & white "}),
+                "corecut.mono",
+            ),
+            (
+                Kind::Transition,
+                json!({"effect_id":"corecut.ripple"}),
+                "corecut.ripple",
+            ),
+        ] {
+            assert_eq!(match_package(&raw, kind), Some(package), "{raw}");
+        }
+        for raw in [
+            json!({"name":"Blur Pro", "type":"blur"}),
+            json!({"id":"7399464929830423813"}),
+            json!({"resource_id":"7613408063109827848"}),
+            json!({"name":"Blur", "visible":false}),
+            json!({"effect_id":"corecut.mono"}),
+            json!({"path":"corecut.shake"}),
+        ] {
+            assert_eq!(match_package(&raw, Kind::Effect), None, "{raw}");
+        }
+        assert_eq!(
+            packages::blend(&json!({"resource_id":"6758325170760323597"})),
+            Some(Blend::Screen)
+        );
+        assert_eq!(
+            packages::blend(&json!({"type":"mix_mode","name":"Soft light"})),
+            None
+        );
+    }
+
+    #[test]
+    fn import_preserves_distinct_effects_controls_and_transition_direction() {
+        let result = convert(json!({"materials":{
+            "videos":[{"id":"photo","type":"photo","path":"sample.png"}],
+            "effects":[{"id":"blend","type":"mix_mode","name":"Multiply"}],
+            "filters":[{"id":"look","name":"Mono","value":0.4}],
+            "video_effects":[
+                {"id":"one","name":"Blur","adjust_params":[
+                    {"name":"future_control","value":0.98},
+                    {"name":"effects_adjust_blur","value":0.16}]},
+                {"id":"two","name":"Blur","adjust_params":[{"value":0.5}]},
+                {"id":"off","name":"Glow","enabled":false,"enable_mask":true,
+                    "effect_mask":[{"resource_type":"rectangle","config":{"width":1,"height":1}}]}],
+            "transitions":[{"id":"cut","name":"Wipe_Left","duration":300000,"adjust_params":[
+                {"name":"transition_adjust_softness","value":0.35}]}]
+        },"tracks":[{"type":"video","segments":[
+            {"material_id":"photo","target_timerange":{"start":0,"duration":1000000},
+             "extra_material_refs":["one","one","look","two","off","blend","cut"]},
+            {"material_id":"photo","target_timerange":{"start":1000000,"duration":1000000}}
+        ]}]}));
+        assert_eq!(result.document.items.len(), 2, "{:?}", result.notes);
+        for (_, item) in result.document.items.iter() {
+            if item.start == Tick::ZERO {
+                let fx = item
+                    .effects
+                    .iter()
+                    .filter_map(Entry::known)
+                    .collect::<Vec<_>>();
+                assert_eq!(fx.len(), 3);
+                assert_eq!(fx[0].params["radius"].value, Some(8.));
+                assert_eq!(fx[1].params["intensity"].value, Some(40.));
+                assert_eq!(fx[2].params["radius"].value, Some(25.));
+                assert_eq!(item.picture.blend, Blend::Multiply);
+                assert!(item.masks.is_empty());
+            } else {
+                let cut = item.cut_in.as_ref().unwrap();
+                assert_eq!(cut.len.get(), 3 * SECOND / 10);
+                assert_eq!(cut.effect.package, "corecut.linear-wipe");
+                assert_eq!(cut.effect.params["direction"].value, Some(1.));
+                assert_eq!(cut.effect.params["softness"].value, Some(35.));
+            }
+        }
+        assert!(
+            result
+                .notes
+                .iter()
+                .any(|n| n.contains("unsupported effect controls"))
+        );
+    }
+
+    #[test]
+    fn a_retimed_compound_keeps_both_grades_and_scales_its_inner_transition() {
+        let child = json!({"materials":{
+            "videos":[{"id":"still","type":"photo","path":"landscape.jpg"}],
+            "effects":[{"id":"inside","type":"brightness","value":0.4}],
+            "video_trackings":[{"id":"inactive","enable_video_tracking":false}],
+            "video_effects":[{"id":"unknown","name":"Unsupported masked effect","enable_mask":true,
+                "effect_mask":[{"resource_type":"circle","config":{"width":0.3,"height":0.3}}]}],
+            "transitions":[{"id":"cut","name":"Zoom out","duration":600000}]
+        },"tracks":[{"type":"video","segments":[
+            {"material_id":"still","target_timerange":{"start":0,"duration":2000000},
+             "extra_material_refs":["inside","inside","cut","inactive","unknown"]},
+            {"material_id":"still","target_timerange":{"start":2000000,"duration":2000000}}
+        ]}]});
+        let result = convert(json!({"materials":{
+            "drafts":[{"id":"compound","draft":child}],
+            "effects":[{"id":"outside","type":"brightness","value":-0.2}]
+        },"tracks":[{"type":"video","segments":[{
+            "material_id":"compound","extra_material_refs":["outside"],"speed":2,
+            "source_timerange":{"start":0,"duration":4000000},
+            "target_timerange":{"start":0,"duration":2000000}
+        }]}]}));
+        assert_eq!(result.document.items.len(), 2, "{:?}", result.notes);
+        for (_, item) in result.document.items.iter() {
+            if item.start == Tick::ZERO {
+                let values: Vec<_> = item
+                    .effects
+                    .iter()
+                    .filter_map(Entry::known)
+                    .map(|fx| fx.params["brightness"].value.unwrap())
+                    .collect();
+                assert_eq!(values, [40., -20.]);
+                assert!(item.masks.is_empty());
+            } else {
+                let cut = item.cut_in.as_ref().unwrap();
+                assert_eq!(cut.len.get(), 3 * SECOND / 10);
+                assert_eq!(cut.effect.package, "corecut.zoom-transition");
+                assert_eq!(cut.effect.params["direction"].value, Some(1.));
+            }
+        }
+        assert!(!result.notes.iter().any(|n| n.contains("video tracking")));
+        assert!(
+            result
+                .notes
+                .iter()
+                .any(|n| n.contains("unmatched masked effect"))
+        );
+    }
+
+    #[test]
+    fn active_audio_processing_never_extends_beyond_its_source_range() {
+        let result = convert(json!({"materials":{
+            "audios":[{"id":"sound","path":"sample.wav","duration":3000000}],
+            "vocal_beautifys":[
+                {"id":"voice","enable":true,"time_range":{"start":500000,"duration":1600000}},
+                {"id":"disabled","enable":false}],
+            "loudnesses":[
+                {"id":"level","enable":true,"target_loudness":-18},
+                {"id":"partial","enable":true,"target_loudness":-24,
+                 "time_range":{"start":1200000,"duration":300000}},
+                {"id":"unset","target_loudness":-12}]
+        },"tracks":[{"type":"audio","segments":[{
+            "material_id":"sound","extra_material_refs":["disabled","voice","level","partial","unset"],
+            "source_timerange":{"start":1000000,"duration":1000000},
+            "target_timerange":{"start":0,"duration":1000000}
+        }]}]}));
+        let item = result.document.items.iter().next().unwrap().1;
+        let fx = item
+            .filters
+            .iter()
+            .filter_map(Entry::known)
+            .collect::<Vec<_>>();
+        assert_eq!(fx.len(), 2, "{:?}", result.notes);
+        assert_eq!(fx[0].package, "corecut.enhance-voice");
+        assert_eq!(fx[1].package, "corecut.loudness");
+        assert_eq!(fx[1].params["target"].value, Some(-18.));
+        assert!(result.notes.iter().any(|n| n.contains("partial voice")));
+    }
 }

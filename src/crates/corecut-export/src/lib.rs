@@ -792,6 +792,10 @@ fn resolve_transitions(
     let transitions: Vec<usize> = (0..clips.len())
         .filter(|&at| clips[at].kind == ClipKind::Transition && !clips[at].hidden)
         .collect();
+    // A foreground and background can carry the same cut. Their handles
+    // must be in the same before/after stacks: the compositor evaluates
+    // one transition at a time, so an unpaired handle would draw twice.
+    let mut paired_cuts: HashMap<_, Vec<usize>> = HashMap::new();
     for at in transitions {
         let transition = &clips[at];
         let Some(spec) = transition.transition.clone() else {
@@ -805,8 +809,44 @@ fn resolve_transitions(
             transition.start + transition.duration,
             transition.track,
         );
-        let span = spans.len();
-        if let Some((outgoing, incoming)) = cut_under(clips, start, end, lane, frame) {
+        let pair = cut_under(clips, start, end, lane, frame);
+        let first = quantise_at(start, rate, origin);
+        let last = quantise_at(end, rate, origin);
+        let group = pair.map(|(_, incoming)| {
+            let cut = quantise_at(clips[incoming].start, rate, origin);
+            paired_cuts.entry((first, cut, last)).or_default()
+        });
+        // A free-standing transition, a different preset or differently
+        // timed cuts still have their own spans.
+        let matching = group.as_ref().and_then(|indices| {
+            indices.iter().copied().find(|&i| {
+                let other = &spans[i];
+                other.id == spec.kind && other.params == spec.params
+            })
+        });
+        let span = match matching {
+            Some(index) => {
+                spans[index].track = spans[index].track.max(lane);
+                index
+            }
+            None => {
+                let index = spans.len();
+                if let Some(indices) = group {
+                    indices.push(index);
+                }
+                spans.push(TransitionSpan {
+                    start: first,
+                    end: last,
+                    track: lane,
+                    id: spec.kind,
+                    params: spec.params,
+                    from: std::collections::HashSet::new(),
+                    to: std::collections::HashSet::new(),
+                });
+                index
+            }
+        };
+        if let Some((outgoing, incoming)) = pair {
             let cut = clips[incoming].start;
             let outgoing_lane = clips[outgoing].track;
             clips[outgoing].roles.push((span, false));
@@ -824,18 +864,6 @@ fn resolve_transitions(
                 clips.push(before);
             }
         }
-        let first = quantise_at(start, rate, origin);
-        spans.push(TransitionSpan {
-            start: first,
-            // Its end rounded as a clip's is, so it ends on the frame the
-            // clips it runs over do.
-            end: quantise_at(end, rate, origin),
-            track: lane,
-            id: spec.kind,
-            params: spec.params,
-            from: std::collections::HashSet::new(),
-            to: std::collections::HashSet::new(),
-        });
     }
     spans
 }
@@ -4298,6 +4326,66 @@ mod tests {
         ExportClip {
             transition: spec(kind, duration),
             ..ExportClip::blank(ClipKind::Transition, start, duration, lane)
+        }
+    }
+
+    #[test]
+    fn paired_transitions_keep_only_one_camera_shot_on_each_side() {
+        for reverse in [false, true] {
+            let mut clips = Vec::new();
+            for track in [0, 2] {
+                let kind = if track == 0 { "image" } else { "video" };
+                clips.push(clip(kind, track, 0.0, 2.0, 0.0));
+                let mut next = clip(kind, track, 2.0, 2.0, 0.0);
+                next.transition = spec("corecut.rising-balloons", 1.2);
+                clips.push(next);
+            }
+            if reverse {
+                clips.rotate_left(2);
+            }
+            // The higher title is independent of the two changing pictures.
+            clips.push(clip("image", 4, 0.0, 4.0, 0.0));
+            let plan = preview_plan(&clips, 64, 36, 30, 1, ColorSpace::default(), [0, 0, 0, 255]);
+            assert_eq!(plan.built.transitions.len(), 1);
+            let span = &plan.built.transitions[0];
+            assert_eq!(span.track, 5);
+            assert_eq!((span.from.len(), span.to.len()), (4, 4));
+            for index in [43, 59, 60, 61, 77] {
+                let time = Rational::new(index, 30);
+                let mut frame = corecut_render::plan::plan_frame(&plan.built.timeline, time);
+                for layer in &mut frame.layers {
+                    if let Some(track) = plan.built.tracks.get(&layer.clip) {
+                        layer.track = *track;
+                    }
+                }
+                let (from, to) = transition_stages(&frame, span);
+                for (side, expected) in [(from, &span.from), (to, &span.to)] {
+                    assert_eq!(side.layers.len(), 2, "frame {index}");
+                    assert!(
+                        side.layers
+                            .iter()
+                            .all(|layer| expected.contains(&layer.clip))
+                    );
+                    assert_eq!(side.layers[0].track, 0);
+                    assert_eq!(side.layers[1].track, 4);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn distinct_transition_choices_remain_separate() {
+        for (name, length) in [("corecut.push", 1.2), ("corecut.rising-balloons", 0.6)] {
+            let mut clips = vec![
+                clip("image", 0, 0.0, 2.0, 0.0),
+                clip("image", 0, 2.0, 2.0, 0.0),
+                clip("video", 1, 0.0, 2.0, 0.0),
+                clip("video", 1, 2.0, 2.0, 0.0),
+            ];
+            clips[1].transition = spec("corecut.rising-balloons", 1.2);
+            clips[3].transition = spec(name, length);
+            let spans = resolve_transitions(&mut clips, FrameRate::THIRTY, 0.0);
+            assert_eq!(spans.len(), 2);
         }
     }
 

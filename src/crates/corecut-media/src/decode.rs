@@ -686,6 +686,16 @@ struct Source {
     lasts: Option<Rational>,
 }
 
+/// Allow for container rounding, but never bring a picture in a frame early.
+pub(crate) fn presentation_slack(rate: FrameRate, tick: Rational) -> Rational {
+    tick.min(rate.frame_duration() / Rational::from_int(4))
+}
+
+/// First grid instant whose paced decoder would have reached this picture.
+pub(crate) fn presentation_index(rate: FrameRate, slack: Rational, pts: Rational) -> i64 {
+    ((pts - slack) * rate.fps()).ceil()
+}
+
 /// Decodes a file through libavcodec and libavfilter.
 pub struct Decoder {
     path: PathBuf,
@@ -1570,9 +1580,56 @@ impl Decoder {
         Ok(graph)
     }
 
+    /// Skip pictures that another picture replaces before the next preview
+    /// instant. Only off-grid stamps need a look ahead. A camera can return
+    /// to the grid after a run of late frames, putting two in one slot.
+    pub(crate) fn next_preview(
+        &mut self,
+        rate: FrameRate,
+        slack: Rational,
+    ) -> Result<Option<Frame>> {
+        let first = self.pending.is_none() && self.current.is_none();
+        let mut source = match self.pending.take() {
+            Some(source) => Some(source),
+            None => self.next_source()?,
+        };
+        if !self.options.keyframes_only
+            && !self.options.looping
+            && let Some(pts) = source.as_ref().and_then(|frame| frame.pts)
+        {
+            // Like the pacer, show the first picture from the start if
+            // the video begins after the file clock. Keep its true stamp
+            // for deciding which picture wins at the next instant.
+            if first && pts > self.origin + slack {
+                self.pending = source;
+                let frame = share(&self.pending.as_ref().expect("observed frame").frame);
+                self.position = Some(self.origin);
+                return Ok(Some(self.convert(&frame)?));
+            }
+            let at = rate.time_of_frame(presentation_index(rate, slack, pts));
+            if pts + slack < at {
+                let due = at + slack;
+                while let Some(next) = self.next_source()? {
+                    if next.pts.is_some_and(|stamp| stamp <= due) {
+                        source = Some(next);
+                    } else {
+                        self.pending = Some(next);
+                        break;
+                    }
+                }
+            }
+        }
+        self.show_unpaced(source)
+    }
+
     /// Without pacing: every source frame, in order.
     fn next_unpaced(&mut self) -> Result<Option<Frame>> {
-        let Some(source) = self.next_source()? else {
+        let source = self.next_source()?;
+        self.show_unpaced(source)
+    }
+
+    fn show_unpaced(&mut self, source: Option<Source>) -> Result<Option<Frame>> {
+        let Some(source) = source else {
             if self.options.looping
                 && let Some(last) = self.current.as_ref()
             {
@@ -1611,7 +1668,7 @@ impl Decoder {
         // quarter of an output frame, so a clock as coarse as the frames
         // themselves does not pull the next one in early.
         let tick = ffi::seconds(1, self.time_base).unwrap_or(Rational::ZERO);
-        let due = target + tick.min(rate.frame_duration() / Rational::from_int(4));
+        let due = target + presentation_slack(rate, tick);
         while !self.source_done
             && self
                 .pending

@@ -112,8 +112,12 @@ impl MediaInfo {
 
 /// Opens the file and summarises what it found.
 pub fn probe(path: impl AsRef<Path>) -> Result<MediaInfo> {
+    probe_with_clock(path.as_ref()).map(|(info, _)| info)
+}
+
+/// Also keep the video clock for indexing preview frames, without a second open.
+pub(crate) fn probe_with_clock(path: &Path) -> Result<(MediaInfo, Rational)> {
     ffi::init();
-    let path = path.as_ref();
     // An SVG is probed as its drawing, and described as itself; see svg.rs.
     let drawn = crate::svg::readable(path)?;
     let input = crate::ffi::open_file(&drawn).map_err(|error| ffi::fail("open", path, error))?;
@@ -123,9 +127,12 @@ pub fn probe(path: impl AsRef<Path>) -> Result<MediaInfo> {
         (duration > 0).then(|| Rational::new(duration, i64::from(ffmpeg::sys::AV_TIME_BASE)));
 
     let origin = ffi::origin(&input);
-    let video = match ffi::picture(&input) {
-        Some(stream) => Some(video_stream(&stream, path, origin)?),
-        None => None,
+    let (video, tick) = match ffi::picture(&input) {
+        Some(stream) => (
+            Some(video_stream(&stream, path, origin)?),
+            ffi::seconds(1, stream.time_base()).unwrap_or(Rational::ZERO),
+        ),
+        None => (None, Rational::ZERO),
     };
     let audio_streams: Vec<AudioStream> = input
         .streams()
@@ -153,13 +160,14 @@ pub fn probe(path: impl AsRef<Path>) -> Result<MediaInfo> {
         .collect();
     let audio = audio_streams.first().cloned();
 
-    Ok(MediaInfo {
+    let info = MediaInfo {
         path: path.to_path_buf(),
         duration,
         video,
         audio,
         audio_streams,
-    })
+    };
+    Ok((info, tick))
 }
 
 fn is_audio(stream: &ffmpeg::format::stream::Stream<'_>) -> bool {

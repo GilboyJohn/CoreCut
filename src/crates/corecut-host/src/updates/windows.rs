@@ -12,6 +12,16 @@ const TRANSFER: &str = include_str!("../../../../../studio/windows/transfer.ps1"
 const UPDATE: &str = include_str!("../../../../../studio/windows/update.ps1");
 const MAX_SETUP_BYTES: u64 = 2_147_483_648;
 
+/// Store packages are updated by Windows. They cannot run the standalone installer.
+pub const STORE_UPDATE_HINT: &str = "Open Microsoft Store and select Library to update CoreCut.";
+
+fn require_standalone() -> Result<(), String> {
+    if crate::dirs::store_managed() {
+        return Err(STORE_UPDATE_HINT.into());
+    }
+    Ok(())
+}
+
 /// A package checked by both the Rust downloader and Windows. Its fields are
 /// private so a path or URL supplied by any other caller cannot start setup.
 #[derive(Clone, Debug)]
@@ -65,6 +75,7 @@ pub(super) fn package(json: &str, version: Version, current: Version) -> Result<
 /// A download can never produce a Verified handle or call after_save.
 pub fn manual_download() -> bool {
     cfg!(all(target_os = "windows", target_arch = "x86_64"))
+        && !crate::dirs::store_managed()
         && Version::current() == Version::new(0, 2, 21)
 }
 
@@ -83,6 +94,7 @@ pub fn acquire(
     cancel: &AtomicBool,
     progress: &mut dyn FnMut(u64, u64),
 ) -> Result<Prepared, Halt> {
+    require_standalone().map_err(Halt::Failed)?;
     if !manual_download() {
         return prepare(version, cancel, progress).map(Prepared::Signed);
     }
@@ -139,6 +151,8 @@ fn download_manual(
 }
 
 fn helper(update: Option<&Verified>, action: &'static str) -> Result<Command, String> {
+    // Also covers direct prepare() calls and the final post-save handoff.
+    require_standalone()?;
     if !cfg!(all(target_os = "windows", target_arch = "x86_64")) {
         return Err("The Windows x64 updater is unavailable.".into());
     }
@@ -252,6 +266,34 @@ impl Verified {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn store_build_refuses_standalone_setup_before_any_download_or_handoff() {
+        if !crate::dirs::store_managed() {
+            assert!(require_standalone().is_ok());
+            assert_eq!(
+                manual_download(),
+                cfg!(all(windows, target_arch = "x86_64"))
+                    && Version::current() == Version::new(0, 2, 21)
+            );
+            return;
+        }
+        assert!(!manual_download());
+        let cancel = AtomicBool::new(true);
+        let version = Version::new(1, 0, 0);
+        fn progress(_: u64, _: u64) {
+            panic!("Store builds cannot download setup");
+        }
+        assert!(matches!(
+            acquire(version, &cancel, &mut progress),
+            Err(Halt::Failed(reason)) if reason == STORE_UPDATE_HINT
+        ));
+        assert!(matches!(
+            prepare(version, &cancel, &mut progress),
+            Err(Halt::Failed(reason)) if reason == STORE_UPDATE_HINT
+        ));
+        assert_eq!(helper(None, "").unwrap_err(), STORE_UPDATE_HINT);
+    }
 
     #[test]
     fn incomplete_windows_releases_do_not_prompt() {

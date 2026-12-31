@@ -46,7 +46,10 @@ use std::sync::{Arc, Mutex};
 use corecut_core::frame::Frame;
 use corecut_core::time::{FrameRate, Rational};
 
-use crate::decode::{ColorRange, DecodeOptions, Decoder, FrameSource, SeekableSource};
+use crate::decode::{
+    ColorRange, DecodeOptions, Decoder, FrameSource, SeekableSource, presentation_index,
+    presentation_slack,
+};
 use crate::error::Result;
 use crate::probe;
 
@@ -468,20 +471,20 @@ impl Reader {
 
     /// The next frame and its index, and whether it was decoded just now
     /// rather than kept from a pull that went past it.
-    fn next_frame(&mut self, rate: FrameRate) -> Result<Option<(i64, Arc<Frame>, bool)>> {
+    fn next_frame(&mut self, facts: &MediaFacts) -> Result<Option<(i64, Arc<Frame>, bool)>> {
         if let Some((index, frame)) = self.ahead.take() {
             self.next_index = index + 1;
             return Ok(Some((index, frame, false)));
         }
-        let Some(frame) = self.decoder.next_frame()? else {
+        let Some(frame) = self.decoder.next_preview(facts.rate, facts.slack)? else {
             return Ok(None);
         };
-        // The decoder says where the frame really sits; a half-frame nudge
-        // keeps exact boundary timestamps from rounding down a frame.
+        // A late frame belongs to the next slot, even if the current
+        // instant is closer. Caching it here would displace the held frame.
         let index = self
             .decoder
             .position()
-            .map(|position| rate.frame_at(position + rate.frame_duration() / Rational::from_int(2)))
+            .map(|position| facts.presentation_index(position))
             .unwrap_or(self.next_index.max(0));
         self.next_index = index + 1;
         Ok(Some((index, Arc::new(frame), true)))
@@ -517,6 +520,8 @@ impl Reader {
 /// The media facts the pool needs per file, probed once.
 struct MediaFacts {
     rate: FrameRate,
+    /// The same allowance for timestamp rounding as a paced export.
+    slack: Rational,
     /// A still image: one frame, served for every requested time.
     still: bool,
     /// Whole frames the container claims to hold, when it states a duration.
@@ -534,6 +539,10 @@ struct MediaFacts {
 }
 
 impl MediaFacts {
+    fn presentation_index(&self, pts: Rational) -> i64 {
+        presentation_index(self.rate, self.slack, pts)
+    }
+
     /// The frame on screen at `time`: index zero for a still, and never
     /// past the last frame the container claims. A clip can outlive its
     /// media - an end-trim past the file's length - and the honest picture
@@ -997,6 +1006,7 @@ impl ReaderPool {
                 path.to_path_buf(),
                 Arc::new(MediaFacts {
                     rate: FrameRate::THIRTY,
+                    slack: Rational::ZERO,
                     still: true,
                     frames: None,
                     size: None,
@@ -1036,6 +1046,7 @@ impl ReaderPool {
             facts.entry(path.to_path_buf()).or_insert_with(|| {
                 Arc::new(MediaFacts {
                     rate: FrameRate::THIRTY,
+                    slack: Rational::ZERO,
                     still: true,
                     frames: None,
                     size: None,
@@ -1258,8 +1269,7 @@ impl ReaderPool {
         let target = key.index;
         // The keyframes on either side, as frame indices on the reader's
         // grid; a container with no index knows of none.
-        let index_of =
-            |at: Rational| rate.frame_at(at + rate.frame_duration() / Rational::from_int(2));
+        let index_of = |at| facts.presentation_index(at);
         let after = facts
             .keyframes
             .partition_point(|at| index_of(*at) <= target);
@@ -1347,7 +1357,31 @@ impl ReaderPool {
             }
             None => rate.time_of_frame(target),
         };
-        let (index, frame) = self.keyframe(&facts, &key, seek)?;
+        let (index, frame, tentative) = self.keyframe(&facts, &key, seek)?;
+        if tentative {
+            // A keyframe-only reader cannot see another picture replacing
+            // it before the next grid instant. Never cache this guess.
+            let (width, height) = request.size;
+            let frame = if request.pre.is_none()
+                && request.chain.is_none()
+                && (request.any_size || (key.width, key.height) == (width, height))
+            {
+                frame
+            } else {
+                Self::count(&self.counters.treated);
+                Arc::new(crate::treat::fit(
+                    &frame,
+                    request.pre.as_deref(),
+                    width,
+                    height,
+                    request.chain.as_deref(),
+                )?)
+            };
+            return Ok(Nearest {
+                frame,
+                exact: false,
+            });
+        }
         let mut found = key;
         found.index = index;
         self.remember_source(found.clone(), Arc::clone(&frame));
@@ -1361,7 +1395,7 @@ impl ReaderPool {
         facts: &MediaFacts,
         key: &SourceKey,
         seek: Rational,
-    ) -> Result<(i64, Arc<Frame>)> {
+    ) -> Result<(i64, Arc<Frame>, bool)> {
         let path = key.path.as_path();
         let aim = facts.rate.frame_at(seek);
         let shared = self.reader(
@@ -1373,14 +1407,18 @@ impl ReaderPool {
         reader.seek_at(seek)?;
         let (index, frame, fresh) =
             reader
-                .next_frame(facts.rate)?
+                .next_frame(facts)?
                 .ok_or_else(|| crate::error::Error::NoFrame {
                     path: path.to_path_buf(),
                 })?;
         if fresh {
             Self::count(&self.counters.decoded);
         }
-        Ok((index, frame))
+        let tentative = reader
+            .decoder
+            .position()
+            .is_some_and(|pts| pts + facts.slack < facts.rate.time_of_frame(index));
+        Ok((index, frame, tentative))
     }
 
     /// The source frame `key` names, treated as `request` asks, cached as
@@ -1727,7 +1765,7 @@ impl ReaderPool {
         // length of the pause early (#457).
         let mut latest: Option<Arc<Frame>> = None;
         let mut reached = i64::MIN;
-        while let Some((index, frame, fresh)) = reader.next_frame(rate)? {
+        while let Some((index, frame, fresh)) = reader.next_frame(facts)? {
             if fresh {
                 Self::count(&self.counters.decoded);
                 remember(index, Arc::clone(&frame));
@@ -1769,7 +1807,7 @@ impl ReaderPool {
             for step in [30i64, 240, i64::MAX] {
                 let from = target.saturating_sub(step).max(0);
                 reader.seek(rate, from)?;
-                while let Some((index, frame, _)) = reader.next_frame(rate)? {
+                while let Some((index, frame, _)) = reader.next_frame(facts)? {
                     Self::count(&self.counters.decoded);
                     remember(index, Arc::clone(&frame));
                     reader.last = Some((index, Arc::clone(&frame)));
@@ -1807,13 +1845,14 @@ impl ReaderPool {
             if still {
                 MediaFacts {
                     rate: FrameRate::THIRTY,
+                    slack: Rational::ZERO,
                     still: true,
                     frames: None,
                     size: None,
                     keyframes: Arc::from([]),
                 }
             } else {
-                let info = probe::probe(path)?;
+                let (info, tick) = probe::probe_with_clock(path)?;
                 // Indexed at the cadence, not the average: a variable-rate
                 // recording's frames at its average shared slots while it
                 // moved - a 60 fps screen capture that averaged 23 played
@@ -1836,6 +1875,7 @@ impl ReaderPool {
                     .filter(|count| *count > 0);
                 MediaFacts {
                     rate,
+                    slack: presentation_slack(rate, tick),
                     still: false,
                     frames,
                     size,
@@ -2028,6 +2068,111 @@ pub(crate) mod tests {
         assert!(
             decoded_in_pause <= 1,
             "{decoded_in_pause} frames decoded while the screen held still"
+        );
+    }
+
+    #[test]
+    fn preview_holds_late_camera_frames_like_paced_export() {
+        use crate::join::{Part, join_video};
+        let part = counting_video_with_options(
+            "camera-part",
+            64,
+            30,
+            &EncodeOptions {
+                hardware: false,
+                preset: "ultrafast".into(),
+                ..EncodeOptions::default()
+            },
+        );
+        let path = part.with_extension("joined.mp4");
+        // The middle second starts 10 ms late. At frame 60 it returns
+        // to the grid, so the last late picture has no slot of its own.
+        let parts = [
+            Rational::ZERO,
+            Rational::new(101, 100),
+            Rational::from_int(2),
+        ]
+        .map(|start| Part {
+            path: part.clone(),
+            start,
+        });
+        join_video(&parts, &path).expect("join synthetic video");
+        let rate = FrameRate::THIRTY;
+        let mut export =
+            Decoder::open(&path, &DecodeOptions::default().in_software().at_rate(rate))
+                .expect("open paced");
+        let mut pictures = Vec::new();
+        while let Some(frame) = export.next_frame().expect("paced frame") {
+            pictures.push(frame);
+        }
+        assert_eq!(pictures.len(), 90);
+        assert_eq!(
+            &pictures[29].pixels()[..4],
+            &pictures[30].pixels()[..4],
+            "hold until the late frame"
+        );
+        let at = |i| FrameRequest::new(&path, rate.time_of_frame(i), 64, 64);
+        let compare = |index: i64, frame: &Frame| {
+            assert_eq!(
+                frame.pixels()[..4],
+                pictures[index as usize].pixels()[..4],
+                "at frame {index}"
+            );
+        };
+        // FFmpeg can infer a faster capture grid from the two joins.
+        // Exercise both that grid and a camera reporting 30 fps.
+        let probed = ReaderPool::new(64 << 20, 4);
+        for index in 0..90 {
+            compare(index, &probed.frame(&at(index)).expect("probed grid"));
+        }
+        let camera = || {
+            let pool = ReaderPool::new(64 << 20, 4);
+            pool.facts_for(&path, false).expect("probe");
+            let mut cache = pool.facts.lock().expect("facts");
+            let facts = Arc::get_mut(cache.get_mut(&path).expect("cached")).expect("only owner");
+            facts.rate = rate;
+            facts.frames = Some(90);
+            drop(cache);
+            pool
+        };
+        let pool = camera();
+        let facts = pool.facts_for(&path, false).expect("camera");
+        assert_eq!(facts.presentation_index(Rational::new(101, 100)), 31);
+        // A keyframe-only scrub must not poison the exact cache.
+        let guess = pool.frame_nearest(&at(30)).expect("scrub");
+        if guess.exact {
+            compare(30, &guess.frame);
+        }
+        for index in [30, 31, 32, 60, 59, 42, 41, 0, 89] {
+            compare(index, &pool.frame(&at(index)).expect("seek"));
+        }
+        let warm = camera();
+        for index in 0..90 {
+            compare(index, &warm.frame(&at(index)).expect("play"));
+        }
+        let before = warm.stats();
+        for index in [30, 31, 29, 45, 59, 60, 0, 89] {
+            compare(index, &warm.frame(&at(index)).expect("cached"));
+        }
+        assert_eq!(warm.stats().since(before).decoded, 0);
+        drop((probed, warm, pool, export));
+        let _ = std::fs::remove_file(part);
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn presentation_grid_forgives_one_tick_and_no_more() {
+        let rate = FrameRate::THIRTY;
+        let slack = presentation_slack(rate, Rational::new(1, 600));
+        for (stamp, index) in [(0, 0), (19, 1), (20, 1), (21, 1), (22, 2), (26, 2), (40, 2)] {
+            assert_eq!(
+                presentation_index(rate, slack, Rational::new(stamp, 600)),
+                index
+            );
+        }
+        assert_eq!(
+            presentation_slack(rate, rate.frame_duration()),
+            Rational::new(1, 120)
         );
     }
 

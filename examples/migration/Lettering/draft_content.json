@@ -1,0 +1,47 @@
+{
+  "canvas_config": {
+    "height": 900,
+    "width": 1600
+  },
+  "fps": 30,
+  "materials": {
+    "texts": [
+      {
+        "alignment": 1,
+        "content": "{\"styles\":[{\"bold\":true,\"fill\":{\"alpha\":1.0,\"content\":{\"render_type\":\"solid\",\"solid\":{\"alpha\":1.0,\"color\":[0.9607843137254902,0.9764705882352941,1.0]}}},\"range\":[0,7],\"shadows\":[{\"alpha\":1.0,\"angle\":-70,\"blur\":0.008,\"content\":{\"render_type\":\"solid\",\"solid\":{\"alpha\":1.0,\"color\":[0.41568627450980394,0.30196078431372547,0.8588235294117647]}},\"distance\":0.09}],\"size\":20.0,\"strokes\":[{\"alpha\":1.0,\"content\":{\"render_type\":\"solid\",\"solid\":{\"alpha\":1.0,\"color\":[0.03529411764705882,0.09019607843137255,0.21176470588235294]}},\"width\":0.037},{\"alpha\":1.0,\"content\":{\"render_type\":\"solid\",\"solid\":{\"alpha\":1.0,\"color\":[0.3058823529411765,0.4196078431372549,0.8235294117647058]}},\"width\":0.018}]},{\"bold\":true,\"fill\":{\"alpha\":1.0,\"content\":{\"render_type\":\"solid\",\"solid\":{\"alpha\":1.0,\"color\":[0.23921568627450981,0.9607843137254902,0.8627450980392157]}}},\"italic\":true,\"range\":[7,13],\"shadows\":[{\"alpha\":1.0,\"angle\":-70,\"blur\":0.008,\"content\":{\"render_type\":\"solid\",\"solid\":{\"alpha\":1.0,\"color\":[0.41568627450980394,0.30196078431372547,0.8588235294117647]}},\"distance\":0.09}],\"size\":22.5,\"strokes\":[{\"alpha\":1.0,\"content\":{\"render_type\":\"solid\",\"solid\":{\"alpha\":1.0,\"color\":[0.03529411764705882,0.09019607843137255,0.21176470588235294]}},\"width\":0.037},{\"alpha\":1.0,\"content\":{\"render_type\":\"solid\",\"solid\":{\"alpha\":1.0,\"color\":[0.3058823529411765,0.4196078431372549,0.8235294117647058]}},\"width\":0.018}]}],\"text\":\"Summer nights\"}",
+        "font_name": "Hanken Grotesk",
+        "font_title": "Hanken Grotesk Bold",
+        "global_alpha": 1.0,
+        "has_shadow": false,
+        "id": "night-title",
+        "type": "text"
+      }
+    ]
+  },
+  "name": "Mixed lettering",
+  "tracks": [
+    {
+      "segments": [
+        {
+          "clip": {
+            "alpha": 1.0,
+            "scale": {
+              "x": 1.0,
+              "y": 1.0
+            },
+            "transform": {
+              "x": 0.0,
+              "y": 0.0
+            }
+          },
+          "material_id": "night-title",
+          "target_timerange": {
+            "duration": 3000000,
+            "start": 0
+          }
+        }
+      ],
+      "type": "text"
+    }
+  ]
+}
