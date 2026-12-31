@@ -35,7 +35,7 @@ export function initProfile({android,source,linkTo,quality,updates,library}){
   const name=()=>cleanName(read('name'))
   const preview=()=>qualities.includes(quality())?quality():'Auto'
   const version=page.querySelector('.me-version span').textContent
-  const docs='https://github.com/GilboyJohn/CoreCut/blob/touch-v0.1.18/mobile/'
+  const docs='https://github.com/GilboyJohn/CoreCut/blob/web-export-48/mobile/'
   const release='https://github.com/GilboyJohn/CoreCut/releases?q=touch-v'
   const done=()=>primary('Done',close)
   const storageError='Unable to save. Check device storage and try again.'
