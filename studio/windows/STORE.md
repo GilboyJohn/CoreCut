@@ -1,6 +1,6 @@
 # Prepare the Windows Store package
 
-**Private build preview.** The current Windows download is still a manual install.
+The [Microsoft Store edition](https://apps.microsoft.com/detail/9npntb7nlzzc) receives updates through the Store. GitHub downloads require manual installation.
 [Microsoft signs an MSIX after Store certification](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options).
 That signature applies to the Store package only. Keep the GitHub installer and portable release on their
 [existing signing path](SIGNING.md).
@@ -67,10 +67,10 @@ python -I -B studio/windows/msix.py @inputs --preview --output $preview
 if ($LASTEXITCODE) { throw 'Packaging failed' }
 ```
 
-Expected output for the complete 0.2.21 test payload, followed by the package's SHA-256 and filename.
+Expected output for the complete 0.2.22 test payload, followed by the package's SHA-256 and filename.
 
 ```text
-Private preview | unsigned | Windows x64 | 1.2.21.0
+Private preview | unsigned | Windows x64 | 1.2.22.0
 Verified 2,549 application files and 2 SDK records
 ```
 
@@ -83,7 +83,7 @@ if ($LASTEXITCODE) { throw 'Unpack failed' }
 & (Join-Path $unpacked 'CoreCut.exe') --version
 ```
 
-Expect `corecut 0.2.21`. The package number uses the application major version plus one, then the minor
+Expect `corecut 0.2.22`. The package number uses the application major version plus one, then the minor
 and patch versions and a final zero reserved for the Store. The app keeps its own version.
 The test identity is local only. Never submit or distribute a preview, install its certificate or turn off Windows protections.
 

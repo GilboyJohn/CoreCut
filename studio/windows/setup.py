@@ -22,7 +22,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 NSIS_SHA256 = 'ba63dffc4410ee89193e1cb5a41989991bd77c61068da17e3156d136b7b0b3d8'
 # One reviewed release only. Do not derive this from the workspace version.
-MANUAL_VERSION = '0.2.21'
+MANUAL_VERSION = '0.2.22'
 MANUAL_NOTICE = f'CoreCut {MANUAL_VERSION} unsigned setup for manual installation'
 # Leave room for the longest path in the package, including effect folders.
 MAX_DIR = 160

@@ -18,8 +18,9 @@
   <a href="https://corecut.org/touch/"><strong>Try a sample in your browser</strong></a> ·
   <a href="https://corecut.org/">Website</a> ·
   <a href="https://corecut.org/#downloads">All platforms</a> ·
-  <a href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.21/CoreCut-0.2.21-Windows-x64-Setup.exe"><strong>Download for Windows x64</strong></a> ·
-  <a href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.21/CoreCut-0.2.21-Windows-x64-Portable.zip">Portable ZIP</a> ·
+  <a href="https://apps.microsoft.com/detail/9npntb7nlzzc"><strong>Get CoreCut on Microsoft Store</strong></a> ·
+  <a href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.22/CoreCut-0.2.22-Windows-x64-Setup.exe">Manual setup</a> ·
+  <a href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.22/CoreCut-0.2.22-Windows-x64-Portable.zip">Portable ZIP</a> ·
   <a href="#corecut-mobile-preview">Try CoreCut Mobile</a> ·
   <a href="#build-on-windows">Build from source</a> ·
   <a href="#first-edit">Try a first edit</a> ·
@@ -99,7 +100,7 @@ The hosted editor and [GitHub Pages](https://gilboyjohn.github.io/CoreCut/) use 
 
 ### Build a two-line title
 
-Windows 0.2.21 and CoreCut Mobile both include 160 two-line text designs and 160 bundled font families.
+Windows 0.2.22 and CoreCut Mobile both include 160 two-line text designs and 160 bundled font families.
 
 1. In the Windows source build, choose **Text → Openers → City Limits**. In the [browser or Android editor](mobile/README.md#design-titles-and-save-a-brand-kit), search for **City Limits** in Text templates.
 2. Replace the heading with **CITY LIGHTS**. The subtitle keeps its own size and placement. In the browser, choose **Add text layers** to put both lines on the timeline together.
@@ -132,7 +133,7 @@ The website also reserves space for article images, the sample player, download 
 
 Open [CoreCut](https://corecut.org/touch/) on a large screen with a mouse or [run it locally](mobile/README.md#run-locally). In **Create new**, choose **16:9**. Choose **City countdown** in **Elements** and **Pocket Sun** in **Audio**. Split at two seconds, give the second shot an **Aurora** entrance, then add a heading. The [four-second example](mobile/README.md#make-a-four-second-title-card) includes the exact export settings.
 
-Browse 124 visual elements, 220 text designs, 99 effect choices, 88 transitions and 80 filters. Try [a storyboard](mobile/README.md#try-a-storyboard) from the 1,124 layouts or append it to your current project. Keep up to 12 local brand kits and save selected media and presets for use in another draft. Search timed captions, review changes to repeated words and save the edited transcript. These panels use the wide browser layout. Windows 0.2.21 and the Mobile 0.1.17 downloads have separate release schedules. The editor uses CapCut Sans Text if available locally, with [Inter](mobile/www/inter-license.txt) bundled for offline use. Project titles retain their own fonts.
+Browse 124 visual elements, 220 text designs, 99 effect choices, 88 transitions and 80 filters. Try [a storyboard](mobile/README.md#try-a-storyboard) from the 1,124 layouts or append it to your current project. Keep up to 12 local brand kits and save selected media and presets for use in another draft. Search timed captions, review changes to repeated words and save the edited transcript. These panels use the wide browser layout. Windows 0.2.22 and the Mobile 0.1.17 downloads have separate release schedules. The editor uses CapCut Sans Text if available locally, with [Inter](mobile/www/inter-license.txt) bundled for offline use. Project titles retain their own fonts.
 
 [Timeline controls](mobile/README.md#timeline-controls) work with a mouse or keyboard. Press **Ctrl+B** to cut, **F** for a freeze frame or **?** for illustrated shortcuts. For speech, choose [built-in English](mobile/README.md#caption-the-edited-audio) and review the words and timing before you export. The model and runtime add about 43 MiB to the offline download.
 
@@ -221,7 +222,9 @@ The standalone Android app stays offline. Open its **Settings** to view releases
 ## Get started on Windows
 
 Use a 64-bit Windows PC with an **AVX2-capable processor** for this build.
-Choose one download from [CoreCut 0.2.21 for Windows x64](https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.21).
+For automatic updates, install [CoreCut from Microsoft Store](https://apps.microsoft.com/detail/9npntb7nlzzc). Check **Library** in the Store for updates. Microsoft publishes each update after certification.
+
+For a standalone copy, choose one download from [CoreCut 0.2.22 for Windows x64](https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.22).
 
 - **Setup EXE** — Save your work, close CoreCut and run Setup. Check the detected
   folder and version. Choose **Replace the earlier version and keep my data**
@@ -235,24 +238,24 @@ Windows may show **Unknown publisher**. In PowerShell, open the download
 folder and run the command for your file.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\CoreCut-0.2.21-Windows-x64-Setup.exe
-Get-FileHash -Algorithm SHA256 -LiteralPath .\CoreCut-0.2.21-Windows-x64-Portable.zip
+Get-FileHash -Algorithm SHA256 -LiteralPath .\CoreCut-0.2.22-Windows-x64-Setup.exe
+Get-FileHash -Algorithm SHA256 -LiteralPath .\CoreCut-0.2.22-Windows-x64-Portable.zip
 ```
 
 Check the SHA-256 result against the matching filename in
-[SHA256SUMS.txt](https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.21/SHA256SUMS.txt).
+[SHA256SUMS.txt](https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.22/SHA256SUMS.txt).
 Stop if the values differ. A matching checksum alone cannot establish publisher identity.
 If Windows reports a missing Visual C++ runtime, use
 [Microsoft’s x64 redistributable](https://aka.ms/vc14/vc_redist.x64.exe).
 
-**Upgrading to Windows 0.2.21**
+**Upgrading to Windows 0.2.22**
 
 Close CoreCut and check the version and folder shown by Setup. When it
 recognizes an earlier installation, **Replace the earlier version and keep
 my data** is selected. Setup checks the copied data and keeps a backup
 beside the original folder. The app keeps its path, even if that folder
 has an older version in its name. Choose **Keep both** to install separately.
-See [upgrade and recovery](studio/windows/README.md#upgrade-to-0221)
+See [upgrade and recovery](studio/windows/README.md#upgrade-to-0222)
 for portable folders, older releases and safety checks.
 
 On Home, create a project and try a [three-second edit](#first-edit).
@@ -260,7 +263,7 @@ Keep projects outside the app folder. Back up your projects, media and
 portable settings before replacing a build. See [setup and removal](studio/windows/README.md).
 On first launch, CoreCut uses the available CPU and RAM to select a preview
 quality and proxy size. Change them in **Settings**. The preview does not
-change export dimensions. A fresh profile checks GitHub for stable releases
+change export dimensions. A fresh standalone profile checks GitHub for stable releases
 on startup. You can disable this in Settings. The optional
 [Windows update launcher](studio/UPDATES.md) downloads a separate portable
 copy. From the source folder with Python 3.11 or later, run
@@ -270,18 +273,29 @@ python -I -B studio/update_windows.py
 ```
 
 The command prints the installed version folder under `%LOCALAPPDATA%\CoreCutUpdates`.
-The 0.2.21 download installs `v0.2.21\CoreCut.exe` there. A repeat run checks
+The 0.2.22 download installs `v0.2.22\CoreCut.exe` there. A repeat run checks
 the executable and runtime DLLs before reusing that folder.
-Windows 0.2.21 includes Whisper Tiny English for offline captions. Additional speech and vision models download separately.
+Windows 0.2.22 includes Whisper Tiny English for offline captions. Additional speech and vision models download separately.
 
-### Windows 0.2.21
+### Windows 0.2.22
+
+- **Choose an export folder.** Open Export and browse to a different folder, or change the default in Settings. Selecting a folder updates the destination. Cancel leaves it unchanged.
+- **Check the track before deleting it.** Open the track menu, choose Delete and read the clip count. Choose Cancel to keep the track or Delete to remove it. Undo restores the track and its clips.
+- **Recover a black preview after import.** If a CapCut draft uses the same MP4 for picture and separate original sound, use **Import from CapCut** again with the original draft. Open the new copy and check the video and audio tracks separately. The earlier CoreCut project stays intact. Edits made in that copy do not transfer automatically.
+
+<p align="center">
+  <a href="assets/delete-track.png"><img src="assets/delete-track.png" width="530" alt="Delete track confirmation with separate Delete and Cancel buttons"></a><br>
+  <sub>An empty track can be removed without erasing any clips. Cancel keeps it.</sub>
+</p>
+
+### Earlier Windows improvements
 
 - **Get the next installer.** Choose **Check for updates** on Home. For a newer stable version, **Download** checks the installer and shows it in File Explorer. You decide when to run it.
 - **Organize your work.** Right-click a project to rename it, duplicate it or remove its shortcut. Recover removed shortcuts in Trash. Duplicates link to the same media.
 - **Bring your shortcuts.** Preview compatible local CapCut bindings in **Settings → General → Shortcuts** before applying them.
 
 - **Reopen a shared edit.** Follow now checks for missing linked media and requests a fresh copy. To include an external change that preserves a file's date and size, allow time for the background check or restart sharing.
-- **Review an imported draft.** In the Windows source build, use **Import from CapCut** on a saved local draft. Open each timeline and check the first, middle and last frames of a title. You can edit the lettering, outline, motion and fades. [Check masks and transitions](docs/migration.md#check-the-result) against an export from the original editor before sharing.
+- **Review an imported draft.** In Windows 0.2.22, use **Import from CapCut** on a saved local draft. Open each timeline and check the first, middle and last frames of a title. You can edit the lettering, outline, motion and fades. [Check masks and transitions](docs/migration.md#check-the-result) against an export from the original editor before sharing.
 - **Try the timeline.** Right-click a clip or track, check the stereo meters beside the player clock and scroll around the main picture row. Hover over a storyboard to preview it.
 
 - **Resize during playback.** CoreCut groups timeline redraws while you drag a window edge and applies the final size when you stop. It defers missing effect previews during playback. Large projects and high-resolution clips can still drop frames.
@@ -299,7 +313,7 @@ See the [update guide](studio/UPDATES.md) and
 
 While media, transcripts or previews load, CoreCut reserves space for them. The highlight stops after three passes. Turn off Windows animation effects to keep it still. Progress and Cancel stay available during long operations.
 
-Windows 0.2.21 includes these features. You can also [build and package the editor](#build-on-windows).
+Windows 0.2.22 includes these features. You can also [build and package the editor](#build-on-windows).
 
 **Practice a split or zoom.** On Home, choose **Keyboard shortcuts**, or open **Settings → General → Shortcuts**. Select **Split at playhead** or **Zoom in**, then choose **Play**. The demonstration stays still until you start it and leaves your project unchanged. With the selector focused, use the left and right arrow keys to switch examples.
 
@@ -324,7 +338,7 @@ Windows 0.2.21 includes these features. You can also [build and package the edit
 
 ### Start from a template
 
-Windows 0.2.21 includes 600 editable templates. CoreCut Mobile 0.1.17 has 1,124 layouts, including 500 variations on 25 storyboards. Hover on a desktop card for a sample. On mobile, search for **Field notes** and use **Preview** to see the shot order before selecting media. The previews use bundled examples. Your own footage stays local.
+Windows 0.2.22 includes 600 editable templates. CoreCut Mobile 0.1.17 has 1,124 layouts, including 500 variations on 25 storyboards. Hover on a desktop card for a sample. On mobile, search for **Field notes** and use **Preview** to see the shot order before selecting media. The previews use bundled examples. Your own footage stays local.
 
 <p align="center">
   <a href="assets/desktop-templates.png"><img src="assets/desktop-templates.png" width="800" alt="Windows Templates list with motion previews and 640 entries in the source build." /></a><br />
@@ -350,7 +364,7 @@ Startup checks are on by default. A saved opt-out stays in effect. Choose **Late
 
 **Upgrading from 0.2.20 or earlier?** [Download Setup](#get-started-on-windows) manually. The previous updater requires a trusted signature.
 
-**In Windows 0.2.21**, when CoreCut offers a newer stable release, choose **Download** once. CoreCut checks the file size and SHA-256 against GitHub and selects the installer in Explorer. Save your work, close CoreCut and start Setup yourself. Windows may show **Unknown publisher**. The editor never runs an unsigned installer. See [updates and recovery](studio/UPDATES.md).
+**In standalone Windows 0.2.22**, when CoreCut offers a newer stable release, choose **Download** once. CoreCut checks the file size and SHA-256 against GitHub and selects the installer in Explorer. Save your work, close CoreCut and start Setup yourself. Windows may show **Unknown publisher**. The editor never runs an unsigned installer. See [updates and recovery](studio/UPDATES.md).
 
 <p align="center">
   <a href="assets/windows-update.png"><img src="assets/windows-update.png" width="800" alt="Windows update notification with Later and Download above a sample project." /></a><br />
@@ -376,7 +390,7 @@ CoreCut reads compatible preferences for hardware encoding and decoding, still d
 
 ### Bring your keyboard shortcuts to Windows
 
-In Windows 0.2.21, a fresh profile reads compatible shortcuts from the selected local CapCut custom profile on first launch. If you already use CoreCut or prefer a named profile, open **Settings → General → Shortcuts**. Choose **Current custom profile**, an individual custom slot, or one of the saved named profiles. Click **Preview shortcuts** to see which keys will change. Select **Save** to apply the highlighted rows or **Discard preview** to leave them alone.
+In Windows 0.2.22, a fresh profile reads compatible shortcuts from the selected local CapCut custom profile on first launch. If you already use CoreCut or prefer a named profile, open **Settings → General → Shortcuts**. Choose **Current custom profile**, an individual custom slot, or one of the saved named profiles. Click **Preview shortcuts** to see which keys will change. Select **Save** to apply the highlighted rows or **Discard preview** to leave them alone.
 
 CoreCut recognizes 31 commands, including Split, snap, magnetic timeline, linkage and frame jumps. It uses the first supported shortcut for each command. Existing custom keys and deliberately unbound actions stay put. Reserved keys, collisions, mouse gestures, key sequences and commands without a matching action are skipped. Editing or resetting a shortcut manually discards the preview. CapCut’s files stay unchanged.
 
@@ -401,7 +415,7 @@ The command creates a new project folder with the four-second Harbor edit and an
 
 ### Review imported titles and effects
 
-In the **Windows source build after 0.2.21**, choose **Import from CapCut** and open the [Lettering sample](examples/migration/Lettering). Select the three-second title and edit either word. The second word has a larger italic face and a different fill. The outlines and shadow stay editable.
+In **Windows 0.2.22**, choose **Import from CapCut** and open the [Lettering sample](examples/migration/Lettering). Select the three-second title and edit either word. The second word has a larger italic face and a different fill. The outlines and shadow stay editable.
 
 <p align="center">
   <a href="assets/migration-lettering.png"><img src="assets/migration-lettering.png" width="800" alt="The earlier Summer nights import has a uniform white title. The updated import has a larger italic turquoise second word, two outlines and a violet shadow." /></a><br />
@@ -410,7 +424,7 @@ In the **Windows source build after 0.2.21**, choose **Import from CapCut** and 
 
 For your own edit, open **Import report.txt** beside the new project. The [review by time](docs/migration.md#find-a-missing-effect-or-sound) lists the timeline, track and position of clips that need attention. Check any silent sound slots before exporting. Reimporting creates a separate project and keeps your previous edit intact.
 
-In the Windows source build after 0.2.21, scrub through a title inside a compound clip. Check its font, outline and first visible frame. A title with a bounce entrance uses editable whole-line motion. When both the foreground and background use the same transition at a cut, they change together. Compare a short export with the original, especially where a blur follows a moving subject.
+In Windows 0.2.22, scrub through a title inside a compound clip. Check its font, outline and first visible frame. A title with a bounce entrance uses editable whole-line motion. When both the foreground and background use the same transition at a cut, they change together. Compare a short export with the original, especially where a blur follows a moving subject.
 
 <p align="center">
   <a href="assets/migration-party-rise.png"><img src="assets/migration-party-rise.png" width="800" alt="A blue title with a white outline above three groups of colorful balloons in the CoreCut renderer." /></a><br />
@@ -419,7 +433,7 @@ In the Windows source build after 0.2.21, scrub through a title inside a compoun
 
 ### Check color after importing phone footage
 
-In the **Windows source build after 0.2.21**, import into a new folder and pause on a frame with faces and bright details. Select the clip and compare **Source Grade** on and off. For compatible 1,000-nit HLG video in an SDR edit, **HLG to SDR match** lowers bright midtones on that clip. Move it toward zero to return to CoreCut’s standard conversion. Leave it at zero if you replace the shot with SDR media or switch the timeline to HDR.
+In **Windows 0.2.22**, import into a new folder and pause on a frame with faces and bright details. Select the clip and compare **Source Grade** on and off. For compatible 1,000-nit HLG video in an SDR edit, **HLG to SDR match** lowers bright midtones on that clip. Move it toward zero to return to CoreCut’s standard conversion. Leave it at zero if you replace the shot with SDR media or switch the timeline to HDR.
 
 <p align="center">
   <a href="assets/source-grade-before.png"><img src="assets/source-grade-before.png" width="400" alt="A camera and citrus fruit under bright light with CoreCut’s standard HLG conversion." /></a>
@@ -484,7 +498,7 @@ Use the padlock to protect a track from edits, the eye to hide picture and the s
 
 **Adjust one track at a time.** Drag the bottom edge of its header to give a waveform or thumbnail more room. Double-click the edge to reset that track, or right-click its header and choose **Auto**. Manual sizes apply for the current session.
 
-In the Windows source build after 0.2.21, **Auto** keeps the main picture at 78 logical pixels, overlays at 54, audio at 52 and text at 26. This leaves more room for sound tracks while keeping the main picture strip the same height. Track sizing leaves your edit and export dimensions unchanged.
+In Windows 0.2.22, **Auto** keeps the main picture at 78 logical pixels, overlays at 54, audio at 52 and text at 26. This leaves more room for sound tracks while keeping the main picture strip the same height. Track sizing leaves your edit and export dimensions unchanged.
 
 Choose **Full**, **Half** or **Quarter** in the player to adjust preview resolution. Narrow panes show **100%**, **50%** and **25%** in the header. Use **Tab** to focus the menu, **Space** to open it, the arrow keys to move, and **Enter** to select. Press **Esc** to cancel. This setting leaves export dimensions unchanged.
 
@@ -548,7 +562,7 @@ The [Studio generators](studio/README.md) now build 70 transitions, 70 video eff
 
 ## Continue editing on another computer
 
-Open CoreCut 0.2.21 on both computers and connect them to the same trusted
+Open CoreCut 0.2.22 on both computers and connect them to the same trusted
 private network. No account or cloud storage is required.
 
 <p align="center">
@@ -638,7 +652,7 @@ Keep the `portable` directory beside the executable. It can contain personal
 settings and recent projects after launch. Keep that folder out of pull requests.
 
 For the optimized Windows build, run `cargo build --locked --profile app -p corecut --bin corecut`
-in `src` and use `$target/app/corecut.exe` in the packaging command. The 0.2.21
+in `src` and use `$target/app/corecut.exe` in the packaging command. The 0.2.22
 build sets `CARGO_PROFILE_APP_LTO=off` and uses Rust’s `--remap-path-prefix`
 to keep local paths out of the executable. The static speech library targets
 AVX2 on the release machine. Supply `--licenses` with a directory
@@ -646,23 +660,23 @@ of reviewed `.txt` notices including `README.txt` for the exact libraries you
 ship. Follow the [installer build and verification steps](studio/windows/README.md)
 before distributing a package.
 
-### Microsoft Store build preview
+### Microsoft Store edition
 
 Developers can [build and check a private MSIX](studio/windows/STORE.md) on
-Windows x64. The preview keeps a separate profile and directs updates to
+Windows x64. The Store edition keeps a separate profile and directs updates to
 Microsoft Store → Library. The current GitHub download still uses manual setup.
-The preview is unsigned and has no public Store listing.
+Use the [public Store listing](https://apps.microsoft.com/detail/9npntb7nlzzc) to install the certified edition.
 See the [Windows privacy policy](studio/windows/PRIVACY.md) for local storage,
 voice samples, optional downloads and how to stop sharing a project.
 
 <p align="center">
   <a href="assets/store-updates.png"><img src="assets/store-updates.png" width="800" alt="CoreCut Version panel directing Store users to Microsoft Store Library"></a><br>
-  <em>In the Store preview, open Settings → General → Version to see which app manages updates.</em>
+  <em>In the Store edition, open Settings → General → Version to see which app manages updates.</em>
 </p>
 
 ### Check performance on long edits
 
-In Windows 0.2.21, playback looks up clips on long tracks
+In Windows 0.2.22, playback looks up clips on long tracks
 using a time index. Seeking still respects gaps, clip boundaries and the
 order of pasted clips. An edit invalidates the index. No project conversion
 is needed.

@@ -1362,7 +1362,7 @@ dependencies = [
 
 [[package]]
 name = "corecut"
-version = "0.2.21"
+version = "0.2.22"
 dependencies = [
  "arboard",
  "corecut-api",
@@ -1403,7 +1403,7 @@ dependencies = [
 
 [[package]]
 name = "corecut-api"
-version = "0.2.21"
+version = "0.2.22"
 dependencies = [
  "base64 0.22.1",
  "corecut-core",
@@ -1421,7 +1421,7 @@ dependencies = [
 
 [[package]]
 name = "corecut-cli"
-version = "0.2.21"
+version = "0.2.22"
 dependencies = [
  "clap",
  "corecut-api",
@@ -1439,11 +1439,11 @@ dependencies = [
 
 [[package]]
 name = "corecut-core"
-version = "0.2.21"
+version = "0.2.22"
 
 [[package]]
 name = "corecut-corpus"
-version = "0.2.21"
+version = "0.2.22"
 dependencies = [
  "base64 0.22.1",
  "corecut-api",
@@ -1460,7 +1460,7 @@ dependencies = [
 
 [[package]]
 name = "corecut-doc"
-version = "0.2.21"
+version = "0.2.22"
 dependencies = [
  "icu_segmenter",
  "proptest",
@@ -1473,7 +1473,7 @@ dependencies = [
 
 [[package]]
 name = "corecut-effects"
-version = "0.2.21"
+version = "0.2.22"
 dependencies = [
  "corecut-core",
  "naga",
@@ -1486,7 +1486,7 @@ dependencies = [
 
 [[package]]
 name = "corecut-export"
-version = "0.2.21"
+version = "0.2.22"
 dependencies = [
  "corecut-core",
  "corecut-doc",
@@ -1502,7 +1502,7 @@ dependencies = [
 
 [[package]]
 name = "corecut-footage"
-version = "0.2.21"
+version = "0.2.22"
 dependencies = [
  "corecut-core",
  "corecut-doc",
@@ -1518,7 +1518,7 @@ dependencies = [
 
 [[package]]
 name = "corecut-host"
-version = "0.2.21"
+version = "0.2.22"
 dependencies = [
  "base64 0.22.1",
  "corecut-core",
@@ -1556,7 +1556,7 @@ dependencies = [
 
 [[package]]
 name = "corecut-import"
-version = "0.2.21"
+version = "0.2.22"
 dependencies = [
  "corecut-doc",
  "serde_json",
@@ -1565,7 +1565,7 @@ dependencies = [
 
 [[package]]
 name = "corecut-infer"
-version = "0.2.21"
+version = "0.2.22"
 dependencies = [
  "corecut-vision",
  "log",
@@ -1574,7 +1574,7 @@ dependencies = [
 
 [[package]]
 name = "corecut-log"
-version = "0.2.21"
+version = "0.2.22"
 dependencies = [
  "log",
  "windows-sys 0.61.2",
@@ -1582,7 +1582,7 @@ dependencies = [
 
 [[package]]
 name = "corecut-mcp"
-version = "0.2.21"
+version = "0.2.22"
 dependencies = [
  "corecut-api",
  "corecut-doc",
@@ -1593,7 +1593,7 @@ dependencies = [
 
 [[package]]
 name = "corecut-media"
-version = "0.2.21"
+version = "0.2.22"
 dependencies = [
  "corecut-core",
  "corecut-stretch",
@@ -1607,7 +1607,7 @@ dependencies = [
 
 [[package]]
 name = "corecut-mobile"
-version = "0.2.21"
+version = "0.2.22"
 dependencies = [
  "android_logger",
  "corecut-api",
@@ -1633,7 +1633,7 @@ dependencies = [
 
 [[package]]
 name = "corecut-render"
-version = "0.2.21"
+version = "0.2.22"
 dependencies = [
  "ash",
  "corecut-core",
@@ -1650,14 +1650,14 @@ dependencies = [
 
 [[package]]
 name = "corecut-sched"
-version = "0.2.21"
+version = "0.2.22"
 dependencies = [
  "log",
 ]
 
 [[package]]
 name = "corecut-server"
-version = "0.2.21"
+version = "0.2.22"
 dependencies = [
  "corecut-api",
  "getrandom 0.3.4",
@@ -1669,7 +1669,7 @@ dependencies = [
 
 [[package]]
 name = "corecut-speech"
-version = "0.2.21"
+version = "0.2.22"
 dependencies = [
  "corecut-core",
  "corecut-doc",
@@ -1691,14 +1691,14 @@ dependencies = [
 
 [[package]]
 name = "corecut-stretch"
-version = "0.2.21"
+version = "0.2.22"
 dependencies = [
  "cc",
 ]
 
 [[package]]
 name = "corecut-sync"
-version = "0.2.21"
+version = "0.2.22"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -1716,7 +1716,7 @@ dependencies = [
 
 [[package]]
 name = "corecut-text"
-version = "0.2.21"
+version = "0.2.22"
 dependencies = [
  "fontdb 0.23.0",
  "memmap2",
@@ -1733,7 +1733,7 @@ dependencies = [
 
 [[package]]
 name = "corecut-vision"
-version = "0.2.21"
+version = "0.2.22"
 dependencies = [
  "corecut-core",
  "corecut-doc",
@@ -1744,7 +1744,7 @@ dependencies = [
 
 [[package]]
 name = "corecut-worker"
-version = "0.2.21"
+version = "0.2.22"
 dependencies = [
  "corecut-core",
  "log",

@@ -47,7 +47,7 @@ In the Windows source build, the main picture starts as close to the vertical ce
 </p>
 
 - Right-click a **track header** or click its media icon. Select a height, change visibility, lock the row or mute it. The available controls depend on the track. Use the arrow keys and Enter to choose a command, or Escape to dismiss the menu.
-- In the Windows source build after 0.2.21, **Auto** uses 78 logical pixels for the main picture, 54 for overlays, 52 for audio and 26 for text. A two-pixel inset above and below each clip leaves 74 logical pixels for the main picture and 48 for each audio clip.
+- In Windows 0.2.22, **Auto** uses 78 logical pixels for the main picture, 54 for overlays, 52 for audio and 26 for text. A two-pixel inset above and below each clip leaves 74 logical pixels for the main picture and 48 for each audio clip.
 - To inspect a waveform, drag the bottom edge of its header down. The rows below move together without changing height. Double-click that edge to reset just the resized track. You can also choose **Auto** in the track menu.
 - To move an **audio clip**, drag its name strip. To change the level, drag the horizontal line through its waveform up or down.
 - Right-click a **clip** for actions on the selection. Depending on the media, you can apply **Mirror**, **Rotate**, **Crop** or **Reverse**. Unlock the track before editing. Scroll inside a long menu to reach more commands.

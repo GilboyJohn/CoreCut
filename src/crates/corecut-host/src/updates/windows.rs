@@ -71,12 +71,12 @@ pub(super) fn package(json: &str, version: Version, current: Version) -> Result<
     })
 }
 
-/// This exception affects only the download UI in the unsigned 0.2.21 build.
+/// This exception affects only the download UI in the unsigned 0.2.22 build.
 /// A download can never produce a Verified handle or call after_save.
 pub fn manual_download() -> bool {
     cfg!(all(target_os = "windows", target_arch = "x86_64"))
         && !crate::dirs::store_managed()
-        && Version::current() == Version::new(0, 2, 21)
+        && Version::current() == Version::new(0, 2, 22)
 }
 
 /// The result of acquiring a Windows update.
@@ -274,7 +274,7 @@ mod tests {
             assert_eq!(
                 manual_download(),
                 cfg!(all(windows, target_arch = "x86_64"))
-                    && Version::current() == Version::new(0, 2, 21)
+                    && Version::current() == Version::new(0, 2, 22)
             );
             return;
         }

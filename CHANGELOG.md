@@ -1,5 +1,12 @@
 # CoreCut changes
 
+## Windows 0.2.22
+
+- Choosing an export folder in Export or Settings runs the Windows dialog and folder lookup off the editor thread. A late reply cannot replace a newer project’s destination. [#53](https://github.com/GilboyJohn/CoreCut/issues/53)
+- Track deletion shows separate, readable Delete and Cancel buttons, even when the dialog opens after the editor starts. [#54](https://github.com/GilboyJohn/CoreCut/issues/54)
+- Importing a CapCut draft that uses the same file for picture and original sound keeps the video dimensions and independent audio cuts. Reimport the original draft into a new project to recover a previously missing picture. [#55](https://github.com/GilboyJohn/CoreCut/issues/55)
+- Microsoft Store handles its own updates. The separate GitHub installer and portable editor are unsigned and require manual installation.
+
 ## Windows 0.2.21
 
 - Home and Settings can check for updates. Choose Download on a newer release to check the installer against GitHub and reveal it in Explorer. This version is unsigned and requires manual installation.
