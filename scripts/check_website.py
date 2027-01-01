@@ -77,7 +77,7 @@ def main():
     brand = "Touch" if tuple(map(int, touch.split("."))) < (0, 1, 6) else "Mobile"
     mobile = f"{RELEASES}/download/touch-v{touch}/CoreCut-{brand}-{touch}"
     expected = {
-        "windows": f"{desktop}-Setup.exe",
+        "windows": "https://apps.microsoft.com/detail/9npntb7nlzzc",
         "macos": f"{mobile}-Web.zip",
         "linux": f"{mobile}-Web.zip",
         "android": f"{mobile}-Android.apk",
@@ -90,7 +90,7 @@ def main():
     # JavaScript is optional. Every download, note, and checksum must already
     # reference a complete, consistent release in the original HTML.
     for key, links in {
-        "setup": [expected["windows"]],
+        "setup": [f"{desktop}-Setup.exe"],
         "portable": [f"{desktop}-Portable.zip"],
         "windowsChecksums": [f"{RELEASES}/download/v{windows}/SHA256SUMS.txt"] * 2,
         "windowsNotes": [f"{RELEASES}/tag/v{windows}"],
@@ -109,7 +109,7 @@ def main():
     for key, values in {
         "windows": [windows, windows],
         "touch": [touch, touch],
-        "setup-name": [expected["windows"].rsplit("/", 1)[-1]],
+        "setup-name": [f"CoreCut-{windows}-Windows-x64-Setup.exe"],
     }.items():
         if page.labels.get(key) != values:
             raise SystemExit(f"Check static release labels for {key}")

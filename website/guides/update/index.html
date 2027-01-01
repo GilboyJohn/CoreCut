@@ -6,17 +6,17 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' blob:; font-src 'self'; style-src 'self'; script-src 'self'; media-src blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
   <title>Update CoreCut without losing your work</title>
-  <meta name="description" content="Move to a new Windows version while keeping a known working installation, preferences and projects available for rollback.">
+  <meta name="description" content="Update through the same channel you used to install CoreCut.">
   <link rel="canonical" href="https://corecut.org/guides/update/">
   <meta name="theme-color" content="#0c141b">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="CoreCut">
   <meta property="og:title" content="Update CoreCut without losing your work">
-  <meta property="og:description" content="Move to a new Windows version while keeping a known working installation, preferences and projects available for rollback.">
+  <meta property="og:description" content="Update through the same channel you used to install CoreCut.">
   <meta property="og:url" content="https://corecut.org/guides/update/">
   <meta property="og:image" content="https://corecut.org/assets/windows-editor.png">
   <meta name="twitter:title" content="Update CoreCut without losing your work">
-  <meta name="twitter:description" content="Move to a new Windows version while keeping a known working installation, preferences and projects available for rollback.">
+  <meta name="twitter:description" content="Update through the same channel you used to install CoreCut.">
   <meta name="twitter:image" content="https://corecut.org/assets/windows-editor.png">
   <link rel="apple-touch-icon" href="../../assets/corecut_logo_256.png">
   <meta name="twitter:card" content="summary_large_image">
@@ -25,7 +25,7 @@
   <link rel="stylesheet" href="../../resources.css">
   <link rel="stylesheet" href="../../loading.css">
   <script src="../../loading.js" defer></script>
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "name": "Update CoreCut without losing your work", "url": "https://corecut.org/guides/update/", "description": "Move to a new Windows version while keeping a known working installation, preferences and projects available for rollback.", "inLanguage": "en", "maintainer": {"@type": "Person", "@id": "https://corecut.org/credits/#gilbert-john-maskarino", "name": "Gilbert John Maskarino", "url": "https://corecut.org/credits/"}, "headline": "Update CoreCut without losing your work", "author": {"@type": "Organization", "name": "CoreCut", "url": "https://corecut.org/"}, "mainEntityOfPage": "https://corecut.org/guides/update/", "image": "https://corecut.org/assets/windows-editor.png"}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "name": "Update CoreCut without losing your work", "url": "https://corecut.org/guides/update/", "description": "Update through the same channel you used to install CoreCut.", "inLanguage": "en", "maintainer": {"@type": "Person", "@id": "https://corecut.org/credits/#gilbert-john-maskarino", "name": "Gilbert John Maskarino", "url": "https://corecut.org/credits/"}, "headline": "Update CoreCut without losing your work", "author": {"@type": "Organization", "name": "CoreCut", "url": "https://corecut.org/"}, "mainEntityOfPage": "https://corecut.org/guides/update/", "image": "https://corecut.org/assets/windows-editor.png"}</script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "CoreCut", "item": "https://corecut.org/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://corecut.org/guides/"}, {"@type": "ListItem", "position": 3, "name": "Update CoreCut without losing your work", "item": "https://corecut.org/guides/update/"}]}</script>
 
 </head>
@@ -42,8 +42,8 @@
     <div class="trail"><a href="../../">CoreCut</a><span aria-hidden="true"> / </span><a href="../../guides/">Guides</a><span aria-hidden="true"> / </span><span aria-current="page">Update CoreCut without losing your work</span></div>
     <h1>Update CoreCut without losing your work</h1>
     <p class="byline">Maintained by <a href="../../credits/">Gilbert John Maskarino</a></p>
-    <p class="lede">Move to a new Windows version while keeping a known working installation, preferences and projects available for rollback.</p>
-    <div class="reader"><article><ol class="steps"><li>Save projects, finish recordings and exports, then close CoreCut. Back up the project folders, linked media and the old portable folder separately.</li><li>Windows 0.2.21 is unsigned. Compare your download with the matching entry in SHA256SUMS.txt. If the values match, install manually into a new folder. Leave the current installation in place.</li><li>In Setup, confirm the detected version and folder. Replace it with a backup or keep both copies. Reopen your projects and check media links before retiring the backup.</li></ol><h2>Check the result</h2><p>From 0.2.21, choose Download in the update notice. CoreCut checks the file and shows it in Explorer. Save your work, close the editor and run Setup yourself. Automatic installation requires matching trusted publishers. CoreCut Mobile has an independent update channel.</p><p><a href="https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.21">Windows 0.2.21 release notes</a> · <a href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.21/SHA256SUMS.txt">Windows 0.2.21 checksums</a></p></article>
+    <p class="lede">Update through the same channel you used to install CoreCut.</p>
+    <div class="reader"><article><ol class="steps"><li>Save projects, finish recordings and exports, then close CoreCut. Back up project folders, linked media and any portable folder separately.</li><li>For a Microsoft Store installation, open the Store and check for updates. After updating CoreCut, reopen your project and check the media links.</li><li>For a GitHub installation, choose Download in the update notice. CoreCut checks the file and shows it in Explorer. Compare the download with SHA256SUMS.txt before running Setup. Keep a backup until you have reopened your projects.</li></ol><h2>Check the result</h2><p>The GitHub build of Windows 0.2.21 is unsigned. Automatic installation requires matching trusted publishers. CoreCut Mobile has an independent update channel.</p><p><a href="https://apps.microsoft.com/detail/9npntb7nlzzc">Get it from Microsoft Store</a> · <a href="https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.21">Windows 0.2.21 release notes</a> · <a href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.21/SHA256SUMS.txt">Windows 0.2.21 checksums</a></p></article>
     <aside class="related"><h2>Continue</h2>
     <a href="../../#downloads">Download CoreCut</a>
     <a href="../../blog/windows-0-2-19/">Playback, masks and exports in Windows 0.2.19</a>

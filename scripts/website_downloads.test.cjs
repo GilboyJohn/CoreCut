@@ -182,6 +182,24 @@ test('refresh, visibility, older page, partial release, outage, poisoned storage
   assert.ok(restricted.href('setup').includes('/v2.0.0/'));
 });
 
+test('the Windows button and metadata point to the Store independently of GitHub', () => {
+  const listing = 'https://apps.microsoft.com/detail/9npntb7nlzzc';
+  const card = html.match(/<article id="windows">([\s\S]*?)<\/article>/)[1];
+  const [primary, manual] = card.split('<details class="manual">');
+  const links = [...primary.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([^<]+)/g)];
+  assert.deepEqual(links.map(m => m[1]), [listing]);
+  assert.match(links[0][2], /Microsoft Store/);
+  assert.doesNotMatch(primary, /data-release=|unsigned/);
+  assert.match(manual, /<summary>GitHub downloads/);
+  assert.match(manual, /id="signing-note".*unsigned.*Unknown publisher/);
+  for (const asset of ['setup','portable','windowsChecksums']) {
+    assert.ok(manual.includes('data-release="' + asset + '" href="' + root + 'download/'));
+  }
+  const graph = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
+  const windows = graph.find(item => item['@type'] === 'SoftwareApplication' && item.operatingSystem === 'Windows x64');
+  assert.equal(windows.downloadUrl, listing);
+});
+
 test('Windows 0.2.21 keeps the unsigned manual fallback, then advances only to a complete stable build', async () => {
   const cache = new Map([['corecut.downloads.v1.windows',
     JSON.stringify({version:'0.2.19',at:Date.UTC(2026,11,28)})]]);
@@ -202,7 +220,7 @@ test('Windows 0.2.21 keeps the unsigned manual fallback, then advances only to a
     assert.equal(s.href('apk'),mobile);
   }
   checkVersion('0.2.21');
-  assert.match(html,/Install manually\./);
+  assert.match(html,/Compare the SHA-256 checksum before installing manually\./);
   assert.match(s.ids.signing.textContent,/unsigned.*Unknown publisher/);
   const next = release('0.2.22');
   for (const missing of next.assets) {
@@ -235,6 +253,7 @@ test('the sitemap keeps historical Windows articles and guides link to the curre
   assert.match(previous,/Automatic installation requires matching trusted publishers/);
   for (const route of ['install','update']) {
     const guide = read('guides/'+route+'/index.html');
+    assert.ok(guide.includes('href="https://apps.microsoft.com/detail/9npntb7nlzzc"'));
     assert.match(guide,/Windows 0\.2\.21 is unsigned/);
     assert.ok(guide.includes(root+'download/v0.2.21/SHA256SUMS.txt'));
     assert.ok(guide.includes(root+'tag/v0.2.21"'));

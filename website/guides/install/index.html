@@ -6,17 +6,17 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' blob:; font-src 'self'; style-src 'self'; script-src 'self'; media-src blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
   <title>Install CoreCut on Windows</title>
-  <meta name="description" content="Choose between Windows Setup and the portable ZIP. Both contain the same editor and runtime files.">
+  <meta name="description" content="Get CoreCut from the Microsoft Store or download the standalone Windows files from GitHub.">
   <link rel="canonical" href="https://corecut.org/guides/install/">
   <meta name="theme-color" content="#0c141b">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="CoreCut">
   <meta property="og:title" content="Install CoreCut on Windows">
-  <meta property="og:description" content="Choose between Windows Setup and the portable ZIP. Both contain the same editor and runtime files.">
+  <meta property="og:description" content="Get CoreCut from the Microsoft Store or download the standalone Windows files from GitHub.">
   <meta property="og:url" content="https://corecut.org/guides/install/">
   <meta property="og:image" content="https://corecut.org/assets/windows-editor.png">
   <meta name="twitter:title" content="Install CoreCut on Windows">
-  <meta name="twitter:description" content="Choose between Windows Setup and the portable ZIP. Both contain the same editor and runtime files.">
+  <meta name="twitter:description" content="Get CoreCut from the Microsoft Store or download the standalone Windows files from GitHub.">
   <meta name="twitter:image" content="https://corecut.org/assets/windows-editor.png">
   <link rel="apple-touch-icon" href="../../assets/corecut_logo_256.png">
   <meta name="twitter:card" content="summary_large_image">
@@ -25,7 +25,7 @@
   <link rel="stylesheet" href="../../resources.css">
   <link rel="stylesheet" href="../../loading.css">
   <script src="../../loading.js" defer></script>
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "name": "Install CoreCut on Windows", "url": "https://corecut.org/guides/install/", "description": "Choose between Windows Setup and the portable ZIP. Both contain the same editor and runtime files.", "inLanguage": "en", "maintainer": {"@type": "Person", "@id": "https://corecut.org/credits/#gilbert-john-maskarino", "name": "Gilbert John Maskarino", "url": "https://corecut.org/credits/"}, "headline": "Install CoreCut on Windows", "author": {"@type": "Organization", "name": "CoreCut", "url": "https://corecut.org/"}, "mainEntityOfPage": "https://corecut.org/guides/install/", "image": "https://corecut.org/assets/windows-editor.png"}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "name": "Install CoreCut on Windows", "url": "https://corecut.org/guides/install/", "description": "Get CoreCut from the Microsoft Store or download the standalone Windows files from GitHub.", "inLanguage": "en", "maintainer": {"@type": "Person", "@id": "https://corecut.org/credits/#gilbert-john-maskarino", "name": "Gilbert John Maskarino", "url": "https://corecut.org/credits/"}, "headline": "Install CoreCut on Windows", "author": {"@type": "Organization", "name": "CoreCut", "url": "https://corecut.org/"}, "mainEntityOfPage": "https://corecut.org/guides/install/", "image": "https://corecut.org/assets/windows-editor.png"}</script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "CoreCut", "item": "https://corecut.org/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://corecut.org/guides/"}, {"@type": "ListItem", "position": 3, "name": "Install CoreCut on Windows", "item": "https://corecut.org/guides/install/"}]}</script>
 
 </head>
@@ -42,8 +42,8 @@
     <div class="trail"><a href="../../">CoreCut</a><span aria-hidden="true"> / </span><a href="../../guides/">Guides</a><span aria-hidden="true"> / </span><span aria-current="page">Install CoreCut on Windows</span></div>
     <h1>Install CoreCut on Windows</h1>
     <p class="byline">Maintained by <a href="../../credits/">Gilbert John Maskarino</a></p>
-    <p class="lede">Choose between Windows Setup and the portable ZIP. Both contain the same editor and runtime files.</p>
-    <div class="reader"><article><ol class="steps"><li>Check that your PC runs 64-bit Windows and that the processor supports AVX2. Make a separate writable folder for this version.</li><li>Get one Windows package and SHA256SUMS.txt from Downloads. In PowerShell, run Get-FileHash on the downloaded file and compare the entire SHA-256 value against the matching filename. Stop if they differ.</li><li>Run Setup for a Start shortcut, or extract the entire ZIP and open CoreCut.exe beside its DLLs. Keep the licenses and portable folders in place.</li></ol><h2>Check the result</h2><p>Windows 0.2.21 is unsigned. Windows may show “Unknown publisher”. A matching checksum verifies file integrity but cannot establish publisher identity. If your device requires a trusted publisher, follow that policy.</p><p><a href="https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.21">Windows 0.2.21 release notes</a> · <a href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.21/SHA256SUMS.txt">Windows 0.2.21 checksums</a></p></article>
+    <p class="lede">Get CoreCut from the Microsoft Store or download the standalone Windows files from GitHub.</p>
+    <div class="reader"><article><ol class="steps"><li>Check that your PC runs Windows 10 (build 19041 or later) or Windows 11 on an x64 processor with AVX2.</li><li>Open CoreCut in the Microsoft Store. Choose Get or Install, then launch CoreCut from Start. The Store handles updates for this version.</li><li>For a manual install, expand GitHub downloads on the Windows card. Download Setup.exe or the portable ZIP and the checksums. Compare the entire SHA-256 value with Get-FileHash in PowerShell. Stop if the values differ.</li></ol><h2>Check the result</h2><p>The GitHub build of Windows 0.2.21 is unsigned. Windows may show “Unknown publisher”. A checksum checks file integrity, not publisher identity. If your device permits manual installation, run Setup or extract the entire ZIP and open CoreCut.exe beside its DLLs.</p><p><a href="https://apps.microsoft.com/detail/9npntb7nlzzc">Get it from Microsoft Store</a> · <a href="https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.21">Windows 0.2.21 release notes</a> · <a href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.21/SHA256SUMS.txt">Windows 0.2.21 checksums</a></p></article>
     <aside class="related"><h2>Continue</h2>
     <a href="../../#downloads">Download CoreCut</a>
     <a href="../../guides/first-edit/">Make your first cut in CoreCut</a>

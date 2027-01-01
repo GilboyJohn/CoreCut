@@ -58,12 +58,15 @@ editor visible. See [export settings and limits](mobile/README.md#set-output-qua
 
 ## Choose your download
 
-Open [CoreCut downloads](https://corecut.org/#downloads) for the Windows installer
-or portable ZIP, the signed Android preview, or the CoreCut Mobile web app. On macOS and
+On [CoreCut downloads](https://corecut.org/#downloads), choose **Get it from Microsoft Store**
+on the Windows card to [install CoreCut](https://apps.microsoft.com/detail/9npntb7nlzzc) and
+receive updates through the Store. Expand **GitHub downloads** for the standalone
+Windows installer, portable ZIP and checksums. The other cards link to the signed
+Android preview and the CoreCut Mobile web app. On macOS and
 Linux you can install CoreCut Mobile from a browser or [serve the web ZIP locally](mobile/README.md#run-locally).
 Both platforms use the same web build.
 
-Each card shows **Updated** below the version, using the day GitHub published
+Each GitHub download shows **Updated** below the version, using the day GitHub published
 that release in UTC. Android and the web editor share a release date.
 The page checks GitHub for complete Windows and CoreCut Mobile downloads separately.
 It refreshes when opened and every five minutes while visible. A missing file
@@ -71,14 +74,14 @@ keeps the previous installer, ZIP, checksums and release notes together. With
 JavaScript disabled, use the verified links included in the page.
 
 The download cards count GitHub release files across versions. Windows includes
-Setup and portable ZIPs. Android counts APKs. The web ZIP runs on several
+Setup and portable ZIPs. Store installations are excluded. Android counts APKs. The web ZIP runs on several
 operating systems, so it has one shared total. Repeat downloads count each
 time. Opening the web editor doesn't count as a download. If GitHub is
 unavailable, the page shows the last successful check for up to 24 hours.
 
 <p align="center">
-  <a href="assets/website-downloads.png"><img src="assets/website-downloads.png" width="800" alt="Web editor, Windows and Android download cards with publication dates, links and installation instructions." /></a><br />
-  <sub>Each card keeps its release date, links and installation steps available with JavaScript turned off.</sub>
+  <a href="assets/website-downloads.png"><img src="assets/website-downloads.png" width="800" alt="The Windows card links to Microsoft Store between the web editor and Android downloads." /></a><br />
+  <sub>The Store link and the optional GitHub files work with JavaScript turned off.</sub>
 </p>
 
 ## Web editor
@@ -227,7 +230,7 @@ Choose one download from [CoreCut 0.2.21 for Windows x64](https://github.com/Gil
   Open the `CoreCut` folder and double-click `CoreCut.exe`. Keep the DLLs,
   `portable` and `licenses` beside the editor.
 
-**Manual installation only.** Both the installer and CoreCut.exe are unsigned.
+**GitHub downloads require manual installation.** Both the standalone installer and CoreCut.exe are unsigned.
 Windows may show **Unknown publisher**. In PowerShell, open the download
 folder and run the command for your file.
 

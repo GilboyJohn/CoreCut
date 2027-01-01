@@ -254,6 +254,12 @@ output{padding:3px 6px;font-variant-numeric:tabular-nums;background:var(--darkli
 .platforms time{display:block;margin-top:.25rem;font-size:.9375rem;font-variant-numeric:tabular-nums}
 .info{padding-top:1.18rem;border-top:1px solid var(--line);margin-top:.85rem;color:var(--muted);font-size:1.02rem}
 #windows .info{border-color:var(--darkline)}
+#windows .manual{grid-column:2;grid-row:3/5;align-self:stretch;min-width:0;overflow-wrap:anywhere}
+.manual summary{display:flex;align-items:center;justify-content:center;gap:.4em;min-height:38px;text-align:center;font-size:.96rem}
+.manual summary .i{width:1em;height:1em}
+.manual[open] summary .i{transform:rotate(180deg)}
+.manual p{margin:.65rem 0;font-size:.94rem}
+#windows .manual .extras{gap:.35rem 1rem}
 .platforms article .btn{margin-top:auto;min-height:50px;font-size:1rem;padding-inline:.8em;overflow-wrap:anywhere;text-align:center}
 .info{padding-bottom:1.05rem}
 .extras{justify-content:center;gap:1.5rem;flex-wrap:wrap;font-size:.96rem;line-height:1.2}
