@@ -418,6 +418,7 @@ impl EditorDraft {
 #[derive(Default)]
 pub struct SettingsPane {
     draft: Option<EditorDraft>,
+    picker: platform::FolderPicker,
     speakers: Vec<String>,
     cache_size: Option<Result<u64, String>>,
     measuring: bool,
@@ -534,6 +535,7 @@ impl SettingsPane {
     }
 
     fn begin_preferences(&mut self) {
+        self.picker.invalidate();
         self.discard_shortcut_preview();
         self.shortcut_profile = 0;
         self.draft = None;
@@ -633,6 +635,9 @@ impl SettingsPane {
     }
 
     fn change_preference(&mut self, studio: &mut Studio, name: &str, value: i32) {
+        if matches!(name, "project-reset" | "export-reset" | "save" | "apply") {
+            self.picker.invalidate();
+        }
         match name {
             "apply" => {
                 self.save_preferences(studio);
@@ -658,6 +663,9 @@ impl SettingsPane {
             "keep" => self.clear_pending = false,
             "confirm-clear" if self.clear_pending => self.cache(studio, true),
             "project" | "export" => {
+                if !self.open {
+                    return;
+                }
                 let project = name == "project";
                 let prefs = self
                     .draft
@@ -673,22 +681,12 @@ impl SettingsPane {
                 } else {
                     t("settings.exportFolder")
                 };
-                let session = self.session_number;
-                crate::host::after_dialog(
-                    move || platform::pick_folder(&title, &current),
-                    move |studio, _, _, folder| {
-                        if studio.settings.open
-                            && studio.settings.session_number == session
-                            && folder.is_absolute()
-                            && let Some(path) = folder.to_str()
-                        {
-                            studio.handle(Msg::Settings(SettingsMsg::FolderPicked(
-                                project,
-                                path.to_owned(),
-                            )));
+                self.picker
+                    .choose(title, current, move |studio, request, path| {
+                        if studio.settings.open && studio.settings.picker.owns(&request) {
+                            studio.handle(Msg::Settings(SettingsMsg::FolderPicked(project, path)));
                         }
-                    },
-                );
+                    });
             }
             _ => {
                 let d = self
@@ -760,6 +758,7 @@ impl SettingsPane {
                 self.open = true;
             }
             SettingsMsg::Close => {
+                self.picker.invalidate();
                 self.install_cancel.store(true, Ordering::Relaxed);
                 // A row left listening when the sheet goes would take
                 // the next key anywhere in the window; it is put down

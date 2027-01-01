@@ -284,14 +284,14 @@
         <a class="btn aqua" aria-describedby="windows-requirements" href="https://apps.microsoft.com/detail/9npntb7nlzzc">Get it from Microsoft Store <svg class="i" aria-hidden="true" width="24" height="24"><use href="#i-diag"/></svg></a>
         <details class="manual">
           <summary>GitHub downloads <svg class="i" aria-hidden="true" width="24" height="24"><use href="#i-down"/></svg></summary>
-          <p>Windows <span data-version="windows">0.2.21</span>
-            <time data-published="windows" datetime="2026-12-30">Updated Dec 30, 2026</time>
+          <p>Windows <span data-version="windows">0.2.22</span>
+            <time data-published="windows" datetime="2027-01-01">Updated Jan 1, 2027</time>
           </p>
           <p id="signing-note"><span id="signing">GitHub Setup and the portable app are unsigned. Windows may show “Unknown publisher.”</span> Compare the SHA-256 checksum before installing manually.</p>
           <div class="extras">
-            <a aria-describedby="signing-note" data-release="setup" href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.21/CoreCut-0.2.21-Windows-x64-Setup.exe">Setup.exe</a>
-            <a data-release="portable" href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.21/CoreCut-0.2.21-Windows-x64-Portable.zip" aria-describedby="signing-note">Portable ZIP</a>
-            <a data-release="windowsChecksums" href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.21/SHA256SUMS.txt">Checksums</a>
+            <a aria-describedby="signing-note" data-release="setup" href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.22/CoreCut-0.2.22-Windows-x64-Setup.exe">Setup.exe</a>
+            <a data-release="portable" href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.22/CoreCut-0.2.22-Windows-x64-Portable.zip" aria-describedby="signing-note">Portable ZIP</a>
+            <a data-release="windowsChecksums" href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.22/SHA256SUMS.txt">Checksums</a>
           </div>
         </details>
       </article>
@@ -335,12 +335,12 @@
       </details>
       <details>
         <summary>How do I reopen a Windows project? <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-plus"/></svg></summary>
-        <p>Use the search field on Home to find a recent edit. <a data-release="desktopGuide" href="https://github.com/GilboyJohn/CoreCut/blob/v0.2.21/README.md#first-edit">Follow the Windows guide</a>.</p>
+        <p>Use the search field on Home to find a recent edit. <a data-release="desktopGuide" href="https://github.com/GilboyJohn/CoreCut/blob/v0.2.22/README.md#first-edit">Follow the Windows guide</a>.</p>
         <a class="screenshot" href="assets/home.gif"><img src="assets/home.jpg" data-gif="assets/home.gif" id="home-demo" width="1400" height="900" loading="lazy" alt="Find Create project on Windows Home, then search for a recent edit and reopen it."></a>
       </details>
       <details>
         <summary>Can I move a project between devices? <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-plus"/></svg></summary>
-        <p>On a trusted private network, use <strong>Share → Send</strong> in the Windows editor and <strong>Share → Receive</strong> on the other PC. Keep the invite private. It grants access to the saved edit and linked media, including unused clips. <a data-release="sharingGuide" href="https://github.com/GilboyJohn/CoreCut/blob/v0.2.21/src/crates/corecut-sync/README.md">Read the sharing guide</a>.</p>
+        <p>On a trusted private network, use <strong>Share → Send</strong> in the Windows editor and <strong>Share → Receive</strong> on the other PC. Keep the invite private. It grants access to the saved edit and linked media, including unused clips. <a data-release="sharingGuide" href="https://github.com/GilboyJohn/CoreCut/blob/v0.2.22/src/crates/corecut-sync/README.md">Read the sharing guide</a>.</p>
         <p>CoreCut Mobile uses a separate project format. Choose <strong>Export → Back up project</strong> to move a password-protected copy. Keep the password separately. Local drafts stay in the browser or app where you created them.</p>
           <a class="screenshot" href="assets/sharing.gif"><img src="assets/sharing.png" data-gif="assets/sharing.gif" id="sharing" width="1312" height="920" loading="lazy" alt="Use Receive to paste an invite, choose a folder and decide whether to sync future changes."></a>
       </details>
@@ -361,7 +361,7 @@
       <details><summary>Can I work offline? <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-plus"/></svg></summary><p>Yes. Install the Windows editor or Android preview, or use the offline web package. Download any optional models you need before going offline.</p></details>
       <details><summary>Can I open Mobile drafts on Windows? <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-plus"/></svg></summary><p>The desktop editor uses a different project format. Open a Mobile project backup in the <a href="touch/">web editor</a> on your PC, or export a finished video and import it into the desktop editor.</p></details>
       <details><summary>Where are my browser projects? <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-plus"/></svg></summary><p>Drafts stay with the browser, profile and site where you made them. For projects started on <a href="https://gilboyjohn.github.io/CoreCut/">GitHub Pages</a>, return there first. Back up your projects before clearing browser data.</p></details>
-      <details><summary>How do I verify a GitHub download? <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-plus"/></svg></summary><p>Open the <a data-release="windowsChecksums" href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.21/SHA256SUMS.txt">Windows checksums for <span data-version="windows">0.2.21</span></a> or the Android checksums and find the filename. For example, run <code>Get-FileHash .&#92;<span id="setup-name">CoreCut-0.2.21-Windows-x64-Setup.exe</span></code> in PowerShell from your download folder. Compare the entire SHA-256 value. If it differs, stop and download again from the <a href="https://github.com/GilboyJohn/CoreCut/releases">official releases</a>.</p></details>
+      <details><summary>How do I verify a GitHub download? <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-plus"/></svg></summary><p>Open the <a data-release="windowsChecksums" href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.22/SHA256SUMS.txt">Windows checksums for <span data-version="windows">0.2.22</span></a> or the Android checksums and find the filename. For example, run <code>Get-FileHash .&#92;<span id="setup-name">CoreCut-0.2.22-Windows-x64-Setup.exe</span></code> in PowerShell from your download folder. Compare the entire SHA-256 value. If it differs, stop and download again from the <a href="https://github.com/GilboyJohn/CoreCut/releases">official releases</a>.</p></details>
     </div>
   </section>
   <section class="outro" aria-labelledby="closing">
@@ -374,12 +374,12 @@
   <div class="wrap">
     <div class="directory">
       <div><a class="brand" href="#top" aria-label="CoreCut home"><svg xmlns="http://www.w3.org/2000/svg" class="mark" aria-hidden="true" viewBox="-3 -3 166 166" width="34" height="34"><path fill="currentColor" d="M136.569 23.431A80 80 0 1 0 136.569 136.569A18 18 0 0 0 111.113 111.113A44 44 0 1 1 111.113 48.887A18 18 0 0 0 136.569 23.431Z"/><path fill="#27e0e8" d="M137.5 64.123L157.5 75.67A5 5 0 0 1 157.5 84.33L137.5 95.877A5 5 0 0 1 130 91.547V68.453A5 5 0 0 1 137.5 64.123Z"/></svg>CoreCut</a><p>Free, open-source video editing.</p><a href="https://github.com/GilboyJohn/CoreCut/releases" class="textlink">Follow releases <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-diag"/></svg></a></div>
-      <div><h3>CoreCut</h3><a href="#features">Features</a><a href="#downloads">Downloads</a><a href="touch/">Web editor</a><a data-release="windowsNotes" href="https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.21">Windows updates</a><a href="touch-source-0.1.17.zip">Mobile source and license</a><a href="https://github.com/GilboyJohn/CoreCut/blob/main/NOTICE.md">Credits and notices</a></div>
+      <div><h3>CoreCut</h3><a href="#features">Features</a><a href="#downloads">Downloads</a><a href="touch/">Web editor</a><a data-release="windowsNotes" href="https://github.com/GilboyJohn/CoreCut/releases/tag/v0.2.22">Windows updates</a><a href="touch-source-0.1.17.zip">Mobile source and license</a><a href="https://github.com/GilboyJohn/CoreCut/blob/main/NOTICE.md">Credits and notices</a></div>
       <div><h3>Learn</h3><a href="guides/">Guides</a><a href="tools/">Video tools</a><a href="blog/">Blog</a><a href="#help">FAQ</a><a href="https://www.youtube.com/@CoreCutOrg">YouTube</a><a href="https://www.facebook.com/profile.php?id=61598230499934">Facebook</a></div>
       <div id="voices"><h3>Community</h3><a href="https://github.com/GilboyJohn/CoreCut">GitHub</a><a href="docs/">Developer docs</a><a href="https://github.com/GilboyJohn/CoreCut/blob/main/CONTRIBUTING.md">Contribute</a><a href="https://github.com/GilboyJohn/CoreCut/issues">Report an issue</a><a href="https://github.com/GilboyJohn/CoreCut/discussions">Discussions</a><a href="https://github.com/GilboyJohn/CoreCut/blob/main/SECURITY.md">Security</a></div>
     </div>
     <div class="legal"><span>© <a href="credits/">Gilbert John Maskarino</a> and CoreCut contributors</span><a href="privacy/">Privacy</a><a href="https://github.com/GilboyJohn/CoreCut/blob/main/LICENSE">License</a><a href="sitemap/">Sitemap</a><a href="#top" aria-label="Back to top"><svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-up"/></svg></a></div>
-    <p class="credit">Editor sample photo by <a href="https://unsplash.com/photos/2v921tlqdXE">Sou Jest</a>. <a href="assets/LICENSE-HankenGrotesk.txt">Hanken Grotesk</a> and <a href="assets/LICENSE-InstrumentSerif.txt">Instrument Serif</a> font licenses. <a data-release="credits" href="https://github.com/GilboyJohn/CoreCut/blob/v0.2.21/README.md#license">Full credits</a>.</p>
+    <p class="credit">Editor sample photo by <a href="https://unsplash.com/photos/2v921tlqdXE">Sou Jest</a>. <a href="assets/LICENSE-HankenGrotesk.txt">Hanken Grotesk</a> and <a href="assets/LICENSE-InstrumentSerif.txt">Instrument Serif</a> font licenses. <a data-release="credits" href="https://github.com/GilboyJohn/CoreCut/blob/v0.2.22/README.md#license">Full credits</a>.</p>
   </div>
 </footer>
 </div>

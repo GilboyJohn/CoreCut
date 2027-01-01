@@ -23,6 +23,9 @@ use slint::winit_030::{CustomApplicationHandler, EventResult};
 
 use crate::gpu::Gpu;
 
+mod folder_picker;
+pub(crate) use folder_picker::FolderPicker;
+
 /// Query the Windows animation preference without changing the system setting.
 /// A failed query keeps the loading indicator still.
 #[cfg(windows)]
@@ -1000,11 +1003,14 @@ pub fn toggle_maximize(window: &slint::Window) {
 
 /// Asks for a folder, starting at `start` when there is one.
 pub fn pick_folder(title: &str, start: &str) -> Option<PathBuf> {
-    let mut dialog = rfd::FileDialog::new().set_title(title);
+    folder_dialog(rfd::FileDialog::new().set_title(title), start).pick_folder()
+}
+
+fn folder_dialog(mut dialog: rfd::FileDialog, start: &str) -> rfd::FileDialog {
     if let Some(folder) = dialog_start(Path::new(start.trim())) {
         dialog = dialog.set_directory(folder);
     }
-    dialog.pick_folder()
+    dialog
 }
 
 /// Where a dialog asked to open at `wanted` opens: there when it is a

@@ -84,6 +84,7 @@ pub struct ExportPane {
     pub open: bool,
     pub name: String,
     pub folder: String,
+    picker: platform::FolderPicker,
     pub resolution: usize,
     pub rate: usize,
     /// The bitrate is the typed one, not the recommended one for the
@@ -119,6 +120,7 @@ impl Default for ExportPane {
             open: false,
             name: "Untitled".into(),
             folder: home_folder("Movies"),
+            picker: Default::default(),
             resolution: 0,
             rate: 0,
             custom: false,
@@ -146,6 +148,7 @@ impl ExportPane {
     pub fn update(&mut self, msg: ExportMsg, studio: &mut Studio) {
         match msg {
             ExportMsg::Open => {
+                self.picker.invalidate();
                 self.open = true;
                 self.phase = ExportPhase::Idle;
                 self.message.clear();
@@ -155,7 +158,10 @@ impl ExportPane {
                 self.footage_bpp = footage_bpp(studio);
                 self.follow_canvas(studio);
             }
-            ExportMsg::Close => self.open = false,
+            ExportMsg::Close => {
+                self.picker.invalidate();
+                self.open = false;
+            }
             ExportMsg::NameEdited(name) => self.name = name,
             ExportMsg::ResolutionChanged(index) => {
                 if let Ok(index) = usize::try_from(index)
@@ -187,31 +193,33 @@ impl ExportPane {
                 self.phase = ExportPhase::Idle;
                 self.progress = 0.0;
             }
-            // The picker runs with the studio unborrowed and answers as a
-            // message of its own; see `host::after_dialog`.
             ExportMsg::Browse => {
-                let title = i18n::t("export.exportTo");
-                let current = self.folder.clone();
-                crate::host::after_dialog(
-                    move || platform::pick_folder(&title, &current),
-                    |studio, _, _, folder| {
-                        studio.handle(Msg::Export(ExportMsg::FolderChosen(
-                            folder.to_string_lossy().into_owned(),
-                        )));
+                if !self.can_browse() || studio.session.is_none() {
+                    return;
+                }
+                self.picker.choose(
+                    i18n::t("export.exportTo"),
+                    self.folder.clone(),
+                    |studio, request, folder| {
+                        if studio.export.picker.owns(&request) && studio.export.can_browse() {
+                            studio.handle(Msg::Export(ExportMsg::FolderChosen(folder)));
+                        }
                     },
                 );
             }
             ExportMsg::FolderChosen(folder) => {
-                self.folder = folder;
                 // Remember the Browse pick for this project so the next open
                 // uses it instead of the project folder (#836).
                 if let Some(session) = studio.session.as_ref() {
+                    self.folder = folder;
                     let path = session.path().to_string();
-                    studio
-                        .prefs
-                        .export_folders
-                        .insert(path, self.folder.clone());
-                    studio.prefs.save(&studio.host.dirs);
+                    if studio.prefs.export_folders.get(&path) != Some(&self.folder) {
+                        studio
+                            .prefs
+                            .export_folders
+                            .insert(path, self.folder.clone());
+                        studio.prefs.save(&studio.host.dirs);
+                    }
                 }
             }
             ExportMsg::Reveal => {
@@ -274,6 +282,10 @@ impl ExportPane {
                 studio.notify(&tf("export.exportFailed", &[&error]), true);
             }
         }
+    }
+
+    fn can_browse(&self) -> bool {
+        self.open && matches!(self.phase, ExportPhase::Idle | ExportPhase::Failed)
     }
 
     /// Timeline first, followed by presets in the same orientation and
@@ -461,6 +473,8 @@ impl ExportPane {
     /// [`ExportPane::start`], with `overwrite` saying the person has
     /// answered the sheet that asked about the file already there.
     fn begin(&mut self, studio: &mut Studio, overwrite: bool) {
+        // A late dialog must not redirect a pending overwrite confirmation.
+        self.picker.invalidate();
         if studio.session.is_none() {
             return;
         }
@@ -896,6 +910,20 @@ fn file_name(typed: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_destination_is_editable_only_in_an_open_export_form() {
+        let mut pane = ExportPane::default();
+        assert!(!pane.can_browse());
+        pane.open = true;
+        assert!(pane.can_browse());
+        pane.phase = ExportPhase::Running;
+        assert!(!pane.can_browse());
+        pane.phase = ExportPhase::Done;
+        assert!(!pane.can_browse());
+        pane.phase = ExportPhase::Failed;
+        assert!(pane.can_browse());
+    }
 
     #[test]
     fn output_sizes_start_at_the_timeline_and_keep_its_shape() {

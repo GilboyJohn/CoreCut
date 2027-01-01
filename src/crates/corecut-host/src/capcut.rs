@@ -12,8 +12,8 @@ use std::path::{Path, PathBuf};
 
 use corecut_doc::commands::{self, Applied, Command};
 use corecut_doc::model::{
-    Animated, Content, Frame, Item, ItemId, LaneId, Media, MediaCut, MediaKind, Model, SequenceId,
-    TimeMap, Title,
+    Animated, Content, Frame, Item, ItemId, LaneId, Media, MediaCut, MediaId, MediaKind, Model,
+    SequenceId, Take, TimeMap, Title,
 };
 use corecut_doc::model::{CaptionLook, Color, ColorSpace, CutIn, Effect, EffectId, Entry};
 use corecut_doc::{Document, Tick, TickDur, TickLen};
@@ -182,6 +182,60 @@ fn import_draft(draft: &Draft) -> Result<Imported, String> {
     import_with_probe(draft, local_video_info)
 }
 
+/// AddMedia identifies a file by path. A CapCut video and its original
+/// sound can name that same file, even across different tabs. Keep the
+/// video's metadata in the bin and the choice of streams on each cut.
+fn share_video(document: &mut Document<Model>, id: MediaId, incoming: Media) -> Result<(), String> {
+    let previous = document.media.get(id).ok_or("missing imported file")?;
+    let sound_first = previous.kind == MediaKind::Audio;
+    let mut length = previous.length.max(incoming.length);
+    let mut edit = document.begin("Import", corecut_doc::Origin(0));
+    // Only the first encounter of the other role needs to revisit
+    // earlier placements. Never turn a silent picture into a second mix.
+    for key in document.items.index().using_media(id) {
+        let Some(item) = document.items.get(key) else {
+            continue;
+        };
+        let Content::Media(cut) = &item.content else {
+            continue;
+        };
+        if cut.media != id {
+            continue;
+        }
+        if previous.length.is_none()
+            && length.is_some()
+            && let Some(end) = cut.time.source_at(item.offset + item.len)
+        {
+            // A newly reported duration must cover any earlier trims.
+            length = length.max(TickLen::new(end.get()));
+        }
+        if sound_first {
+            edit.items
+                .update(key, |item| {
+                    if let Content::Media(cut) = &mut item.content {
+                        cut.take = Take::Sound;
+                    }
+                })
+                .map_err(|e| e.to_string())?;
+        } else if !previous.has_sound {
+            edit.items
+                .update(key, |item| item.sound.muted = true)
+                .map_err(|e| e.to_string())?;
+        }
+    }
+    edit.media
+        .update(id, |file| {
+            if sound_first {
+                *file = incoming;
+            }
+            file.has_sound = true;
+            file.length = length;
+        })
+        .map_err(|e| e.to_string())?;
+    *document = edit.commit().map_err(|e| e.to_string())?.into_document();
+    Ok(())
+}
+
 fn import_with_probe(
     draft: &Draft,
     mut probe: impl FnMut(&Path) -> Option<VideoInfo>,
@@ -268,6 +322,7 @@ fn import_with_probe(
                 let leaf = clip.leaf();
                 let material = clip.material.raw;
                 let group = clip.material.group;
+                let mut silent_picture = false;
                 let media = match group {
                     "videos" | "audios" | "stickers" => {
                         let path = match links.source_path(group, material, &mut note) {
@@ -345,8 +400,8 @@ fn import_with_probe(
                         } else {
                             None
                         };
-                        let id = if let Some(&id) = files.get(&key) {
-                            id
+                        let (id, has_sound) = if let Some(&entry) = files.get(&key) {
+                            entry
                         } else {
                             let missing = slot.is_none()
                                 && !local(Path::new(&path)).is_some_and(|m| m.is_file());
@@ -376,16 +431,30 @@ fn import_with_probe(
                                     || material["is_placeholder"] == true,
                                 ..Media::default()
                             };
-                            let id = made(&mut document, Command::AddMedia { media })?
-                                .created
-                                .and_then(|id| id.typed())
-                                .ok_or("no media entry was made")?;
-                            files.insert(key, id);
+                            let other = match kind {
+                                MediaKind::Video => Some(MediaKind::Audio),
+                                MediaKind::Audio if slot.is_none() => Some(MediaKind::Video),
+                                _ => None,
+                            }
+                            .and_then(|other| files.get(&(media.path.clone(), other, None)));
+                            let id = if let Some(&(id, _)) = other {
+                                share_video(&mut document, id, media)?;
+                                id
+                            } else {
+                                made(&mut document, Command::AddMedia { media })?
+                                    .created
+                                    .and_then(|id| id.typed())
+                                    .ok_or("no media entry was made")?
+                            };
+                            files.insert(key, (id, has_sound));
                             if missing {
                                 offline.insert(id);
                             }
-                            id
+                            (id, has_sound)
                         };
+                        silent_picture = kind == MediaKind::Video
+                            && !has_sound
+                            && document.media.get(id).is_some_and(|m| m.has_sound);
                         if offline.contains(&id) {
                             note(
                                 "missing or unavailable local media retained for manual relinking",
@@ -410,6 +479,14 @@ fn import_with_probe(
                             .map_err(|e| e.to_string())?;
                     }
                     let mut cut = MediaCut::whole(id);
+                    if kind == MediaKind::Audio
+                        && draft_doc
+                            .media
+                            .get(id)
+                            .is_some_and(|m| m.kind == MediaKind::Video)
+                    {
+                        cut.take = Take::Sound;
+                    }
                     if kind != MediaKind::Image {
                         let Some((source, required)) = leaf
                             .source_at(clip.start)
@@ -472,6 +549,7 @@ fn import_with_probe(
                     continue;
                 };
                 let mut item = Item::new(lane, Tick::new(clip.start), len, content);
+                item.sound.muted = silent_picture;
                 // Reused media may have different sound labels at each placement.
                 if group == "audios"
                     && let Content::Media(cut) = &item.content

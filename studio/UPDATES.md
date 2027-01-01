@@ -2,11 +2,11 @@
 
 A new desktop profile checks [CoreCut's stable releases](https://github.com/GilboyJohn/CoreCut/releases) at startup. Disable the check in Settings. A saved choice, including a previous opt-out, wins. The desktop executable does not silently overwrite its own files.
 
-## Installing Windows 0.2.21
+## Installing Windows 0.2.22
 
-This is an unsigned manual release. Windows may show **Unknown publisher**. From 0.2.20 or earlier, [download and verify Setup](../README.md#get-started-on-windows), close the editor and check that Setup found the expected folder. [Replace the older installation with a backup or keep both copies](windows/README.md#upgrade-to-0221).
+This is an unsigned manual release. Windows may show **Unknown publisher**. From 0.2.21 or earlier, [download and verify Setup](../README.md#get-started-on-windows), close the editor and check that Setup found the expected folder. [Replace the older installation with a backup or keep both copies](windows/README.md#upgrade-to-0222).
 
-In 0.2.21, choose **Check for updates** from Home or **Settings → General → Version**. A startup check can also offer a newer stable installer. **Download** retrieves that version from GitHub, checks its exact byte count and SHA-256, preserves the Windows internet zone marker and selects the file in Explorer. Files are saved in a new folder under `%LOCALAPPDATA%\CoreCutUpdates`. The editor does not close or run Setup. Save your work and close CoreCut before installing. A checksum does not verify a publisher.
+In 0.2.21 and 0.2.22, choose **Check for updates** from Home or **Settings → General → Version**. A startup check can also offer a newer stable installer. **Download** retrieves that version from GitHub, checks its exact byte count and SHA-256, preserves the Windows internet zone marker and selects the file in Explorer. Files are saved in a new folder under `%LOCALAPPDATA%\CoreCutUpdates`. The editor does not close or run Setup. Save your work and close CoreCut before installing. A checksum does not verify a publisher.
 
 ## Windows in-app updates in signed builds
 

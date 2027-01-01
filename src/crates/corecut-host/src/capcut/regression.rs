@@ -42,6 +42,156 @@ fn grade_segment(start: i64) -> Value {
     cut
 }
 
+fn shared_footage(path: &str) -> Value {
+    let mut picture = segment("picture", 0, 1_000_000);
+    picture["volume"] = json!(0.);
+    let mut sound = segment("original", 0, 1_000_000);
+    sound["volume"] = json!(0.5);
+    let child = json!({"materials":{
+        "videos":[{"id":"picture","type":"video","path":path,
+            "width":2460,"height":1080,"duration":3_000_000}],
+        "audios":[{"id":"original","type":"video_original_sound","path":path,
+            "name":"Original sound","duration":1_000_000}]
+    },"tracks":[{"type":"video","segments":[picture]},
+                 {"type":"video","segments":[picture]},
+                 {"type":"audio","segments":[sound]}]});
+    json!({"canvas_config":{"width":1080,"height":1920},"fps":60,
+        "materials":{"drafts":[{"id":"group","draft":child}]},
+        "tracks":[{"type":"video","segments":[segment("group",0,1_000_000)]}]})
+}
+
+#[test]
+fn shared_footage_keeps_both_picture_tracks_and_original_sound_after_reopen() {
+    use corecut_export::ClipKind;
+    let dir = tempfile::tempdir().unwrap();
+    let draft = dir.path().join("Portrait");
+    std::fs::create_dir(&draft).unwrap();
+    let source = draft.join("draft_content.json");
+    let edit = shared_footage("scene.mp4").to_string();
+    std::fs::write(&source, &edit).unwrap();
+    let run = || {
+        import(&draft, dir.path().to_str().unwrap())
+            .unwrap()
+            .project
+    };
+    let first = run();
+    let original = crate::session::document_path(Path::new(&first.path));
+    let before = std::fs::read(&original).unwrap();
+    let second = run();
+    assert_ne!(first.path, second.path);
+    assert_eq!(std::fs::read(&original).unwrap(), before);
+    assert_eq!(std::fs::read_to_string(source).unwrap(), edit);
+    let path = crate::session::document_path(Path::new(&second.path));
+    let doc = corecut_doc::save::open(&path).unwrap().document;
+    let sequence = doc.view.tabs[0];
+    let frame = &doc.sequences.get(sequence).unwrap().frame;
+    assert_eq!(
+        (frame.width.get(), frame.height.get(), frame.rate.num()),
+        (1080, 1920, 60)
+    );
+    assert_eq!(doc.media.len(), 1);
+    let (id, file) = doc.media.iter().next().unwrap();
+    assert_eq!(file.kind, MediaKind::Video);
+    assert_eq!(file.name, "scene.mp4");
+    assert_eq!(file.size, corecut_doc::model::Size::new(2460, 1080));
+    assert_eq!(file.length, TickLen::new(3 * SECOND));
+    assert!(file.has_sound);
+    assert_eq!(doc.items.index().using_media(id).count(), 3);
+    let clips = corecut_export::flatten::clips(&doc, sequence, None);
+    assert_eq!(clips.len(), 3);
+    assert!(clips[0].kind == ClipKind::Audio && !clips[0].muted);
+    assert_eq!(clips[0].volume, 0.5);
+    for clip in &clips[1..] {
+        assert!(clip.kind == ClipKind::Video && !clip.hidden);
+        assert_eq!(
+            (clip.media_width, clip.media_height),
+            (Some(2460), Some(1080))
+        );
+        assert_eq!(clip.volume, 0.);
+    }
+}
+
+#[test]
+fn shared_footage_in_either_tab_order_keeps_silent_pictures_silent() {
+    use corecut_export::ClipKind;
+    let picture = json!({"materials":{"videos":[{"id":"v","type":"video",
+        "path":"shared.mp4","width":640,"height":480,"has_audio":false,"duration":1_000_000}]},
+        "tracks":[{"type":"video","segments":[segment("v",0,1_000_000)]}]});
+    let mut dialogue = segment("a", 0, 1_000_000);
+    dialogue["source_timerange"] = json!({"start":1_000_000,"duration":1_000_000});
+    let sound = json!({"materials":{"audios":[{"id":"a","type":"video_original_sound",
+        "path":"shared.mp4","name":"Dialogue"}]},
+        "tracks":[{"type":"audio","segments":[dialogue]}]});
+    for pair in [[&picture, &sound], [&sound, &picture]] {
+        let doc = imported(pair.into_iter().cycle().take(4).cloned().collect()).document;
+        assert_eq!(doc.media.len(), 1);
+        assert_eq!(
+            doc.media.iter().next().unwrap().1.length,
+            TickLen::new(2 * SECOND)
+        );
+        assert_eq!(doc.items.len(), 4);
+        for (tab, &sequence) in doc.view.tabs.iter().enumerate() {
+            let clips = corecut_export::flatten::clips(&doc, sequence, None);
+            assert_eq!(clips.len(), 1);
+            let clip = &clips[0];
+            if pair[tab % 2] == &picture {
+                assert!(clip.kind == ClipKind::Video && clip.muted);
+            } else {
+                assert!(clip.kind == ClipKind::Audio && !clip.muted);
+                assert_eq!(clip.has_audio, Some(true));
+                assert_eq!(clip.source_start, 1.);
+            }
+        }
+    }
+}
+
+#[test]
+fn shared_footage_decodes_picture_and_mixes_original_sound_once() {
+    use corecut_export::{PreviewFrameRequest, audio_pieces, flatten, preview_frame};
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("scene.mkv");
+    std::fs::write(
+        &path,
+        include_bytes!("../../../corecut-media/fixtures/keyframes-3s-apart.mkv"),
+    )
+    .unwrap();
+    let doc = imported(vec![shared_footage(path.to_str().unwrap())]).document;
+    let clips = flatten::clips(&doc, doc.view.tabs[0], None);
+    let audible: Vec<_> = clips
+        .iter()
+        .filter(|clip| !clip.muted && clip.volume > 0. && clip.has_audio == Some(true))
+        .flat_map(audio_pieces)
+        .collect();
+    assert_eq!(audible.len(), 1);
+    let mut heard = false;
+    corecut_media::audio::mix_pcm(&audible, &[], 0., 1., |bytes| {
+        heard |= bytes.iter().any(|&b| b != 0);
+        Ok(())
+    })
+    .unwrap();
+    assert!(heard);
+    let pool = corecut_media::ReaderPool::new(16 * 1024 * 1024, 2);
+    let frame = preview_frame(
+        &pool,
+        &PreviewFrameRequest {
+            time: 0.5,
+            width: 72,
+            height: 128,
+            rate_num: 60,
+            rate_den: 1,
+            canvas: [0, 0, 0, 255],
+            color_space: Default::default(),
+            clips,
+        },
+    )
+    .unwrap();
+    assert!(
+        frame
+            .chunks_exact(4)
+            .any(|p| p[..3].iter().any(|&v| v > 64))
+    );
+}
+
 #[test]
 fn missing_sound_slots_are_separate_reusable_and_do_not_hide_skipped_clips() {
     let mut cut = segment("one", 0, 500_000);

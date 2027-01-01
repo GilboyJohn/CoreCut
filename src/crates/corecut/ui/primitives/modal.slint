@@ -403,6 +403,7 @@ export component Button inherits Rectangle {
     /// sits beside a field and says what it does with its mark: the eye
     /// that shows a token. The label is not drawn; it is the tooltip.
     in property <bool> square;
+    in property <length> label-min-width: 0px;
 
     callback clicked();
 
@@ -421,7 +422,7 @@ export component Button inherits Rectangle {
     // result is a loop.
     min-width: root.block ? 0px
         : root.square ? (root.large ? 34px : 28px)
-        : text.preferred-width + root.mark + root.gap + (root.large ? 32px : 24px);
+        : max(root.label-min-width, text.preferred-width + root.mark + root.gap + (root.large ? 32px : 24px));
     max-width: root.square ? (root.large ? 34px : 28px) : 100000px;
     border-radius: Theme.r;
     opacity: root.enabled ? 1.0 : 0.45;
@@ -449,7 +450,7 @@ export component Button inherits Rectangle {
         animate opacity { duration: Theme.feedback; easing: ease-out; }
     }
 
-    property <brush> ink: root.primary && root.danger ? Theme.on-scrim
+    property <brush> ink: root.primary && root.danger ? (Theme.dark ? #18181b : Theme.on-scrim)
         : root.primary ? Theme.on-accent
         : root.ghost ? (root.lit ? Theme.fg : Theme.fg-muted)
         : Theme.fg;
@@ -508,28 +509,31 @@ export component ActionPair inherits HorizontalLayout {
     alignment: end;
     spacing: 8px;
 
-    if Theme.ok-first: Button {
-        primary: true;
-        danger: root.danger;
-        glyph: root.action-glyph;
-        label: root.action-label;
-        enabled: root.action-enabled;
-        clicked => { root.act(); }
+    // Keep both buttons in the layout when a hidden dialog gets its
+    // question. A conditional child could keep the empty label's width
+    // on Windows. Reserve a readable target and let longer labels grow.
+    Button {
+        label-min-width: 76px;
+        primary: Theme.ok-first;
+        danger: Theme.ok-first && root.danger;
+        glyph: Theme.ok-first ? root.action-glyph : Glyph.none;
+        label: Theme.ok-first ? root.action-label : root.cancel-label;
+        enabled: Theme.ok-first ? root.action-enabled : root.cancel-enabled;
+        clicked => {
+            if (Theme.ok-first) { root.act(); } else { root.cancel(); }
+        }
     }
 
     Button {
-        label: root.cancel-label;
-        enabled: root.cancel-enabled;
-        clicked => { root.cancel(); }
-    }
-
-    if !Theme.ok-first: Button {
-        primary: true;
-        danger: root.danger;
-        glyph: root.action-glyph;
-        label: root.action-label;
-        enabled: root.action-enabled;
-        clicked => { root.act(); }
+        label-min-width: 76px;
+        primary: !Theme.ok-first;
+        danger: !Theme.ok-first && root.danger;
+        glyph: Theme.ok-first ? Glyph.none : root.action-glyph;
+        label: Theme.ok-first ? root.cancel-label : root.action-label;
+        enabled: Theme.ok-first ? root.cancel-enabled : root.action-enabled;
+        clicked => {
+            if (Theme.ok-first) { root.cancel(); } else { root.act(); }
+        }
     }
 }
 
