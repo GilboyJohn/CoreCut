@@ -27,7 +27,7 @@
   <link rel="stylesheet" href="home.css">
   <link rel="stylesheet" href="loading.css">
   <script src="loading.js" defer></script>
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"CoreCut","url":"https://corecut.org/","maintainer":{"@id":"https://corecut.org/credits/#gilbert-john-maskarino"}},{"@type":"SoftwareApplication","name":"CoreCut","description":"An open-source desktop video editor with local editing, captions and audio mixing.","applicationCategory":"MultimediaApplication","operatingSystem":"Windows x64","url":"https://corecut.org/","downloadUrl":"https://corecut.org/#windows","image":"https://corecut.org/assets/editor.jpg","license":"https://github.com/GilboyJohn/CoreCut/blob/main/LICENSE","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"maintainer":{"@id":"https://corecut.org/credits/#gilbert-john-maskarino"}},{"@type":"Person","@id":"https://corecut.org/credits/#gilbert-john-maskarino","name":"Gilbert John Maskarino","url":"https://corecut.org/credits/","alternateName":"GilboyJohn","jobTitle":"CoreCut maintainer","sameAs":["https://github.com/GilboyJohn"]}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"CoreCut","url":"https://corecut.org/","maintainer":{"@id":"https://corecut.org/credits/#gilbert-john-maskarino"}},{"@type":"SoftwareApplication","name":"CoreCut","description":"An open-source desktop video editor with local editing, captions and audio mixing.","applicationCategory":"MultimediaApplication","operatingSystem":"Windows x64","url":"https://corecut.org/","downloadUrl":"https://apps.microsoft.com/detail/9npntb7nlzzc","image":"https://corecut.org/assets/editor.jpg","license":"https://github.com/GilboyJohn/CoreCut/blob/main/LICENSE","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"maintainer":{"@id":"https://corecut.org/credits/#gilbert-john-maskarino"}},{"@type":"Person","@id":"https://corecut.org/credits/#gilbert-john-maskarino","name":"Gilbert John Maskarino","url":"https://corecut.org/credits/","alternateName":"GilboyJohn","jobTitle":"CoreCut maintainer","sameAs":["https://github.com/GilboyJohn"]}]}</script>
   <script src="motion.js" defer></script>
   <script src="tour.js" defer></script>
   <script type="module" src="looks.js"></script>
@@ -273,17 +273,27 @@
         <div class="platform-signal">
           <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-windows"/></svg>
           <div data-downloads hidden>
-            <strong><span data-count="windows"></span> downloads</strong>
+            <strong><span data-count="windows"></span> GitHub downloads</strong>
             <span><span id="setup-n" data-count="setup"></span> Setup · <span id="portable-n" data-count="portable"></span> portable</span>
           </div>
         </div>
         <h3>Windows</h3>
-        <p>Desktop <span data-version="windows">0.2.21</span> · x64 with AVX2
-          <time data-published="windows" datetime="2026-12-30">Updated Dec 30, 2026</time>
-        </p>
-        <div class="info" id="windows-requirements"><span id="signing">Setup and CoreCut.exe are unsigned. Windows may show “Unknown publisher.”</span> <span class="get">Install manually. You can also use the portable ZIP.</span> <span class="help">Compare the downloaded file’s SHA-256 with the release checksums before running it.</span></div>
-        <a class="btn aqua" aria-describedby="windows-requirements" data-release="setup" href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.21/CoreCut-0.2.21-Windows-x64-Setup.exe"><svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-download"/></svg> Download Setup</a>
-        <div class="extras"><a data-release="portable" href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.21/CoreCut-0.2.21-Windows-x64-Portable.zip" aria-describedby="windows-requirements">Portable ZIP</a><a data-release="windowsChecksums" href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.21/SHA256SUMS.txt">Checksums</a></div>
+        <p id="windows-requirements">Windows 10 (19041+) or 11<br>x64 processor with AVX2</p>
+        <div class="info get">Install for free and get updates through the Microsoft Store.</div>
+        <div class="info help">Open the Microsoft Store link, choose Get or Install, then launch CoreCut from Start.</div>
+        <a class="btn aqua" aria-describedby="windows-requirements" href="https://apps.microsoft.com/detail/9npntb7nlzzc">Get it from Microsoft Store <svg class="i" aria-hidden="true" width="24" height="24"><use href="#i-diag"/></svg></a>
+        <details class="manual">
+          <summary>GitHub downloads <svg class="i" aria-hidden="true" width="24" height="24"><use href="#i-down"/></svg></summary>
+          <p>Windows <span data-version="windows">0.2.21</span>
+            <time data-published="windows" datetime="2026-12-30">Updated Dec 30, 2026</time>
+          </p>
+          <p id="signing-note"><span id="signing">GitHub Setup and the portable app are unsigned. Windows may show “Unknown publisher.”</span> Compare the SHA-256 checksum before installing manually.</p>
+          <div class="extras">
+            <a aria-describedby="signing-note" data-release="setup" href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.21/CoreCut-0.2.21-Windows-x64-Setup.exe">Setup.exe</a>
+            <a data-release="portable" href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.21/CoreCut-0.2.21-Windows-x64-Portable.zip" aria-describedby="signing-note">Portable ZIP</a>
+            <a data-release="windowsChecksums" href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.21/SHA256SUMS.txt">Checksums</a>
+          </div>
+        </details>
       </article>
       <article id="android">
         <div class="platform-signal">
@@ -303,7 +313,7 @@
         <div class="extras"><a data-release="touchNotes" href="https://github.com/GilboyJohn/CoreCut/releases/tag/touch-v0.1.17">Release notes</a><a data-release="touchChecksums" href="https://github.com/GilboyJohn/CoreCut/releases/download/touch-v0.1.17/SHA256SUMS.txt">Checksums</a></div>
       </article>
     </div>
-    <p id="download-stats" hidden>File downloads across <a href="https://github.com/GilboyJohn/CoreCut/releases">GitHub releases</a>. The web ZIP is shared by macOS and Linux. <span id="download-status" role="status"></span></p>
+    <p id="download-stats" hidden>File downloads across <a href="https://github.com/GilboyJohn/CoreCut/releases">GitHub releases</a>. Store installs are excluded. The web ZIP is shared by macOS and Linux. <span id="download-status" role="status"></span></p>
   </section>
   <section class="wrap ideas" id="learn" aria-labelledby="inspo">
     <div class="heading"><h2 id="inspo">What will you make?</h2><a href="guides/" class="textlink">More tutorials <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-arrow"/></svg></a></div>
@@ -316,7 +326,7 @@
     <div>
       <details>
         <summary>Where does my footage go? <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-plus"/></svg></summary>
-        <p>Both editors process your media on your device. Desktop projects link to the original files, so keep the footage with your project backups. The Windows editor can check GitHub for updates and download optional models.</p>
+        <p>Both editors process your media on your device. Desktop projects link to the original files, so keep the footage with your project backups. The Windows editor can download optional models. Use the Store to update a Store installation.</p>
         <p>This page checks GitHub for published downloads. Your browser can keep release versions, file download totals and check times for up to a day. Totals include repeat downloads and legacy package names. They exclude source archives and visits to the web editor.</p>
       </details>
       <details>
@@ -351,7 +361,7 @@
       <details><summary>Can I work offline? <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-plus"/></svg></summary><p>Yes. Install the Windows editor or Android preview, or use the offline web package. Download any optional models you need before going offline.</p></details>
       <details><summary>Can I open Mobile drafts on Windows? <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-plus"/></svg></summary><p>The desktop editor uses a different project format. Open a Mobile project backup in the <a href="touch/">web editor</a> on your PC, or export a finished video and import it into the desktop editor.</p></details>
       <details><summary>Where are my browser projects? <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-plus"/></svg></summary><p>Drafts stay with the browser, profile and site where you made them. For projects started on <a href="https://gilboyjohn.github.io/CoreCut/">GitHub Pages</a>, return there first. Back up your projects before clearing browser data.</p></details>
-      <details><summary>How do I verify a download? <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-plus"/></svg></summary><p>Open the <a data-release="windowsChecksums" href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.21/SHA256SUMS.txt">Windows checksums for <span data-version="windows">0.2.21</span></a> or the Android checksums and find the filename. For example, run <code>Get-FileHash .&#92;<span id="setup-name">CoreCut-0.2.21-Windows-x64-Setup.exe</span></code> in PowerShell from your download folder. Compare the entire SHA-256 value. If it differs, stop and download again from the <a href="https://github.com/GilboyJohn/CoreCut/releases">official releases</a>.</p></details>
+      <details><summary>How do I verify a GitHub download? <svg class="i" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><use href="#i-plus"/></svg></summary><p>Open the <a data-release="windowsChecksums" href="https://github.com/GilboyJohn/CoreCut/releases/download/v0.2.21/SHA256SUMS.txt">Windows checksums for <span data-version="windows">0.2.21</span></a> or the Android checksums and find the filename. For example, run <code>Get-FileHash .&#92;<span id="setup-name">CoreCut-0.2.21-Windows-x64-Setup.exe</span></code> in PowerShell from your download folder. Compare the entire SHA-256 value. If it differs, stop and download again from the <a href="https://github.com/GilboyJohn/CoreCut/releases">official releases</a>.</p></details>
     </div>
   </section>
   <section class="outro" aria-labelledby="closing">
